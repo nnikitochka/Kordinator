@@ -141,7 +141,7 @@ dependencies {
 
     implementation("jakarta.validation:jakarta.validation-api:3.0.2")
     implementation("org.slf4j:slf4j-api:2.0.17")
-    implementation("ch.qos.logback:logback-classic:1.5.18")
+    implementation("ch.qos.logback:logback-classic:1.6.8")
     runtimeOnly("org.eclipse.angus:angus-mail:2.0.4")
     implementation("jakarta.annotation:jakarta.annotation-api:2.1.1")
     runtimeOnly("org.postgresql:postgresql:42.7.7") {
