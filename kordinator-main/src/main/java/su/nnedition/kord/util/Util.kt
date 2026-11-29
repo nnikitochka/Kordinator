@@ -1,9 +1,9 @@
 package su.nnedition.kord.util
 
-import com.fasterxml.jackson.core.type.TypeReference
-import com.fasterxml.jackson.databind.DeserializationFeature
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.databind.SerializationFeature
+import kotlinx.serialization.encodeToString
+import su.nnedition.kord.serialization.KordinatorJson
+import su.nnedition.kord.serialization.IndexStatisticsJson
+import su.nnedition.kord.domain.MediaLibraryStatistics
 import com.google.common.primitives.Ints
 import jakarta.validation.ConstraintViolation
 import jakarta.validation.Validation
@@ -20,9 +20,6 @@ import java.util.concurrent.ThreadFactory
 object Util {
     private val log = LoggerFactory.getLogger(Util::class.java)
     private const val URL_SENSITIVE_REPLACEMENT_STRING = "<hidden>"
-    private val objectMapper = ObjectMapper()
-        .findAndRegisterModules()
-        .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
 
     @JvmStatic
     fun getDefaultMusicFolder(): String {
@@ -56,16 +53,8 @@ object Util {
         return IntArray(values.size) { index -> values[index]!! }
     }
 
-    @JvmStatic
-    fun getObjectMapper(): ObjectMapper = objectMapper
-
-    @JvmStatic
-    fun debugObject(value: Any?): String = try {
-        objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(value)
-    } catch (exception: Exception) {
-        log.warn("Cant output debug object", exception)
-        ""
-    }
+    inline fun <reified T> debugObject(value: T): String =
+        runCatching { KordinatorJson.storage.encodeToString(value) }.getOrDefault("")
 
     /** Return a URL with sensitive authentication parameters anonymized. */
     @JvmStatic
@@ -121,41 +110,20 @@ object Util {
         false
     }
 
+    inline fun <reified T> toJson(value: T): String? =
+        runCatching { KordinatorJson.storage.encodeToString(value) }.getOrNull()
+
+    inline fun <reified T> fromJson(json: String): T? =
+        runCatching { KordinatorJson.storage.decodeFromString<T>(json) }.getOrNull()
+
     @JvmStatic
-    fun toJson(value: Any?): String? = try {
-        objectMapper.writeValueAsString(value)
-    } catch (_: Exception) {
-        null
+    fun objectToStringMap(value: MediaLibraryStatistics?): Map<String, String>? = IndexStatisticsJson.encode(value)
+
+    @JvmStatic
+    fun <T> stringMapToObject(clazz: Class<T>, data: Map<String, String>): T {
+        require(clazz == MediaLibraryStatistics::class.java) { "Only index statistics use string-map persistence" }
+        return clazz.cast(IndexStatisticsJson.decode(data))
     }
-
-    @JvmStatic
-    fun toJson(value: Any?, feature: SerializationFeature): String? = try {
-        objectMapper.writer(feature).writeValueAsString(value)
-    } catch (_: Exception) {
-        null
-    }
-
-    @JvmStatic
-    fun <T> fromJson(json: String, type: TypeReference<T>): T? = try {
-        objectMapper.readValue(json, type)
-    } catch (_: Exception) {
-        null
-    }
-
-    @JvmStatic
-    fun <T> fromJson(json: String, type: Class<T>): T? = try {
-        objectMapper.readValue(json, type)
-    } catch (_: Exception) {
-        null
-    }
-
-    @JvmStatic
-    fun objectToStringMap(value: Any?): Map<String, String>? =
-        objectMapper.convertValue(value, object : TypeReference<Map<String, String>>() {})
-
-    @JvmStatic
-    fun <T> stringMapToObject(clazz: Class<T>, data: Map<String, String>): T =
-        objectMapper.convertValue(data, clazz)
 
     @JvmStatic
     fun <T> stringMapToValidObject(clazz: Class<T>, data: Map<String, String>): T {

@@ -22,7 +22,7 @@ import su.nnedition.kord.api.module.video.caption.videoCaptionRoutes
 import su.nnedition.kord.api.module.video.playback.videoPlaybackRoutes
 import su.nnedition.kord.api.scanDispatcher
 import su.nnedition.kord.api.support.catalogLibraryScope
-import su.nnedition.kord.api.support.jsonMapper
+import su.nnedition.kord.api.support.apiJson
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.toVideoResponse
 
@@ -33,7 +33,7 @@ fun Route.catalogRoutes(
     if (context.mediaFileService != null && context.mediaFolderService != null) {
         libraryRoutes(context.mediaFileService, context.mediaFolderService,
             currentUser = { applicationCall: ApplicationCall -> applicationCall.principal<LocalUserPrincipal>() },
-            objectMapper = jsonMapper,
+            json = apiJson,
             apiPrefix = "",
         )
     }
@@ -44,7 +44,7 @@ fun Route.catalogRoutes(
         videoPlaybackRoutes(context.mediaFileService, context.videoPlaybackService)
         monitor.subscribe(ApplicationStopped) { context.videoPlaybackService.close() }
     }
-    videoBookmarkRoutes(context.videoBookmarkService, jsonMapper, scanDispatcher)
+    videoBookmarkRoutes(context.videoBookmarkService, apiJson, scanDispatcher)
     if (context.standaloneJukeboxService != null && context.mediaCatalogService != null && context.mediaFileService != null) {
         jukeboxRoutes(context.mediaCatalogService, context.mediaFileService, context.standaloneJukeboxService)
         monitor.subscribe(ApplicationStopped) { context.standaloneJukeboxService.close() }

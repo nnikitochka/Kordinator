@@ -1,9 +1,12 @@
 package su.nnedition.kord.domain
 
+import kotlinx.serialization.Serializable
+
 /**
  * Enumeration of transcoding schemes. Transcoding is the process of
  * converting an audio stream to a lower bit rate.
  */
+@Serializable
 enum class TranscodeScheme(
     /**
      * Returns the maximum bit rate for this transcoding scheme.

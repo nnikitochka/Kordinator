@@ -1,7 +1,10 @@
 package su.nnedition.kord.api.module.user.profile
 
+import kotlinx.serialization.Serializable
+
 import su.nnedition.kord.domain.UserSettings
 
+@Serializable
 data class UserSettingsResponse(
     val username: String?,
     val locale: String?,

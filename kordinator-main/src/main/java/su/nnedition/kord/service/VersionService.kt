@@ -1,8 +1,9 @@
 package su.nnedition.kord.service
 
-import com.fasterxml.jackson.core.type.TypeReference
+import kotlinx.serialization.json.*
+import su.nnedition.kord.serialization.KordinatorJson
+import su.nnedition.kord.serialization.toPlainValue
 import su.nnedition.kord.domain.Version
-import su.nnedition.kord.util.Util
 import org.apache.commons.lang3.StringUtils
 import org.apache.http.HttpEntity
 import org.apache.http.client.ResponseHandler
@@ -175,7 +176,9 @@ class VersionService @Throws(IOException::class) constructor() {
                 override fun handleEntity(entity: HttpEntity): List<Map<String, Any?>> =
                     entity.content.use { input ->
                         BufferedInputStream(input).use { buffered ->
-                            Util.getObjectMapper().readValue(buffered, object : TypeReference<List<Map<String, Any?>>>() {})
+                            KordinatorJson.storage.parseToJsonElement(buffered.readBytes().toString(Charsets.UTF_8)).jsonArray.map {
+                                it.jsonObject.mapValues { (_, value) -> value.toPlainValue() }
+                            }
                         }
                     }
             }

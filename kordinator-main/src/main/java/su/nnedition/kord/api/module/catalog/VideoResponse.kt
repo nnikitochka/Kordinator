@@ -1,5 +1,8 @@
 package su.nnedition.kord.api.module.catalog
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 data class VideoResponse(
     val id: Int,
     val title: String,

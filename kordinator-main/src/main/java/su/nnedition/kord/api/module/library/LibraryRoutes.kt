@@ -1,6 +1,7 @@
 package su.nnedition.kord.api.module.library
 
-import com.fasterxml.jackson.databind.ObjectMapper
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
@@ -18,7 +19,7 @@ fun Route.libraryRoutes(
     mediaFileService: MediaFileService,
     mediaFolderService: MediaFolderService,
     currentUser: (ApplicationCall) -> LocalUserPrincipal?,
-    objectMapper: ObjectMapper,
+    json: Json,
     apiPrefix: String = "/api/v1",
 ) {
     fun accessibleFolders(user: LocalUserPrincipal) = mediaFolderService.getAllMusicFolders(false, false)
@@ -28,9 +29,9 @@ fun Route.libraryRoutes(
 
     fun positiveId(value: String?): Int? = value?.toIntOrNull()?.takeIf { it > 0 }
 
-    suspend fun invalidRequest(call: ApplicationCall, objectMapper: ObjectMapper, message: String) {
+    suspend fun invalidRequest(call: ApplicationCall, json: Json, message: String) {
         call.respondText(
-            objectMapper.writeValueAsString(ApiError("invalid_request", message)),
+            json.encodeToString(ApiError("invalid_request", message)),
             ContentType.Application.Json,
             HttpStatusCode.BadRequest,
         )
@@ -51,14 +52,14 @@ fun Route.libraryRoutes(
         directory: MediaFile,
         name: String,
         root: Boolean,
-        objectMapper: ObjectMapper,
+        json: Json,
     ) {
         val offsetValue = call.request.queryParameters["offset"]
         val limitValue = call.request.queryParameters["limit"]
         val offset = offsetValue?.toIntOrNull() ?: if (offsetValue == null) 0 else null
         val limit = limitValue?.toIntOrNull() ?: if (limitValue == null) 100 else null
         if (offset == null || limit == null || offset < 0 || limit !in 1..200) {
-            invalidRequest(call, objectMapper, "Offset must be non-negative and limit must be between 1 and 200")
+            invalidRequest(call, json, "Offset must be non-negative and limit must be between 1 and 200")
             return
         }
 
@@ -82,7 +83,7 @@ fun Route.libraryRoutes(
             hasMore = hasMore,
             entries = entries,
         )
-        call.respondText(objectMapper.writeValueAsString(response), ContentType.Application.Json)
+        call.respondText(json.encodeToString(response), ContentType.Application.Json)
     }
 
     get("$apiPrefix/library/folders") {
@@ -93,7 +94,7 @@ fun Route.libraryRoutes(
         }
         val folders = accessibleFolders(user)
         .map { KordinatorLibraryFolder(requireNotNull(it.id), it.name) }
-        call.respondText(objectMapper.writeValueAsString(folders), ContentType.Application.Json)
+        call.respondText(json.encodeToString(folders), ContentType.Application.Json)
     }
 
     get("$apiPrefix/library/folders/{id}") {
@@ -104,7 +105,7 @@ fun Route.libraryRoutes(
         }
         val id = positiveId(call.parameters["id"])
         if (id == null) {
-            invalidRequest(call, objectMapper, "Music folder ID must be a positive number")
+            invalidRequest(call, json, "Music folder ID must be a positive number")
             return@get
         }
         val folder = accessibleFolders(user).firstOrNull { it.id == id }
@@ -117,7 +118,7 @@ fun Route.libraryRoutes(
             call.respond(HttpStatusCode.NotFound)
             return@get
         }
-        respondDirectory(call, rootDirectory, folder.name, true, objectMapper)
+        respondDirectory(call, rootDirectory, folder.name, true, json)
     }
 
     get("$apiPrefix/library/directories/{id}") {
@@ -128,7 +129,7 @@ fun Route.libraryRoutes(
         }
         val id = positiveId(call.parameters["id"])
         if (id == null) {
-            invalidRequest(call, objectMapper, "Directory ID must be a positive number")
+            invalidRequest(call, json, "Directory ID must be a positive number")
             return@get
         }
         val directory = mediaFileService.getMediaFile(id)
@@ -141,6 +142,6 @@ fun Route.libraryRoutes(
             call.respond(HttpStatusCode.NotFound)
             return@get
         }
-        respondDirectory(call, directory, directory.name, false, objectMapper)
+        respondDirectory(call, directory, directory.name, false, json)
     }
 }

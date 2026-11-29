@@ -1,10 +1,9 @@
 package su.nnedition.kord.api.support
 
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
-import io.ktor.http.ContentType
+import io.ktor.server.response.respond
+import su.nnedition.kord.serialization.KordinatorJson
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
-import io.ktor.server.response.respondText
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
 import su.nnedition.kord.service.library.scan.LibraryScan
@@ -19,10 +18,10 @@ import su.nnedition.kord.api.scanDispatcher
 
 internal const val MAX_PASSWORD_LENGTH = 1_024
 
-internal val jsonMapper = jacksonObjectMapper()
+internal val apiJson = KordinatorJson.api
 
-internal suspend fun ApplicationCall.respondJson(value: Any, status: HttpStatusCode = HttpStatusCode.OK) {
-    respondText(jsonMapper.writeValueAsString(value), ContentType.Application.Json, status)
+internal suspend inline fun <reified T : Any> ApplicationCall.respondJson(value: T, status: HttpStatusCode = HttpStatusCode.OK) {
+    respond(status, value)
 }
 
 internal fun LibraryScan.toResponse() = ScanResponse(

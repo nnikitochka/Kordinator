@@ -9,6 +9,7 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
 plugins {
+    kotlin("plugin.serialization")
     kotlin("jvm")
     application
     id("com.gradleup.shadow")
@@ -41,15 +42,19 @@ application {
 }
 
 dependencies {
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
     implementation("org.jetbrains.kotlin:kotlin-stdlib:2.3.20")
     implementation("org.jetbrains.kotlin:kotlin-reflect:2.3.20")
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin:2.19.2")
+    testImplementation("com.fasterxml.jackson.module:jackson-module-kotlin:2.19.2")
+    testImplementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.19.2")
 
     implementation("io.ktor:ktor-http-jvm:3.6.0")
     implementation("io.ktor:ktor-utils-jvm:3.6.0")
     implementation("io.ktor:ktor-server-core-jvm:3.6.0")
     implementation("io.ktor:ktor-server-netty-jvm:3.6.0")
     implementation("io.ktor:ktor-server-auth-jvm:3.6.0")
+    implementation("io.ktor:ktor-server-content-negotiation-jvm:3.6.0")
+    implementation("io.ktor:ktor-serialization-kotlinx-json-jvm:3.6.0")
     testImplementation("io.ktor:ktor-server-test-host-jvm:3.6.0")
 
     implementation("com.zaxxer:HikariCP:6.3.2")
@@ -74,6 +79,8 @@ dependencies {
     testRuntimeOnly("net.bytebuddy:byte-buddy-agent:1.17.7")
 
     implementation("com.auth0:java-jwt:4.5.0")
+    // java-jwt uses Jackson internally; preserve its previous runtime version.
+    runtimeOnly(platform("com.fasterxml.jackson:jackson-bom:2.19.2"))
     implementation("org.bouncycastle:bcprov-jdk18on:1.81")
     implementation("org.apache.lucene:lucene-core:8.9.0")
     implementation("org.apache.lucene:lucene-analyzers-common:8.9.0")
@@ -135,10 +142,6 @@ dependencies {
     implementation("jakarta.validation:jakarta.validation-api:3.0.2")
     implementation("org.slf4j:slf4j-api:2.0.17")
     implementation("ch.qos.logback:logback-classic:1.5.18")
-    implementation("com.fasterxml.jackson.core:jackson-databind:2.19.2")
-    implementation("com.fasterxml.jackson.datatype:jackson-datatype-jdk8:2.19.2")
-    implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.19.2")
-    implementation("com.fasterxml.jackson.module:jackson-module-parameter-names:2.19.2")
     runtimeOnly("org.eclipse.angus:angus-mail:2.0.4")
     implementation("jakarta.annotation:jakarta.annotation-api:2.1.1")
     runtimeOnly("org.postgresql:postgresql:42.7.7") {

@@ -1,6 +1,6 @@
 package su.nnedition.kord.api.module.rating
 
-import com.fasterxml.jackson.databind.ObjectMapper
+import kotlinx.serialization.json.Json
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.principal
 import io.ktor.server.request.receiveText
@@ -19,7 +19,7 @@ import su.nnedition.kord.api.support.respondJson
 fun Route.ratingRoutes(
     service: StandaloneRatingService?,
     mediaCatalog: KtorCoreMediaCatalogService?,
-    objectMapper: ObjectMapper,
+    json: Json,
     databaseDispatcher: CoroutineDispatcher,
     accountDispatcher: CoroutineDispatcher,
 ) {
@@ -51,7 +51,7 @@ fun Route.ratingRoutes(
             return@put call.respondJson(ApiError("invalid_request", "Track ID must be a non-negative number"), HttpStatusCode.BadRequest)
         }
         val request = try {
-            objectMapper.readValue(call.receiveText(), SetTrackRatingRequest::class.java)
+            json.decodeFromString<SetTrackRatingRequest>(call.receiveText())
         } catch (_: Exception) {
             return@put call.respondJson(ApiError("invalid_request", "Expected rating from 0 to 5"), HttpStatusCode.BadRequest)
         }
@@ -88,7 +88,7 @@ fun Route.ratingRoutes(
         val selector = call.parameters["id"]?.decodeCatalogId()
             ?: return@put call.respondJson(ApiError("invalid_request", "Album ID is invalid"), HttpStatusCode.BadRequest)
         val request = try {
-            objectMapper.readValue(call.receiveText(), SetTrackRatingRequest::class.java)
+            json.decodeFromString<SetTrackRatingRequest>(call.receiveText())
         } catch (_: Exception) {
             return@put call.respondJson(ApiError("invalid_request", "Expected rating from 0 to 5"), HttpStatusCode.BadRequest)
         }

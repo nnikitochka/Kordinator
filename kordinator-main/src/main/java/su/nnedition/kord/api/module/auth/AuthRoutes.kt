@@ -13,7 +13,7 @@ import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.ApiError
 import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.support.MAX_PASSWORD_LENGTH
-import su.nnedition.kord.api.support.jsonMapper
+import su.nnedition.kord.api.support.apiJson
 import su.nnedition.kord.api.support.respondJson
 
 fun Route.authRoutes(
@@ -28,7 +28,7 @@ fun Route.authRoutes(
     post("/auth/setup") {
         call.response.headers.append(HttpHeaders.CacheControl, "no-store")
         val request = try {
-            jsonMapper.readValue(call.receiveText(), LoginRequest::class.java)
+            apiJson.decodeFromString<LoginRequest>(call.receiveText())
         } catch (_: Exception) {
             call.respondJson(ApiError("invalid_request", "Expected username and password"), HttpStatusCode.BadRequest)
             return@post
@@ -53,7 +53,7 @@ fun Route.authRoutes(
     }
     post("/auth/login") {
         val request = try {
-            jsonMapper.readValue(call.receiveText(), LoginRequest::class.java)
+            apiJson.decodeFromString<LoginRequest>(call.receiveText())
         } catch (_: Exception) {
             call.respondJson(ApiError("invalid_request", "Expected username and password"), HttpStatusCode.BadRequest)
             return@post
@@ -79,7 +79,7 @@ fun Route.authRoutes(
     post("/auth/password-recovery") {
         call.response.headers.append(HttpHeaders.CacheControl, "no-store")
         val request = try {
-            jsonMapper.readValue(call.receiveText(), PasswordRecoveryRequest::class.java)
+            apiJson.decodeFromString<PasswordRecoveryRequest>(call.receiveText())
         } catch (_: Exception) {
             call.respondJson(ApiError("invalid_request", "Expected an email address"), HttpStatusCode.BadRequest)
             return@post
@@ -98,7 +98,7 @@ fun Route.authRoutes(
             return@post
         }
         val request = try {
-            jsonMapper.readValue(call.receiveText(), CompletePasswordRecoveryRequest::class.java)
+            apiJson.decodeFromString<CompletePasswordRecoveryRequest>(call.receiveText())
         } catch (_: Exception) {
             call.respondJson(ApiError("invalid_request", "Expected a recovery token and new password"), HttpStatusCode.BadRequest)
             return@post

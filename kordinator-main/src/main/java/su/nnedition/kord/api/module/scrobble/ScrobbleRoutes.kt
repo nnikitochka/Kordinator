@@ -1,6 +1,6 @@
 package su.nnedition.kord.api.module.scrobble
 
-import com.fasterxml.jackson.databind.ObjectMapper
+import kotlinx.serialization.json.Json
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.principal
 import io.ktor.server.request.receiveText
@@ -19,7 +19,7 @@ import su.nnedition.kord.api.support.respondJson
 fun Route.scrobbleRoutes(
     service: StandaloneScrobbleService?,
     mediaCatalog: KtorCoreMediaCatalogService?,
-    objectMapper: ObjectMapper,
+    json: Json,
     dispatcher: CoroutineDispatcher,
 ) {
     post("/tracks/{id}/scrobble") {
@@ -38,7 +38,7 @@ fun Route.scrobbleRoutes(
             )
         }
         val request = try {
-            objectMapper.readValue(call.receiveText(), ScrobbleTrackRequest::class.java)
+            json.decodeFromString<ScrobbleTrackRequest>(call.receiveText())
         } catch (_: Exception) {
             return@post call.respondJson(
                 ApiError("invalid_request", "Expected optional ISO-8601 time and submission flag"),

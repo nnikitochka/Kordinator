@@ -1,9 +1,17 @@
+@file:UseSerializers(InstantJsonSerializer::class, LocaleJsonSerializer::class)
+
 package su.nnedition.kord.domain
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
+import su.nnedition.kord.serialization.InstantJsonSerializer
+import su.nnedition.kord.serialization.LocaleJsonSerializer
 
 import java.time.Instant
 import java.util.Locale
 
 /** Holds the preferences associated with a user account. */
+@Serializable
 open class UserSettings {
     open var username: String? = null
     open var locale: Locale? = null
@@ -49,6 +57,7 @@ open class UserSettings {
     }
 
     /** Configuration of which song metadata fields are visible. */
+    @Serializable
     open class Visibility {
         open var trackNumberVisible = false
         open var discNumberVisible = false

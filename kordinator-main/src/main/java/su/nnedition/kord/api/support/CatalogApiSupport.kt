@@ -1,5 +1,6 @@
 package su.nnedition.kord.api.support
 
+import kotlinx.serialization.encodeToString
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode

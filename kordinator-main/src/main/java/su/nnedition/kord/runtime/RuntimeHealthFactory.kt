@@ -1,6 +1,5 @@
 package su.nnedition.kord.runtime
 
-import com.fasterxml.jackson.databind.ObjectMapper
 import io.micrometer.core.instrument.MeterRegistry
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import su.nnedition.kord.health.DatabaseHealthIndicator

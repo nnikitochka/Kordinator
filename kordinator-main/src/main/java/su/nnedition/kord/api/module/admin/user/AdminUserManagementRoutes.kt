@@ -18,7 +18,7 @@ import su.nnedition.kord.api.module.admin.user.ResetUserPasswordRequest
 import su.nnedition.kord.api.module.admin.user.SetUserEmailRequest
 import su.nnedition.kord.api.module.admin.user.SetUserEnabledRequest
 import su.nnedition.kord.api.module.admin.user.SetUserRoleRequest
-import su.nnedition.kord.api.support.jsonMapper
+import su.nnedition.kord.api.support.apiJson
 import su.nnedition.kord.api.support.respondJson
 
 fun Route.adminUserManagementRoutes(
@@ -38,7 +38,7 @@ fun Route.adminUserManagementRoutes(
             return@put
         }
         val request = try {
-            jsonMapper.readValue(call.receiveText(), RenameUserRequest::class.java)
+            apiJson.decodeFromString<RenameUserRequest>(call.receiveText())
         } catch (_: Exception) {
             call.respondJson(ApiError("invalid_request", "Expected username"), HttpStatusCode.BadRequest)
             return@put
@@ -120,7 +120,7 @@ fun Route.adminUserManagementRoutes(
             return@put
         }
         val request = try {
-            jsonMapper.readValue(call.receiveText(), SetUserRoleRequest::class.java)
+            apiJson.decodeFromString<SetUserRoleRequest>(call.receiveText())
         } catch (_: Exception) {
             call.respondJson(ApiError("invalid_request", "Expected role"), HttpStatusCode.BadRequest)
             return@put
@@ -161,7 +161,7 @@ fun Route.adminUserManagementRoutes(
             return@put
         }
         val request = try {
-            jsonMapper.readValue(call.receiveText(), SetUserEnabledRequest::class.java)
+            apiJson.decodeFromString<SetUserEnabledRequest>(call.receiveText())
         } catch (_: Exception) {
             call.respondJson(ApiError("invalid_request", "Expected enabled"), HttpStatusCode.BadRequest)
             return@put
@@ -184,7 +184,7 @@ fun Route.adminUserManagementRoutes(
             return@put
         }
         val request = try {
-            jsonMapper.readValue(call.receiveText(), ResetUserPasswordRequest::class.java)
+            apiJson.decodeFromString<ResetUserPasswordRequest>(call.receiveText())
         } catch (_: Exception) {
             call.respondJson(ApiError("invalid_request", "Expected password"), HttpStatusCode.BadRequest)
             return@put
@@ -215,7 +215,7 @@ fun Route.adminUserManagementRoutes(
             return@put
         }
         val request = try {
-            jsonMapper.readValue(call.receiveText(), SetUserEmailRequest::class.java)
+            apiJson.decodeFromString<SetUserEmailRequest>(call.receiveText())
         } catch (_: Exception) {
             call.respondJson(ApiError("invalid_request", "Expected email or null"), HttpStatusCode.BadRequest)
             return@put

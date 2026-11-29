@@ -1,5 +1,6 @@
 package su.nnedition.kord.api.module.favorite
 
+import kotlinx.serialization.encodeToString
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.auth.principal

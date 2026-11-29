@@ -1,5 +1,8 @@
 package su.nnedition.kord.api.module.admin.status
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 data class TransferStatisticsResponse(
     val type: String,
     val username: String?,

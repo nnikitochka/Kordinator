@@ -1,6 +1,5 @@
 package su.nnedition.kord.dao
 
-import com.fasterxml.jackson.core.type.TypeReference
 import su.nnedition.kord.domain.User
 import su.nnedition.kord.domain.UserCredential
 import su.nnedition.kord.domain.UserCredential.App
@@ -157,7 +156,7 @@ class UserDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
 
     private class UserRowMapper : RowMapper<User> {
         override fun mapRow(rs: ResultSet, rowNum: Int): User {
-            val roleNames = Util.fromJson(rs.getString("roles"), object : TypeReference<Set<String>>() {})
+            val roleNames = Util.fromJson<Set<String>>(rs.getString("roles"))
                 ?: emptySet()
             val roles = User.Role.values().filter { it.name in roleNames }.toSet()
             return User(
@@ -169,7 +168,7 @@ class UserDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
 
     private class UserSettingsRowMapper : RowMapper<UserSettings> {
         override fun mapRow(rs: ResultSet, rowNum: Int): UserSettings =
-            Util.fromJson(rs.getString("settings"), UserSettings::class.java)!!
+            Util.fromJson<UserSettings>(rs.getString("settings"))!!
     }
 
     private companion object {

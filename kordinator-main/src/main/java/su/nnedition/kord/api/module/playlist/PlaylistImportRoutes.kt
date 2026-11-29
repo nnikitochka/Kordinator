@@ -1,6 +1,7 @@
 package su.nnedition.kord.api.module.playlist
 
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import kotlinx.serialization.encodeToString
+import su.nnedition.kord.serialization.KordinatorJson
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.PartData
@@ -26,7 +27,7 @@ fun Route.playlistImportRoutes(
     playlists: StandalonePlaylistService,
     catalog: KtorCoreMediaCatalogService,
 ) {
-    val json = jacksonObjectMapper()
+    val json = KordinatorJson.api
 
     suspend fun receiveFile(call: ApplicationCall): Pair<String, ByteArray> {
         require(call.request.headers["Content-Type"]?.startsWith("multipart/form-data", true) == true) {
@@ -74,7 +75,7 @@ fun Route.playlistImportRoutes(
 
     suspend fun respondError(call: ApplicationCall, code: String, message: String, status: HttpStatusCode) {
         call.response.headers.append("Cache-Control", "no-store")
-        call.respondText(json.writeValueAsString(ApiError(code, message)), ContentType.Application.Json, status)
+        call.respondText(json.encodeToString(ApiError(code, message)), ContentType.Application.Json, status)
     }
 
     fun LocalUserPrincipal.libraryScope(): Set<Long>? = if (role == "ADMIN") null else allowedLibraryIds
@@ -122,7 +123,7 @@ fun Route.playlistImportRoutes(
             playlist.tracks.map { PlaylistTrackResponse(it.id, it.title, it.artist, it.album, it.durationSeconds) },
         )
         call.response.headers.append("Cache-Control", "no-store")
-        call.respondText(json.writeValueAsString(response), ContentType.Application.Json, HttpStatusCode.Created)
+        call.respondText(json.encodeToString(response), ContentType.Application.Json, HttpStatusCode.Created)
     }
 
     post("/playlists/import") { import(call) }

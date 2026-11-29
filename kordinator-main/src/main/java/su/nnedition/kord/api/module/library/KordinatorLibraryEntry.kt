@@ -1,5 +1,8 @@
 package su.nnedition.kord.api.module.library
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 data class KordinatorLibraryEntry(
     val id: Int,
     val type: String,

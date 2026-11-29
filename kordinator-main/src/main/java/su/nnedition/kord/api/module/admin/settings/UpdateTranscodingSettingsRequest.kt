@@ -1,5 +1,8 @@
 package su.nnedition.kord.api.module.admin.settings
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 data class UpdateTranscodingSettingsRequest(
     val profiles: List<TranscodingProfileRequest> = emptyList(),
     val deleteIds: Set<Int> = emptySet(),

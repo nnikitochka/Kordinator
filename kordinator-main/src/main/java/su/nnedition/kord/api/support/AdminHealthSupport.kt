@@ -1,5 +1,7 @@
 package su.nnedition.kord.api.support
 
+import su.nnedition.kord.serialization.toJsonValue
+
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.health.CompositeHealthContributor
 import su.nnedition.kord.health.Health
@@ -31,7 +33,7 @@ internal fun HealthContributor.toHealthComponent(name: String, aggregator: Statu
         } catch (failure: Exception) {
             Health.down(failure).build()
         }
-        HealthComponentResponse(name, health.status.code, health.details)
+        HealthComponentResponse(name, health.status.code, health.details.mapValues { it.value.toJsonValue() })
     }
     is CompositeHealthContributor -> {
         val children = toList().sortedBy { it.name }.map { it.toHealthComponent(aggregator) }

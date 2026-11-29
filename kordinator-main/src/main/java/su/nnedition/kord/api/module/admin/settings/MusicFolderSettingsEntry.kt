@@ -1,5 +1,8 @@
 package su.nnedition.kord.api.module.admin.settings
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 data class MusicFolderSettingsEntry(
     val id: Int,
     val name: String,

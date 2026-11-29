@@ -1,6 +1,10 @@
 package su.nnedition.kord.api
 
+import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
+import su.nnedition.kord.serialization.KordinatorJson
+
 import io.ktor.server.application.Application
+import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.ApplicationStopped
 import io.ktor.server.application.install
 import io.ktor.server.auth.Authentication
@@ -143,6 +147,9 @@ fun Application.configureApiRouting(
     val scanScope = libraryScanService?.let { CoroutineScope(SupervisorJob() + scanDispatcher) }
     if (scanScope != null) monitor.subscribe(ApplicationStopped) { scanScope.cancel() }
     if (passwordRecoveryService != null) monitor.subscribe(ApplicationStopped) { passwordRecoveryService.close() }
+    install(ContentNegotiation) {
+        json(KordinatorJson.api)
+    }
     install(Authentication) {
         bearer("server-session") {
             authenticate { credentials ->

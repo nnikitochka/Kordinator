@@ -15,7 +15,7 @@ import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.ApiError
-import su.nnedition.kord.api.support.jsonMapper
+import su.nnedition.kord.api.support.apiJson
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.saveTranscodingSettings
 import su.nnedition.kord.api.support.toCommand
@@ -54,7 +54,7 @@ fun Route.adminSettingsRoutes(
                 "General settings are not configured"
             ), HttpStatusCode.ServiceUnavailable)
         val command = try {
-            jsonMapper.readValue(call.receiveText(), GeneralSettingsCommand::class.java)
+            apiJson.decodeFromString<GeneralSettingsCommand>(call.receiveText())
         } catch (_: Exception) {
             call.respondJson(ApiError("invalid_request", "Expected a JSON general settings object"), HttpStatusCode.BadRequest)
             return@put
@@ -108,7 +108,7 @@ fun Route.adminSettingsRoutes(
         val settings = context.settingsService
             ?: return@put call.respondJson(ApiError("unavailable", "Settings are not configured"), HttpStatusCode.ServiceUnavailable)
         val request = try {
-            jsonMapper.readValue(call.receiveText(), UpdateTranscodingSettingsRequest::class.java)
+            apiJson.decodeFromString<UpdateTranscodingSettingsRequest>(call.receiveText())
         } catch (_: Exception) {
             call.respondJson(ApiError("invalid_request", "Expected a JSON transcoding settings object"), HttpStatusCode.BadRequest)
             return@put
@@ -149,7 +149,7 @@ fun Route.adminSettingsRoutes(
         val settings = context.settingsService
             ?: return@put call.respondJson(ApiError("unavailable", "Settings are not configured"), HttpStatusCode.ServiceUnavailable)
         val request = try {
-            jsonMapper.readValue(call.receiveText(), UpdateAdvancedSettingsRequest::class.java)
+            apiJson.decodeFromString<UpdateAdvancedSettingsRequest>(call.receiveText())
         } catch (_: Exception) {
             call.respondJson(ApiError("invalid_request", "Expected a JSON advanced settings object"), HttpStatusCode.BadRequest)
             return@put
@@ -186,7 +186,7 @@ fun Route.adminSettingsRoutes(
         val service = context.upnpService
             ?: return@put call.respondJson(ApiError("unavailable", "DLNA service is not configured"), HttpStatusCode.ServiceUnavailable)
         val request = try {
-            jsonMapper.readValue(call.receiveText(), UpdateDlnaSettingsRequest::class.java)
+            apiJson.decodeFromString<UpdateDlnaSettingsRequest>(call.receiveText())
         } catch (_: Exception) {
             call.respondJson(ApiError("invalid_request", "Expected a JSON DLNA settings object"), HttpStatusCode.BadRequest)
             return@put
@@ -226,7 +226,7 @@ fun Route.adminSettingsRoutes(
                 "Library settings are not configured"
             ), HttpStatusCode.ServiceUnavailable)
         val request = try {
-            jsonMapper.readValue(call.receiveText(), UpdateMusicFolderSettingsRequest::class.java)
+            apiJson.decodeFromString<UpdateMusicFolderSettingsRequest>(call.receiveText())
         } catch (_: Exception) {
             call.respondJson(
                 ApiError(

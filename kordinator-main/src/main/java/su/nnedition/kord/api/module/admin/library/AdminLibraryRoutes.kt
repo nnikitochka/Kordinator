@@ -21,7 +21,7 @@ import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.ApiError
 import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.scanDispatcher
-import su.nnedition.kord.api.support.jsonMapper
+import su.nnedition.kord.api.support.apiJson
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.toLibraryResponse
 
@@ -62,7 +62,7 @@ fun Route.adminLibraryRoutes(
             return@put
         }
         val request = try {
-            jsonMapper.readValue(call.receiveText(), UpdateLibraryRequest::class.java)
+            apiJson.decodeFromString<UpdateLibraryRequest>(call.receiveText())
         } catch (_: Exception) {
             call.respondJson(ApiError("invalid_request", "Expected a name"), HttpStatusCode.BadRequest)
             return@put
@@ -193,7 +193,7 @@ fun Route.adminLibraryRoutes(
             return@post
         }
         val request = try {
-            jsonMapper.readValue(call.receiveText(), CreateLibraryRequest::class.java)
+            apiJson.decodeFromString<CreateLibraryRequest>(call.receiveText())
         } catch (_: Exception) {
             call.respondJson(ApiError("invalid_request", "Expected name and path"), HttpStatusCode.BadRequest)
             return@post

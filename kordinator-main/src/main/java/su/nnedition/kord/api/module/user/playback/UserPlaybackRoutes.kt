@@ -19,7 +19,7 @@ import su.nnedition.kord.api.module.rating.ratingRoutes
 import su.nnedition.kord.api.module.scrobble.scrobbleRoutes
 import su.nnedition.kord.api.scanDispatcher
 import su.nnedition.kord.api.support.catalogLibraryScope
-import su.nnedition.kord.api.support.jsonMapper
+import su.nnedition.kord.api.support.apiJson
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.toResponse
 
@@ -48,7 +48,7 @@ fun Route.userPlaybackRoutes(
         val user = call.principal<LocalUserPrincipal>()
             ?: return@put call.respond(HttpStatusCode.Unauthorized)
         val request = try {
-            jsonMapper.readValue(call.receiveText(), SavePlayQueueRequest::class.java)
+            apiJson.decodeFromString<SavePlayQueueRequest>(call.receiveText())
         } catch (_: Exception) {
             call.respondJson(
                 ApiError(
@@ -85,7 +85,7 @@ fun Route.userPlaybackRoutes(
         call.respond(HttpStatusCode.NoContent)
     }
 
-    bookmarkRoutes(context.bookmarkService, jsonMapper, scanDispatcher, authDispatcher)
+    bookmarkRoutes(context.bookmarkService, apiJson, scanDispatcher, authDispatcher)
 
     get("/tracks/{id}/note") {
         val service = context.trackNoteService
@@ -122,7 +122,7 @@ fun Route.userPlaybackRoutes(
             return@put
         }
         val request = try {
-            jsonMapper.readValue(call.receiveText(), SetTrackNoteRequest::class.java)
+            apiJson.decodeFromString<SetTrackNoteRequest>(call.receiveText())
         } catch (_: Exception) {
             call.respondJson(ApiError("invalid_request", "Expected a non-empty note"), HttpStatusCode.BadRequest)
             return@put
@@ -155,7 +155,7 @@ fun Route.userPlaybackRoutes(
         }
         if (deleted) call.respond(HttpStatusCode.NoContent) else call.respond(HttpStatusCode.NotFound)
     }
-    ratingRoutes(context.ratingService, context.mediaCatalogService, jsonMapper, scanDispatcher, authDispatcher)
-    scrobbleRoutes(context.scrobbleService, context.mediaCatalogService, jsonMapper, scanDispatcher)
+    ratingRoutes(context.ratingService, context.mediaCatalogService, apiJson, scanDispatcher, authDispatcher)
+    scrobbleRoutes(context.scrobbleService, context.mediaCatalogService, apiJson, scanDispatcher)
     lyricsRoutes(context.lyricsService, authDispatcher)
 }

@@ -2,7 +2,8 @@ package su.nnedition.kord.api.module.track.tag
 
 import su.nnedition.kord.model.ReleaseDate
 
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import su.nnedition.kord.serialization.KordinatorJson
+import kotlinx.serialization.json.*
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.auth.principal
@@ -27,7 +28,7 @@ fun Route.trackTagRoutes(
     mediaFiles: MediaFileService,
     mediaFolders: MediaFolderService,
 ) {
-    val mapper = jacksonObjectMapper()
+    val json = KordinatorJson.api
 
     suspend fun update(call: ApplicationCall) {
         val user = call.principal<LocalUserPrincipal>()
@@ -48,24 +49,24 @@ fun Route.trackTagRoutes(
             return
         }
         val body = try {
-            mapper.readTree(call.receiveText()).also { require(it.isObject) }
+            json.parseToJsonElement(call.receiveText()).also { require(it is JsonObject) }.jsonObject
         } catch (_: Exception) {
             call.respondJson(ApiError("invalid_request", "Expected a JSON object"), HttpStatusCode.BadRequest)
             return
         }
         val request = try {
-            mapper.treeToValue(body, EditTrackTagsRequest::class.java)
+            json.decodeFromJsonElement<EditTrackTagsRequest>(body)
         } catch (_: Exception) {
             call.respondJson(ApiError("invalid_request", "Invalid track tags"), HttpStatusCode.BadRequest)
             return
         }
-        val hasDate = body.has("releaseDate")
-        val hasYear = body.has("year")
+        val hasDate = body.containsKey("releaseDate")
+        val hasYear = body.containsKey("year")
         val date = ReleaseDate.parse(request.releaseDate)
-        if (hasDate && (hasYear || !body["releaseDate"].isNull &&
-                (!body["releaseDate"].isTextual || date == null)) ||
-            hasYear && !body["year"].isNull &&
-                (!body["year"].isIntegralNumber || request.year !in 1..9999) ||
+        if (hasDate && (hasYear || body["releaseDate"] != JsonNull &&
+                (body["releaseDate"]?.jsonPrimitive?.isString != true || date == null)) ||
+            hasYear && body["year"] != JsonNull &&
+                ((body["year"]?.jsonPrimitive?.isString != false || body["year"]?.jsonPrimitive?.longOrNull == null) || request.year !in 1..9999) ||
             request.track != null && request.track < 0
         ) {
             call.respondJson(ApiError("invalid_request", "Invalid releaseDate, year, or track number; supply only one date field"), HttpStatusCode.BadRequest)
@@ -80,7 +81,7 @@ fun Route.trackTagRoutes(
                 TrackTagUpdate(
                     id, request.track, request.artist, request.album, request.title, request.year, request.genre,
                     if (hasDate) date?.toString() else request.year?.toString(), hasDate || hasYear,
-                    body.fieldNames().asSequence().toSet(),
+                    body.keys,
                 ),
                 context,
             )

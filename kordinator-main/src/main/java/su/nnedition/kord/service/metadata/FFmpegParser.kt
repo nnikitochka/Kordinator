@@ -2,17 +2,16 @@ package su.nnedition.kord.service.metadata
 
 import su.nnedition.kord.model.ReleaseDate
 
-import com.fasterxml.jackson.databind.JsonNode
+import kotlinx.serialization.json.*
+import su.nnedition.kord.serialization.KordinatorJson
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.SettingsService
-import su.nnedition.kord.util.Util
 import org.apache.commons.lang3.math.NumberUtils
 import org.slf4j.LoggerFactory
 import java.io.BufferedInputStream
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.Locale
 
 /** Reads media streams and tags using ffprobe. */
 class FFmpegParser(private val mediaFolders: MediaFolderService) : MetaDataParser() {
@@ -23,7 +22,7 @@ class FFmpegParser(private val mediaFolders: MediaFolderService) : MetaDataParse
             val command = listOf(ffprobe, "-v", "quiet", "-print_format", "json", "-show_format", "-show_streams", file.toAbsolutePath().toString())
             val process = Runtime.getRuntime().exec(command.toTypedArray())
             val result = process.inputStream.use { input ->
-                BufferedInputStream(input).use { Util.getObjectMapper().readTree(it) }
+                BufferedInputStream(input).use { KordinatorJson.storage.parseToJsonElement(it.readBytes().toString(Charsets.UTF_8)).jsonObject }
             }
             populateMetadata(result, metadata)
         } catch (failure: Throwable) {
@@ -46,9 +45,9 @@ class FFmpegParser(private val mediaFolders: MediaFolderService) : MetaDataParse
     }
 }
 
-internal fun populateMetadata(result: JsonNode, metadata: MetaData) {
-    metadata.duration = result.at("/format/duration").asDouble()
-    metadata.bitRate = result.at("/format/bit_rate").asInt() / 1000
+internal fun populateMetadata(result: JsonObject, metadata: MetaData) {
+    metadata.duration = result["format"]?.jsonObject?.get("duration")?.jsonPrimitive?.doubleOrNull ?: 0.0
+    metadata.bitRate = (result["format"]?.jsonObject?.get("bit_rate")?.jsonPrimitive?.intOrNull ?: 0) / 1000
     metadata.albumArtist = ffprobeTag(result, "album_artist")
     metadata.artist = ffprobeTag(result, "artist")
     metadata.albumName = ffprobeTag(result, "album")
@@ -58,23 +57,25 @@ internal fun populateMetadata(result: JsonNode, metadata: MetaData) {
     if (NumberUtils.isCreatable(track)) metadata.trackNumber = NumberUtils.createInteger(track)
     metadata.releaseDate = ReleaseDate.parse(ffprobeTag(result, "date"))
     metadata.year = metadata.releaseDate?.year
-    for (stream in result.at("/streams")) {
-        val mediaTrack = Track(stream.get("index").asInt(), stream.get("codec_type").asText(),
-            stream.at("/tags/language").asText(), stream.get("codec_name").asText())
+    for (element in result["streams"]?.jsonArray.orEmpty()) {
+        val stream = element.jsonObject
+        val mediaTrack = Track(stream["index"]!!.jsonPrimitive.int, stream["codec_type"]!!.jsonPrimitive.content,
+            stream["tags"]?.jsonObject?.get("language")?.jsonPrimitive?.contentOrNull.orEmpty(), stream["codec_name"]!!.jsonPrimitive.content)
         metadata.addTrack(mediaTrack)
-        if (mediaTrack.isVideo && stream.has("width") && stream.has("height")) {
-            metadata.width = stream.get("width").asInt()
-            metadata.height = stream.get("height").asInt()
+        if (mediaTrack.isVideo && stream.containsKey("width") && stream.containsKey("height")) {
+            metadata.width = stream["width"]!!.jsonPrimitive.int
+            metadata.height = stream["height"]!!.jsonPrimitive.int
         }
     }
 }
 
-private fun ffprobeTag(node: JsonNode, key: String): String? {
-    val keys = listOf("/tags/$key", "/tags/${key.uppercase(Locale.getDefault())}", "/tags/${key.lowercase(Locale.getDefault())}")
-    keys.firstNotNullOfOrNull { node.at("/format$it").asText().takeIf(String::isNotBlank) }?.let { return it }
-    for (stream in node.at("/streams")) {
-        if (stream.hasNonNull("codec_name") && stream.get("codec_name").asText().equals("mjpeg", ignoreCase = true)) continue
-        keys.firstNotNullOfOrNull { stream.at(it).asText().takeIf(String::isNotBlank) }?.let { return it }
+private fun ffprobeTag(node: JsonObject, key: String): String? {
+    fun tag(source: JsonObject): String? = source["tags"]?.jsonObject?.entries
+        ?.firstOrNull { it.key.equals(key, ignoreCase = true) && it.value.jsonPrimitive.contentOrNull?.isNotBlank() == true }
+        ?.value?.jsonPrimitive?.contentOrNull
+    node["format"]?.jsonObject?.let(::tag)?.let { return it }
+    return node["streams"]?.jsonArray.orEmpty().firstNotNullOfOrNull { element ->
+        val stream = element.jsonObject
+        if (stream["codec_name"]?.jsonPrimitive?.contentOrNull.equals("mjpeg", ignoreCase = true)) null else tag(stream)
     }
-    return null
 }

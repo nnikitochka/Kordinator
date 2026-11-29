@@ -1,6 +1,6 @@
 package su.nnedition.kord.api.module.video.playback
 
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import su.nnedition.kord.serialization.KordinatorJson
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.principal
@@ -25,7 +25,7 @@ fun Route.videoPlaybackRoutes(
     mediaFiles: MediaFileService,
     playback: StandaloneVideoPlaybackService,
 ) {
-    val mapper = jacksonObjectMapper()
+    val json = KordinatorJson.api
 
     fun LocalUserPrincipal.libraryScope(): Set<Long>? = if (role == "ADMIN") null else allowedLibraryIds
 
@@ -47,7 +47,7 @@ fun Route.videoPlaybackRoutes(
             val file = withContext(Dispatchers.IO) { mediaFiles.getMediaFile(id) }
             if (!file.isAccessibleVideo(user)) return@post call.respond(HttpStatusCode.NotFound)
             val request = try {
-                mapper.readValue(call.receiveText(), CreateVideoPlaybackRequest::class.java)
+                json.decodeFromString<CreateVideoPlaybackRequest>(call.receiveText())
             } catch (_: Exception) {
                 return@post call.respondJson(
                     ApiError(

@@ -15,7 +15,7 @@ import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.ApiError
-import su.nnedition.kord.api.support.jsonMapper
+import su.nnedition.kord.api.support.apiJson
 import su.nnedition.kord.api.support.respondJson
 
 fun Route.artworkRoutes(
@@ -54,7 +54,7 @@ fun Route.artworkRoutes(
                     "Directory ID must be a positive number"
                 ), HttpStatusCode.BadRequest)
         val selection = runCatching {
-            jsonMapper.readValue(call.receiveText(), ArtworkSelectionRequest::class.java)
+            apiJson.decodeFromString<ArtworkSelectionRequest>(call.receiveText())
         }.getOrElse {
             return@put call.respondJson(ApiError("invalid_request", "Artwork selection is required"), HttpStatusCode.BadRequest)
         }

@@ -1,6 +1,6 @@
 package su.nnedition.kord.api.module.video.bookmark
 
-import com.fasterxml.jackson.databind.ObjectMapper
+import kotlinx.serialization.json.Json
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.principal
 import io.ktor.server.request.receiveText
@@ -19,7 +19,7 @@ import su.nnedition.kord.api.support.respondJson
 
 fun Route.videoBookmarkRoutes(
     service: StandaloneVideoBookmarkService?,
-    objectMapper: ObjectMapper,
+    json: Json,
     databaseDispatcher: CoroutineDispatcher,
 ) {
     get("/me/video-bookmarks") {
@@ -39,7 +39,7 @@ fun Route.videoBookmarkRoutes(
         val videoId = call.parameters["id"]?.toIntOrNull()?.takeIf { it >= 0 }
             ?: return@put call.respondJson(ApiError("invalid_request", "Video ID must be a non-negative integer"), HttpStatusCode.BadRequest)
         val request = try {
-            objectMapper.readValue(call.receiveText(), SetVideoBookmarkRequest::class.java)
+            json.decodeFromString<SetVideoBookmarkRequest>(call.receiveText())
         } catch (_: Exception) {
             return@put call.respondJson(
                 ApiError("invalid_request", "Expected non-negative positionMillis and optional comment"),

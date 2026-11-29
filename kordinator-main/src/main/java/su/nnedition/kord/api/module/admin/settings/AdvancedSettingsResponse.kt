@@ -1,5 +1,8 @@
 package su.nnedition.kord.api.module.admin.settings
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 data class AdvancedSettingsResponse(
     val downloadLimit: Long, val uploadLimit: Long,
     val ldapUrl: String, val ldapSearchFilter: String, val ldapManagerDn: String,

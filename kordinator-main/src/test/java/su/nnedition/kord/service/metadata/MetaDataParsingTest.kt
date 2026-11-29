@@ -1,5 +1,8 @@
 package su.nnedition.kord.service.metadata
 
+import kotlinx.serialization.json.Json
+
+import kotlinx.serialization.json.jsonObject
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.service.media.MediaFolderService
 import org.junit.jupiter.api.Assertions.*
@@ -30,11 +33,11 @@ class MetaDataParsingTest {
     }
     @Test
     fun ffprobeKeepsDatePrecisionAndRejectsInvalidDatesWithoutFailingTheTrack() {
-        val mapper = com.fasterxml.jackson.module.kotlin.jacksonObjectMapper()
+        val mapper = Json
         for ((raw, expected) in listOf("2026" to "2026", "2026.02" to "2026-02",
             "2026-02-27" to "2026-02-27", "2026-02-30" to null)) {
             val metadata = MetaData()
-            populateMetadata(mapper.readTree("""{"format":{"tags":{"date":"$raw"}},"streams":[]}"""), metadata)
+            populateMetadata(mapper.parseToJsonElement("""{"format":{"tags":{"date":"$raw"}},"streams":[]}""" ).jsonObject, metadata)
             assertEquals(expected, metadata.releaseDate?.toString())
             assertEquals(if (expected == null) null else 2026, metadata.year)
         }

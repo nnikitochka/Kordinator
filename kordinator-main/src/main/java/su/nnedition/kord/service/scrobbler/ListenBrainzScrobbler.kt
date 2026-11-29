@@ -1,7 +1,7 @@
 package su.nnedition.kord.service.scrobbler
 
 import su.nnedition.kord.domain.MediaFile
-import su.nnedition.kord.util.Util
+import su.nnedition.kord.serialization.toJsonValue
 import org.apache.http.client.ClientProtocolException
 import org.apache.http.client.methods.HttpPost
 import org.apache.http.entity.StringEntity
@@ -56,7 +56,7 @@ open class ListenBrainzScrobbler {
     private fun scrobble(registration: ListenBrainzRegistration) {
         val token = registration.token ?: return
         val request = HttpPost(registration.url)
-        request.entity = StringEntity(Util.toJson(registration.payload()), "UTF-8")
+        request.entity = StringEntity(registration.payload().toJsonValue().toString(), "UTF-8")
         request.setHeader("Authorization", "token $token")
         request.setHeader("Content-type", "application/json; charset=utf-8")
         val success = HttpClients.createDefault().use { client ->

@@ -1,5 +1,7 @@
 package su.nnedition.kord.service
 
+import kotlinx.serialization.Serializable
+
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.service.hls.HlsSession
 import su.nnedition.kord.service.media.MediaFileService
@@ -10,6 +12,7 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
+@Serializable
 data class VideoPlaybackSession(
     val id: String,
     val videoId: Int,

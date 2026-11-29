@@ -1,5 +1,7 @@
 package su.nnedition.kord.service
 
+import kotlinx.serialization.Serializable
+
 import de.umass.lastfm.Album as LastFmAlbum
 import de.umass.lastfm.ImageSize
 import su.nnedition.kord.domain.CoverArt
@@ -17,6 +19,7 @@ import java.net.http.HttpResponse
 import java.time.Duration
 import javax.imageio.ImageIO
 
+@Serializable
 data class ArtworkSearchResult(val imageUrl: String, val artist: String, val album: String)
 data class StoredArtwork(val relativePath: String, val contentType: String, val sizeBytes: Int)
 

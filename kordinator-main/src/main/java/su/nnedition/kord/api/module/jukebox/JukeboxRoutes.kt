@@ -1,6 +1,6 @@
 package su.nnedition.kord.api.module.jukebox
 
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import su.nnedition.kord.serialization.KordinatorJson
 import io.ktor.http.ContentDisposition
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -32,7 +32,7 @@ fun Route.jukeboxRoutes(
 ) {
     val MAX_QUEUE_SIZE = 5_000
 
-    val mapper = jacksonObjectMapper()
+    val json = KordinatorJson.api
 
     fun LocalUserPrincipal.libraryScope(): Set<Long>? = if (role == "ADMIN") null else allowedLibraryIds
 
@@ -87,7 +87,7 @@ fun Route.jukeboxRoutes(
         put("/queue") {
             val user = call.principal<LocalUserPrincipal>() ?: return@put call.respond(HttpStatusCode.Unauthorized)
             val request = try {
-                mapper.readValue(call.receiveText(), ReplaceJukeboxQueueRequest::class.java)
+                json.decodeFromString<ReplaceJukeboxQueueRequest>(call.receiveText())
             } catch (_: Exception) {
                 return@put call.respondJson(ApiError("invalid_request", "Expected a JSON trackIds array"), HttpStatusCode.BadRequest)
             }
@@ -116,7 +116,7 @@ fun Route.jukeboxRoutes(
         post("/commands") {
             val user = call.principal<LocalUserPrincipal>() ?: return@post call.respond(HttpStatusCode.Unauthorized)
             val request = try {
-                mapper.readValue(call.receiveText(), JukeboxCommandRequest::class.java)
+                json.decodeFromString<JukeboxCommandRequest>(call.receiveText())
             } catch (_: Exception) {
                 return@post call.respondJson(ApiError("invalid_request", "Expected a JSON jukebox command"), HttpStatusCode.BadRequest)
             }

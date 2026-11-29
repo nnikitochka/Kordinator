@@ -1,5 +1,7 @@
 package su.nnedition.kord.ktor
 
+import kotlinx.serialization.json.Json
+
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
@@ -53,7 +55,7 @@ class KordinatorLibraryRoutesTest {
             routing {
                 libraryRoutes(mediaFiles, folders,
                     currentUser = { call -> if (call.request.headers["X-Test-User"] == "alice") LocalUserPrincipal(1, "alice", "USER", setOf(3)) else null },
-                    objectMapper = mapper,
+                    json = Json,
                 )
             }
         }
@@ -93,7 +95,7 @@ class KordinatorLibraryRoutesTest {
             routing {
                 libraryRoutes(mediaFiles, folders,
                     currentUser = { call -> if (call.request.headers["X-Test-User"] == "alice") LocalUserPrincipal(1, "alice", "USER", setOf(3)) else null },
-                    objectMapper = jacksonObjectMapper(),
+                    json = Json,
                 )
             }
         }

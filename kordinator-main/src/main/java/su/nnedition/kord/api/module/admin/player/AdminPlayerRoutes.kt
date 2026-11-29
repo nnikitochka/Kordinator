@@ -17,7 +17,7 @@ import su.nnedition.kord.api.ApiError
 import su.nnedition.kord.api.module.admin.settings.AdminPlayersResponse
 import su.nnedition.kord.api.module.admin.settings.AdminTranscodingOption
 import su.nnedition.kord.api.module.admin.settings.UpdatePlayerSettingsRequest
-import su.nnedition.kord.api.support.jsonMapper
+import su.nnedition.kord.api.support.apiJson
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.toAdminPlayerResponse
 
@@ -60,7 +60,7 @@ fun Route.adminPlayerRoutes(
         val player = players.getPlayerById(id)
             ?: return@put call.respondJson(ApiError("player_not_found", "Player does not exist"), HttpStatusCode.NotFound)
         val request = try {
-            jsonMapper.readValue(call.receiveText(), UpdatePlayerSettingsRequest::class.java)
+            apiJson.decodeFromString<UpdatePlayerSettingsRequest>(call.receiveText())
         } catch (_: Exception) {
             call.respondJson(ApiError("invalid_request", "Expected a complete player settings object"), HttpStatusCode.BadRequest)
             return@put

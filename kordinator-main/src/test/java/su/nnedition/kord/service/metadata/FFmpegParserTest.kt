@@ -1,13 +1,14 @@
 package su.nnedition.kord.service.metadata
 
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 class FFmpegParserTest {
     @Test
     fun readsFormatAndStreamTagsAndIgnoresEmbeddedCoverArt() {
-        val json = jacksonObjectMapper().readTree("""
+        val json = Json.parseToJsonElement("""
             {"format":{"duration":"42.5","bit_rate":"192000","tags":{"ARTIST":"Artist","track":"4","date":"2020"}},
              "streams":[
                {"index":0,"codec_type":"video","codec_name":"mjpeg","width":600,"height":600,"tags":{"title":"Cover"}},
@@ -17,7 +18,7 @@ class FFmpegParserTest {
              ]}
         """.trimIndent())
         val result = MetaData()
-        populateMetadata(json, result)
+        populateMetadata(json.jsonObject, result)
         assertEquals("Artist", result.artist)
         assertEquals("Song", result.title)
         assertEquals(4, result.trackNumber)

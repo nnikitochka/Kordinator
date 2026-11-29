@@ -13,7 +13,7 @@ import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.ApiError
 import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.module.admin.user.SetUserLibrariesRequest
-import su.nnedition.kord.api.support.jsonMapper
+import su.nnedition.kord.api.support.apiJson
 import su.nnedition.kord.api.support.respondJson
 
 fun Route.adminUserLibrariesRoutes(
@@ -49,7 +49,7 @@ fun Route.adminUserLibrariesRoutes(
             return@put
         }
         val request = try {
-            jsonMapper.readValue(call.receiveText(), SetUserLibrariesRequest::class.java)
+            apiJson.decodeFromString<SetUserLibrariesRequest>(call.receiveText())
         } catch (_: Exception) {
             call.respondJson(ApiError("invalid_request", "Expected a libraryIds array"), HttpStatusCode.BadRequest)
             return@put

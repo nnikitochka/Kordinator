@@ -17,7 +17,7 @@ import su.nnedition.kord.api.ApiError
 import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.scanDispatcher
 import su.nnedition.kord.api.support.catalogLibraryScope
-import su.nnedition.kord.api.support.jsonMapper
+import su.nnedition.kord.api.support.apiJson
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.toCatalogTrackResponse
 import su.nnedition.kord.api.support.toResponse
@@ -48,7 +48,7 @@ fun Route.shareRoutes(
                 "Track catalog is not configured"
             ), HttpStatusCode.ServiceUnavailable)
         val request = try {
-            jsonMapper.readValue(call.receiveText(), CreateShareRequest::class.java)
+            apiJson.decodeFromString<CreateShareRequest>(call.receiveText())
         } catch (_: Exception) {
             call.respondJson(ApiError("invalid_request", "Expected trackIds, optional description and expiresAt"), HttpStatusCode.BadRequest)
             return@post
@@ -79,7 +79,7 @@ fun Route.shareRoutes(
         val id = call.parameters["id"]?.toLongOrNull()?.takeIf { it >= 0 }
                 ?: return@put call.respondJson(ApiError("invalid_request", "Share ID must be non-negative"), HttpStatusCode.BadRequest)
         val request = try {
-            jsonMapper.readValue(call.receiveText(), UpdateShareRequest::class.java)
+            apiJson.decodeFromString<UpdateShareRequest>(call.receiveText())
         } catch (_: Exception) {
             call.respondJson(ApiError("invalid_request", "Expected description and expiresAt"), HttpStatusCode.BadRequest)
             return@put

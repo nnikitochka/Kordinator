@@ -1,6 +1,6 @@
 package su.nnedition.kord.api.module.bookmark
 
-import com.fasterxml.jackson.databind.ObjectMapper
+import kotlinx.serialization.json.Json
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.principal
 import io.ktor.server.request.receiveText
@@ -21,7 +21,7 @@ import su.nnedition.kord.api.support.respondJson
 /** Bearer-scoped resume positions and comments for the standalone Ktor API. */
 fun Route.bookmarkRoutes(
     service: StandaloneBookmarkService?,
-    objectMapper: ObjectMapper,
+    json: Json,
     databaseDispatcher: CoroutineDispatcher,
     accountDispatcher: CoroutineDispatcher,
 ) {
@@ -46,7 +46,7 @@ fun Route.bookmarkRoutes(
             )
         }
         val request = try {
-            objectMapper.readValue(call.receiveText(), SetBookmarkRequest::class.java)
+            json.decodeFromString<SetBookmarkRequest>(call.receiveText())
         } catch (_: Exception) {
             return@put call.respondJson(
                 ApiError("invalid_request", "Expected non-negative positionMillis and optional comment"),

@@ -31,7 +31,7 @@ import su.nnedition.kord.api.MAX_AVATAR_BYTES
 import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.module.user.profile.AvatarResponse
 import su.nnedition.kord.api.support.MAX_PASSWORD_LENGTH
-import su.nnedition.kord.api.support.jsonMapper
+import su.nnedition.kord.api.support.apiJson
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.toUserSettingsResponse
 
@@ -55,7 +55,7 @@ fun Route.userProfileRoutes(
         val service = context.settingsService
             ?: return@patch call.respondJson(ApiError("unavailable", "User settings are not configured"), HttpStatusCode.ServiceUnavailable)
         val request = try {
-            jsonMapper.readValue(call.receiveText(), UpdateUserSettingsRequest::class.java)
+            apiJson.decodeFromString<UpdateUserSettingsRequest>(call.receiveText())
         } catch (_: Exception) {
             call.respondJson(ApiError("invalid_request", "Expected a JSON object with user setting fields"), HttpStatusCode.BadRequest)
             return@patch
@@ -222,7 +222,7 @@ fun Route.userProfileRoutes(
         val user = call.principal<LocalUserPrincipal>()
             ?: return@put call.respond(HttpStatusCode.Unauthorized)
         val request = try {
-            jsonMapper.readValue(call.receiveText(), ChangePasswordRequest::class.java)
+            apiJson.decodeFromString<ChangePasswordRequest>(call.receiveText())
         } catch (_: Exception) {
             call.respondJson(ApiError("invalid_request", "Expected currentPassword and newPassword"), HttpStatusCode.BadRequest)
             return@put

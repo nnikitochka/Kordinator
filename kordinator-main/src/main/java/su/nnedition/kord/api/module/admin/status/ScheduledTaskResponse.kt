@@ -1,5 +1,8 @@
 package su.nnedition.kord.api.module.admin.status
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 data class ScheduledTaskResponse(
     val name: String,
     val createdAt: String,

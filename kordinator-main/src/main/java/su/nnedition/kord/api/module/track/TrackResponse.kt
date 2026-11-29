@@ -1,5 +1,8 @@
 package su.nnedition.kord.api.module.track
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 data class TrackResponse(
     val id: Long,
     val libraryId: Long,

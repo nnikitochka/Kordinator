@@ -1,5 +1,7 @@
 package su.nnedition.kord.service
 
+import kotlinx.serialization.Serializable
+
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.BasicFileAttributes
@@ -25,6 +27,7 @@ class DatabaseService(
 ) {
     private val changeLogs = DatabaseChangeLogSupport()
 
+    @Serializable
     data class OperationStatus(
         val version: Long,
         val running: Boolean,

@@ -12,7 +12,7 @@ import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.ApiError
 import su.nnedition.kord.api.authDispatcher
-import su.nnedition.kord.api.support.jsonMapper
+import su.nnedition.kord.api.support.apiJson
 import su.nnedition.kord.api.support.respondJson
 
 fun Route.adminUserRoutes(
@@ -59,7 +59,7 @@ fun Route.adminUserRoutes(
             return@post
         }
         val request = try {
-            jsonMapper.readValue(call.receiveText(), CreateUserRequest::class.java)
+            apiJson.decodeFromString<CreateUserRequest>(call.receiveText())
         } catch (_: Exception) {
             call.respondJson(
                 ApiError(

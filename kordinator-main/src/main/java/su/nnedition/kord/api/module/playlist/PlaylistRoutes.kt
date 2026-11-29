@@ -18,7 +18,7 @@ import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.ApiError
 import su.nnedition.kord.api.scanDispatcher
 import su.nnedition.kord.api.support.catalogLibraryScope
-import su.nnedition.kord.api.support.jsonMapper
+import su.nnedition.kord.api.support.apiJson
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.toResponse
 
@@ -53,7 +53,7 @@ fun Route.playlistRoutes(
             return@post
         }
         val request = try {
-            jsonMapper.readValue(call.receiveText(), SavePlaylistRequest::class.java)
+            apiJson.decodeFromString<SavePlaylistRequest>(call.receiveText())
         } catch (_: Exception) {
             call.respondJson(ApiError("invalid_request", "Expected name and optional trackIds"), HttpStatusCode.BadRequest)
             return@post
@@ -127,7 +127,7 @@ fun Route.playlistRoutes(
         val playlistId = call.parameters["id"]?.toLongOrNull()?.takeIf { it >= 0 }
                 ?: return@put call.respondJson(ApiError("invalid_request", "Playlist ID must be non-negative"), HttpStatusCode.BadRequest)
         val request = try {
-            jsonMapper.readValue(call.receiveText(), SetPlaylistReadersRequest::class.java)
+            apiJson.decodeFromString<SetPlaylistReadersRequest>(call.receiveText())
         } catch (_: Exception) {
             return@put call.respondJson(ApiError("invalid_request", "Expected userIds"), HttpStatusCode.BadRequest)
         }
@@ -174,7 +174,7 @@ fun Route.playlistRoutes(
             return@put
         }
         val request = try {
-            jsonMapper.readValue(call.receiveText(), SavePlaylistRequest::class.java)
+            apiJson.decodeFromString<SavePlaylistRequest>(call.receiveText())
         } catch (_: Exception) {
             call.respondJson(ApiError("invalid_request", "Expected name and trackIds"), HttpStatusCode.BadRequest)
             return@put

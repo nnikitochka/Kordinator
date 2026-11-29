@@ -1,5 +1,8 @@
 package su.nnedition.kord.api.module.admin.settings
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 data class UpdateDatabaseSettingsRequest(
     val configType: String,
     val driver: String = "",

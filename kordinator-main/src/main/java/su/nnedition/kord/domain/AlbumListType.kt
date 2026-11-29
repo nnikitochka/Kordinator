@@ -1,5 +1,8 @@
 package su.nnedition.kord.domain
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 enum class AlbumListType(
     val id: String,
     val description: String

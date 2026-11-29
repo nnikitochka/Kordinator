@@ -1,9 +1,12 @@
 package su.nnedition.kord.command
 
+import kotlinx.serialization.Serializable
+
 import su.nnedition.kord.domain.CoverArtSource
 import su.nnedition.kord.domain.Theme
 
 /** General server settings submitted by the administration API. */
+@Serializable
 class GeneralSettingsCommand {
     var playlistFolder: String? = null
     var musicFileTypes: String? = null

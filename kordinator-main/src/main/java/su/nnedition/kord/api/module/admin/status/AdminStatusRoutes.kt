@@ -16,6 +16,7 @@ import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.ApiError
 import su.nnedition.kord.api.support.cacheMetric
 import su.nnedition.kord.api.support.respondJson
+import su.nnedition.kord.serialization.toJsonValue
 import su.nnedition.kord.api.support.toHealthComponent
 import su.nnedition.kord.api.support.toNowPlayingResponse
 import su.nnedition.kord.api.support.toTransferResponse
@@ -154,7 +155,7 @@ fun Route.adminStatusRoutes(
         val info = context.serverInfoService
             ?: return@get call.respondJson(ApiError("unavailable", "Server information service is not configured"), HttpStatusCode.ServiceUnavailable)
         call.response.headers.append(HttpHeaders.CacheControl, "no-store")
-        call.respondJson(withContext(Dispatchers.IO) { info.snapshot("Kordinator") })
+        call.respondJson(withContext(Dispatchers.IO) { info.snapshot("Kordinator").toJsonValue() })
     }
     get("/admin/server-log") {
         val actor = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
@@ -165,7 +166,7 @@ fun Route.adminStatusRoutes(
         val info = context.serverInfoService
             ?: return@get call.respondJson(ApiError("unavailable", "Server information service is not configured"), HttpStatusCode.ServiceUnavailable)
         call.response.headers.append(HttpHeaders.CacheControl, "no-store")
-        call.respondJson(withContext(Dispatchers.IO) { info.log() })
+        call.respondJson(withContext(Dispatchers.IO) { info.log().toJsonValue() })
     }
     get("/admin/getting-started") {
         val actor = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)

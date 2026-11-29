@@ -1,6 +1,7 @@
 package su.nnedition.kord.api.module.video.caption
 
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import kotlinx.serialization.encodeToString
+import su.nnedition.kord.serialization.KordinatorJson
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -37,7 +38,7 @@ fun Route.videoCaptionRoutes(
 ) {
     val HTTP_DATE: DateTimeFormatter = DateTimeFormatter.RFC_1123_DATE_TIME.withZone(ZoneOffset.UTC)
 
-    val json = jacksonObjectMapper()
+    val json = KordinatorJson.api
 
     suspend fun accessibleVideo(call: ApplicationCall): MediaFile? {
         val user = call.principal<LocalUserPrincipal>()
@@ -48,7 +49,7 @@ fun Route.videoCaptionRoutes(
         val id = call.parameters["id"]?.toIntOrNull()
         if (id == null || id <= 0) {
             call.respondText(
-                json.writeValueAsString(ApiError("invalid_request", "Video ID must be a positive number")),
+                json.encodeToString(ApiError("invalid_request", "Video ID must be a positive number")),
                 ContentType.Application.Json,
                 HttpStatusCode.BadRequest,
             )
@@ -95,7 +96,7 @@ fun Route.videoCaptionRoutes(
                 href = "/api/v1/videos/$id/captions/$token",
             )
         }
-        call.respondText(json.writeValueAsString(response), ContentType.Application.Json)
+        call.respondText(json.encodeToString(response), ContentType.Application.Json)
     }
 
     suspend fun read(call: ApplicationCall, head: Boolean) {
