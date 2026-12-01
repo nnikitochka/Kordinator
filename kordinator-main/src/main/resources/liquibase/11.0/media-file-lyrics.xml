@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                   http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+    <changeSet id="media-file-lyrics-1" author="kordinator">
+        <createTable tableName="track_lyrics">
+            <column name="media_file_id" type="INT">
+                <constraints primaryKey="true" nullable="false" primaryKeyName="pk_track_lyrics"/>
+            </column>
+            <column name="sidecar_modified" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="sidecar_size" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="track_lyrics" baseColumnNames="media_file_id"
+                                 constraintName="fk_track_lyrics_media_file" referencedTableName="media_file"
+                                 referencedColumnNames="id" onDelete="CASCADE"/>
+    </changeSet>
+</databaseChangeLog>

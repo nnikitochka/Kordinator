@@ -32,4 +32,5 @@
     <include file="drop-internet-radio.xml" relativeToChangelogFile="true"/>
     <include file="kordinator-api-sessions.xml" relativeToChangelogFile="true"/>
     <include file="release-date.xml" relativeToChangelogFile="true"/>
+    <include file="media-file-lyrics.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>

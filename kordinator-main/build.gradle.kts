@@ -15,6 +15,12 @@ plugins {
     id("com.gradleup.shadow")
 }
 
+repositories {
+    maven("https://jitpack.io") {
+        content { includeModule("com.github.nnikitochka", "LrcLib") }
+    }
+}
+
 java {
     toolchain {
         languageVersion.set(JavaLanguageVersion.of(25))
@@ -42,6 +48,7 @@ application {
 }
 
 dependencies {
+    implementation("com.github.nnikitochka:LrcLib:1.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
     implementation("org.jetbrains.kotlin:kotlin-stdlib:2.3.20")
     implementation("org.jetbrains.kotlin:kotlin-reflect:2.3.20")
