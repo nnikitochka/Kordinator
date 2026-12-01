@@ -1,4 +1,4 @@
-package su.nnedition.kord.api.module.track
+package su.nnedition.kord.api.module.track.lyric
 
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.routing.Route

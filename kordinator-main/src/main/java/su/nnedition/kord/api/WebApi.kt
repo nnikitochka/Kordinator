@@ -85,7 +85,7 @@ import su.nnedition.kord.api.module.public.publicRoutes
 import su.nnedition.kord.api.module.search.searchRoutes
 import su.nnedition.kord.api.module.share.shareRoutes
 import su.nnedition.kord.api.module.track.trackRoutes
-import su.nnedition.kord.api.module.track.trackLyricsRoutes
+import su.nnedition.kord.api.module.track.lyric.trackLyricsRoutes
 import su.nnedition.kord.api.module.user.playback.userPlaybackRoutes
 import su.nnedition.kord.api.module.user.profile.userProfileRoutes
 
