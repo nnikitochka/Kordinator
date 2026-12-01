@@ -19,6 +19,7 @@ import su.nnedition.kord.service.JukeboxService
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
 import su.nnedition.kord.service.LastFmService
 import su.nnedition.kord.service.LyricsService
+import su.nnedition.kord.service.lyrics.TrackLyricsService
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.MusicFolderAdministrationService
@@ -99,4 +100,5 @@ class ApiContext(
     val loginRateLimiter: LoginRateLimiter,
     val recoveryRateLimiter: LoginRateLimiter,
     val scanScope: CoroutineScope?,
+    val trackLyricsService: TrackLyricsService? = null,
 )

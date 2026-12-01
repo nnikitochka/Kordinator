@@ -31,7 +31,9 @@ fun Route.searchRoutes(
         val limitValue = call.request.queryParameters["limit"]
         val offset = offsetValue?.toIntOrNull() ?: if (offsetValue == null) 0 else null
         val limit = limitValue?.toIntOrNull() ?: if (limitValue == null) 25 else null
-        if (query.isNullOrEmpty() || offset == null || offset < 0 || limit == null || limit !in 1..100) {
+        val scope = call.request.queryParameters["scope"]
+        if (query.isNullOrEmpty() || offset == null || offset < 0 || limit == null || limit !in 1..100 ||
+            scope != null && scope != "lyrics") {
             call.respondJson(
                 ApiError(
                     "invalid_request",
@@ -40,6 +42,27 @@ fun Route.searchRoutes(
             return@get
         }
         val accessibleLibraries = call.catalogLibraryScope()
+        if (scope == "lyrics") {
+            if (query.length > 512) {
+                call.respondJson(ApiError("invalid_request", "Lyrics query must not exceed 512 characters"), HttpStatusCode.BadRequest)
+                return@get
+            }
+            val lyricsService = context.trackLyricsService
+            if (lyricsService == null) {
+                call.respondJson(ApiError("unavailable", "Lyrics search is not configured"), HttpStatusCode.ServiceUnavailable)
+                return@get
+            }
+            val result = withContext(scanDispatcher) {
+                lyricsService.search(query, offset, limit, accessibleLibraries)
+                    ?.let { it.totalHits to context.mediaCatalogService.tracksByCoreIds(it.trackIds.map(Int::toLong), accessibleLibraries) }
+            }
+            if (result == null) {
+                call.respondJson(ApiError("unavailable", "Lyrics search is not configured"), HttpStatusCode.ServiceUnavailable)
+                return@get
+            }
+            call.respondJson(SearchResponse(query, offset, result.first, result.second.map { it.toCatalogTrackResponse() }))
+            return@get
+        }
         val (matches, total) = withContext(scanDispatcher) {
             context.mediaCatalogService.tracks(null, query, limit, offset, accessibleLibraries) to
                     context.mediaCatalogService.countTracks(null, query, accessibleLibraries)

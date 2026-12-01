@@ -27,6 +27,9 @@ import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.StandaloneRatingService
 import su.nnedition.kord.service.StandaloneScrobbleService
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
+import su.nnedition.kord.service.lyrics.LyricsMetadataDao
+import su.nnedition.kord.service.lyrics.LyricsSearchService
+import su.nnedition.kord.service.lyrics.TrackLyricsService
 
 object Kordinator {
     @JvmStatic
@@ -76,6 +79,12 @@ object Kordinator {
         val settingsService = runtime.createSettingsService()
         val mediaFolderService = runtime.createMediaFolderService()
         val mediaCatalogService = KtorCoreMediaCatalogService(runtime.createDataSource(), standaloneDatabase.dataSource)
+        val trackLyricsService = TrackLyricsService(
+            mediaCatalogService,
+            mediaFolderService,
+            LyricsMetadataDao(runtime.createDataSource()),
+            LyricsSearchService(runtime.createAnalyzerFactory(), runtime.createIndexManager()),
+        )
         val playlistService = StandalonePlaylistService(standaloneDatabase.dataSource, mediaCatalogService)
         val favoriteService = StandaloneFavoriteService(standaloneDatabase.dataSource, mediaCatalogService)
         val playQueueService = StandalonePlayQueueService(standaloneDatabase.dataSource, mediaCatalogService)
@@ -239,6 +248,7 @@ object Kordinator {
                 artworkSearchService,
                 artworkManagementService,
                 videoBookmarkService,
+                trackLyricsService = trackLyricsService,
             )
         }
         lifecycle.registerShutdown("ktor-server") { server.stop(1_000, 5_000) }

@@ -34,6 +34,7 @@ import su.nnedition.kord.service.JukeboxService
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
 import su.nnedition.kord.service.LastFmService
 import su.nnedition.kord.service.LyricsService
+import su.nnedition.kord.service.lyrics.TrackLyricsService
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.MusicFolderAdministrationService
@@ -84,6 +85,7 @@ import su.nnedition.kord.api.module.public.publicRoutes
 import su.nnedition.kord.api.module.search.searchRoutes
 import su.nnedition.kord.api.module.share.shareRoutes
 import su.nnedition.kord.api.module.track.trackRoutes
+import su.nnedition.kord.api.module.track.trackLyricsRoutes
 import su.nnedition.kord.api.module.user.playback.userPlaybackRoutes
 import su.nnedition.kord.api.module.user.profile.userProfileRoutes
 
@@ -140,6 +142,7 @@ fun Application.configureApiRouting(
     artworkSearchService: StandaloneArtworkSearchService? = null,
     artworkManagementService: ArtworkManagementService? = null,
     videoBookmarkService: StandaloneVideoBookmarkService? = null,
+    trackLyricsService: TrackLyricsService? = null,
 ) {
     val audioTranscoding = transcodingService?.let(::StandaloneAudioTranscodingService)
     val loginRateLimiter = LoginRateLimiter()
@@ -208,6 +211,7 @@ fun Application.configureApiRouting(
         loginRateLimiter = loginRateLimiter,
         recoveryRateLimiter = recoveryRateLimiter,
         scanScope = scanScope,
+        trackLyricsService = trackLyricsService,
     )
     routing {
         publicRoutes(api)
@@ -220,6 +224,7 @@ fun Application.configureApiRouting(
                     artistRoutes(api)
                     catalogRoutes(api)
                     trackRoutes(api)
+                    trackLyricsRoutes(api)
                     metadataRoutes(api)
                     mediaRoutes(api)
                 }
