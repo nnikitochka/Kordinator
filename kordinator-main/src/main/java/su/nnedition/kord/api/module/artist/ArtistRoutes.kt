@@ -14,6 +14,7 @@ import su.nnedition.kord.api.support.decodeKordinatorCatalogId
 import su.nnedition.kord.api.support.kordinatorCatalogId
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.toResponse
+import su.nnedition.kord.model.ReleaseDate
 
 fun Route.artistRoutes(
     context: ApiContext
@@ -82,13 +83,15 @@ fun Route.artistRoutes(
             .mapNotNull { track -> track.album?.takeIf(String::isNotBlank)?.let { it to track } }
             .groupBy({ it.first }, { it.second })
             .map { (name, albumTracks) ->
+                val date = ReleaseDate.mostCommon(albumTracks.map { it.releaseDate })
                 AlbumSummaryResponse(
                     kordinatorCatalogId(selector.first, name), selector.first, name,
                     albumTracks.first().albumArtist ?: albumTracks.first().artist,
-                    albumTracks.mapNotNull { it.year }.maxOrNull(),
+                    date?.year,
                     albumTracks.firstNotNullOfOrNull { it.genre },
                     albumTracks.size.toLong(),
                     albumTracks.sumOf { it.durationSeconds.toLong() },
+                    date?.toString(),
                 )
             }
             .sortedBy { it.name.lowercase() }
