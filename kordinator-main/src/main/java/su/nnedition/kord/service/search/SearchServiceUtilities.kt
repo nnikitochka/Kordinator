@@ -97,6 +97,7 @@ class SearchServiceUtilities(
                 addMediaFileIfAnyMatch.accept(destination.mediaFiles, documentId)
             IndexType.ARTIST_ID3 -> addArtistId3IfAnyMatch.accept(destination.artists, documentId)
             IndexType.ALBUM_ID3 -> addAlbumId3IfAnyMatch.accept(destination.albums, documentId)
+            IndexType.LYRICS -> Unit
         }
     }
 }

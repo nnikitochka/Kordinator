@@ -21,6 +21,10 @@ enum class IndexType(private val fields: Array<String>, private val boosts: Map<
     ARTIST_ID3(
         arrayOf(FieldNames.ARTIST),
         emptyMap()
+    ),
+    LYRICS(
+        arrayOf(FieldNames.LYRICS),
+        emptyMap()
     );
 
     fun getBoosts(): Map<String, Float> = boosts

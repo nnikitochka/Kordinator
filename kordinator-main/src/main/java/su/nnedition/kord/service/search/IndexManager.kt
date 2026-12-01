@@ -9,7 +9,9 @@ import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MediaLibraryStatistics
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.service.SettingsService
-import su.nnedition.kord.util.FileUtil
+import su.nnedition.kord.service.lyrics.LyricsIndexLifecycle
+import su.nnedition.kord.service.lyrics.LyricsFileReader
+import su.nnedition.kord.service.lyrics.LyricsMetadataDao
 import su.nnedition.kord.util.Util
 import org.apache.lucene.document.Document
 import org.apache.lucene.index.DirectoryReader
@@ -28,21 +30,23 @@ import java.util.EnumSet
 import java.util.Optional
 import java.util.concurrent.ConcurrentHashMap
 import java.util.function.Function
-import java.util.regex.Pattern
 import java.util.stream.Collectors
 
 /** Owns Lucene index writers, searchers, and on-disk index lifecycle. */
-class IndexManager(
+class IndexManager @JvmOverloads constructor(
     private val analyzerFactory: AnalyzerFactory,
     private val documentFactory: DocumentFactory,
     private val mediaFileDao: MediaFileDao,
     private val artistDao: ArtistDao,
-    private val albumDao: AlbumDao
+    private val albumDao: AlbumDao,
+    lyricsReader: LyricsFileReader = LyricsFileReader(),
+    lyricsMetadataDao: LyricsMetadataDao? = null,
 ) {
     private var rootIndexDirectory: Path = SettingsService.getKordinatorHome().resolve(INDEX_ROOT_DIR_NAME + INDEX_VERSION)
     private val getIndexDirectory = Function<IndexType, Path> { rootIndexDirectory.resolve(it.toString().lowercase()) }
     private val searchers = ConcurrentHashMap<IndexType, SearcherManager>()
     private val writers = ConcurrentHashMap<IndexType, IndexWriter>()
+    private val lyricsLifecycle = LyricsIndexLifecycle(lyricsReader, documentFactory, lyricsMetadataDao)
 
     fun index(album: Album) {
         val primaryKey = documentFactory.createPrimarykey(album)
@@ -67,6 +71,7 @@ class IndexManager(
     fun index(mediaFile: MediaFile, musicFolder: MusicFolder) {
         val primaryKey = documentFactory.createPrimarykey(mediaFile)
         try {
+            lyricsLifecycle.index(mediaFile, musicFolder, writers[IndexType.LYRICS])
             when {
                 mediaFile.isFile -> writers[IndexType.SONG]!!.updateDocument(
                     primaryKey,
@@ -86,27 +91,34 @@ class IndexManager(
         }
     }
 
-    fun startIndexing() {
+    @JvmOverloads
+    fun startIndexing(rebuildLyrics: Boolean = false) {
+        lyricsLifecycle.begin(rebuildLyrics)
         EnumSet.allOf(IndexType::class.java).parallelStream().forEach { type ->
             try {
-                writers[type] = createIndexWriter(type)
+                writers[type] = createIndexWriter(type, rebuildLyrics && type == IndexType.LYRICS)
             } catch (error: IOException) {
                 LOG.error("Failed to create search index for {}", type, error)
+                if (rebuildLyrics && type == IndexType.LYRICS) lyricsLifecycle.writerUnavailable()
             }
         }
+        if (rebuildLyrics && writers[IndexType.LYRICS] == null) lyricsLifecycle.writerUnavailable()
     }
 
     @Throws(IOException::class)
-    private fun createIndexWriter(indexType: IndexType): IndexWriter {
+    private fun createIndexWriter(indexType: IndexType, recreate: Boolean = false): IndexWriter {
         val indexDirectory = getIndexDirectory.apply(indexType)
-        val config = IndexWriterConfig(analyzerFactory.getAnalyzer())
+        val config = IndexWriterConfig(if (indexType == IndexType.LYRICS) analyzerFactory.getLyricsAnalyzer() else analyzerFactory.getAnalyzer())
+        if (recreate) config.setOpenMode(IndexWriterConfig.OpenMode.CREATE)
         return IndexWriter(FSDirectory.open(indexDirectory), config)
     }
 
     fun expunge() {
         deleteDocuments(IndexType.ARTIST, mediaFileDao.getArtistExpungeCandidates().map(documentFactory::createPrimarykey), "artist")
         deleteDocuments(IndexType.ALBUM, mediaFileDao.getAlbumExpungeCandidates().map(documentFactory::createPrimarykey), "album")
-        deleteDocuments(IndexType.SONG, mediaFileDao.getSongExpungeCandidates().map(documentFactory::createPrimarykey), "song")
+        val songKeys = mediaFileDao.getSongExpungeCandidates().map(documentFactory::createPrimarykey)
+        deleteDocuments(IndexType.SONG, songKeys, "song")
+        deleteDocuments(IndexType.LYRICS, songKeys, "lyrics")
         deleteDocuments(IndexType.ARTIST_ID3, artistDao.getExpungeCandidates().map(documentFactory::createPrimarykey), "artistId3")
         deleteDocuments(IndexType.ALBUM_ID3, albumDao.getExpungeCandidates().map(documentFactory::createPrimarykey), "albumId3")
     }
@@ -120,8 +132,26 @@ class IndexManager(
     }
 
     /** Closes all writers and refreshes their corresponding searchers after a scan. */
-    fun stopIndexing(statistics: MediaLibraryStatistics) {
-        EnumSet.allOf(IndexType::class.java).parallelStream().forEach { type -> stopIndexing(type, statistics) }
+    @JvmOverloads
+    fun stopIndexing(statistics: MediaLibraryStatistics, successful: Boolean = true) {
+        EnumSet.allOf(IndexType::class.java).parallelStream().forEach { type ->
+            if (type == IndexType.LYRICS && lyricsLifecycle.shouldRollback(successful)) rollbackLyricsIndex()
+            else stopIndexing(type, statistics)
+        }
+        lyricsLifecycle.persistMetadata(successful)
+        lyricsLifecycle.finish()
+    }
+
+    private fun rollbackLyricsIndex() {
+        writers.computeIfPresent(IndexType.LYRICS) { type, writer ->
+            try {
+                writer.rollback()
+                searchers[type]?.maybeRefresh()
+            } catch (failure: Exception) {
+                LOG.error("Failed to roll back the lyrics index", failure)
+            }
+            null
+        }
     }
 
     private fun stopIndexing(type: IndexType, statistics: MediaLibraryStatistics) {
@@ -238,23 +268,7 @@ class IndexManager(
     }
 
     @Throws(IOException::class)
-    fun deleteOldIndexFiles() {
-        Files.list(SettingsService.getKordinatorHome()).use { files ->
-            files.filter { LEGACY_INDEX_PATTERN.matcher(it.fileName.toString()).matches() }
-                .forEach { path ->
-                    LOG.info("Found legacy index file. Try to delete : {}", path)
-                    FileUtil.delete(path)
-                }
-        }
-        Files.list(SettingsService.getKordinatorHome()).use { files ->
-            files.filter { NON_CURRENT_INDEX_PATTERN.matcher(it.fileName.toString()).matches() }
-                .filter { it != rootIndexDirectory }
-                .forEach { path ->
-                    LOG.info("Found old index file. Try to delete : {}", path)
-                    FileUtil.delete(path)
-                }
-        }
-    }
+    fun deleteOldIndexFiles() = IndexDirectoryMaintenance(rootIndexDirectory).deleteOldIndexFiles()
 
     fun initializeIndexDirectory() {
         if (Files.exists(rootIndexDirectory)) {
@@ -273,7 +287,5 @@ class IndexManager(
         private val LOG = LoggerFactory.getLogger(IndexManager::class.java)
         private const val INDEX_VERSION = 19
         private const val INDEX_ROOT_DIR_NAME = "index"
-        private val LEGACY_INDEX_PATTERN: Pattern = Pattern.compile("^lucene\\d+$")
-        private val NON_CURRENT_INDEX_PATTERN: Pattern = Pattern.compile("^index\\d+$")
     }
 }

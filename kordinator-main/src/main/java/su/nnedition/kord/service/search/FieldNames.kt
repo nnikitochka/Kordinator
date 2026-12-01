@@ -11,4 +11,5 @@ object FieldNames {
     const val ARTIST = "artist"
     const val ALBUM = "album"
     const val TITLE = "title"
+    const val LYRICS = "lyrics"
 }

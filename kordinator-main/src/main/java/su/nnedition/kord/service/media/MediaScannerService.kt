@@ -97,10 +97,11 @@ class MediaScannerService(
         log.info("Starting to scan media library.")
         val statistics = MediaLibraryStatistics()
         log.debug("New last scan date is {}", statistics.getScanDate())
+        var successful = false
         try {
         scanCounter.set(0)
             mediaFiles.setMemoryCacheEnabled(false)
-            indexManager.startIndexing()
+            indexManager.startIndexing(rebuildLyrics = true)
 
             val state = MediaLibraryScanState(statistics)
             val folders = mediaFolderService.getAllMusicFolders()
@@ -119,6 +120,7 @@ class MediaScannerService(
 
             MediaLibraryScanPersistence(albumsDao, artistsDao, mediaFilesDao, indexManager, coverArtService)
                 .persist(state, foldersById, pool)
+            successful = true
 
             if (settings.getClearFullScanSettingAfterScan()) {
                 settings.setClearFullScanSettingAfterScan(null as Boolean?)
@@ -130,7 +132,7 @@ class MediaScannerService(
             log.error("Failed to scan media library.", failure)
         } finally {
             mediaFiles.setMemoryCacheEnabled(true)
-            indexManager.stopIndexing(statistics)
+            indexManager.stopIndexing(statistics, successful)
             log.info("Media library scan took {}s", ChronoUnit.SECONDS.between(statistics.getScanDate(), Instant.now()))
         }
     }

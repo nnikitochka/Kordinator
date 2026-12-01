@@ -98,6 +98,12 @@ class DocumentFactory {
         fieldFolderPath.accept(this, musicFolder.path.toString())
     }
 
+    fun createLyricsDocument(trackId: Int, libraryId: Int, text: String): Document = Document().apply {
+        fieldId.accept(this, trackId)
+        add(IntPoint(FieldNames.FOLDER_ID, libraryId))
+        add(TextField(FieldNames.LYRICS, text, Store.NO))
+    }
+
     private fun interface Consumer3<T, U, V> {
         fun accept(first: T, second: U, third: V)
     }

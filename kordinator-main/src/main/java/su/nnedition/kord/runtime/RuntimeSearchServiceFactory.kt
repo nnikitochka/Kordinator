@@ -10,6 +10,7 @@ import su.nnedition.kord.service.search.IndexManager
 import su.nnedition.kord.service.search.QueryFactory
 import su.nnedition.kord.service.search.SearchServiceImpl
 import su.nnedition.kord.service.search.SearchServiceUtilities
+import su.nnedition.kord.service.lyrics.LyricsMetadataDao
 
 /** Builds search indexing, query and utility components. */
 object RuntimeSearchServiceFactory {
@@ -20,13 +21,16 @@ object RuntimeSearchServiceFactory {
     fun createDocumentFactory() = DocumentFactory()
 
     @JvmStatic
+    @JvmOverloads
     fun createIndexManager(
         analyzerFactory: AnalyzerFactory,
         documentFactory: DocumentFactory,
         mediaFileDao: MediaFileDao,
         artistDao: ArtistDao,
         albumDao: AlbumDao,
-    ) = IndexManager(analyzerFactory, documentFactory, mediaFileDao, artistDao, albumDao)
+        lyricsMetadataDao: LyricsMetadataDao? = null,
+    ) = IndexManager(analyzerFactory, documentFactory, mediaFileDao, artistDao, albumDao,
+        lyricsMetadataDao = lyricsMetadataDao)
 
     @JvmStatic
     fun createQueryFactory(analyzerFactory: AnalyzerFactory) = QueryFactory(analyzerFactory)

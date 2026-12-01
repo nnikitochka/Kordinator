@@ -12,6 +12,7 @@ import su.nnedition.kord.service.search.IndexManager
 import su.nnedition.kord.service.search.QueryFactory
 import su.nnedition.kord.service.search.SearchServiceImpl
 import su.nnedition.kord.service.search.SearchServiceUtilities
+import su.nnedition.kord.service.lyrics.LyricsMetadataDao
 
 /** Lazily assembles search components under the shared runtime lock. */
 internal class RuntimeSearchComposition(private val context: RuntimeCompositionContext) : RuntimeSearchComponents {
@@ -69,7 +70,7 @@ internal class RuntimeSearchComposition(private val context: RuntimeCompositionC
             val daos = context.persistenceGraph!!.daos
             indexManager = RuntimeSearchServiceFactory.createIndexManager(
                     createAnalyzerFactory(), createDocumentFactory(), daos.mediaFileDao,
-                    daos.artistDao, daos.albumDao)
+                    daos.artistDao, daos.albumDao, LyricsMetadataDao(context.persistenceGraph!!.dataSource))
         }
         return@synchronized indexManager!!
     }

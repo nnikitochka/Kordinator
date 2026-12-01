@@ -1,6 +1,7 @@
 package su.nnedition.kord.service.search
 
 import org.apache.lucene.analysis.Analyzer
+import org.apache.lucene.analysis.standard.StandardAnalyzer
 import org.apache.lucene.analysis.cjk.CJKWidthFilterFactory
 import org.apache.lucene.analysis.core.KeywordTokenizerFactory
 import org.apache.lucene.analysis.core.LowerCaseFilterFactory
@@ -18,6 +19,9 @@ import java.io.IOException
 class AnalyzerFactory {
     private var analyzer: Analyzer? = null
     private var queryAnalyzer: Analyzer? = null
+    private val lyricsTextAnalyzer: Analyzer by lazy { StandardAnalyzer() }
+
+    fun getLyricsAnalyzer(): Analyzer = lyricsTextAnalyzer
 
     @Throws(IOException::class)
     private fun addTokenFilterForUnderscoreRemovalAroundToken(builder: Builder) {
