@@ -3,13 +3,15 @@ package su.nnedition.kord.ktor
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
-import io.ktor.client.statement.bodyAsText
+import io.ktor.client.HttpClient
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
 import kotlinx.coroutines.delay
@@ -32,6 +34,47 @@ import kotlin.test.assertTrue
 class KtorStandalonePasswordRecoveryTest {
     @TempDir
     lateinit var home: Path
+
+    @Test
+    fun authJsonEndpointsRejectInvalidBodiesConsistently() {
+        HikariDataSource(HikariConfig().apply {
+            jdbcUrl = "jdbc:hsqldb:mem:standalone_auth_invalid_json_${home.fileName}"
+            driverClassName = "org.hsqldb.jdbc.JDBCDriver"
+            username = "sa"
+            password = ""
+            maximumPoolSize = 2
+        }).use { dataSource ->
+            StandaloneDatabase.migrate(dataSource)
+            val auth = LocalAuthService(dataSource)
+            val recovery = StandalonePasswordRecoveryService(auth, PasswordRecoveryEmailSender { _, _, _ -> })
+
+            testApplication {
+                application { configureApiRouting(authService = auth, passwordRecoveryService = recovery) }
+
+                val endpoints = listOf(
+                    Triple("/api/v1/auth/setup", """{"username":"admin","password":"a strong password"}""", """{"username":123,"password":"a strong password"}"""),
+                    Triple("/api/v1/auth/login", """{"username":"admin","password":"a strong password"}""", """{"username":123,"password":"a strong password"}"""),
+                    Triple("/api/v1/auth/password-recovery", """{"email":"admin@example.com"}""", """{"email":123}"""),
+                    Triple("/api/v1/auth/password-recovery/reset", """{"token":"invalid","newPassword":"a strong password"}""", """{"token":123,"newPassword":"a strong password"}"""),
+                )
+                for ((path, validBody, invalidTypeBody) in endpoints) {
+                    val malformedJson = client.assertInvalidAuthRequest(path, "{", ContentType.Application.Json)
+                    val invalidFieldType = client.assertInvalidAuthRequest(
+                        path,
+                        invalidTypeBody,
+                        ContentType.Application.Json,
+                    )
+                    val missingContentType = client.assertInvalidAuthRequest(path, validBody, null)
+                    val nonJsonContentType = client.assertInvalidAuthRequest(path, validBody, ContentType.Text.Plain)
+
+                    for (response in listOf(malformedJson, invalidFieldType, missingContentType, nonJsonContentType)) {
+                        assertEquals(400, response.first)
+                        assertTrue(response.second.contains("\"invalid_request\""), response.second)
+                    }
+                }
+            }
+        }
+    }
 
     @Test
     fun passwordRecoveryUsesNeutralResponsesOneTimeTokensAndRevokesSessions() {
@@ -110,5 +153,17 @@ class KtorStandalonePasswordRecoveryTest {
                 }.status.value)
             }
         }
+    }
+
+    private suspend fun HttpClient.assertInvalidAuthRequest(
+        path: String,
+        body: String,
+        requestContentType: ContentType?,
+    ): Pair<Int, String> {
+        val response = post(path) {
+            setBody(body)
+            if (requestContentType == null) headers.remove(HttpHeaders.ContentType) else contentType(requestContentType)
+        }
+        return response.status.value to response.bodyAsText()
     }
 }

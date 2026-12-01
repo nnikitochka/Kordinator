@@ -2,19 +2,46 @@ package su.nnedition.kord.api.module.auth
 
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
-import io.ktor.server.request.receiveText
+import io.ktor.server.plugins.ContentTransformationException
+import io.ktor.server.plugins.BadRequestException
+import io.ktor.server.plugins.UnsupportedMediaTypeException
+import io.ktor.server.application.ApplicationCall
+import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.post
 import io.ktor.server.routing.get
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.ApiError
 import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.support.MAX_PASSWORD_LENGTH
-import su.nnedition.kord.api.support.apiJson
 import su.nnedition.kord.api.support.respondJson
+
+private suspend inline fun <reified T : Any> ApplicationCall.receiveAuthRequest(errorMessage: String): T? = try {
+    receive<T>()
+} catch (failure: BadRequestException) {
+    failure.cancellationCause()?.let { throw it }
+    respondJson(ApiError("invalid_request", errorMessage), HttpStatusCode.BadRequest)
+    null
+} catch (_: ContentTransformationException) {
+    respondJson(ApiError("invalid_request", errorMessage), HttpStatusCode.BadRequest)
+    null
+} catch (_: UnsupportedMediaTypeException) {
+    respondJson(ApiError("invalid_request", errorMessage), HttpStatusCode.BadRequest)
+    null
+}
+
+private fun Throwable.cancellationCause(): CancellationException? {
+    var cause: Throwable? = this
+    while (cause != null) {
+        if (cause is CancellationException) return cause
+        cause = cause.cause
+    }
+    return null
+}
 
 fun Route.authRoutes(
     context: ApiContext
@@ -27,12 +54,7 @@ fun Route.authRoutes(
     }
     post("/auth/setup") {
         call.response.headers.append(HttpHeaders.CacheControl, "no-store")
-        val request = try {
-            apiJson.decodeFromString<LoginRequest>(call.receiveText())
-        } catch (_: Exception) {
-            call.respondJson(ApiError("invalid_request", "Expected username and password"), HttpStatusCode.BadRequest)
-            return@post
-        }
+        val request = call.receiveAuthRequest<LoginRequest>("Expected username and password") ?: return@post
         try {
             withContext(authDispatcher) { authService.createInitialAdmin(request.username, request.password) }
             call.respond(HttpStatusCode.Created)
@@ -52,12 +74,7 @@ fun Route.authRoutes(
         }
     }
     post("/auth/login") {
-        val request = try {
-            apiJson.decodeFromString<LoginRequest>(call.receiveText())
-        } catch (_: Exception) {
-            call.respondJson(ApiError("invalid_request", "Expected username and password"), HttpStatusCode.BadRequest)
-            return@post
-        }
+        val request = call.receiveAuthRequest<LoginRequest>("Expected username and password") ?: return@post
         if (request.username.length > 64 || request.password.length > MAX_PASSWORD_LENGTH) {
             call.respondJson(ApiError("invalid_request", "Username or password is too long"), HttpStatusCode.BadRequest)
             return@post
@@ -78,12 +95,7 @@ fun Route.authRoutes(
     }
     post("/auth/password-recovery") {
         call.response.headers.append(HttpHeaders.CacheControl, "no-store")
-        val request = try {
-            apiJson.decodeFromString<PasswordRecoveryRequest>(call.receiveText())
-        } catch (_: Exception) {
-            call.respondJson(ApiError("invalid_request", "Expected an email address"), HttpStatusCode.BadRequest)
-            return@post
-        }
+        val request = call.receiveAuthRequest<PasswordRecoveryRequest>("Expected an email address") ?: return@post
         val source = call.request.local.remoteHost
         if (!context.recoveryRateLimiter.isLimited(source)) {
             context.recoveryRateLimiter.recordFailure(source)
@@ -97,12 +109,7 @@ fun Route.authRoutes(
             call.respondJson(ApiError("unavailable", "Password recovery is not configured"), HttpStatusCode.ServiceUnavailable)
             return@post
         }
-        val request = try {
-            apiJson.decodeFromString<CompletePasswordRecoveryRequest>(call.receiveText())
-        } catch (_: Exception) {
-            call.respondJson(ApiError("invalid_request", "Expected a recovery token and new password"), HttpStatusCode.BadRequest)
-            return@post
-        }
+        val request = call.receiveAuthRequest<CompletePasswordRecoveryRequest>("Expected a recovery token and new password") ?: return@post
         val changed = try {
             withContext(authDispatcher) { service.reset(request.token, request.newPassword) }
         } catch (_: IllegalArgumentException) {
