@@ -486,10 +486,11 @@ class KtorCoreMediaCatalogService(
         val sizeBytes: Long,
         val modifiedAt: java.time.Instant?,
         val releaseDate: ReleaseDate?,
+        val accentColor: String?,
     ) {
         fun toStandalone(id: Long) = StandaloneTrack(
             id, libraryId.toLong(), relativePath, title, artist, album, albumArtist, discNumber, trackNumber,
-            year, genre, durationSeconds, sizeBytes, modifiedAt, releaseDate,
+            year, genre, durationSeconds, sizeBytes, modifiedAt, releaseDate, accentColor,
         )
     }
 
@@ -501,6 +502,7 @@ class KtorCoreMediaCatalogService(
         getLong("file_size"), getTimestamp("changed")?.toInstant(),
         ReleaseDate.parse(getString("release_date"))
             ?: ReleaseDate.fromYear(getObject("year")?.let { getInt("year") }),
+        getString("accent_color"),
     )
 
     private fun Long.toCoreFolderId(): Int {
@@ -526,7 +528,9 @@ class KtorCoreMediaCatalogService(
         )
         const val ALBUM_PAGE_SIZE = 100
         const val TRACK_COLUMNS = "id, folder_id, path, title, artist, album, album_artist, disc_number, " +
-            "track_number, year, genre, duration, file_size, changed, release_date"
+            "track_number, year, genre, duration, file_size, changed, release_date, " +
+            "(SELECT ca.accent_color FROM cover_art ca WHERE ca.entity_id = media_file.id " +
+            "AND ca.entity_type = 'MEDIA_FILE') AS accent_color"
     }
 }
 

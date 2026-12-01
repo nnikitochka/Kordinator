@@ -19,4 +19,5 @@ data class TrackResponse(
     val year: Int? = null,
     val genre: String? = null,
     val releaseDate: String? = null,
+    val accentColor: String? = null,
 )

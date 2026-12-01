@@ -79,7 +79,7 @@ internal fun StandaloneShare.toResponse(token: String?, tracks: List<TrackRespon
 )
 internal fun StandaloneTrack.toCatalogTrackResponse() = TrackResponse(
     id, libraryId, relativePath, title, artist, album, albumArtist, durationSeconds, sizeBytes, modifiedAt?.toString(),
-    discNumber, trackNumber, year, genre, releaseDate?.toString(),
+    discNumber, trackNumber, year, genre, releaseDate?.toString(), accentColor,
 )
 
 internal fun StandaloneAlbum.toResponse() = AlbumSummaryResponse(
@@ -92,7 +92,7 @@ internal fun StandaloneArtist.toResponse() = ArtistSummaryResponse(
 
 internal fun StandaloneTrack.toResponse() = TrackResponse(
     id, libraryId, relativePath, title, artist, album, albumArtist, durationSeconds, sizeBytes, modifiedAt?.toString(),
-    discNumber, trackNumber, year, genre, releaseDate?.toString(),
+    discNumber, trackNumber, year, genre, releaseDate?.toString(), accentColor,
 )
 
 internal fun MediaFile.toVideoResponse() = VideoResponse(

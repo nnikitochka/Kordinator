@@ -38,6 +38,7 @@ data class StandaloneTrack(
     val sizeBytes: Long,
     val modifiedAt: Instant?,
     val releaseDate: ReleaseDate? = ReleaseDate.fromYear(year),
+    val accentColor: String? = null,
 )
 
 data class StandaloneTrackFile(val path: Path, val sizeBytes: Long, val contentType: String)
