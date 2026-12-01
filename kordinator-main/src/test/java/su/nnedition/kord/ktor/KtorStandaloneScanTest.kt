@@ -341,6 +341,7 @@ class KtorStandaloneScanTest {
                     header("If-None-Match", artworkEtag)
                 }.status.value)
                 Files.delete(musicRoot.resolve("cover.png"))
+                assertAlbumartJpegServed(client, token, trackId, musicRoot)
                 val fallbackArtwork = client.get("/api/v1/tracks/$trackId/artwork") { bearerAuth(token) }
                 val defaultCover = requireNotNull(javaClass.getResourceAsStream(
                     "/su/nnedition/kord/controller/default_cover.jpg",
@@ -397,6 +398,28 @@ class KtorStandaloneScanTest {
     private fun anyTranscodingParameters(): su.nnedition.kord.service.TranscodingService.Parameters =
         org.mockito.ArgumentMatchers.any(su.nnedition.kord.service.TranscodingService.Parameters::class.java)
             ?: su.nnedition.kord.service.TranscodingService.Parameters(su.nnedition.kord.domain.MediaFile(), null)
+
+    private suspend fun assertAlbumartJpegServed(
+        client: io.ktor.client.HttpClient,
+        token: String,
+        trackId: Long,
+        musicRoot: Path,
+    ) {
+        val albumArtPath = musicRoot.resolve("albumart.jpg")
+        val albumArtBytes = ByteArrayOutputStream().use { output ->
+            ImageIO.write(BufferedImage(2, 2, BufferedImage.TYPE_INT_RGB), "jpg", output)
+            output.toByteArray()
+        }
+        Files.write(albumArtPath, albumArtBytes)
+        try {
+            val response = client.get("/api/v1/tracks/$trackId/artwork") { bearerAuth(token) }
+            assertEquals(200, response.status.value)
+            assertEquals("image/jpeg", response.headers["Content-Type"]?.substringBefore(';'))
+            assertTrue(albumArtBytes.contentEquals(response.bodyAsBytes()))
+        } finally {
+            Files.deleteIfExists(albumArtPath)
+        }
+    }
 
     private suspend fun assertDisconnectStopsTranscoder(
         encodedUrl: String,

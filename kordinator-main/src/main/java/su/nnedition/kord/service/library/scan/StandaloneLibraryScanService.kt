@@ -352,7 +352,10 @@ class StandaloneLibraryScanService(
         const val CORE_SCAN_POLL_MILLIS = 100L
         val MIME_TYPES = mapOf("mp3" to "audio/mpeg", "flac" to "audio/flac", "ogg" to "audio/ogg", "opus" to "audio/ogg", "m4a" to "audio/mp4")
         val COVER_FILE_NAMES = listOf(
-            "cover.jpg", "cover.jpeg", "cover.png", "folder.jpg", "folder.jpeg", "folder.png", "front.jpg", "front.jpeg", "front.png",
+            "cover.jpg", "cover.jpeg", "cover.png",
+            "folder.jpg", "folder.jpeg", "folder.png",
+            "front.jpg", "front.jpeg", "front.png",
+            "albumart.jpg", "albumart.jpeg", "albumart.png",
         )
         const val MAX_ARTWORK_BYTES = 20L * 1024 * 1024
         val DEFAULT_COVER_BYTES: ByteArray? by lazy {
