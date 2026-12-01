@@ -14,16 +14,22 @@ import org.jaudiotagger.audio.mp3.MP3File
 import org.jaudiotagger.tag.id3.ID3v24Tag
 import org.jaudiotagger.tag.FieldKey
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.api.module.album.AlbumPage
 import su.nnedition.kord.api.support.kordinatorCatalogId
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.model.ReleaseDate
 import su.nnedition.kord.runtime.StandaloneDatabase
 import su.nnedition.kord.security.LocalAuthService
+import su.nnedition.kord.serialization.KordinatorJson
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
 import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneOffset
+import java.util.UUID
 import kotlin.test.*
 
 class KtorReleaseDateTest {
@@ -47,28 +53,8 @@ class KtorReleaseDateTest {
             StandaloneDatabase.migrate(ds)
             val folder = runtime.mediaFolderService.getAllMusicFolders(true, true).single()
             val dao = runtime.runtime.createPersistenceGraph().daos.mediaFileDao
-            fun add(album: String, date: String?): MediaFile {
-                val now = Instant.now()
-                return MediaFile().apply {
-                    path = "$album/${java.util.UUID.randomUUID()}.mp3"
-                    folderId = folder.id
-                    mediaType = MediaFile.MediaType.MUSIC
-                    title = "Title"
-                    artist = "Artist"
-                    albumArtist = "Artist"
-                    albumName = album
-                    releaseDate = ReleaseDate.parse(date)
-                    year = releaseDate?.year
-                    duration = 1.0
-                    fileSize = 1
-                    parentPath = album
-                    created = now
-                    changed = now
-                    lastScanned = now
-                    childrenLastUpdated = now
-                    present = true
-                }.also { dao.createOrUpdateMediaFile(it) {} }
-            }
+            fun add(album: String, date: String?): MediaFile =
+                releaseTrack(folder.id!!, album, date).also { dao.createOrUpdateMediaFile(it) {} }
             val first = add("Majority", "2026-02-27")
             add("Majority", "2026-02-27")
             add("Majority", "2026-03-28")
@@ -88,6 +74,12 @@ class KtorReleaseDateTest {
             assertEquals("2023", albums.getValue("Year").releaseDate.toString())
             assertEquals(1, catalog.albums(null, 1, 0, fromYear = 2026, toYear = 2026).size)
             assertEquals(1L, catalog.countAlbums(null, fromYear = 2026, toYear = 2026))
+            val leapFebruary = LocalDate.of(2024, 2, 1)..LocalDate.of(2024, 2, 29)
+            assertEquals(1L, catalog.countAlbums(null, releaseWindow = leapFebruary))
+            val fullYear = LocalDate.of(2023, 1, 1)..LocalDate.of(2023, 12, 31)
+            assertEquals(1L, catalog.countAlbums(null, releaseWindow = fullYear))
+            val cutYear = fullYear.start.plusDays(1)..fullYear.endInclusive
+            assertEquals(0L, catalog.countAlbums(null, releaseWindow = cutYear))
             assertEquals(catalog.album(folder.id!!.toLong(), "Majority")!!.releaseDate,
                 albums.getValue("Majority").releaseDate)
             val auth = LocalAuthService(ds)
@@ -103,6 +95,60 @@ class KtorReleaseDateTest {
                 val detail = client.get("/api/v1/albums/$albumId") { bearerAuth(token) }
                 assertEquals(200, detail.status.value, detail.bodyAsText())
                 assertEquals("2026-02-27", mapper.readTree(detail.bodyAsText())["releaseDate"].asText())
+            }
+        }
+    }
+
+    @Test fun recentReleasesUseAlbumDatesAndReturnTheTotalBeforePaging() {
+        val music = Files.createDirectory(home.resolve("music"))
+        KtorRuntimeFixture(home.resolve("runtime"), music, "recent_releases_${home.fileName}").use { runtime ->
+            val ds = runtime.coreDataSource
+            StandaloneDatabase.migrate(ds)
+            val libraryId = runtime.mediaFolderService.getAllMusicFolders(true, true).single().id!!
+            val dao = runtime.runtime.createPersistenceGraph().daos.mediaFileDao
+            val today = LocalDate.now(ZoneOffset.UTC)
+            val month = YearMonth.from(today).minusMonths(1)
+            val dates = listOf(
+                "A older" to today.minusDays(1).toString(),
+                "Z newest" to today.toString(),
+                "Y newest" to today.toString(),
+                "Tomorrow" to today.plusDays(1).toString(),
+                "Unknown" to null,
+                "Partial" to month.toString(),
+            )
+            for ((album, date) in dates) dao.createOrUpdateMediaFile(releaseTrack(libraryId, album, date)) {}
+
+            val catalog = KtorCoreMediaCatalogService(ds, ds)
+            val completeMonth = month.atDay(1)..month.atEndOfMonth()
+            val cutMonth = month.atDay(1)..month.atEndOfMonth().minusDays(1)
+            assertTrue(catalog.albums(null, 100, 0, releaseWindow = completeMonth).any {
+                it.name == "Partial" && it.releaseDate.toString() == month.toString()
+            })
+            assertTrue(catalog.albums(null, 100, 0, releaseWindow = cutMonth).none { it.name == "Partial" })
+            assertEquals(0L, catalog.countAlbums(null, emptySet(), releaseWindow = completeMonth))
+
+            val auth = LocalAuthService(ds)
+            auth.createInitialAdmin("admin", "a strong password for tests")
+            val token = auth.login("admin", "a strong password for tests")!!.token
+            testApplication {
+                application { configureApiRouting(authService = auth, mediaCatalogService = catalog) }
+                suspend fun page(days: Int, limit: Int, offset: Int): AlbumPage {
+                    val response = client.get(
+                        "/api/v1/albums?releasedWithinDays=$days&limit=$limit&offset=$offset&libraryId=$libraryId",
+                    ) { bearerAuth(token) }
+                    assertEquals(200, response.status.value, response.bodyAsText())
+                    return KordinatorJson.api.decodeFromString<AlbumPage>(response.bodyAsText())
+                }
+                assertEquals(listOf("Y newest", "Z newest"), page(1, 10, 0).items.map { it.name })
+                assertEquals(listOf("Y newest", "Z newest"), page(2, 2, 0).items.map { it.name })
+                val second = page(2, 2, 2)
+                assertEquals(listOf("A older"), second.items.map { it.name })
+                assertEquals(1, second.count)
+                assertEquals(3L, second.total)
+                for (invalid in listOf("0", "-1", "abc", "2147483648")) {
+                    val response = client.get("/api/v1/albums?releasedWithinDays=$invalid") { bearerAuth(token) }
+                    assertEquals(400, response.status.value)
+                }
             }
         }
     }
@@ -222,4 +268,26 @@ class KtorReleaseDateTest {
         }
     }
 
+    private fun releaseTrack(library: Int, album: String, date: String?): MediaFile {
+        val now = Instant.now()
+        return MediaFile().apply {
+            path = "$album/${UUID.randomUUID()}.mp3"
+            folderId = library
+            mediaType = MediaFile.MediaType.MUSIC
+            title = "Title"
+            artist = "Artist"
+            albumArtist = "Artist"
+            albumName = album
+            releaseDate = ReleaseDate.parse(date)
+            year = releaseDate?.year
+            duration = 1.0
+            fileSize = 1
+            parentPath = album
+            created = now
+            changed = now
+            lastScanned = now
+            childrenLastUpdated = now
+            present = true
+        }
+    }
 }

@@ -5,6 +5,7 @@ import su.nnedition.kord.model.ReleaseDate
 import su.nnedition.kord.service.library.scan.StandaloneAlbum
 import su.nnedition.kord.service.library.scan.StandaloneArtist
 import su.nnedition.kord.service.library.scan.StandaloneTrack
+import java.time.LocalDate
 import javax.sql.DataSource
 import org.apache.commons.lang3.StringUtils
 
@@ -212,22 +213,24 @@ class KtorCoreMediaCatalogService(
         genre: String? = null,
         fromYear: Int? = null,
         toYear: Int? = null,
+        releaseWindow: ClosedRange<LocalDate>? = null,
     ): List<StandaloneAlbum> {
         val folderId = libraryId?.toCoreFolderId()
         require(sort in ALBUM_SORTS) { "Unsupported album sort" }
         require((fromYear == null) == (toYear == null)) { "Both year bounds must be provided" }
         require(fromYear == null || fromYear <= requireNotNull(toYear)) { "Year range is reversed" }
-        if (sort == "highest-rated") {
+        if (releaseWindow == null && sort == "highest-rated") {
             return albumsByRating(libraryId, limit, offset, accessibleLibraryIds, genre, fromYear, toYear)
         }
+        val order = if (releaseWindow == null) albumOrder(sort) else AlbumReleaseDateSql.NEWEST_FIRST
         val sql = AlbumReleaseDateSql.ctes + " SELECT folder_id, album, MAX(COALESCE(NULLIF(TRIM(album_artist), ''), TRIM(artist))) AS album_artist, " +
             "MAX(release_year) AS year, MAX(release_month) AS release_month, MAX(release_day) AS release_day, MAX(genre) AS genre, COUNT(*) AS track_count, " +
             "CAST(SUM(COALESCE(duration, 0)) AS BIGINT) AS duration_seconds FROM media_file LEFT JOIN album_release_dates USING (folder_id, album) " +
             "WHERE present AND type IN ('MUSIC', 'AUDIOBOOK') AND (? IS NULL OR folder_id = ?) " +
             "AND album IS NOT NULL AND TRIM(album) <> ''" + libraryScope(accessibleLibraryIds) + " " +
             "GROUP BY folder_id, album HAVING (? IS NULL OR MAX(genre) = ?) " +
-            "AND (? IS NULL OR MAX(release_year) >= ?) AND (? IS NULL OR MAX(release_year) <= ?) " +
-            "ORDER BY ${albumOrder(sort)} LIMIT ? OFFSET ?"
+            "AND (? IS NULL OR MAX(release_year) >= ?) AND (? IS NULL OR MAX(release_year) <= ?)" +
+            (if (releaseWindow == null) "" else AlbumReleaseDateSql.WINDOW_FILTER) + " ORDER BY $order LIMIT ? OFFSET ?"
         return coreDataSource.connection.use { connection ->
             connection.prepareStatement(sql).use { statement ->
                 statement.setObject(1, folderId)
@@ -239,6 +242,7 @@ class KtorCoreMediaCatalogService(
                 statement.setObject(nextParameter++, fromYear)
                 statement.setObject(nextParameter++, toYear)
                 statement.setObject(nextParameter++, toYear)
+                nextParameter = AlbumReleaseDateSql.bindWindow(statement, nextParameter, releaseWindow)
                 statement.setInt(nextParameter, limit.coerceIn(1, 100))
                 statement.setInt(nextParameter + 1, offset.coerceAtLeast(0))
                 statement.executeQuery().use { rows ->
@@ -268,6 +272,7 @@ class KtorCoreMediaCatalogService(
         genre: String? = null,
         fromYear: Int? = null,
         toYear: Int? = null,
+        releaseWindow: ClosedRange<LocalDate>? = null,
     ): Long {
         val folderId = libraryId?.toCoreFolderId()
         require((fromYear == null) == (toYear == null)) { "Both year bounds must be provided" }
@@ -276,7 +281,8 @@ class KtorCoreMediaCatalogService(
             "WHERE present AND type IN ('MUSIC', 'AUDIOBOOK') AND (? IS NULL OR folder_id = ?) " +
             "AND album IS NOT NULL AND TRIM(album) <> ''" + libraryScope(accessibleLibraryIds) + " " +
             "GROUP BY folder_id, album HAVING (? IS NULL OR MAX(genre) = ?) " +
-            "AND (? IS NULL OR MAX(release_year) >= ?) AND (? IS NULL OR MAX(release_year) <= ?)) catalog_albums"
+            "AND (? IS NULL OR MAX(release_year) >= ?) AND (? IS NULL OR MAX(release_year) <= ?)" +
+            (if (releaseWindow == null) "" else AlbumReleaseDateSql.WINDOW_FILTER) + ") catalog_albums"
         return coreDataSource.connection.use { connection ->
             connection.prepareStatement(sql).use { statement ->
                 statement.setObject(1, folderId)
@@ -287,7 +293,8 @@ class KtorCoreMediaCatalogService(
                 statement.setObject(nextParameter++, fromYear)
                 statement.setObject(nextParameter++, fromYear)
                 statement.setObject(nextParameter++, toYear)
-                statement.setObject(nextParameter, toYear)
+                statement.setObject(nextParameter++, toYear)
+                AlbumReleaseDateSql.bindWindow(statement, nextParameter, releaseWindow)
                 statement.executeQuery().use { rows -> rows.next(); rows.getLong(1) }
             }
         }

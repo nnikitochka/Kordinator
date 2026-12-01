@@ -1,7 +1,28 @@
 package su.nnedition.kord.service
 
+import java.sql.PreparedStatement
+import java.time.LocalDate
+
 /** SQL counterpart of ReleaseDate.mostCommon, applied before filtering and pagination. */
 internal object AlbumReleaseDateSql {
+    const val WINDOW_FILTER =
+        " AND MAX(release_year) * 10000 + COALESCE(MAX(release_month), 1) * 100 + COALESCE(MAX(release_day), 1) >= ?" +
+        " AND MAX(release_year) * 10000 + COALESCE(MAX(release_month), 12) * 100 + COALESCE(MAX(release_day), 31) <= ?"
+
+    const val NEWEST_FIRST = "MAX(release_year) DESC, COALESCE(MAX(release_month), 0) DESC, " +
+        "COALESCE(MAX(release_day), 0) DESC, LOWER(album), album, folder_id"
+
+    fun bindWindow(statement: PreparedStatement, firstIndex: Int, window: ClosedRange<LocalDate>?): Int {
+        if (window == null) return firstIndex
+        val first = window.start
+        val last = window.endInclusive
+        // The SQL uses 31 as the final sort key of a month, even when the month is shorter.
+        val lastDayKey = if (last.dayOfMonth == last.lengthOfMonth()) 31 else last.dayOfMonth
+        statement.setInt(firstIndex, first.year * 10000 + first.monthValue * 100 + first.dayOfMonth)
+        statement.setInt(firstIndex + 1, last.year * 10000 + last.monthValue * 100 + lastDayKey)
+        return firstIndex + 2
+    }
+
     val ctes: String = buildString {
         append("""
             WITH release_parts AS (

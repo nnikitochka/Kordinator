@@ -1,6 +1,5 @@
 package su.nnedition.kord.api.module.album
 
-import su.nnedition.kord.model.ReleaseDate
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
@@ -14,6 +13,9 @@ import su.nnedition.kord.api.support.decodeKordinatorCatalogId
 import su.nnedition.kord.api.support.kordinatorCatalogId
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.toResponse
+import su.nnedition.kord.model.ReleaseDate
+import java.time.LocalDate
+import java.time.ZoneOffset
 
 fun Route.albumRoutes(
     context: ApiContext
@@ -33,6 +35,15 @@ fun Route.albumRoutes(
         val fromYear = rawFromYear?.toIntOrNull()
         val rawToYear = call.request.queryParameters["toYear"]
         val toYear = rawToYear?.toIntOrNull()
+        val rawReleasedWithinDays = call.request.queryParameters["releasedWithinDays"]
+        val releasedWithinDays = rawReleasedWithinDays?.toIntOrNull()?.takeIf { it > 0 }
+        if (rawReleasedWithinDays != null && releasedWithinDays == null) {
+            call.respondJson(
+                ApiError("invalid_request", "releasedWithinDays must be a positive integer"),
+                HttpStatusCode.BadRequest,
+            )
+            return@get
+        }
         val limit = limitValue?.toIntOrNull() ?: if (limitValue == null) 50 else null
         val offset = offsetValue?.toIntOrNull() ?: if (offsetValue == null) 0 else null
         if ((requestedLibraryId != null && (libraryId == null || libraryId !in 0..Int.MAX_VALUE.toLong())) ||
@@ -56,11 +67,18 @@ fun Route.albumRoutes(
             call.respond(HttpStatusCode.NotFound)
             return@get
         }
+        val releaseWindow = releasedWithinDays?.let { days ->
+            val today = LocalDate.now(ZoneOffset.UTC)
+            val firstDay = today.minusDays(days.toLong() - 1).coerceAtLeast(LocalDate.of(1, 1, 1))
+            firstDay..today
+        }
         val albums = withContext(scanDispatcher) {
-            context.mediaCatalogService.albums(libraryId, limit, offset, accessibleLibraries, sort, genre, fromYear, toYear)
+            context.mediaCatalogService.albums(
+                libraryId, limit, offset, accessibleLibraries, sort, genre, fromYear, toYear, releaseWindow,
+            )
         }
         val total = withContext(scanDispatcher) {
-            context.mediaCatalogService.countAlbums(libraryId, accessibleLibraries, genre, fromYear, toYear)
+            context.mediaCatalogService.countAlbums(libraryId, accessibleLibraries, genre, fromYear, toYear, releaseWindow)
         }
         call.respondJson(AlbumPage(albums.map { it.toResponse() }, albums.size, total, limit, offset))
     }
