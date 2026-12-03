@@ -48,6 +48,41 @@ class KtorStandalonePlaylistTest {
     lateinit var musicRoot: Path
 
     @Test
+    fun playlistRequestBodyErrorsAreInvalidRequests() {
+        val dataSource = HikariDataSource(HikariConfig().apply {
+            jdbcUrl = "jdbc:hsqldb:mem:playlist_body_errors_${musicRoot.fileName}"
+            driverClassName = "org.hsqldb.jdbc.JDBCDriver"
+            username = "sa"
+            password = ""
+            maximumPoolSize = 4
+        })
+        val runtime = KtorRuntimeFixture(musicRoot.resolveSibling("body-errors-runtime"), musicRoot, "playlist_body_errors_core_${musicRoot.fileName}")
+        try {
+            dataSource.use {
+                StandaloneDatabase.migrate(dataSource)
+                val auth = LocalAuthService(dataSource)
+                auth.createInitialAdmin("owner", "a strong password for tests")
+                val ownerToken = auth.login("owner", "a strong password for tests")!!.token
+                val mediaCatalogService = su.nnedition.kord.service.KtorCoreMediaCatalogService(runtime.coreDataSource, dataSource)
+                val playlists = StandalonePlaylistService(dataSource, mediaCatalogService)
+
+                testApplication {
+                    application {
+                        configureApiRouting(
+                            authService = auth,
+                            playlistService = playlists,
+                            mediaCatalogService = mediaCatalogService,
+                        )
+                    }
+                    assertPlaylistRequestBodyErrors(client, ownerToken, jacksonObjectMapper())
+                }
+            }
+        } finally {
+            runtime.close()
+        }
+    }
+
+    @Test
     fun playlistsArePrivateOrderedAndUpdatedAtomically() {
         Files.writeString(musicRoot.resolve("track.mp3"), "stream bytes")
         val dataSource = HikariDataSource(HikariConfig().apply {
@@ -459,6 +494,28 @@ class KtorStandalonePlaylistTest {
         } finally {
             runtime.close()
         }
+    }
+
+    private suspend fun assertPlaylistRequestBodyErrors(client: HttpClient, ownerToken: String, mapper: com.fasterxml.jackson.databind.ObjectMapper) {
+        val malformedPlaylist = client.post("/api/v1/playlists") {
+            bearerAuth(ownerToken)
+            header("Content-Type", "application/json")
+            setBody("""{"name":42}""")
+        }
+        assertEquals(400, malformedPlaylist.status.value)
+        assertEquals("invalid_request", mapper.readTree(malformedPlaylist.bodyAsText()).get("code").asText())
+        val unsupportedPlaylistContentType = client.post("/api/v1/playlists") {
+            bearerAuth(ownerToken)
+            header("Content-Type", "text/plain")
+            setBody("not json")
+        }
+        assertEquals(400, unsupportedPlaylistContentType.status.value)
+        assertEquals("invalid_request", mapper.readTree(unsupportedPlaylistContentType.bodyAsText()).get("code").asText())
+        val unauthorizedMalformedPlaylist = client.post("/api/v1/playlists") {
+            header("Content-Type", "text/plain")
+            setBody("not json")
+        }
+        assertEquals(401, unauthorizedMalformedPlaylist.status.value)
     }
 
     private suspend fun assertPlaylistReaders(

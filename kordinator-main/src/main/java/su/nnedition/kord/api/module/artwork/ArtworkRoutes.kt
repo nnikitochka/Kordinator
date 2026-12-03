@@ -4,7 +4,6 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.principal
 import io.ktor.server.request.receiveChannel
-import io.ktor.server.request.receiveText
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
@@ -15,7 +14,7 @@ import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.ApiError
-import su.nnedition.kord.api.support.apiJson
+import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
 
 fun Route.artworkRoutes(
@@ -53,11 +52,7 @@ fun Route.artworkRoutes(
                     "invalid_request",
                     "Directory ID must be a positive number"
                 ), HttpStatusCode.BadRequest)
-        val selection = runCatching {
-            apiJson.decodeFromString<ArtworkSelectionRequest>(call.receiveText())
-        }.getOrElse {
-            return@put call.respondJson(ApiError("invalid_request", "Artwork selection is required"), HttpStatusCode.BadRequest)
-        }
+        val selection = call.receiveJsonRequest<ArtworkSelectionRequest>("Artwork selection is required") ?: return@put
         try {
             val bytes = withContext(Dispatchers.IO) {
                 searchService.downloadSelectedArtwork(selection.artist, selection.album, selection.imageUrl)

@@ -17,6 +17,7 @@ import su.nnedition.kord.runtime.StandaloneDatabase
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.service.library.scan.LibraryScan
 import su.nnedition.kord.service.library.scan.StandaloneLibraryScanService
+import su.nnedition.kord.service.media.MediaFolderService
 import org.mockito.Mockito
 import java.nio.file.Files
 import org.junit.jupiter.api.io.TempDir
@@ -30,6 +31,28 @@ import kotlin.test.assertTrue
 class KtorStandaloneLibraryTest {
     @TempDir
     lateinit var musicRoot: Path
+
+    @Test
+    fun libraryJsonBodyErrorsKeepEndpointSpecificInvalidRequests() {
+        val dataSource = HikariDataSource(HikariConfig().apply {
+            jdbcUrl = "jdbc:hsqldb:mem:library_body_errors_${musicRoot.fileName}"
+            driverClassName = "org.hsqldb.jdbc.JDBCDriver"
+            username = "sa"
+            password = ""
+            maximumPoolSize = 2
+        })
+        dataSource.use {
+            StandaloneDatabase.migrate(dataSource)
+            val auth = LocalAuthService(dataSource)
+            auth.createInitialAdmin("admin", "a strong password for tests")
+            val adminToken = auth.login("admin", "a strong password for tests")!!.token
+            val folders = Mockito.mock(MediaFolderService::class.java)
+            testApplication {
+                application { configureApiRouting(authService = auth, mediaFolderService = folders) }
+                assertLibraryBodyErrors(client, adminToken)
+            }
+        }
+    }
 
     @Test
     fun administratorCanRegisterAndListReadableLibraryRoots() {
@@ -174,5 +197,31 @@ class KtorStandaloneLibraryTest {
         } finally {
             runtime.close()
         }
+    }
+
+    private suspend fun assertLibraryBodyErrors(client: io.ktor.client.HttpClient, adminToken: String) {
+        val create = client.post("/api/v1/admin/libraries") {
+            bearerAuth(adminToken)
+            contentType(ContentType.Text.Plain)
+            setBody("not json")
+        }
+        assertEquals(HttpStatusCode.BadRequest, create.status)
+        assertTrue(create.bodyAsText().contains("\"code\":\"invalid_request\""))
+        assertTrue(create.bodyAsText().contains("Expected name and path"))
+
+        val update = client.put("/api/v1/admin/libraries/0") {
+            bearerAuth(adminToken)
+            contentType(ContentType.Text.Plain)
+            setBody("not json")
+        }
+        assertEquals(HttpStatusCode.BadRequest, update.status)
+        assertTrue(update.bodyAsText().contains("\"code\":\"invalid_request\""))
+        assertTrue(update.bodyAsText().contains("Expected a name"))
+
+        val unauthorized = client.post("/api/v1/admin/libraries") {
+            contentType(ContentType.Text.Plain)
+            setBody("not json")
+        }
+        assertEquals(HttpStatusCode.Unauthorized, unauthorized.status)
     }
 }

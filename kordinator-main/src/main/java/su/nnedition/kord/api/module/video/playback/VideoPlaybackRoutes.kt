@@ -1,10 +1,8 @@
 package su.nnedition.kord.api.module.video.playback
 
-import su.nnedition.kord.serialization.KordinatorJson
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.principal
-import io.ktor.server.request.receiveText
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondOutputStream
 import io.ktor.server.response.respondText
@@ -19,14 +17,13 @@ import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.StandaloneVideoPlaybackService
 import su.nnedition.kord.api.ApiError
+import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
 
 fun Route.videoPlaybackRoutes(
     mediaFiles: MediaFileService,
     playback: StandaloneVideoPlaybackService,
 ) {
-    val json = KordinatorJson.api
-
     fun LocalUserPrincipal.libraryScope(): Set<Long>? = if (role == "ADMIN") null else allowedLibraryIds
 
     fun su.nnedition.kord.domain.MediaFile?.isAccessibleVideo(user: LocalUserPrincipal): Boolean {
@@ -46,15 +43,7 @@ fun Route.videoPlaybackRoutes(
                 ), HttpStatusCode.BadRequest)
             val file = withContext(Dispatchers.IO) { mediaFiles.getMediaFile(id) }
             if (!file.isAccessibleVideo(user)) return@post call.respond(HttpStatusCode.NotFound)
-            val request = try {
-                json.decodeFromString<CreateVideoPlaybackRequest>(call.receiveText())
-            } catch (_: Exception) {
-                return@post call.respondJson(
-                    ApiError(
-                        "invalid_request",
-                        "Expected video playback settings as JSON"
-                    ), HttpStatusCode.BadRequest)
-            }
+            val request = call.receiveJsonRequest<CreateVideoPlaybackRequest>("Expected video playback settings as JSON") ?: return@post
             try {
                 val session = playback.create(user.id, file!!, request.bitrateKbps, request.width, request.height, request.audioTrack)
                 call.respondJson(session, HttpStatusCode.Created)

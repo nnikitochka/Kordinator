@@ -7,7 +7,6 @@ import io.ktor.http.content.PartData
 import io.ktor.http.content.forEachPart
 import io.ktor.server.auth.principal
 import io.ktor.server.request.receiveMultipart
-import io.ktor.server.request.receiveText
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytes
 import io.ktor.server.routing.Route
@@ -31,7 +30,7 @@ import su.nnedition.kord.api.MAX_AVATAR_BYTES
 import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.module.user.profile.AvatarResponse
 import su.nnedition.kord.api.support.MAX_PASSWORD_LENGTH
-import su.nnedition.kord.api.support.apiJson
+import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.toUserSettingsResponse
 
@@ -54,12 +53,7 @@ fun Route.userProfileRoutes(
         val user = call.principal<LocalUserPrincipal>() ?: return@patch call.respond(HttpStatusCode.Unauthorized)
         val service = context.settingsService
             ?: return@patch call.respondJson(ApiError("unavailable", "User settings are not configured"), HttpStatusCode.ServiceUnavailable)
-        val request = try {
-            apiJson.decodeFromString<UpdateUserSettingsRequest>(call.receiveText())
-        } catch (_: Exception) {
-            call.respondJson(ApiError("invalid_request", "Expected a JSON object with user setting fields"), HttpStatusCode.BadRequest)
-            return@patch
-        }
+        val request = call.receiveJsonRequest<UpdateUserSettingsRequest>("Expected a JSON object with user setting fields") ?: return@patch
         try {
             val availableFields = request.hasChanges()
             require(availableFields) { "At least one setting must be provided" }
@@ -221,12 +215,7 @@ fun Route.userProfileRoutes(
     put("/me/password") {
         val user = call.principal<LocalUserPrincipal>()
             ?: return@put call.respond(HttpStatusCode.Unauthorized)
-        val request = try {
-            apiJson.decodeFromString<ChangePasswordRequest>(call.receiveText())
-        } catch (_: Exception) {
-            call.respondJson(ApiError("invalid_request", "Expected currentPassword and newPassword"), HttpStatusCode.BadRequest)
-            return@put
-        }
+        val request = call.receiveJsonRequest<ChangePasswordRequest>("Expected currentPassword and newPassword") ?: return@put
         if (request.currentPassword.length > MAX_PASSWORD_LENGTH || request.newPassword.length > MAX_PASSWORD_LENGTH) {
             call.respondJson(ApiError("invalid_request", "Password is too long"), HttpStatusCode.BadRequest)
             return@put

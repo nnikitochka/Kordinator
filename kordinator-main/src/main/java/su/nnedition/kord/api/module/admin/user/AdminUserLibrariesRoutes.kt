@@ -2,7 +2,6 @@ package su.nnedition.kord.api.module.admin.user
 
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.principal
-import io.ktor.server.request.receiveText
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
@@ -13,7 +12,7 @@ import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.ApiError
 import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.module.admin.user.SetUserLibrariesRequest
-import su.nnedition.kord.api.support.apiJson
+import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
 
 fun Route.adminUserLibrariesRoutes(
@@ -48,12 +47,7 @@ fun Route.adminUserLibrariesRoutes(
             call.respondJson(ApiError("invalid_request", "User ID must be a number"), HttpStatusCode.BadRequest)
             return@put
         }
-        val request = try {
-            apiJson.decodeFromString<SetUserLibrariesRequest>(call.receiveText())
-        } catch (_: Exception) {
-            call.respondJson(ApiError("invalid_request", "Expected a libraryIds array"), HttpStatusCode.BadRequest)
-            return@put
-        }
+        val request = call.receiveJsonRequest<SetUserLibrariesRequest>("Expected a libraryIds array") ?: return@put
         val validLibraryIds = context.mediaFolderService?.let { service ->
             withContext(authDispatcher) { service.getAllMusicFolders(true, true, true) }
             .mapNotNull { it.id?.toLong() }.toSet()

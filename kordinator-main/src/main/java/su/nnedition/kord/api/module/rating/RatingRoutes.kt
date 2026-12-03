@@ -1,9 +1,7 @@
 package su.nnedition.kord.api.module.rating
 
-import kotlinx.serialization.json.Json
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.principal
-import io.ktor.server.request.receiveText
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
@@ -14,12 +12,12 @@ import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
 import su.nnedition.kord.service.StandaloneRatingService
 import su.nnedition.kord.api.ApiError
+import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
 
 fun Route.ratingRoutes(
     service: StandaloneRatingService?,
     mediaCatalog: KtorCoreMediaCatalogService?,
-    json: Json,
     databaseDispatcher: CoroutineDispatcher,
     accountDispatcher: CoroutineDispatcher,
 ) {
@@ -50,11 +48,7 @@ fun Route.ratingRoutes(
         if (trackId == null || trackId < 0) {
             return@put call.respondJson(ApiError("invalid_request", "Track ID must be a non-negative number"), HttpStatusCode.BadRequest)
         }
-        val request = try {
-            json.decodeFromString<SetTrackRatingRequest>(call.receiveText())
-        } catch (_: Exception) {
-            return@put call.respondJson(ApiError("invalid_request", "Expected rating from 0 to 5"), HttpStatusCode.BadRequest)
-        }
+        val request = call.receiveJsonRequest<SetTrackRatingRequest>("Expected rating from 0 to 5") ?: return@put
         val saved = try {
             withContext(databaseDispatcher) {
                 ratingService.set(user.id, trackId, request.rating, user.libraryScope())
@@ -87,11 +81,7 @@ fun Route.ratingRoutes(
         val user = call.principal<LocalUserPrincipal>() ?: return@put call.respond(HttpStatusCode.Unauthorized)
         val selector = call.parameters["id"]?.decodeCatalogId()
             ?: return@put call.respondJson(ApiError("invalid_request", "Album ID is invalid"), HttpStatusCode.BadRequest)
-        val request = try {
-            json.decodeFromString<SetTrackRatingRequest>(call.receiveText())
-        } catch (_: Exception) {
-            return@put call.respondJson(ApiError("invalid_request", "Expected rating from 0 to 5"), HttpStatusCode.BadRequest)
-        }
+        val request = call.receiveJsonRequest<SetTrackRatingRequest>("Expected rating from 0 to 5") ?: return@put
         val saved = try {
             withContext(databaseDispatcher) {
                 ratingService.setAlbum(user.id, selector.first, selector.second, request.rating, user.libraryScope())

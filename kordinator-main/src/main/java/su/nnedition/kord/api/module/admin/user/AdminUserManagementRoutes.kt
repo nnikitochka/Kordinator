@@ -2,7 +2,6 @@ package su.nnedition.kord.api.module.admin.user
 
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.principal
-import io.ktor.server.request.receiveText
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.delete
@@ -18,7 +17,7 @@ import su.nnedition.kord.api.module.admin.user.ResetUserPasswordRequest
 import su.nnedition.kord.api.module.admin.user.SetUserEmailRequest
 import su.nnedition.kord.api.module.admin.user.SetUserEnabledRequest
 import su.nnedition.kord.api.module.admin.user.SetUserRoleRequest
-import su.nnedition.kord.api.support.apiJson
+import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
 
 fun Route.adminUserManagementRoutes(
@@ -37,12 +36,7 @@ fun Route.adminUserManagementRoutes(
             call.respondJson(ApiError("invalid_request", "User ID must be a non-negative number"), HttpStatusCode.BadRequest)
             return@put
         }
-        val request = try {
-            apiJson.decodeFromString<RenameUserRequest>(call.receiveText())
-        } catch (_: Exception) {
-            call.respondJson(ApiError("invalid_request", "Expected username"), HttpStatusCode.BadRequest)
-            return@put
-        }
+        val request = call.receiveJsonRequest<RenameUserRequest>("Expected username") ?: return@put
         try {
             val renamed = withContext(authDispatcher) { authService.renameUser(targetId, request.username) }
             if (renamed) call.respond(HttpStatusCode.NoContent) else {
@@ -119,12 +113,7 @@ fun Route.adminUserManagementRoutes(
                 ), HttpStatusCode.Conflict)
             return@put
         }
-        val request = try {
-            apiJson.decodeFromString<SetUserRoleRequest>(call.receiveText())
-        } catch (_: Exception) {
-            call.respondJson(ApiError("invalid_request", "Expected role"), HttpStatusCode.BadRequest)
-            return@put
-        }
+        val request = call.receiveJsonRequest<SetUserRoleRequest>("Expected role") ?: return@put
         try {
             val updated = withContext(authDispatcher) { authService.setUserRole(targetId, request.role) }
             if (updated) call.respond(HttpStatusCode.NoContent) else {
@@ -160,12 +149,7 @@ fun Route.adminUserManagementRoutes(
                 ), HttpStatusCode.Conflict)
             return@put
         }
-        val request = try {
-            apiJson.decodeFromString<SetUserEnabledRequest>(call.receiveText())
-        } catch (_: Exception) {
-            call.respondJson(ApiError("invalid_request", "Expected enabled"), HttpStatusCode.BadRequest)
-            return@put
-        }
+        val request = call.receiveJsonRequest<SetUserEnabledRequest>("Expected enabled") ?: return@put
         val changed = withContext(authDispatcher) { authService.setUserEnabled(targetId, request.enabled) }
         if (changed) call.respond(HttpStatusCode.NoContent) else {
             call.respondJson(ApiError("user_not_found", "User does not exist"), HttpStatusCode.NotFound)
@@ -183,12 +167,7 @@ fun Route.adminUserManagementRoutes(
             call.respondJson(ApiError("invalid_request", "User ID must be a non-negative number"), HttpStatusCode.BadRequest)
             return@put
         }
-        val request = try {
-            apiJson.decodeFromString<ResetUserPasswordRequest>(call.receiveText())
-        } catch (_: Exception) {
-            call.respondJson(ApiError("invalid_request", "Expected password"), HttpStatusCode.BadRequest)
-            return@put
-        }
+        val request = call.receiveJsonRequest<ResetUserPasswordRequest>("Expected password") ?: return@put
         try {
             val reset = withContext(authDispatcher) { authService.resetPassword(targetId, request.password) }
             if (reset) call.respond(HttpStatusCode.NoContent) else {
@@ -214,12 +193,7 @@ fun Route.adminUserManagementRoutes(
             call.respondJson(ApiError("invalid_request", "User ID must be a non-negative number"), HttpStatusCode.BadRequest)
             return@put
         }
-        val request = try {
-            apiJson.decodeFromString<SetUserEmailRequest>(call.receiveText())
-        } catch (_: Exception) {
-            call.respondJson(ApiError("invalid_request", "Expected email or null"), HttpStatusCode.BadRequest)
-            return@put
-        }
+        val request = call.receiveJsonRequest<SetUserEmailRequest>("Expected email or null") ?: return@put
         try {
             val updated = withContext(authDispatcher) { authService.setUserEmail(targetId, request.email) }
             if (updated) call.respond(HttpStatusCode.NoContent) else {

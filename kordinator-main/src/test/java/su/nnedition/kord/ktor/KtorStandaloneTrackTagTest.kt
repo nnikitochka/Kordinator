@@ -7,6 +7,8 @@ import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
@@ -27,6 +29,39 @@ import kotlin.test.assertEquals
 class KtorStandaloneTrackTagTest {
     @TempDir
     lateinit var home: Path
+
+    @Test
+    fun malformedTagBodiesReturnInvalidRequest() {
+        HikariDataSource(HikariConfig().apply {
+            jdbcUrl = "jdbc:hsqldb:mem:ktor_track_tags_body_errors_${home.fileName}"
+            username = "sa"
+            password = ""
+            maximumPoolSize = 2
+        }).use { dataSource ->
+            StandaloneDatabase.migrate(dataSource)
+            val auth = LocalAuthService(dataSource)
+            auth.createInitialAdmin("admin", "a strong password for tests")
+            val adminToken = auth.login("admin", "a strong password for tests")!!.token
+            val file = Mockito.mock(MediaFile::class.java)
+            Mockito.`when`(file.isFile).thenReturn(true)
+            val mediaFiles = Mockito.mock(MediaFileService::class.java)
+            Mockito.`when`(mediaFiles.getMediaFile(42)).thenReturn(file)
+            val folders = Mockito.mock(MediaFolderService::class.java)
+            val tags = Mockito.mock(TagEditService::class.java)
+
+            testApplication {
+                application {
+                    configureApiRouting(
+                        authService = auth,
+                        mediaFileService = mediaFiles,
+                        mediaFolderService = folders,
+                        tagEditService = tags,
+                    )
+                }
+                assertInvalidTagRequestBodies(client, adminToken)
+            }
+        }
+    }
 
     @Test
     fun tagEditingRequiresAdministratorAndUsesTheAuthenticatedCaller() {
@@ -124,5 +159,29 @@ class KtorStandaloneTrackTagTest {
 
             }
         }
+    }
+
+    private suspend fun assertInvalidTagRequestBodies(client: io.ktor.client.HttpClient, adminToken: String) {
+        val requests = listOf(
+            Triple("{", ContentType.Application.Json, "malformed JSON"),
+            Triple("[]", ContentType.Application.Json, "non-object JSON"),
+            Triple("not json", ContentType.Text.Plain, "unsupported content type"),
+        )
+        for ((requestBody, type, description) in requests) {
+            val response = client.put("/api/v1/tracks/42/tags") {
+                bearerAuth(adminToken)
+                contentType(type)
+                setBody(requestBody)
+            }
+            assertEquals(400, response.status.value, description)
+            val body = response.bodyAsText()
+            assertEquals(true, body.contains("\"code\":\"invalid_request\""), "$description: $body")
+            assertEquals(true, body.contains("Expected a JSON object"), "$description: $body")
+        }
+        val unauthorized = client.put("/api/v1/tracks/42/tags") {
+            contentType(ContentType.Text.Plain)
+            setBody("not json")
+        }
+        assertEquals(401, unauthorized.status.value)
     }
 }

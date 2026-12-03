@@ -1,12 +1,10 @@
 package su.nnedition.kord.api.module.jukebox
 
-import su.nnedition.kord.serialization.KordinatorJson
 import io.ktor.http.ContentDisposition
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.principal
-import io.ktor.server.request.receiveText
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
@@ -23,6 +21,7 @@ import su.nnedition.kord.service.KtorCoreMediaCatalogService
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.jukebox.JukeboxService
 import su.nnedition.kord.api.ApiError
+import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
 
 fun Route.jukeboxRoutes(
@@ -31,8 +30,6 @@ fun Route.jukeboxRoutes(
     jukebox: JukeboxService,
 ) {
     val MAX_QUEUE_SIZE = 5_000
-
-    val json = KordinatorJson.api
 
     fun LocalUserPrincipal.libraryScope(): Set<Long>? = if (role == "ADMIN") null else allowedLibraryIds
 
@@ -86,11 +83,7 @@ fun Route.jukeboxRoutes(
         }
         put("/queue") {
             val user = call.principal<LocalUserPrincipal>() ?: return@put call.respond(HttpStatusCode.Unauthorized)
-            val request = try {
-                json.decodeFromString<ReplaceJukeboxQueueRequest>(call.receiveText())
-            } catch (_: Exception) {
-                return@put call.respondJson(ApiError("invalid_request", "Expected a JSON trackIds array"), HttpStatusCode.BadRequest)
-            }
+            val request = call.receiveJsonRequest<ReplaceJukeboxQueueRequest>("Expected a JSON trackIds array") ?: return@put
             if (request.trackIds.size > MAX_QUEUE_SIZE || request.trackIds.any { it < 0 }) {
                 call.respondJson(
                     ApiError(
@@ -115,11 +108,7 @@ fun Route.jukeboxRoutes(
         }
         post("/commands") {
             val user = call.principal<LocalUserPrincipal>() ?: return@post call.respond(HttpStatusCode.Unauthorized)
-            val request = try {
-                json.decodeFromString<JukeboxCommandRequest>(call.receiveText())
-            } catch (_: Exception) {
-                return@post call.respondJson(ApiError("invalid_request", "Expected a JSON jukebox command"), HttpStatusCode.BadRequest)
-            }
+            val request = call.receiveJsonRequest<JukeboxCommandRequest>("Expected a JSON jukebox command") ?: return@post
             try {
                 call.respondJson(jukebox.command(user.id, request.action, request.index, request.offsetSeconds, request.gain))
             } catch (_: NoSuchElementException) {

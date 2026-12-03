@@ -5,6 +5,7 @@ import com.zaxxer.hikari.HikariDataSource
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
 import io.ktor.client.request.patch
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
@@ -23,6 +24,29 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class KtorStandaloneUserSettingsTest {
+    @Test
+    fun profileJsonBodyErrorsReturnInvalidRequest() {
+        val dataSource = HikariDataSource(HikariConfig().apply {
+            jdbcUrl = "jdbc:hsqldb:mem:standalone_profile_body_errors"
+            driverClassName = "org.hsqldb.jdbc.JDBCDriver"
+            username = "sa"
+            password = ""
+            maximumPoolSize = 2
+        })
+        dataSource.use {
+            StandaloneDatabase.migrate(dataSource)
+            val auth = LocalAuthService(dataSource)
+            auth.createInitialAdmin("admin", "a strong password for tests")
+            val adminToken = auth.login("admin", "a strong password for tests")!!.token
+            val settings = Mockito.mock(SettingsService::class.java)
+
+            testApplication {
+                application { configureApiRouting(authService = auth, settingsService = settings) }
+                assertProfileRequestBodyErrors(client, adminToken)
+            }
+        }
+    }
+
     @Test
     fun settingsBelongToAuthenticatedUserAndUpdateValidatesBeforeSaving() {
         val dataSource = HikariDataSource(HikariConfig().apply {
@@ -69,5 +93,31 @@ class KtorStandaloneUserSettingsTest {
                 assertFalse(invalid.bodyAsText().isEmpty())
             }
         }
+    }
+
+    private suspend fun assertProfileRequestBodyErrors(client: io.ktor.client.HttpClient, adminToken: String) {
+        val invalidSettingsBody = client.patch("/api/v1/me/settings") {
+            bearerAuth(adminToken)
+            contentType(ContentType.Application.Json)
+            setBody("""{"paginationSizeFiles":"wrong type"}""")
+        }
+        assertEquals(HttpStatusCode.BadRequest, invalidSettingsBody.status)
+        assertTrue(invalidSettingsBody.bodyAsText().contains("\"code\":\"invalid_request\""))
+        assertTrue(invalidSettingsBody.bodyAsText().contains("Expected a JSON object with user setting fields"))
+
+        val invalidPasswordContentType = client.put("/api/v1/me/password") {
+            bearerAuth(adminToken)
+            contentType(ContentType.Text.Plain)
+            setBody("not json")
+        }
+        assertEquals(HttpStatusCode.BadRequest, invalidPasswordContentType.status)
+        assertTrue(invalidPasswordContentType.bodyAsText().contains("\"code\":\"invalid_request\""))
+        assertTrue(invalidPasswordContentType.bodyAsText().contains("Expected currentPassword and newPassword"))
+
+        val unauthorizedMalformedSettings = client.patch("/api/v1/me/settings") {
+            contentType(ContentType.Text.Plain)
+            setBody("not json")
+        }
+        assertEquals(HttpStatusCode.Unauthorized, unauthorizedMalformedSettings.status)
     }
 }

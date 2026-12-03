@@ -35,6 +35,38 @@ class KtorStandaloneJukeboxTest {
     lateinit var home: Path
 
     @Test
+    fun jukeboxJsonBodyErrorsKeepEndpointSpecificInvalidRequests() {
+        val dataSource = HikariDataSource(HikariConfig().apply {
+            jdbcUrl = "jdbc:hsqldb:mem:jukebox_body_errors_${home.fileName}"
+            driverClassName = "org.hsqldb.jdbc.JDBCDriver"
+            username = "sa"
+            password = ""
+            maximumPoolSize = 2
+        })
+        dataSource.use {
+            StandaloneDatabase.migrate(dataSource)
+            val auth = LocalAuthService(dataSource)
+            auth.createInitialAdmin("admin", "a strong password for tests")
+            val adminToken = auth.login("admin", "a strong password for tests")!!.token
+            val jukebox = JukeboxService(
+                Mockito.mock(MediaFolderService::class.java),
+                Mockito.mock(JukeboxLegacySubsonicService::class.java),
+            )
+            testApplication {
+                application {
+                    configureApiRouting(
+                        authService = auth,
+                        mediaCatalogService = Mockito.mock(KtorCoreMediaCatalogService::class.java),
+                        mediaFileService = Mockito.mock(MediaFileService::class.java),
+                        standaloneJukeboxService = jukebox,
+                    )
+                }
+                assertJukeboxBodyErrors(client, adminToken)
+            }
+        }
+    }
+
+    @Test
     fun jukeboxApiUsesBearerOwnerAndAccessibleTrackIds() {
         val dataSource = HikariDataSource(HikariConfig().apply {
             jdbcUrl = "jdbc:hsqldb:mem:standalone_jukebox_${home.fileName}"
@@ -124,5 +156,31 @@ class KtorStandaloneJukeboxTest {
                 assertEquals(HttpStatusCode.OK, client.get("/api/v1/jukebox") { bearerAuth(adminToken) }.status)
             }
         }
+    }
+
+    private suspend fun assertJukeboxBodyErrors(client: io.ktor.client.HttpClient, token: String) {
+        val queue = client.put("/api/v1/jukebox/queue") {
+            bearerAuth(token)
+            contentType(ContentType.Text.Plain)
+            setBody("not json")
+        }
+        assertEquals(HttpStatusCode.BadRequest, queue.status)
+        assertTrue(queue.bodyAsText().contains("\"code\":\"invalid_request\""))
+        assertTrue(queue.bodyAsText().contains("Expected a JSON trackIds array"))
+
+        val command = client.post("/api/v1/jukebox/commands") {
+            bearerAuth(token)
+            contentType(ContentType.Text.Plain)
+            setBody("not json")
+        }
+        assertEquals(HttpStatusCode.BadRequest, command.status)
+        assertTrue(command.bodyAsText().contains("\"code\":\"invalid_request\""))
+        assertTrue(command.bodyAsText().contains("Expected a JSON jukebox command"))
+
+        val unauthorized = client.put("/api/v1/jukebox/queue") {
+            contentType(ContentType.Text.Plain)
+            setBody("not json")
+        }
+        assertEquals(HttpStatusCode.Unauthorized, unauthorized.status)
     }
 }

@@ -1,9 +1,7 @@
 package su.nnedition.kord.api.module.bookmark
 
-import kotlinx.serialization.json.Json
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.principal
-import io.ktor.server.request.receiveText
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.delete
@@ -16,12 +14,12 @@ import su.nnedition.kord.service.StandaloneBookmark
 import su.nnedition.kord.service.StandaloneBookmarkService
 import su.nnedition.kord.api.ApiError
 import su.nnedition.kord.api.module.track.TrackResponse
+import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
 
 /** Bearer-scoped resume positions and comments for the standalone Ktor API. */
 fun Route.bookmarkRoutes(
     service: StandaloneBookmarkService?,
-    json: Json,
     databaseDispatcher: CoroutineDispatcher,
     accountDispatcher: CoroutineDispatcher,
 ) {
@@ -45,14 +43,7 @@ fun Route.bookmarkRoutes(
                 ApiError("invalid_request", "Track ID must be a non-negative number"), HttpStatusCode.BadRequest,
             )
         }
-        val request = try {
-            json.decodeFromString<SetBookmarkRequest>(call.receiveText())
-        } catch (_: Exception) {
-            return@put call.respondJson(
-                ApiError("invalid_request", "Expected non-negative positionMillis and optional comment"),
-                HttpStatusCode.BadRequest,
-            )
-        }
+        val request = call.receiveJsonRequest<SetBookmarkRequest>("Expected non-negative positionMillis and optional comment") ?: return@put
         val saved = try {
             withContext(databaseDispatcher) {
                 bookmarkService.set(user.id, trackId, request.positionMillis, request.comment, user.libraryScope())

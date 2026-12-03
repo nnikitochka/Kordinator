@@ -37,6 +37,27 @@ class KtorStandaloneDatabaseSettingsTest {
     lateinit var home: Path
 
     @Test
+    fun databaseSettingsBodyContentTypeErrorsReturnInvalidRequest() {
+        val dataSource = HikariDataSource(HikariConfig().apply {
+            jdbcUrl = "jdbc:hsqldb:mem:database_settings_body_errors"
+            driverClassName = "org.hsqldb.jdbc.JDBCDriver"
+            username = "sa"
+            password = ""
+            maximumPoolSize = 2
+        })
+        dataSource.use {
+            StandaloneDatabase.migrate(dataSource)
+            val auth = LocalAuthService(dataSource)
+            auth.createInitialAdmin("admin", "a strong password for tests")
+            val adminToken = auth.login("admin", "a strong password for tests")!!.token
+            testApplication {
+                application { configureApiRouting(authService = auth, settingsService = Mockito.mock(SettingsService::class.java)) }
+                assertDatabaseSettingsBodyError(client, adminToken)
+            }
+        }
+    }
+
+    @Test
     fun databaseSettingsAreAdminOnlyAndKeepPasswordsOutOfResponses() {
         val dataSource = HikariDataSource(HikariConfig().apply {
             jdbcUrl = "jdbc:hsqldb:mem:standalone_database_settings"
@@ -132,6 +153,22 @@ class KtorStandaloneDatabaseSettingsTest {
                 if (previousHome == null) System.clearProperty("kordinator.home") else System.setProperty("kordinator.home", previousHome)
             }
         }
+    }
+
+    private suspend fun assertDatabaseSettingsBodyError(client: io.ktor.client.HttpClient, adminToken: String) {
+        val invalid = client.put("/api/v1/admin/settings/database") {
+            bearerAuth(adminToken)
+            contentType(ContentType.Text.Plain)
+            setBody("not json")
+        }
+        assertEquals(HttpStatusCode.BadRequest, invalid.status)
+        assertTrue(invalid.bodyAsText().contains("\"code\":\"invalid_request\""))
+        assertTrue(invalid.bodyAsText().contains("Expected a JSON database settings object"))
+        val unauthorized = client.put("/api/v1/admin/settings/database") {
+            contentType(ContentType.Text.Plain)
+            setBody("not json")
+        }
+        assertEquals(HttpStatusCode.Unauthorized, unauthorized.status)
     }
 }
 

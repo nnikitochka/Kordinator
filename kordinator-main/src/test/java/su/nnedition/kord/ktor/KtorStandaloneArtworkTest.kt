@@ -18,6 +18,7 @@ import su.nnedition.kord.service.ArtworkManagementService
 import su.nnedition.kord.service.StandaloneArtworkSearchService
 import su.nnedition.kord.service.StoredArtwork
 import org.junit.jupiter.api.io.TempDir
+import org.mockito.Mockito
 import su.nnedition.kord.api.configureApiRouting
 import java.nio.file.Path
 import kotlin.test.Test
@@ -27,6 +28,35 @@ import kotlin.test.assertTrue
 class KtorStandaloneArtworkTest {
     @TempDir
     lateinit var home: Path
+
+    @Test
+    fun selectedArtworkJsonBodyErrorsReturnInvalidRequest() {
+        val dataSource = HikariDataSource(HikariConfig().apply {
+            jdbcUrl = "jdbc:hsqldb:mem:artwork_body_errors_${home.fileName}"
+            driverClassName = "org.hsqldb.jdbc.JDBCDriver"
+            username = "sa"
+            password = ""
+            maximumPoolSize = 2
+        })
+        dataSource.use {
+            StandaloneDatabase.migrate(dataSource)
+            val auth = LocalAuthService(dataSource)
+            auth.createInitialAdmin("admin", "a strong password for tests")
+            val adminToken = auth.login("admin", "a strong password for tests")!!.token
+            val search = StandaloneArtworkSearchService(searchProvider = { emptyList() }, imageDownloader = { byteArrayOf() })
+            val management = Mockito.mock(ArtworkManagementService::class.java)
+            testApplication {
+                application {
+                    configureApiRouting(
+                        authService = auth,
+                        artworkSearchService = search,
+                        artworkManagementService = management,
+                    )
+                }
+                assertArtworkSelectionBodyError(client, adminToken)
+            }
+        }
+    }
 
     @Test
     fun artworkSearchAndDirectoryUpdateRequireBearerAndAdministratorAccess() {
@@ -112,5 +142,21 @@ class KtorStandaloneArtworkTest {
                 assertTrue(selected.bodyAsText().contains("Album/cover.png"))
             }
         }
+    }
+
+    private suspend fun assertArtworkSelectionBodyError(client: io.ktor.client.HttpClient, adminToken: String) {
+        val invalid = client.put("/api/v1/library/directories/12/artwork/from-search") {
+            bearerAuth(adminToken)
+            headers.append(HttpHeaders.ContentType, ContentType.Text.Plain.toString())
+            setBody("not json")
+        }
+        assertEquals(HttpStatusCode.BadRequest, invalid.status)
+        assertTrue(invalid.bodyAsText().contains("\"code\":\"invalid_request\""))
+        assertTrue(invalid.bodyAsText().contains("Artwork selection is required"))
+        val unauthorized = client.put("/api/v1/library/directories/12/artwork/from-search") {
+            headers.append(HttpHeaders.ContentType, ContentType.Text.Plain.toString())
+            setBody("not json")
+        }
+        assertEquals(HttpStatusCode.Unauthorized, unauthorized.status)
     }
 }

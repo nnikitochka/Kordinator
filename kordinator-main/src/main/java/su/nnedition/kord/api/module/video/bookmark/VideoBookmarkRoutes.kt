@@ -3,7 +3,6 @@ package su.nnedition.kord.api.module.video.bookmark
 import kotlinx.serialization.json.Json
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.principal
-import io.ktor.server.request.receiveText
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.delete
@@ -15,6 +14,7 @@ import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.StandaloneVideoBookmark
 import su.nnedition.kord.service.StandaloneVideoBookmarkService
 import su.nnedition.kord.api.ApiError
+import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
 
 fun Route.videoBookmarkRoutes(
@@ -38,14 +38,7 @@ fun Route.videoBookmarkRoutes(
         val user = call.principal<LocalUserPrincipal>() ?: return@put call.respond(HttpStatusCode.Unauthorized)
         val videoId = call.parameters["id"]?.toIntOrNull()?.takeIf { it >= 0 }
             ?: return@put call.respondJson(ApiError("invalid_request", "Video ID must be a non-negative integer"), HttpStatusCode.BadRequest)
-        val request = try {
-            json.decodeFromString<SetVideoBookmarkRequest>(call.receiveText())
-        } catch (_: Exception) {
-            return@put call.respondJson(
-                ApiError("invalid_request", "Expected non-negative positionMillis and optional comment"),
-                HttpStatusCode.BadRequest,
-            )
-        }
+        val request = call.receiveJsonRequest<SetVideoBookmarkRequest>("Expected non-negative positionMillis and optional comment") ?: return@put
         val saved = try {
             withContext(databaseDispatcher) {
                 bookmarkService.set(user.id, videoId, request.positionMillis, request.comment, user.libraryScope())

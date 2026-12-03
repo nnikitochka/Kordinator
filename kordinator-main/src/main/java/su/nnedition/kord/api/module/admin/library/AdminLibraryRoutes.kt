@@ -2,7 +2,6 @@ package su.nnedition.kord.api.module.admin.library
 
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.principal
-import io.ktor.server.request.receiveText
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.delete
@@ -21,7 +20,7 @@ import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.ApiError
 import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.scanDispatcher
-import su.nnedition.kord.api.support.apiJson
+import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.toLibraryResponse
 
@@ -61,12 +60,7 @@ fun Route.adminLibraryRoutes(
             call.respondJson(ApiError("invalid_request", "Library ID must be a non-negative number"), HttpStatusCode.BadRequest)
             return@put
         }
-        val request = try {
-            apiJson.decodeFromString<UpdateLibraryRequest>(call.receiveText())
-        } catch (_: Exception) {
-            call.respondJson(ApiError("invalid_request", "Expected a name"), HttpStatusCode.BadRequest)
-            return@put
-        }
+        val request = call.receiveJsonRequest<UpdateLibraryRequest>("Expected a name") ?: return@put
         val normalizedName = request.name.trim()
         if (normalizedName.isEmpty() || normalizedName.length > 120) {
             call.respondJson(ApiError("invalid_library", "Library name must contain 1 to 120 characters"), HttpStatusCode.BadRequest)
@@ -192,12 +186,7 @@ fun Route.adminLibraryRoutes(
             call.respondJson(ApiError("unavailable", "Music folder storage is not configured"), HttpStatusCode.ServiceUnavailable)
             return@post
         }
-        val request = try {
-            apiJson.decodeFromString<CreateLibraryRequest>(call.receiveText())
-        } catch (_: Exception) {
-            call.respondJson(ApiError("invalid_request", "Expected name and path"), HttpStatusCode.BadRequest)
-            return@post
-        }
+        val request = call.receiveJsonRequest<CreateLibraryRequest>("Expected name and path") ?: return@post
         val normalizedName = request.name.trim()
         if (normalizedName.isEmpty() || normalizedName.length > 120 || request.path.isBlank()) {
             call.respondJson(ApiError("invalid_library", "Library name and path are required"), HttpStatusCode.BadRequest)

@@ -28,6 +28,28 @@ import kotlin.test.assertTrue
 
 class KtorStandaloneAuthTest {
     @Test
+    fun adminUserJsonBodyErrorsKeepEndpointSpecificInvalidRequests() {
+        val dataSource = HikariDataSource(HikariConfig().apply {
+            jdbcUrl = "jdbc:hsqldb:mem:admin_user_body_errors"
+            driverClassName = "org.hsqldb.jdbc.JDBCDriver"
+            username = "sa"
+            password = ""
+            maximumPoolSize = 4
+        })
+        dataSource.use {
+            StandaloneDatabase.migrate(dataSource)
+            val auth = LocalAuthService(dataSource)
+            auth.createInitialAdmin("admin", "a strong password for tests")
+            val adminToken = auth.login("admin", "a strong password for tests")!!.token
+            val userId = auth.createUser("target", "another strong password")
+            testApplication {
+                application { configureApiRouting(auth) }
+                assertAdminUserBodyErrors(client, adminToken, userId)
+            }
+        }
+    }
+
+    @Test
     fun firstAccountSetupIsAvailableOnlyBeforeAnyAccount() {
         val dataSource = HikariDataSource(HikariConfig().apply {
             jdbcUrl = "jdbc:hsqldb:mem:standalone_first_setup;hsqldb.tx=mvcc"
@@ -569,4 +591,39 @@ class KtorStandaloneAuthTest {
 
     private fun extractToken(json: String): String = Regex("\"accessToken\":\"([^\"]+)\"")
         .find(json)!!.groupValues[1]
+    private suspend fun assertAdminUserBodyErrors(client: io.ktor.client.HttpClient, adminToken: String, userId: Long) {
+        val endpoints = listOf(
+            Triple("POST", "/api/v1/admin/users", "Expected username, password and optional role"),
+            Triple("PUT", "/api/v1/admin/users/$userId", "Expected username"),
+            Triple("PUT", "/api/v1/admin/users/$userId/role", "Expected role"),
+            Triple("PUT", "/api/v1/admin/users/$userId/enabled", "Expected enabled"),
+            Triple("PUT", "/api/v1/admin/users/$userId/password", "Expected password"),
+            Triple("PUT", "/api/v1/admin/users/$userId/email", "Expected email or null"),
+            Triple("PUT", "/api/v1/admin/users/$userId/libraries", "Expected a libraryIds array"),
+        )
+        for ((method, path, expectedMessage) in endpoints) {
+            val response = if (method == "POST") {
+                client.post(path) {
+                    bearerAuth(adminToken)
+                    contentType(ContentType.Text.Plain)
+                    setBody("not json")
+                }
+            } else {
+                client.put(path) {
+                    bearerAuth(adminToken)
+                    contentType(ContentType.Text.Plain)
+                    setBody("not json")
+                }
+            }
+            assertEquals(HttpStatusCode.BadRequest, response.status, path)
+            val body = response.bodyAsText()
+            assertTrue(body.contains("\"code\":\"invalid_request\""), "$path: $body")
+            assertTrue(body.contains(expectedMessage), "$path: $body")
+        }
+        val unauthorized = client.post("/api/v1/admin/users") {
+            contentType(ContentType.Text.Plain)
+            setBody("not json")
+        }
+        assertEquals(HttpStatusCode.Unauthorized, unauthorized.status)
+    }
 }

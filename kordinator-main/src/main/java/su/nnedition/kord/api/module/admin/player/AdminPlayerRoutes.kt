@@ -2,7 +2,6 @@ package su.nnedition.kord.api.module.admin.player
 
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.principal
-import io.ktor.server.request.receiveText
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.delete
@@ -17,7 +16,7 @@ import su.nnedition.kord.api.ApiError
 import su.nnedition.kord.api.module.admin.settings.AdminPlayersResponse
 import su.nnedition.kord.api.module.admin.settings.AdminTranscodingOption
 import su.nnedition.kord.api.module.admin.settings.UpdatePlayerSettingsRequest
-import su.nnedition.kord.api.support.apiJson
+import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.toAdminPlayerResponse
 
@@ -59,12 +58,7 @@ fun Route.adminPlayerRoutes(
             ?: return@put call.respondJson(ApiError("invalid_request", "Player ID must be a positive number"), HttpStatusCode.BadRequest)
         val player = players.getPlayerById(id)
             ?: return@put call.respondJson(ApiError("player_not_found", "Player does not exist"), HttpStatusCode.NotFound)
-        val request = try {
-            apiJson.decodeFromString<UpdatePlayerSettingsRequest>(call.receiveText())
-        } catch (_: Exception) {
-            call.respondJson(ApiError("invalid_request", "Expected a complete player settings object"), HttpStatusCode.BadRequest)
-            return@put
-        }
+        val request = call.receiveJsonRequest<UpdatePlayerSettingsRequest>("Expected a complete player settings object") ?: return@put
         val technology = try { PlayerTechnology.valueOf(request.technology) } catch (_: IllegalArgumentException) {
             call.respondJson(ApiError("invalid_player", "Unknown player technology"), HttpStatusCode.BadRequest)
             return@put

@@ -2,7 +2,6 @@ package su.nnedition.kord.api.module.user.playback
 
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.principal
-import io.ktor.server.request.receiveText
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.delete
@@ -19,7 +18,7 @@ import su.nnedition.kord.api.module.rating.ratingRoutes
 import su.nnedition.kord.api.module.scrobble.scrobbleRoutes
 import su.nnedition.kord.api.scanDispatcher
 import su.nnedition.kord.api.support.catalogLibraryScope
-import su.nnedition.kord.api.support.apiJson
+import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.toResponse
 
@@ -47,16 +46,7 @@ fun Route.userPlaybackRoutes(
         }
         val user = call.principal<LocalUserPrincipal>()
             ?: return@put call.respond(HttpStatusCode.Unauthorized)
-        val request = try {
-            apiJson.decodeFromString<SavePlayQueueRequest>(call.receiveText())
-        } catch (_: Exception) {
-            call.respondJson(
-                ApiError(
-                    "invalid_request",
-                    "Expected trackIds and optional currentTrackId and positionMillis"
-                ), HttpStatusCode.BadRequest)
-            return@put
-        }
+        val request = call.receiveJsonRequest<SavePlayQueueRequest>("Expected trackIds and optional currentTrackId and positionMillis") ?: return@put
         val queue = try {
             withContext(scanDispatcher) {
                 service.save(
@@ -85,7 +75,7 @@ fun Route.userPlaybackRoutes(
         call.respond(HttpStatusCode.NoContent)
     }
 
-    bookmarkRoutes(context.bookmarkService, apiJson, scanDispatcher, authDispatcher)
+    bookmarkRoutes(context.bookmarkService, scanDispatcher, authDispatcher)
 
     get("/tracks/{id}/note") {
         val service = context.trackNoteService
@@ -121,12 +111,7 @@ fun Route.userPlaybackRoutes(
             call.respondJson(ApiError("invalid_request", "Track ID must be a non-negative number"), HttpStatusCode.BadRequest)
             return@put
         }
-        val request = try {
-            apiJson.decodeFromString<SetTrackNoteRequest>(call.receiveText())
-        } catch (_: Exception) {
-            call.respondJson(ApiError("invalid_request", "Expected a non-empty note"), HttpStatusCode.BadRequest)
-            return@put
-        }
+        val request = call.receiveJsonRequest<SetTrackNoteRequest>("Expected a non-empty note") ?: return@put
         val saved = try {
             withContext(scanDispatcher) {
                 service.set(user.id, trackId, request.note, user.catalogLibraryScope())
@@ -155,7 +140,7 @@ fun Route.userPlaybackRoutes(
         }
         if (deleted) call.respond(HttpStatusCode.NoContent) else call.respond(HttpStatusCode.NotFound)
     }
-    ratingRoutes(context.ratingService, context.mediaCatalogService, apiJson, scanDispatcher, authDispatcher)
-    scrobbleRoutes(context.scrobbleService, context.mediaCatalogService, apiJson, scanDispatcher)
+    ratingRoutes(context.ratingService, context.mediaCatalogService, scanDispatcher, authDispatcher)
+    scrobbleRoutes(context.scrobbleService, context.mediaCatalogService, scanDispatcher)
     lyricsRoutes(context.lyricsService, authDispatcher)
 }

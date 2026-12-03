@@ -7,7 +7,6 @@ import kotlinx.serialization.json.*
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.auth.principal
-import io.ktor.server.request.receiveText
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.put
@@ -21,6 +20,7 @@ import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.TagEditService
 import su.nnedition.kord.service.TrackTagUpdate
 import su.nnedition.kord.api.ApiError
+import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
 
 fun Route.trackTagRoutes(
@@ -48,12 +48,7 @@ fun Route.trackTagRoutes(
             call.respondJson(ApiError("invalid_track", "Tags can only be edited on files"), HttpStatusCode.BadRequest)
             return
         }
-        val body = try {
-            json.parseToJsonElement(call.receiveText()).also { require(it is JsonObject) }.jsonObject
-        } catch (_: Exception) {
-            call.respondJson(ApiError("invalid_request", "Expected a JSON object"), HttpStatusCode.BadRequest)
-            return
-        }
+        val body = call.receiveJsonRequest<JsonObject>("Expected a JSON object") ?: return
         val request = try {
             json.decodeFromJsonElement<EditTrackTagsRequest>(body)
         } catch (_: Exception) {

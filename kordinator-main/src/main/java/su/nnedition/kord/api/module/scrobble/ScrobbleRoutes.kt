@@ -1,9 +1,7 @@
 package su.nnedition.kord.api.module.scrobble
 
-import kotlinx.serialization.json.Json
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.principal
-import io.ktor.server.request.receiveText
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.post
@@ -14,12 +12,12 @@ import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
 import su.nnedition.kord.service.StandaloneScrobbleService
 import su.nnedition.kord.api.ApiError
+import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
 
 fun Route.scrobbleRoutes(
     service: StandaloneScrobbleService?,
     mediaCatalog: KtorCoreMediaCatalogService?,
-    json: Json,
     dispatcher: CoroutineDispatcher,
 ) {
     post("/tracks/{id}/scrobble") {
@@ -37,14 +35,7 @@ fun Route.scrobbleRoutes(
                 ApiError("invalid_request", "Track ID must be a non-negative number"), HttpStatusCode.BadRequest,
             )
         }
-        val request = try {
-            json.decodeFromString<ScrobbleTrackRequest>(call.receiveText())
-        } catch (_: Exception) {
-            return@post call.respondJson(
-                ApiError("invalid_request", "Expected optional ISO-8601 time and submission flag"),
-                HttpStatusCode.BadRequest,
-            )
-        }
+        val request = call.receiveJsonRequest<ScrobbleTrackRequest>("Expected optional ISO-8601 time and submission flag") ?: return@post
         val time = try {
             request.time?.let(Instant::parse)
         } catch (_: Exception) {

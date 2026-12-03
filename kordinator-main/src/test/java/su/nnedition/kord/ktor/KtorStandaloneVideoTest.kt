@@ -39,6 +39,45 @@ class KtorStandaloneVideoTest {
     lateinit var home: Path
 
     @Test
+    fun videoJsonBodyErrorsKeepEndpointSpecificInvalidRequests() {
+        val dataSource = HikariDataSource(HikariConfig().apply {
+            jdbcUrl = "jdbc:hsqldb:mem:video_body_errors_${home.fileName}"
+            driverClassName = "org.hsqldb.jdbc.JDBCDriver"
+            username = "sa"
+            password = ""
+            maximumPoolSize = 2
+        })
+        dataSource.use {
+            StandaloneDatabase.migrate(dataSource)
+            val auth = LocalAuthService(dataSource)
+            auth.createInitialAdmin("admin", "a strong password for tests")
+            val adminToken = auth.login("admin", "a strong password for tests")!!.token
+            val mediaFiles = Mockito.mock(MediaFileService::class.java)
+            val video = MediaFile().apply {
+                id = 7
+                folderId = 1
+                mediaType = MediaFile.MediaType.VIDEO
+                format = "mp4"
+                present = true
+            }
+            Mockito.`when`(mediaFiles.getMediaFile(7)).thenReturn(video)
+            val playback = StandaloneVideoPlaybackService(mediaFiles, Mockito.mock(TranscodingService::class.java))
+            val bookmarks = Mockito.mock(StandaloneVideoBookmarkService::class.java)
+            testApplication {
+                application {
+                    configureApiRouting(
+                        authService = auth,
+                        mediaFileService = mediaFiles,
+                        videoPlaybackService = playback,
+                        videoBookmarkService = bookmarks,
+                    )
+                }
+                assertVideoBodyErrors(client, adminToken)
+            }
+        }
+    }
+
+    @Test
     fun listsVideosOnlyFromLibrariesAssignedToTheCurrentUser() {
         val musicRoot = home.resolve("music")
         Files.createDirectories(musicRoot)
@@ -197,5 +236,31 @@ class KtorStandaloneVideoTest {
         } finally {
             runtime.close()
         }
+    }
+
+    private suspend fun assertVideoBodyErrors(client: io.ktor.client.HttpClient, token: String) {
+        val playback = client.post("/api/v1/videos/7/playback-sessions") {
+            bearerAuth(token)
+            contentType(ContentType.Text.Plain)
+            setBody("not json")
+        }
+        assertEquals(HttpStatusCode.BadRequest, playback.status)
+        assertTrue(playback.bodyAsText().contains("\"code\":\"invalid_request\""))
+        assertTrue(playback.bodyAsText().contains("Expected video playback settings as JSON"))
+
+        val bookmark = client.put("/api/v1/videos/7/bookmark") {
+            bearerAuth(token)
+            contentType(ContentType.Text.Plain)
+            setBody("not json")
+        }
+        assertEquals(HttpStatusCode.BadRequest, bookmark.status)
+        assertTrue(bookmark.bodyAsText().contains("\"code\":\"invalid_request\""))
+        assertTrue(bookmark.bodyAsText().contains("Expected non-negative positionMillis and optional comment"))
+
+        val unauthorized = client.put("/api/v1/videos/7/bookmark") {
+            contentType(ContentType.Text.Plain)
+            setBody("not json")
+        }
+        assertEquals(HttpStatusCode.Unauthorized, unauthorized.status)
     }
 }

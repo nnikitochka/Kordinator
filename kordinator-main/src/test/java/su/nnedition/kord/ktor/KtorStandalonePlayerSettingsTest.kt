@@ -29,6 +29,37 @@ import kotlin.test.assertTrue
 
 class KtorStandalonePlayerSettingsTest {
     @Test
+    fun playerSettingsBodyContentTypeErrorsReturnInvalidRequest() {
+        val dataSource = HikariDataSource(HikariConfig().apply {
+            jdbcUrl = "jdbc:hsqldb:mem:player_settings_body_errors"
+            driverClassName = "org.hsqldb.jdbc.JDBCDriver"
+            username = "sa"
+            password = ""
+            maximumPoolSize = 2
+        })
+        dataSource.use {
+            StandaloneDatabase.migrate(dataSource)
+            val auth = LocalAuthService(dataSource)
+            auth.createInitialAdmin("admin", "a strong password for tests")
+            val adminToken = auth.login("admin", "a strong password for tests")!!.token
+            val player = Player().apply { id = 7; name = "Player"; username = "admin" }
+            val players = Mockito.mock(PlayerService::class.java)
+            Mockito.`when`(players.getPlayerById(7)).thenReturn(player)
+            testApplication {
+                application {
+                    configureApiRouting(
+                        authService = auth,
+                        playerService = players,
+                        jukeboxService = Mockito.mock(JukeboxService::class.java),
+                        transcodingService = Mockito.mock(TranscodingService::class.java),
+                    )
+                }
+                assertPlayerSettingsBodyError(client, adminToken)
+            }
+        }
+    }
+
+    @Test
     fun administratorCanReadUpdateCloneAndDeletePlayers() {
         val dataSource = HikariDataSource(HikariConfig().apply {
             jdbcUrl = "jdbc:hsqldb:mem:standalone_player_settings"
@@ -101,5 +132,21 @@ class KtorStandalonePlayerSettingsTest {
                 Mockito.verify(players).removePlayerById(7)
             }
         }
+    }
+
+    private suspend fun assertPlayerSettingsBodyError(client: io.ktor.client.HttpClient, adminToken: String) {
+        val invalid = client.put("/api/v1/admin/players/7") {
+            bearerAuth(adminToken)
+            contentType(ContentType.Text.Plain)
+            setBody("not json")
+        }
+        assertEquals(HttpStatusCode.BadRequest, invalid.status)
+        assertTrue(invalid.bodyAsText().contains("\"code\":\"invalid_request\""))
+        assertTrue(invalid.bodyAsText().contains("Expected a complete player settings object"))
+        val unauthorized = client.put("/api/v1/admin/players/7") {
+            contentType(ContentType.Text.Plain)
+            setBody("not json")
+        }
+        assertEquals(HttpStatusCode.Unauthorized, unauthorized.status)
     }
 }

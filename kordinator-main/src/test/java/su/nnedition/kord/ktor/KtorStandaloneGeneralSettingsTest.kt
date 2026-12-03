@@ -16,6 +16,10 @@ import su.nnedition.kord.domain.Theme
 import su.nnedition.kord.runtime.StandaloneDatabase
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.service.GeneralSettingsAdministrationService
+import su.nnedition.kord.service.SettingsService
+import su.nnedition.kord.service.TranscodingService
+import su.nnedition.kord.service.UPnPService
+import su.nnedition.kord.service.MusicFolderAdministrationService
 import org.mockito.Mockito
 import su.nnedition.kord.api.configureApiRouting
 import java.util.Locale
@@ -24,6 +28,36 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class KtorStandaloneGeneralSettingsTest {
+    @Test
+    fun adminSettingsJsonBodyErrorsKeepEndpointSpecificInvalidRequests() {
+        val dataSource = HikariDataSource(HikariConfig().apply {
+            jdbcUrl = "jdbc:hsqldb:mem:admin_settings_body_errors"
+            driverClassName = "org.hsqldb.jdbc.JDBCDriver"
+            username = "sa"
+            password = ""
+            maximumPoolSize = 2
+        })
+        dataSource.use {
+            StandaloneDatabase.migrate(dataSource)
+            val auth = LocalAuthService(dataSource)
+            auth.createInitialAdmin("admin", "a strong password for tests")
+            val adminToken = auth.login("admin", "a strong password for tests")!!.token
+            testApplication {
+                application {
+                    configureApiRouting(
+                        authService = auth,
+                        generalSettingsService = Mockito.mock(GeneralSettingsAdministrationService::class.java),
+                        transcodingService = Mockito.mock(TranscodingService::class.java),
+                        settingsService = Mockito.mock(SettingsService::class.java),
+                        upnpService = Mockito.mock(UPnPService::class.java),
+                        musicFolderAdministrationService = Mockito.mock(MusicFolderAdministrationService::class.java),
+                    )
+                }
+                assertAdminSettingsBodyErrors(client, adminToken)
+            }
+        }
+    }
+
     @Test
     fun generalSettingsAreAdministratorOnlyAndValidateBeforeSaving() {
         val dataSource = HikariDataSource(HikariConfig().apply {
@@ -90,5 +124,31 @@ class KtorStandaloneGeneralSettingsTest {
                 assertEquals(HttpStatusCode.BadRequest, invalid.status)
             }
         }
+    }
+
+    private suspend fun assertAdminSettingsBodyErrors(client: io.ktor.client.HttpClient, adminToken: String) {
+        val endpoints = listOf(
+            "/api/v1/admin/settings/general" to "Expected a JSON general settings object",
+            "/api/v1/admin/settings/transcoding" to "Expected a JSON transcoding settings object",
+            "/api/v1/admin/settings/advanced" to "Expected a JSON advanced settings object",
+            "/api/v1/admin/settings/dlna" to "Expected a JSON DLNA settings object",
+            "/api/v1/admin/settings/music-folders" to "Expected a JSON music folder settings object",
+        )
+        for ((path, expectedMessage) in endpoints) {
+            val response = client.put(path) {
+                bearerAuth(adminToken)
+                contentType(ContentType.Text.Plain)
+                setBody("not json")
+            }
+            assertEquals(HttpStatusCode.BadRequest, response.status, path)
+            val body = response.bodyAsText()
+            assertTrue(body.contains("\"code\":\"invalid_request\""), "$path: $body")
+            assertTrue(body.contains(expectedMessage), "$path: $body")
+        }
+        val unauthorized = client.put("/api/v1/admin/settings/general") {
+            contentType(ContentType.Text.Plain)
+            setBody("not json")
+        }
+        assertEquals(HttpStatusCode.Unauthorized, unauthorized.status)
     }
 }

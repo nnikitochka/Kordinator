@@ -4,7 +4,6 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.principal
-import io.ktor.server.request.receiveText
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondOutputStream
 import io.ktor.server.routing.Route
@@ -22,7 +21,7 @@ import su.nnedition.kord.api.module.admin.settings.DatabaseOperationsResponse
 import su.nnedition.kord.api.module.admin.settings.DatabaseSettingsResponse
 import su.nnedition.kord.api.module.admin.settings.UpdateDatabaseSettingsRequest
 import su.nnedition.kord.api.support.importDatabaseUpload
-import su.nnedition.kord.api.support.apiJson
+import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.updateDatabaseSettings
 
@@ -61,12 +60,7 @@ fun Route.databaseRoutes(
         }
         val settings = context.settingsService
             ?: return@put call.respondJson(ApiError("unavailable", "Settings are not configured"), HttpStatusCode.ServiceUnavailable)
-        val request = try {
-            apiJson.decodeFromString<UpdateDatabaseSettingsRequest>(call.receiveText())
-        } catch (_: Exception) {
-            call.respondJson(ApiError("invalid_request", "Expected a JSON database settings object"), HttpStatusCode.BadRequest)
-            return@put
-        }
+        val request = call.receiveJsonRequest<UpdateDatabaseSettingsRequest>("Expected a JSON database settings object") ?: return@put
         try {
             updateDatabaseSettings(settings, request)
             call.respondJson(mapOf("saved" to true, "restartRequired" to true), HttpStatusCode.OK)

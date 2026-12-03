@@ -4,7 +4,6 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.principal
-import io.ktor.server.request.receiveText
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
@@ -18,7 +17,7 @@ import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.ApiError
 import su.nnedition.kord.api.scanDispatcher
 import su.nnedition.kord.api.support.catalogLibraryScope
-import su.nnedition.kord.api.support.apiJson
+import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.toResponse
 
@@ -52,12 +51,7 @@ fun Route.playlistRoutes(
             call.respondJson(ApiError("unavailable", "Playlist storage is not configured"), HttpStatusCode.ServiceUnavailable)
             return@post
         }
-        val request = try {
-            apiJson.decodeFromString<SavePlaylistRequest>(call.receiveText())
-        } catch (_: Exception) {
-            call.respondJson(ApiError("invalid_request", "Expected name and optional trackIds"), HttpStatusCode.BadRequest)
-            return@post
-        }
+        val request = call.receiveJsonRequest<SavePlaylistRequest>("Expected name and optional trackIds") ?: return@post
         try {
             val playlist = withContext(scanDispatcher) {
                 context.playlistService.create(
@@ -126,11 +120,7 @@ fun Route.playlistRoutes(
                 ?: return@put call.respondJson(ApiError("unavailable", "Playlist storage is not configured"), HttpStatusCode.ServiceUnavailable)
         val playlistId = call.parameters["id"]?.toLongOrNull()?.takeIf { it >= 0 }
                 ?: return@put call.respondJson(ApiError("invalid_request", "Playlist ID must be non-negative"), HttpStatusCode.BadRequest)
-        val request = try {
-            apiJson.decodeFromString<SetPlaylistReadersRequest>(call.receiveText())
-        } catch (_: Exception) {
-            return@put call.respondJson(ApiError("invalid_request", "Expected userIds"), HttpStatusCode.BadRequest)
-        }
+        val request = call.receiveJsonRequest<SetPlaylistReadersRequest>("Expected userIds") ?: return@put
         try {
             val readers = withContext(scanDispatcher) { service.setReaders(user.id, playlistId, request.userIds) }
             if (readers == null) call.respond(HttpStatusCode.NotFound) else call.respondJson(
@@ -173,12 +163,7 @@ fun Route.playlistRoutes(
             call.respondJson(ApiError("unavailable", "Playlist storage is not configured"), HttpStatusCode.ServiceUnavailable)
             return@put
         }
-        val request = try {
-            apiJson.decodeFromString<SavePlaylistRequest>(call.receiveText())
-        } catch (_: Exception) {
-            call.respondJson(ApiError("invalid_request", "Expected name and trackIds"), HttpStatusCode.BadRequest)
-            return@put
-        }
+        val request = call.receiveJsonRequest<SavePlaylistRequest>("Expected name and trackIds") ?: return@put
         try {
             val playlist = withContext(scanDispatcher) {
                 service.update(

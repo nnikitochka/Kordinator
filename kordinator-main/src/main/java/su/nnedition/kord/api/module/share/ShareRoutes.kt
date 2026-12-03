@@ -2,7 +2,6 @@ package su.nnedition.kord.api.module.share
 
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.principal
-import io.ktor.server.request.receiveText
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.delete
@@ -17,7 +16,7 @@ import su.nnedition.kord.api.ApiError
 import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.scanDispatcher
 import su.nnedition.kord.api.support.catalogLibraryScope
-import su.nnedition.kord.api.support.apiJson
+import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.toCatalogTrackResponse
 import su.nnedition.kord.api.support.toResponse
@@ -47,12 +46,7 @@ fun Route.shareRoutes(
                 "unavailable",
                 "Track catalog is not configured"
             ), HttpStatusCode.ServiceUnavailable)
-        val request = try {
-            apiJson.decodeFromString<CreateShareRequest>(call.receiveText())
-        } catch (_: Exception) {
-            call.respondJson(ApiError("invalid_request", "Expected trackIds, optional description and expiresAt"), HttpStatusCode.BadRequest)
-            return@post
-        }
+        val request = call.receiveJsonRequest<CreateShareRequest>("Expected trackIds, optional description and expiresAt") ?: return@post
         val expiresAt = try {
             request.expiresAt?.let(Instant::parse)
         } catch (_: Exception) {
@@ -78,12 +72,7 @@ fun Route.shareRoutes(
             ), HttpStatusCode.ServiceUnavailable)
         val id = call.parameters["id"]?.toLongOrNull()?.takeIf { it >= 0 }
                 ?: return@put call.respondJson(ApiError("invalid_request", "Share ID must be non-negative"), HttpStatusCode.BadRequest)
-        val request = try {
-            apiJson.decodeFromString<UpdateShareRequest>(call.receiveText())
-        } catch (_: Exception) {
-            call.respondJson(ApiError("invalid_request", "Expected description and expiresAt"), HttpStatusCode.BadRequest)
-            return@put
-        }
+        val request = call.receiveJsonRequest<UpdateShareRequest>("Expected description and expiresAt") ?: return@put
         val expiresAt = try {
             request.expiresAt?.let(Instant::parse)
         } catch (_: Exception) {
