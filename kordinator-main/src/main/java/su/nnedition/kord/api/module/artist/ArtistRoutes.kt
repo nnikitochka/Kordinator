@@ -56,6 +56,43 @@ fun Route.artistRoutes(
         }
         call.respondJson(ArtistPage(artists.map { it.toResponse() }, artists.size, total, limit, offset))
     }
+    get("/artists/{id}/popular-tracks") {
+        val selector = call.parameters["id"]?.decodeKordinatorCatalogId()
+        if (selector == null) {
+            call.respondJson(ApiError("invalid_request", "Artist ID is invalid"), HttpStatusCode.BadRequest)
+            return@get
+        }
+        val catalog = context.mediaCatalogService
+        val listening = context.listeningService
+        if (catalog == null || listening == null) {
+            call.respondJson(ApiError("unavailable", "Listening analytics are not configured"), HttpStatusCode.ServiceUnavailable)
+            return@get
+        }
+        val scope = call.catalogLibraryScope()
+        if (scope?.contains(selector.first) == false) {
+            call.respond(HttpStatusCode.NotFound)
+            return@get
+        }
+        val limit = call.request.queryParameters["limit"]?.toIntOrNull() ?: 20
+        if (limit !in 1..100) {
+            call.respondJson(ApiError("invalid_request", "limit must be between 1 and 100"), HttpStatusCode.BadRequest)
+            return@get
+        }
+        val tracks = withContext(scanDispatcher) {
+            catalog.tracksForArtist(selector.first, selector.second, scope)
+        }
+        if (tracks.isEmpty()) {
+            call.respond(HttpStatusCode.NotFound)
+            return@get
+        }
+        val counts = withContext(scanDispatcher) {
+            listening.popularTrackCounts(tracks.map { it.id }, limit)
+        }
+        val popular = tracks.filter { it.id in counts }.map { track ->
+            PopularTrackResponse(track.id, track.title, track.artist, track.album, counts.getValue(track.id))
+        }.sortedByDescending { it.completedListens }
+        call.respondJson(PopularTracksResponse(popular))
+    }
     get("/artists/{id}") {
         val selector = call.parameters["id"]?.decodeKordinatorCatalogId()
         if (selector == null) {
