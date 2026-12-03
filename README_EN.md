@@ -4,6 +4,10 @@
 
 With a complete local music library available, Kordinator runs autonomously without an internet connection or access to third-party resources. Connecting external sources is optional; when connected, they only enrich local data and do not replace it.
 
+## Client
+
+A ready-made client for Kordinator is available in the separate [Kord repository](https://github.com/nnikitochka/Kord).
+
 ---
 
 ## 📌 Project status
