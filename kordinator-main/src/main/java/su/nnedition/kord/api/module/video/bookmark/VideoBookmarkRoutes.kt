@@ -13,7 +13,7 @@ import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.StandaloneVideoBookmark
 import su.nnedition.kord.service.StandaloneVideoBookmarkService
-import su.nnedition.kord.api.ApiError
+import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
 

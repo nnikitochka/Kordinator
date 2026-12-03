@@ -16,7 +16,7 @@ import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.api.ApiContext
-import su.nnedition.kord.api.ApiError
+import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.module.admin.settings.DatabaseOperationsResponse
 import su.nnedition.kord.api.module.admin.settings.DatabaseSettingsResponse
 import su.nnedition.kord.api.module.admin.settings.UpdateDatabaseSettingsRequest

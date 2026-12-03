@@ -9,8 +9,10 @@ import kotlinx.coroutines.withContext
 import su.nnedition.kord.domain.RandomSearchCriteria
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.ApiContext
-import su.nnedition.kord.api.ApiError
+import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.authDispatcher
+import su.nnedition.kord.api.error.respondInvalidRequest
+import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.support.toCatalogTrackResponse
 import su.nnedition.kord.api.scanDispatcher
 import su.nnedition.kord.api.support.catalogLibraryScope
@@ -23,7 +25,7 @@ fun Route.searchRoutes(
 ) {
     get("/search") {
         if (context.mediaCatalogService == null) {
-            call.respondJson(ApiError("unavailable", "Track catalog is not configured"), HttpStatusCode.ServiceUnavailable)
+            call.respondUnavailable("Track catalog is not configured")
             return@get
         }
         val query = call.request.queryParameters["query"]?.trim()
@@ -34,22 +36,18 @@ fun Route.searchRoutes(
         val scope = call.request.queryParameters["scope"]
         if (query.isNullOrEmpty() || offset == null || offset < 0 || limit == null || limit !in 1..100 ||
             scope != null && scope != "lyrics") {
-            call.respondJson(
-                ApiError(
-                    "invalid_request",
-                    "Query is required, offset must be non-negative and limit must be between 1 and 100"
-                ), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("Query is required, offset must be non-negative and limit must be between 1 and 100")
             return@get
         }
         val accessibleLibraries = call.catalogLibraryScope()
         if (scope == "lyrics") {
             if (query.length > 512) {
-                call.respondJson(ApiError("invalid_request", "Lyrics query must not exceed 512 characters"), HttpStatusCode.BadRequest)
+                call.respondInvalidRequest("Lyrics query must not exceed 512 characters")
                 return@get
             }
             val lyricsService = context.trackLyricsService
             if (lyricsService == null) {
-                call.respondJson(ApiError("unavailable", "Lyrics search is not configured"), HttpStatusCode.ServiceUnavailable)
+                call.respondUnavailable("Lyrics search is not configured")
                 return@get
             }
             val result = withContext(scanDispatcher) {
@@ -57,7 +55,7 @@ fun Route.searchRoutes(
                     ?.let { it.totalHits to context.mediaCatalogService.tracksByCoreIds(it.trackIds.map(Int::toLong), accessibleLibraries) }
             }
             if (result == null) {
-                call.respondJson(ApiError("unavailable", "Lyrics search is not configured"), HttpStatusCode.ServiceUnavailable)
+                call.respondUnavailable("Lyrics search is not configured")
                 return@get
             }
             call.respondJson(SearchResponse(query, offset, result.first, result.second.map { it.toCatalogTrackResponse() }))
@@ -74,7 +72,7 @@ fun Route.searchRoutes(
         val folders = context.mediaFolderService
         val catalog = context.mediaCatalogService
         if (search == null || folders == null || catalog == null) {
-            call.respondJson(ApiError("unavailable", "Random track search is not configured"), HttpStatusCode.ServiceUnavailable)
+            call.respondUnavailable("Random track search is not configured")
             return@get
         }
         val user = call.principal<LocalUserPrincipal>()
@@ -118,7 +116,7 @@ fun Route.searchRoutes(
         val folders = context.mediaFolderService
         val catalog = context.mediaCatalogService
         if (service == null || folders == null || catalog == null) {
-            call.respondJson(ApiError("unavailable", "Top track lookup is not configured"), HttpStatusCode.ServiceUnavailable)
+            call.respondUnavailable("Top track lookup is not configured")
             return@get
         }
         val user = call.principal<LocalUserPrincipal>()
@@ -131,7 +129,7 @@ fun Route.searchRoutes(
         val requestedCount = call.request.queryParameters["count"]
         val count = requestedCount?.toIntOrNull() ?: if (requestedCount == null) 50 else null
         if (count == null || count !in 0..500) {
-            call.respondJson(ApiError("invalid_request", "count must be between 0 and 500"), HttpStatusCode.BadRequest)
+            call.respondJson(ApiError.invalidRequest("count must be between 0 and 500"), HttpStatusCode.BadRequest)
             return@get
         }
         val scope = user.catalogLibraryScope()
@@ -155,7 +153,7 @@ fun Route.searchRoutes(
         val catalog = context.mediaCatalogService
         val dao = context.artistDao
         if (recommendations == null || folders == null || catalog == null || dao == null) {
-            call.respondJson(ApiError("unavailable", "Similar track lookup is not configured"), HttpStatusCode.ServiceUnavailable)
+            call.respondJson(ApiError.unavailable("Similar track lookup is not configured"), HttpStatusCode.ServiceUnavailable)
             return@get
         }
         val user = call.principal<LocalUserPrincipal>()

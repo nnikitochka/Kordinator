@@ -21,7 +21,7 @@ import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.StandaloneAudioTranscodingService
 import su.nnedition.kord.service.library.scan.StandaloneLibraryScanService
 import su.nnedition.kord.service.StandaloneShareService
-import su.nnedition.kord.api.ApiError
+import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.module.metadata.ByteRange
 import su.nnedition.kord.api.scanDispatcher

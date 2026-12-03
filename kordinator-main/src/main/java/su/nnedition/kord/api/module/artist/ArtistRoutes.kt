@@ -6,7 +6,7 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.api.ApiContext
-import su.nnedition.kord.api.ApiError
+import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.module.album.AlbumSummaryResponse
 import su.nnedition.kord.api.scanDispatcher
 import su.nnedition.kord.api.support.catalogLibraryScope

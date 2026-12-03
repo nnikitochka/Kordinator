@@ -1,6 +1,5 @@
 package su.nnedition.kord.api.module.video.caption
 
-import kotlinx.serialization.encodeToString
 import su.nnedition.kord.serialization.KordinatorJson
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -29,7 +28,7 @@ import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.CaptionService
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
-import su.nnedition.kord.api.ApiError
+import su.nnedition.kord.api.error.ApiError
 
 fun Route.videoCaptionRoutes(
     captions: CaptionService,

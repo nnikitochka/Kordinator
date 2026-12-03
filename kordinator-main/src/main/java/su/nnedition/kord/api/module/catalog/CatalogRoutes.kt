@@ -11,9 +11,8 @@ import kotlinx.coroutines.withContext
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.ApiContext
-import su.nnedition.kord.api.ApiError
+import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.authDispatcher
-import su.nnedition.kord.api.module.catalog.AvailableLibraryResponse
 import su.nnedition.kord.api.module.jukebox.jukeboxRoutes
 import su.nnedition.kord.api.module.library.libraryRoutes
 import su.nnedition.kord.api.module.track.tag.trackTagRoutes

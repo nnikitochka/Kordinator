@@ -9,7 +9,7 @@ import io.ktor.server.routing.get
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.api.ApiContext
-import su.nnedition.kord.api.ApiError
+import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.support.MAX_PASSWORD_LENGTH
 import su.nnedition.kord.api.support.receiveJsonRequest

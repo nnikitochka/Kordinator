@@ -1,6 +1,5 @@
 package su.nnedition.kord.api.support
 
-import kotlinx.serialization.encodeToString
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -24,7 +23,7 @@ import su.nnedition.kord.service.library.scan.StandaloneLibraryScanService
 import su.nnedition.kord.service.StandalonePlaylistService
 import su.nnedition.kord.service.StandaloneShare
 import su.nnedition.kord.service.library.scan.StandaloneTrack
-import su.nnedition.kord.api.ApiError
+import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.module.admin.status.NowPlayingResponse
 import su.nnedition.kord.api.module.admin.status.TransferSampleResponse
 import su.nnedition.kord.api.module.admin.status.TransferStatisticsResponse

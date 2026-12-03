@@ -20,7 +20,7 @@ import su.nnedition.kord.service.jukebox.JukeboxQueueTrack
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.jukebox.JukeboxService
-import su.nnedition.kord.api.ApiError
+import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
 

@@ -25,10 +25,9 @@ import su.nnedition.kord.domain.AlbumListType
 import su.nnedition.kord.domain.TranscodeScheme
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.ApiContext
-import su.nnedition.kord.api.ApiError
+import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.MAX_AVATAR_BYTES
 import su.nnedition.kord.api.authDispatcher
-import su.nnedition.kord.api.module.user.profile.AvatarResponse
 import su.nnedition.kord.api.support.MAX_PASSWORD_LENGTH
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson

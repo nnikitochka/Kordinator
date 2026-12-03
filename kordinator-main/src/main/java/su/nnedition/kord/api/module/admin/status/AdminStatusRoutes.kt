@@ -13,7 +13,7 @@ import su.nnedition.kord.health.SimpleStatusAggregator
 import su.nnedition.kord.health.Status
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.ApiContext
-import su.nnedition.kord.api.ApiError
+import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.support.cacheMetric
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.serialization.toJsonValue

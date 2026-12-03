@@ -1,6 +1,5 @@
 package su.nnedition.kord.api.module.playlist
 
-import kotlinx.serialization.encodeToString
 import su.nnedition.kord.serialization.KordinatorJson
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
@@ -20,7 +19,7 @@ import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
 import su.nnedition.kord.service.StandalonePlaylistService
-import su.nnedition.kord.api.ApiError
+import su.nnedition.kord.api.error.ApiError
 
 /** Imports an M3U playlist using only tracks visible to the authenticated account. */
 fun Route.playlistImportRoutes(

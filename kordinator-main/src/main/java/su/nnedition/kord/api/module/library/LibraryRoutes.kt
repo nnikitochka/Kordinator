@@ -1,6 +1,5 @@
 package su.nnedition.kord.api.module.library
 
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
@@ -13,7 +12,7 @@ import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
-import su.nnedition.kord.api.ApiError
+import su.nnedition.kord.api.error.ApiError
 
 fun Route.libraryRoutes(
     mediaFileService: MediaFileService,

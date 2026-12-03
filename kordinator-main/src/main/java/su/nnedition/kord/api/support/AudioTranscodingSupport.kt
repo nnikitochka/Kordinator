@@ -18,7 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.StandaloneAudioTranscodingService
-import su.nnedition.kord.api.ApiError
+import su.nnedition.kord.api.error.ApiError
 
 internal suspend fun respondTranscodedAudio(
     call: ApplicationCall,

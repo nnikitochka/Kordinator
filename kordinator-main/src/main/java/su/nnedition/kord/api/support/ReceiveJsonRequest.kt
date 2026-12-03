@@ -7,7 +7,7 @@ import io.ktor.server.plugins.ContentTransformationException
 import io.ktor.server.plugins.UnsupportedMediaTypeException
 import io.ktor.server.request.receive
 import kotlinx.coroutines.CancellationException
-import su.nnedition.kord.api.ApiError
+import su.nnedition.kord.api.error.ApiError
 
 /** Receives a typed JSON body and maps request decoding errors to the API's invalid_request response. */
 internal suspend inline fun <reified T : Any> ApplicationCall.receiveJsonRequest(

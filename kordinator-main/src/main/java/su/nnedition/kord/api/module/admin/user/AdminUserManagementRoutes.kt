@@ -10,13 +10,8 @@ import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LastEnabledAdministratorException
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.ApiContext
-import su.nnedition.kord.api.ApiError
+import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.authDispatcher
-import su.nnedition.kord.api.module.admin.user.RenameUserRequest
-import su.nnedition.kord.api.module.admin.user.ResetUserPasswordRequest
-import su.nnedition.kord.api.module.admin.user.SetUserEmailRequest
-import su.nnedition.kord.api.module.admin.user.SetUserEnabledRequest
-import su.nnedition.kord.api.module.admin.user.SetUserRoleRequest
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
 

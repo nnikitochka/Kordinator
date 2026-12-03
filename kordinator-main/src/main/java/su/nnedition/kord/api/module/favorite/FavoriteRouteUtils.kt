@@ -1,6 +1,5 @@
 package su.nnedition.kord.api.module.favorite
 
-import kotlinx.serialization.encodeToString
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.auth.principal
@@ -10,7 +9,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.StandaloneFavoriteService
-import su.nnedition.kord.api.ApiError
+import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.support.respondJson
 
 internal fun parsePage(limitValue: String?, offsetValue: String?): Pair<Int, Int>? {

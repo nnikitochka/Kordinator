@@ -12,7 +12,7 @@ import su.nnedition.kord.domain.PlayerTechnology
 import su.nnedition.kord.domain.TranscodeScheme
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.ApiContext
-import su.nnedition.kord.api.ApiError
+import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.module.admin.settings.AdminPlayersResponse
 import su.nnedition.kord.api.module.admin.settings.AdminTranscodingOption
 import su.nnedition.kord.api.module.admin.settings.UpdatePlayerSettingsRequest

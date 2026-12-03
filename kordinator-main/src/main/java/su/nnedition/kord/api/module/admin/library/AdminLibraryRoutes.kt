@@ -17,7 +17,7 @@ import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.library.scan.LibraryScan
 import su.nnedition.kord.api.ApiContext
-import su.nnedition.kord.api.ApiError
+import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.scanDispatcher
 import su.nnedition.kord.api.support.receiveJsonRequest

@@ -7,7 +7,7 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.head
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.api.ApiContext
-import su.nnedition.kord.api.ApiError
+import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.module.share.PublicShareResponse
 import su.nnedition.kord.api.module.share.PublicShareTrackResponse

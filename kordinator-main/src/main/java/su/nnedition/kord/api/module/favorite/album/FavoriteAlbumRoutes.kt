@@ -12,7 +12,7 @@ import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.library.scan.StandaloneAlbum
 import su.nnedition.kord.service.StandaloneFavoriteService
-import su.nnedition.kord.api.ApiError
+import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.module.album.AlbumSummaryResponse
 import su.nnedition.kord.api.module.favorite.catalogId
 import su.nnedition.kord.api.module.favorite.libraryScope
