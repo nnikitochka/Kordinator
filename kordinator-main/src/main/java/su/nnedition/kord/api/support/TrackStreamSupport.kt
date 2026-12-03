@@ -130,7 +130,12 @@ internal suspend fun respondTrackFile(
                 buffer.clear()
                 buffer.limit(minOf(buffer.capacity().toLong(), remaining).toInt())
                 val read = withContext(Dispatchers.IO) { file.read(buffer) }
-                if (read <= 0) break
+                if (read <= 0) {
+                    throw java.io.IOException(
+                        "Track file ended before its declared length: trackId=$trackId, " +
+                            "remainingBytes=$remaining, expectedLength=$length",
+                    )
+                }
                 writeFully(buffer.array(), 0, read)
                 remaining -= read
             }
