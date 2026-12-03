@@ -56,6 +56,7 @@ import su.nnedition.kord.service.StandaloneRatingService
 import su.nnedition.kord.service.StandaloneScrobbleService
 import su.nnedition.kord.service.StandaloneShareService
 import su.nnedition.kord.service.StandaloneTrackNoteService
+import su.nnedition.kord.service.StandaloneListeningService
 import su.nnedition.kord.service.StandaloneVideoBookmarkService
 import su.nnedition.kord.service.StandaloneVideoPlaybackService
 import su.nnedition.kord.service.StatusService
@@ -143,6 +144,7 @@ fun Application.configureApiRouting(
     artworkManagementService: ArtworkManagementService? = null,
     videoBookmarkService: StandaloneVideoBookmarkService? = null,
     trackLyricsService: TrackLyricsService? = null,
+    listeningService: StandaloneListeningService? = null,
 ) {
     val audioTranscoding = transcodingService?.let(::StandaloneAudioTranscodingService)
     val loginRateLimiter = LoginRateLimiter()
@@ -202,6 +204,7 @@ fun Application.configureApiRouting(
         videoPlaybackService = videoPlaybackService,
         standaloneJukeboxService = standaloneJukeboxService,
         trackNoteService = trackNoteService,
+        listeningService = listeningService,
         passwordRecoveryService = passwordRecoveryService,
         tagEditService = tagEditService,
         artworkSearchService = artworkSearchService,

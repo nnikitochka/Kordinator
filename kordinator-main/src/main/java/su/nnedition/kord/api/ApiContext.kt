@@ -41,6 +41,7 @@ import su.nnedition.kord.service.StandaloneRatingService
 import su.nnedition.kord.service.StandaloneScrobbleService
 import su.nnedition.kord.service.StandaloneShareService
 import su.nnedition.kord.service.StandaloneTrackNoteService
+import su.nnedition.kord.service.StandaloneListeningService
 import su.nnedition.kord.service.StandaloneVideoBookmarkService
 import su.nnedition.kord.service.StandaloneVideoPlaybackService
 import su.nnedition.kord.service.StatusService
@@ -91,6 +92,7 @@ class ApiContext(
     val videoPlaybackService: StandaloneVideoPlaybackService?,
     val standaloneJukeboxService: su.nnedition.kord.service.jukebox.JukeboxService?,
     val trackNoteService: StandaloneTrackNoteService?,
+    val listeningService: StandaloneListeningService?,
     val passwordRecoveryService: StandalonePasswordRecoveryService?,
     val tagEditService: TagEditService?,
     val artworkSearchService: StandaloneArtworkSearchService?,

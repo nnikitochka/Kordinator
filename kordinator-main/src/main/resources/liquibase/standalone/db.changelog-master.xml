@@ -570,4 +570,28 @@
             <where>EXISTS (SELECT 1 FROM local_user)</where>
         </update>
     </changeSet>
+    <changeSet id="standalone-listening-sessions-1" author="kordinator">
+        <createTable tableName="listening_session">
+            <column name="user_id" type="BIGINT"><constraints nullable="false" primaryKey="true" primaryKeyName="pk_listening_session"/></column>
+            <column name="session_id" type="VARCHAR(36)"><constraints nullable="false" primaryKey="true" primaryKeyName="pk_listening_session"/></column>
+            <column name="track_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="created_at" type="TIMESTAMP"><constraints nullable="false"/></column>
+            <column name="completed_listens" type="BIGINT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="verified_duration_seconds" type="INT"/>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="listening_session" baseColumnNames="user_id" constraintName="fk_listening_session_user" referencedTableName="local_user" referencedColumnNames="id" onDelete="CASCADE"/>
+        <createIndex tableName="listening_session" indexName="ix_listening_session_track"><column name="track_id"/></createIndex>
+        <createIndex tableName="listening_session" indexName="ix_listening_session_user_created"><column name="user_id"/><column name="created_at"/></createIndex>
+        <createTable tableName="listening_interval">
+            <column name="user_id" type="BIGINT"><constraints nullable="false" primaryKey="true" primaryKeyName="pk_listening_interval"/></column>
+            <column name="event_id" type="VARCHAR(36)"><constraints nullable="false" primaryKey="true" primaryKeyName="pk_listening_interval"/></column>
+            <column name="session_id" type="VARCHAR(36)"><constraints nullable="false"/></column>
+            <column name="track_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="start_ms" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="end_ms" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="created_at" type="TIMESTAMP"><constraints nullable="false"/></column>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="listening_interval" baseColumnNames="user_id, session_id" constraintName="fk_listening_interval_session" referencedTableName="listening_session" referencedColumnNames="user_id, session_id" onDelete="CASCADE"/>
+        <createIndex tableName="listening_interval" indexName="ix_listening_interval_session"><column name="user_id"/><column name="session_id"/></createIndex>
+    </changeSet>
 </databaseChangeLog>

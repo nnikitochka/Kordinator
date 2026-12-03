@@ -21,6 +21,7 @@ import su.nnedition.kord.service.StandaloneFavoriteService
 import su.nnedition.kord.service.StandaloneBookmarkService
 import su.nnedition.kord.service.StandaloneVideoBookmarkService
 import su.nnedition.kord.service.StandaloneTrackNoteService
+import su.nnedition.kord.service.StandaloneListeningService
 import su.nnedition.kord.service.StandaloneShareService
 import su.nnedition.kord.service.StandaloneAvatarService
 import su.nnedition.kord.service.SettingsService
@@ -90,6 +91,7 @@ object Kordinator {
         val playQueueService = StandalonePlayQueueService(standaloneDatabase.dataSource, mediaCatalogService)
         val bookmarkService = StandaloneBookmarkService(standaloneDatabase.dataSource, mediaCatalogService)
         val trackNoteService = StandaloneTrackNoteService(standaloneDatabase.dataSource, mediaCatalogService)
+        val listeningService = StandaloneListeningService(standaloneDatabase.dataSource, mediaCatalogService)
         val passwordRecoveryService = StandalonePasswordRecoveryService(authService, StandalonePasswordRecoveryService.smtp(settingsService))
         val shareService = StandaloneShareService(standaloneDatabase.dataSource, mediaCatalogService)
         val avatarRoot = SettingsService.getKordinatorHome().resolve("avatars")
@@ -249,6 +251,7 @@ object Kordinator {
                 artworkManagementService,
                 videoBookmarkService,
                 trackLyricsService = trackLyricsService,
+                listeningService = listeningService,
             )
         }
         lifecycle.registerShutdown("ktor-server") { server.stop(1_000, 5_000) }
