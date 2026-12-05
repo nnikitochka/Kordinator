@@ -6,7 +6,6 @@ data class DaoGraph(
     val albumDao: AlbumDao,
     val artistDao: ArtistDao,
     val avatarDao: AvatarDao,
-    val bookmarkDao: BookmarkDao,
     val coverArtDao: CoverArtDao,
     val databaseDao: DatabaseDao,
     val mediaFileDao: MediaFileDao,
@@ -19,15 +18,13 @@ data class DaoGraph(
     val userDao: UserDao,
 )
 
-/** Builds the DAO layer on a shared JDBC helper and transaction manager. */
+/** Builds the DAO layer on a shared JDBC helper. */
 class DaoFactory {
-    fun create(jdbcHelper: JdbcHelper, transactionManager: TransactionManager): DaoGraph {
-        val bookmarkDao = BookmarkDao(jdbcHelper, transactionManager).apply { register() }
+    fun create(jdbcHelper: JdbcHelper): DaoGraph {
         return DaoGraph(
             albumDao = AlbumDao(jdbcHelper),
             artistDao = ArtistDao(jdbcHelper),
             avatarDao = AvatarDao(jdbcHelper),
-            bookmarkDao = bookmarkDao,
             coverArtDao = CoverArtDao(jdbcHelper).apply { register() },
             databaseDao = DatabaseDao(jdbcHelper),
             mediaFileDao = MediaFileDao(jdbcHelper),

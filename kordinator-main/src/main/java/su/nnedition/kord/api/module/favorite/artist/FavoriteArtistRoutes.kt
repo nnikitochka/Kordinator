@@ -10,8 +10,8 @@ import io.ktor.server.routing.put
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
-import su.nnedition.kord.service.library.scan.StandaloneArtist
-import su.nnedition.kord.service.StandaloneFavoriteService
+import su.nnedition.kord.service.library.scan.CatalogArtist
+import su.nnedition.kord.service.FavoriteService
 import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.module.artist.ArtistSummaryResponse
 import su.nnedition.kord.api.module.favorite.catalogId
@@ -21,7 +21,7 @@ import su.nnedition.kord.api.module.favorite.updateCatalogFavorite
 import su.nnedition.kord.api.support.respondJson
 
 fun Route.favoriteArtistRoutes(
-    favoriteService: StandaloneFavoriteService?,
+    favoriteService: FavoriteService?,
     dispatcher: CoroutineDispatcher,
 ) {
     get("/favorites/artists") {
@@ -39,7 +39,7 @@ fun Route.favoriteArtistRoutes(
         val favorites = withContext(dispatcher) { favoriteService.artists(user.id, user.libraryScope()) }
         val pageItems = favorites.drop(page.second).take(page.first)
         call.respondJson(
-            FavoriteArtistPage(pageItems.map(StandaloneArtist::toSummaryResponse), favorites.size, favorites.size.toLong(), page.first, page.second),
+            FavoriteArtistPage(pageItems.map(CatalogArtist::toSummaryResponse), favorites.size, favorites.size.toLong(), page.first, page.second),
         )
     }
 
@@ -51,6 +51,6 @@ fun Route.favoriteArtistRoutes(
     }
 }
 
-private fun StandaloneArtist.toSummaryResponse() = ArtistSummaryResponse(
+private fun CatalogArtist.toSummaryResponse() = ArtistSummaryResponse(
     catalogId(libraryId, name), libraryId, name, albumCount, trackCount,
 )

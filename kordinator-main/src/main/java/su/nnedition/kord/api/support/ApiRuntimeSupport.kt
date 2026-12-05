@@ -7,8 +7,8 @@ import io.ktor.server.application.ApplicationCall
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
 import su.nnedition.kord.service.library.scan.LibraryScan
-import su.nnedition.kord.service.StandalonePlayQueue
-import su.nnedition.kord.service.StandalonePlaylist
+import su.nnedition.kord.service.SavedPlayQueue
+import su.nnedition.kord.service.UserPlaylist
 import su.nnedition.kord.api.module.admin.library.ScanResponse
 import su.nnedition.kord.api.module.playlist.PlaylistResponse
 import su.nnedition.kord.api.module.playlist.PlaylistTrackResponse
@@ -28,7 +28,7 @@ internal fun LibraryScan.toResponse() = ScanResponse(
     id, libraryId, state, tracksScanned, errorCount, startedAt.toString(), finishedAt?.toString(),
 )
 
-internal fun StandalonePlaylist.toResponse() = PlaylistResponse(
+internal fun UserPlaylist.toResponse() = PlaylistResponse(
     id,
     name,
     createdAt.toString(),
@@ -39,7 +39,7 @@ internal fun StandalonePlaylist.toResponse() = PlaylistResponse(
     tracks.map { PlaylistTrackResponse(it.id, it.title, it.artist, it.album, it.durationSeconds) },
 )
 
-internal suspend fun StandalonePlayQueue.toResponse(
+internal suspend fun SavedPlayQueue.toResponse(
     mediaCatalogService: KtorCoreMediaCatalogService,
     accessibleLibraryIds: Set<Long>?,
 ): PlayQueueResponse {

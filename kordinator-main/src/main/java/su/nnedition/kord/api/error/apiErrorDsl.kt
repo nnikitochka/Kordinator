@@ -16,3 +16,7 @@ suspend fun ApplicationCall.respondInvalidRequest(message: String) {
 suspend fun ApplicationCall.respondUnavailable(message: String) {
     this.respond(HttpStatusCode.ServiceUnavailable, ApiError.unavailable(message))
 }
+
+suspend fun ApplicationCall.respondForbidden(message: String) {
+    this.respond(HttpStatusCode.Forbidden, ApiError.forbidden(message))
+}

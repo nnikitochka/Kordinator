@@ -15,14 +15,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.media.MediaFileService
-import su.nnedition.kord.service.StandaloneVideoPlaybackService
+import su.nnedition.kord.service.VideoPlaybackSessionService
 import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
 
 fun Route.videoPlaybackRoutes(
     mediaFiles: MediaFileService,
-    playback: StandaloneVideoPlaybackService,
+    playback: VideoPlaybackSessionService,
 ) {
     fun LocalUserPrincipal.libraryScope(): Set<Long>? = if (role == "ADMIN") null else allowedLibraryIds
 

@@ -15,10 +15,10 @@ import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.ListeningConflict
 import su.nnedition.kord.service.ListeningIntervalEvent
-import su.nnedition.kord.service.StandaloneListeningService
+import su.nnedition.kord.service.ListeningService
 import java.util.UUID
 
-fun Route.listeningRoutes(service: StandaloneListeningService?, dispatcher: CoroutineDispatcher) {
+fun Route.listeningRoutes(service: ListeningService?, dispatcher: CoroutineDispatcher) {
     get("/listening/history") {
         val listening = service ?: run {
             call.respondJson(ApiError("unavailable", "Listening session storage is not configured"), HttpStatusCode.ServiceUnavailable)

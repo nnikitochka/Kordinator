@@ -18,12 +18,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
-import su.nnedition.kord.service.StandalonePlaylistService
+import su.nnedition.kord.service.UserPlaylistService
 import su.nnedition.kord.api.error.ApiError
 
 /** Imports an M3U playlist using only tracks visible to the authenticated account. */
 fun Route.playlistImportRoutes(
-    playlists: StandalonePlaylistService,
+    playlists: UserPlaylistService,
     catalog: KtorCoreMediaCatalogService,
 ) {
     val json = KordinatorJson.api

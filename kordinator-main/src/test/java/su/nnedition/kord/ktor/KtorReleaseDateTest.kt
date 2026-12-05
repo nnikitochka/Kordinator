@@ -21,7 +21,7 @@ import su.nnedition.kord.api.module.album.AlbumPage
 import su.nnedition.kord.api.support.kordinatorCatalogId
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.model.ReleaseDate
-import su.nnedition.kord.runtime.StandaloneDatabase
+import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.serialization.KordinatorJson
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
@@ -53,7 +53,7 @@ class KtorReleaseDateTest {
         val music = Files.createDirectory(home.resolve("music"))
         KtorRuntimeFixture(home.resolve("runtime"), music, "dates_${home.fileName}").use { runtime ->
             val ds = runtime.coreDataSource
-            StandaloneDatabase.migrate(ds)
+            KordinatorDatabase.migrate(ds)
             val folder = runtime.mediaFolderService.getAllMusicFolders(true, true).single()
             val dao = runtime.runtime.createPersistenceGraph().daos.mediaFileDao
             fun add(album: String, date: String?): MediaFile =
@@ -112,7 +112,7 @@ class KtorReleaseDateTest {
         val music = Files.createDirectory(home.resolve("music"))
         KtorRuntimeFixture(home.resolve("runtime"), music, "recent_releases_${home.fileName}").use { runtime ->
             val ds = runtime.coreDataSource
-            StandaloneDatabase.migrate(ds)
+            KordinatorDatabase.migrate(ds)
             val libraryId = runtime.mediaFolderService.getAllMusicFolders(true, true).single().id!!
             val dao = runtime.runtime.createPersistenceGraph().daos.mediaFileDao
             val today = LocalDate.now(ZoneOffset.UTC)
@@ -178,12 +178,12 @@ class KtorReleaseDateTest {
             first.playCount = 7
             first.comment = "Keep me"
             dao.createOrUpdateMediaFile(first) {}
-            StandaloneDatabase.migrate(runtime.coreDataSource)
+            KordinatorDatabase.migrate(runtime.coreDataSource)
             val catalog = KtorCoreMediaCatalogService(runtime.coreDataSource, runtime.coreDataSource)
             val accountId = LocalAuthService(runtime.coreDataSource).createInitialAdmin("admin", "a strong password for tests")
-            val playlists = su.nnedition.kord.service.StandalonePlaylistService(runtime.coreDataSource, catalog)
+            val playlists = su.nnedition.kord.service.UserPlaylistService(runtime.coreDataSource, catalog)
             val playlist = playlists.create(accountId, "Keep this playlist", listOf(first.id!!.toLong()))
-            val favorites = su.nnedition.kord.service.StandaloneFavoriteService(runtime.coreDataSource, catalog)
+            val favorites = su.nnedition.kord.service.FavoriteService(runtime.coreDataSource, catalog)
             assertTrue(favorites.set(accountId, first.id!!.toLong(), true))
 
             runtime.coreDataSource.connection.use { c ->
@@ -191,7 +191,7 @@ class KtorReleaseDateTest {
                     it.setInt(1, first.id!!); it.executeUpdate()
                 }
             }
-            val scans = su.nnedition.kord.service.library.scan.StandaloneLibraryScanService(
+            val scans = su.nnedition.kord.service.library.scan.LibraryScanService(
                 runtime.coreDataSource, runtime.mediaFolderService, services.mediaFileService, services.mediaScannerService,
             )
             val job = scans.enqueue(folder.id!!.toLong())
@@ -218,7 +218,7 @@ class KtorReleaseDateTest {
         audio.commit()
         KtorRuntimeFixture(home.resolve("runtime"), music, "edit_dates_${home.fileName}").use { runtime ->
             val ds = runtime.coreDataSource
-            StandaloneDatabase.migrate(ds)
+            KordinatorDatabase.migrate(ds)
             val auth = LocalAuthService(ds)
             auth.createInitialAdmin("admin", "a strong password for tests")
             val token = auth.login("admin", "a strong password for tests")!!.token

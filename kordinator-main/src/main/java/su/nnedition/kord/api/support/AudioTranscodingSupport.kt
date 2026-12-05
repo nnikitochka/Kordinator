@@ -17,7 +17,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.service.media.MediaFileService
-import su.nnedition.kord.service.StandaloneAudioTranscodingService
+import su.nnedition.kord.service.AudioTranscodingService
 import su.nnedition.kord.api.error.ApiError
 
 internal suspend fun respondTranscodedAudio(
@@ -26,7 +26,7 @@ internal suspend fun respondTranscodedAudio(
     libraryId: Long,
     relativePath: String,
     head: Boolean,
-    service: StandaloneAudioTranscodingService?,
+    service: AudioTranscodingService?,
     mediaFiles: MediaFileService?,
 ) {
     val query = call.request.queryParameters

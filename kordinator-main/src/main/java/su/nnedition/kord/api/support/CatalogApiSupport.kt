@@ -17,12 +17,12 @@ import su.nnedition.kord.domain.PlayStatus
 import su.nnedition.kord.domain.TransferStatus
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
-import su.nnedition.kord.service.library.scan.StandaloneAlbum
-import su.nnedition.kord.service.library.scan.StandaloneArtist
-import su.nnedition.kord.service.library.scan.StandaloneLibraryScanService
-import su.nnedition.kord.service.StandalonePlaylistService
-import su.nnedition.kord.service.StandaloneShare
-import su.nnedition.kord.service.library.scan.StandaloneTrack
+import su.nnedition.kord.service.library.scan.CatalogAlbum
+import su.nnedition.kord.service.library.scan.CatalogArtist
+import su.nnedition.kord.service.library.scan.LibraryScanService
+import su.nnedition.kord.service.UserPlaylistService
+import su.nnedition.kord.service.ShareRecord
+import su.nnedition.kord.service.library.scan.CatalogTrack
 import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.module.admin.status.NowPlayingResponse
 import su.nnedition.kord.api.module.admin.status.TransferSampleResponse
@@ -65,7 +65,7 @@ internal fun PlayStatus.toNowPlayingResponse(): NowPlayingResponse? {
         minutesAgo = minutesAgo,
     )
 }
-internal fun StandaloneShare.toResponse(token: String?, tracks: List<TrackResponse>) = ShareResponse(
+internal fun ShareRecord.toResponse(token: String?, tracks: List<TrackResponse>) = ShareResponse(
     id,
     trackIds,
     description,
@@ -76,20 +76,20 @@ internal fun StandaloneShare.toResponse(token: String?, tracks: List<TrackRespon
     token,
     tracks,
 )
-internal fun StandaloneTrack.toCatalogTrackResponse() = TrackResponse(
+internal fun CatalogTrack.toCatalogTrackResponse() = TrackResponse(
     id, libraryId, relativePath, title, artist, album, albumArtist, durationSeconds, sizeBytes, modifiedAt?.toString(),
     discNumber, trackNumber, year, genre, releaseDate?.toString(), accentColor,
 )
 
-internal fun StandaloneAlbum.toResponse() = AlbumSummaryResponse(
+internal fun CatalogAlbum.toResponse() = AlbumSummaryResponse(
     kordinatorCatalogId(libraryId, name), libraryId, name, artist, year, genre, trackCount, durationSeconds, releaseDate?.toString(),
 )
 
-internal fun StandaloneArtist.toResponse() = ArtistSummaryResponse(
+internal fun CatalogArtist.toResponse() = ArtistSummaryResponse(
     kordinatorCatalogId(libraryId, name), libraryId, name, albumCount, trackCount,
 )
 
-internal fun StandaloneTrack.toResponse() = TrackResponse(
+internal fun CatalogTrack.toResponse() = TrackResponse(
     id, libraryId, relativePath, title, artist, album, albumArtist, durationSeconds, sizeBytes, modifiedAt?.toString(),
     discNumber, trackNumber, year, genre, releaseDate?.toString(), accentColor,
 )
@@ -132,7 +132,7 @@ internal fun ApplicationCall.catalogLibraryScope(): Set<Long>? {
 internal suspend fun respondTrackArtwork(
     call: ApplicationCall,
     catalog: KtorCoreMediaCatalogService?,
-    scan: StandaloneLibraryScanService?,
+    scan: LibraryScanService?,
     head: Boolean,
 ) {
     if (catalog == null || scan == null) {
@@ -154,7 +154,7 @@ internal suspend fun respondTrackArtwork(
 internal suspend fun respondCatalogEntityArtwork(
     call: ApplicationCall,
     catalog: KtorCoreMediaCatalogService?,
-    scan: StandaloneLibraryScanService?,
+    scan: LibraryScanService?,
     artist: Boolean,
     head: Boolean,
 ) {
@@ -183,8 +183,8 @@ internal suspend fun respondCatalogEntityArtwork(
 
 internal suspend fun respondPlaylistArtwork(
     call: ApplicationCall,
-    playlists: StandalonePlaylistService?,
-    scan: StandaloneLibraryScanService?,
+    playlists: UserPlaylistService?,
+    scan: LibraryScanService?,
     head: Boolean,
 ) {
     val actor = call.principal<LocalUserPrincipal>()

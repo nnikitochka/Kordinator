@@ -33,7 +33,7 @@ class JukeboxLegacySubsonicService(
 
     /** Starts or pauses local playback after checking the legacy jukebox role. */
     @Synchronized
-    fun updateJukebox(player: Player, offset: Int) {
+    fun updateLegacyJukebox(player: Player, offset: Int) {
         val user = securityService.getUserByName(player.username)!!
         if (!user.isJukeboxRole) {
             log.warn("{} is not authorized for jukebox playback.", user.username)
@@ -42,15 +42,15 @@ class JukeboxLegacySubsonicService(
         updatePlayback(player, offset)
     }
 
-    /** Entry point for calls already authenticated and library-checked by the standalone Ktor API. */
+    /** Entry point for calls already authenticated and library-checked by the Ktor API. */
     @Synchronized
-    fun updateStandaloneJukebox(player: Player, offset: Int) {
+    fun updateJukebox(player: Player, offset: Int) {
         updatePlayback(player, offset)
     }
 
-    /** Releases the local audio device for an authenticated standalone Ktor jukebox owner. */
+    /** Releases the local audio device for an authenticated jukebox owner. */
     @Synchronized
-    fun releaseStandaloneJukebox(player: Player) {
+    fun releaseJukebox(player: Player) {
         if (activePlayer !== player) return
         audioPlayer?.close()
         audioPlayer = null

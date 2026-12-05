@@ -10,7 +10,7 @@ import su.nnedition.kord.health.HealthContributorRegistry
 import su.nnedition.kord.health.StatusAggregator
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.security.LoginRateLimiter
-import su.nnedition.kord.security.StandalonePasswordRecoveryService
+import su.nnedition.kord.security.PasswordRecoveryService
 import su.nnedition.kord.service.ArtworkManagementService
 import su.nnedition.kord.service.CaptionService
 import su.nnedition.kord.service.DatabaseService
@@ -29,21 +29,21 @@ import su.nnedition.kord.service.SearchService
 import su.nnedition.kord.service.SecurityService
 import su.nnedition.kord.service.ServerInfoService
 import su.nnedition.kord.service.SettingsService
-import su.nnedition.kord.service.StandaloneArtworkSearchService
-import su.nnedition.kord.service.StandaloneAudioTranscodingService
-import su.nnedition.kord.service.StandaloneAvatarService
-import su.nnedition.kord.service.StandaloneBookmarkService
-import su.nnedition.kord.service.StandaloneFavoriteService
-import su.nnedition.kord.service.library.scan.StandaloneLibraryScanService
-import su.nnedition.kord.service.StandalonePlayQueueService
-import su.nnedition.kord.service.StandalonePlaylistService
-import su.nnedition.kord.service.StandaloneRatingService
-import su.nnedition.kord.service.StandaloneScrobbleService
-import su.nnedition.kord.service.StandaloneShareService
-import su.nnedition.kord.service.StandaloneTrackNoteService
-import su.nnedition.kord.service.StandaloneListeningService
-import su.nnedition.kord.service.StandaloneVideoBookmarkService
-import su.nnedition.kord.service.StandaloneVideoPlaybackService
+import su.nnedition.kord.service.ArtworkSearchService
+import su.nnedition.kord.service.AudioTranscodingService
+import su.nnedition.kord.service.UserAvatarService
+import su.nnedition.kord.service.TrackBookmarkService
+import su.nnedition.kord.service.FavoriteService
+import su.nnedition.kord.service.library.scan.LibraryScanService
+import su.nnedition.kord.service.SavedPlayQueueService
+import su.nnedition.kord.service.UserPlaylistService
+import su.nnedition.kord.service.UserRatingService
+import su.nnedition.kord.service.ScrobbleService
+import su.nnedition.kord.service.CatalogShareService
+import su.nnedition.kord.service.TrackNoteService
+import su.nnedition.kord.service.ListeningService
+import su.nnedition.kord.service.VideoBookmarkService
+import su.nnedition.kord.service.VideoPlaybackSessionService
 import su.nnedition.kord.service.StatusService
 import su.nnedition.kord.service.TagEditService
 import su.nnedition.kord.service.TaskSchedulingService
@@ -53,15 +53,15 @@ import su.nnedition.kord.service.UPnPService
 class ApiContext(
     val application: Application,
     val authService: LocalAuthService?,
-    val libraryScanService: StandaloneLibraryScanService?,
-    val playlistService: StandalonePlaylistService?,
-    val favoriteService: StandaloneFavoriteService?,
+    val libraryScanService: LibraryScanService?,
+    val playlistService: UserPlaylistService?,
+    val favoriteService: FavoriteService?,
     val mediaFolderService: MediaFolderService?,
     val mediaCatalogService: KtorCoreMediaCatalogService?,
-    val playQueueService: StandalonePlayQueueService?,
-    val bookmarkService: StandaloneBookmarkService?,
-    val ratingService: StandaloneRatingService?,
-    val scrobbleService: StandaloneScrobbleService?,
+    val playQueueService: SavedPlayQueueService?,
+    val bookmarkService: TrackBookmarkService?,
+    val ratingService: UserRatingService?,
+    val scrobbleService: ScrobbleService?,
     val lyricsService: LyricsService?,
     val randomSearchService: SearchService?,
     val genreSeparators: String,
@@ -70,8 +70,8 @@ class ApiContext(
     val artistDao: ArtistDao?,
     val mediaFileDao: MediaFileDao?,
     val captionService: CaptionService?,
-    val shareService: StandaloneShareService?,
-    val avatarService: StandaloneAvatarService?,
+    val shareService: CatalogShareService?,
+    val avatarService: UserAvatarService?,
     val healthContributors: HealthContributorRegistry?,
     val healthStatusAggregator: StatusAggregator?,
     val pathWatcherService: PathWatcherService?,
@@ -87,18 +87,18 @@ class ApiContext(
     val upnpService: UPnPService?,
     val musicFolderAdministrationService: MusicFolderAdministrationService?,
     val playerService: PlayerService?,
-    val jukeboxService: JukeboxService?,
+    val legacyJukeboxService: JukeboxService?,
     val databaseService: DatabaseService?,
-    val videoPlaybackService: StandaloneVideoPlaybackService?,
-    val standaloneJukeboxService: su.nnedition.kord.service.jukebox.JukeboxService?,
-    val trackNoteService: StandaloneTrackNoteService?,
-    val listeningService: StandaloneListeningService?,
-    val passwordRecoveryService: StandalonePasswordRecoveryService?,
+    val videoPlaybackService: VideoPlaybackSessionService?,
+    val jukeboxService: su.nnedition.kord.service.jukebox.JukeboxService?,
+    val trackNoteService: TrackNoteService?,
+    val listeningService: ListeningService?,
+    val passwordRecoveryService: PasswordRecoveryService?,
     val tagEditService: TagEditService?,
-    val artworkSearchService: StandaloneArtworkSearchService?,
+    val artworkSearchService: ArtworkSearchService?,
     val artworkManagementService: ArtworkManagementService?,
-    val videoBookmarkService: StandaloneVideoBookmarkService?,
-    val audioTranscoding: StandaloneAudioTranscodingService?,
+    val videoBookmarkService: VideoBookmarkService?,
+    val audioTranscoding: AudioTranscodingService?,
     val loginRateLimiter: LoginRateLimiter,
     val recoveryRateLimiter: LoginRateLimiter,
     val scanScope: CoroutineScope?,

@@ -31,7 +31,7 @@ class JukeboxServiceTest {
 
         val paused = service.command(7, "pause", null, null, null)
         assertEquals("PAUSED", paused.status)
-        Mockito.verify(audio).updateStandaloneJukebox(Mockito.any(Player::class.java) ?: Player(), Mockito.eq(0))
+        Mockito.verify(audio).updateJukebox(Mockito.any(Player::class.java) ?: Player(), Mockito.eq(0))
         val gain = service.command(7, "gain", null, null, 0.4f)
         assertEquals(0.4f, gain.gain)
         Mockito.verify(audio).setGain(0.4f)

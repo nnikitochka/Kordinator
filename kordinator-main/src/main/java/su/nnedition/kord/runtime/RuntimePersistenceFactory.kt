@@ -19,7 +19,7 @@ object RuntimePersistenceFactory {
         val jdbcFactory = JdbcFactory()
         val transactionManager = jdbcFactory.transactionManager(dataSource)
         val jdbcHelper = jdbcFactory.jdbcHelper(dataSource, transactionManager)
-        val daoGraph = DaoFactory().create(jdbcHelper, transactionManager)
+        val daoGraph = DaoFactory().create(jdbcHelper)
         return PersistenceGraph(dataSource, transactionManager, jdbcHelper, daoGraph)
     }
 

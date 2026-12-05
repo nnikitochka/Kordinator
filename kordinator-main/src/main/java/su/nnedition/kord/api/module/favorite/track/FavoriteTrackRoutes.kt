@@ -11,8 +11,8 @@ import io.ktor.server.routing.put
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
-import su.nnedition.kord.service.StandaloneFavoriteService
-import su.nnedition.kord.service.library.scan.StandaloneTrack
+import su.nnedition.kord.service.FavoriteService
+import su.nnedition.kord.service.library.scan.CatalogTrack
 import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.module.favorite.libraryScope
 import su.nnedition.kord.api.module.favorite.parsePage
@@ -20,7 +20,7 @@ import su.nnedition.kord.api.module.track.TrackResponse
 import su.nnedition.kord.api.support.respondJson
 
 fun Route.favoriteTrackRoutes(
-    favoriteService: StandaloneFavoriteService?,
+    favoriteService: FavoriteService?,
     dispatcher: CoroutineDispatcher,
 ) {
     get("/favorites/tracks") {
@@ -39,7 +39,7 @@ fun Route.favoriteTrackRoutes(
         val scope = user.libraryScope()
         val tracks = withContext(dispatcher) { favoriteService.list(user.id, page.first, page.second, scope) }
         val total = withContext(dispatcher) { favoriteService.count(user.id, scope) }
-        call.respondJson(FavoriteTrackPage(tracks.map(StandaloneTrack::toTrackResponse), tracks.size, total, page.first, page.second))
+        call.respondJson(FavoriteTrackPage(tracks.map(CatalogTrack::toTrackResponse), tracks.size, total, page.first, page.second))
     }
 
     put("/tracks/{id}/favorite") {
@@ -51,7 +51,7 @@ fun Route.favoriteTrackRoutes(
 }
 
 private suspend fun ApplicationCall.updateTrackFavorite(
-    favoriteService: StandaloneFavoriteService?,
+    favoriteService: FavoriteService?,
     dispatcher: CoroutineDispatcher,
     favorite: Boolean
 ) {
@@ -67,7 +67,7 @@ private suspend fun ApplicationCall.updateTrackFavorite(
     if (updated) respond(HttpStatusCode.NoContent) else respond(HttpStatusCode.NotFound)
 }
 
-private fun StandaloneTrack.toTrackResponse() = TrackResponse(
+private fun CatalogTrack.toTrackResponse() = TrackResponse(
     id, libraryId, relativePath, title, artist, album, albumArtist, durationSeconds, sizeBytes, modifiedAt?.toString(),
     discNumber, trackNumber, year, genre, releaseDate?.toString(), accentColor,
 )

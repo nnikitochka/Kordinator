@@ -13,6 +13,8 @@ import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.authDispatcher
+import su.nnedition.kord.api.error.respondError
+import su.nnedition.kord.api.error.respondForbidden
 import su.nnedition.kord.api.module.jukebox.jukeboxRoutes
 import su.nnedition.kord.api.module.library.libraryRoutes
 import su.nnedition.kord.api.module.track.tag.trackTagRoutes
@@ -47,7 +49,7 @@ fun Route.catalogRoutes(
     get("/admin/metadata-issues") {
         val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
         if (user.role != "ADMIN") {
-            call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
+            call.respondForbidden("Administrator role required")
             return@get
         }
         if (metadataIssueService == null) {
@@ -74,9 +76,9 @@ fun Route.catalogRoutes(
         monitor.subscribe(ApplicationStopped) { context.videoPlaybackService.close() }
     }
     videoBookmarkRoutes(context.videoBookmarkService, apiJson, scanDispatcher)
-    if (context.standaloneJukeboxService != null && context.mediaCatalogService != null && context.mediaFileService != null) {
-        jukeboxRoutes(context.mediaCatalogService, context.mediaFileService, context.standaloneJukeboxService)
-        monitor.subscribe(ApplicationStopped) { context.standaloneJukeboxService.close() }
+    if (context.jukeboxService != null && context.mediaCatalogService != null && context.mediaFileService != null) {
+        jukeboxRoutes(context.mediaCatalogService, context.mediaFileService, context.jukeboxService)
+        monitor.subscribe(ApplicationStopped) { context.jukeboxService.close() }
     }
     get("/libraries") {
         val user = call.principal<LocalUserPrincipal>()

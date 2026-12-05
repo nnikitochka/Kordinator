@@ -1,13 +1,11 @@
 package su.nnedition.kord.runtime
 
 import su.nnedition.kord.dao.ArtistDao
-import su.nnedition.kord.dao.BookmarkDao
 import su.nnedition.kord.dao.DatabaseDao
 import su.nnedition.kord.dao.MediaFileDao
 import su.nnedition.kord.dao.RatingDao
 import su.nnedition.kord.dao.ShareDao
 import su.nnedition.kord.service.AudioScrobblerService
-import su.nnedition.kord.service.BookmarkService
 import su.nnedition.kord.service.CaptionService
 import su.nnedition.kord.service.DatabaseService
 import su.nnedition.kord.service.LastFmService
@@ -31,7 +29,6 @@ internal class RuntimeApplicationComposition(private val context: RuntimeComposi
     private var serverInfoService: ServerInfoService? = null
     private var statusService: StatusService? = null
     private var lyricsService: LyricsService? = null
-    private var bookmarkService: BookmarkService? = null
     private var ratingService: RatingService? = null
     private var musicIndexService: MusicIndexService? = null
     private var databaseService: DatabaseService? = null
@@ -77,16 +74,6 @@ internal class RuntimeApplicationComposition(private val context: RuntimeComposi
             lyricsService = RuntimeApplicationServiceFactory.createLyricsService()
         }
         return@synchronized lyricsService!!
-    }
-
-    override fun createBookmarkService(
-        bookmarkDao: BookmarkDao,
-        mediaFileService: MediaFileService,
-    ): BookmarkService = synchronized(context.lock) {
-        if (bookmarkService == null) {
-            bookmarkService = RuntimeApplicationServiceFactory.createBookmarkService(bookmarkDao, mediaFileService)
-        }
-        return@synchronized bookmarkService!!
     }
 
     override fun createRatingService(

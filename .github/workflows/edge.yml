@@ -32,7 +32,7 @@ jobs:
         run: >-
           gradle --no-daemon
           :kordinator-main:test :kordinator-main:releaseArtifacts
-          --tests 'KtorStandalone*Test' --tests 'Kordinator*Test'
+          --tests 'Ktor*Test' --tests 'Kordinator*Test'
           --tests 'RuntimeCompositionRoot*Test' --tests '*DaoTestCase'
           --tests 'JdbcHelperTest' --tests 'CoverArtServiceAccentColorTest'
           --tests 'LegacyDatabaseStartupTestCase' --tests 'MediaScannerService*Test*'

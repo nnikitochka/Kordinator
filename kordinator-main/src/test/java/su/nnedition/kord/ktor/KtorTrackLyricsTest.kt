@@ -11,14 +11,14 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import su.nnedition.kord.api.configureApiRouting
-import su.nnedition.kord.runtime.StandaloneDatabase
+import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.service.ConfigurationPropertiesService
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
 import su.nnedition.kord.service.lyrics.LyricsMetadataDao
 import su.nnedition.kord.service.lyrics.LyricsSearchService
 import su.nnedition.kord.service.lyrics.TrackLyricsService
-import su.nnedition.kord.service.library.scan.StandaloneLibraryScanService
+import su.nnedition.kord.service.library.scan.LibraryScanService
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
@@ -62,7 +62,7 @@ class KtorTrackLyricsTest {
 
         KtorRuntimeFixture(home.resolve("runtime"), music, "track_lyrics_${home.fileName}").use { runtime ->
             val dataSource = runtime.coreDataSource
-            StandaloneDatabase.migrate(dataSource)
+            KordinatorDatabase.migrate(dataSource)
             val auth = LocalAuthService(dataSource)
             auth.createInitialAdmin("admin", "a strong password for tests")
             val token = auth.login("admin", "a strong password for tests")!!.token
@@ -71,7 +71,7 @@ class KtorTrackLyricsTest {
             assertTrue(auth.setAllowedLibraries(restrictedUserId, emptySet()))
             val folder = runtime.mediaFolderService.getAllMusicFolders(true, true).single()
             val mediaServices = createRealMediaServices(runtime)
-            val scans = StandaloneLibraryScanService(
+            val scans = LibraryScanService(
                 dataSource,
                 runtime.mediaFolderService,
                 mediaServices.mediaFileService,

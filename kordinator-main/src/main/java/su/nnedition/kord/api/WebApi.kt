@@ -25,7 +25,7 @@ import su.nnedition.kord.health.HealthContributorRegistry
 import su.nnedition.kord.health.StatusAggregator
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.security.LoginRateLimiter
-import su.nnedition.kord.security.StandalonePasswordRecoveryService
+import su.nnedition.kord.security.PasswordRecoveryService
 import su.nnedition.kord.service.ArtworkManagementService
 import su.nnedition.kord.service.CaptionService
 import su.nnedition.kord.service.DatabaseService
@@ -44,21 +44,21 @@ import su.nnedition.kord.service.SearchService
 import su.nnedition.kord.service.SecurityService
 import su.nnedition.kord.service.ServerInfoService
 import su.nnedition.kord.service.SettingsService
-import su.nnedition.kord.service.StandaloneArtworkSearchService
-import su.nnedition.kord.service.StandaloneAudioTranscodingService
-import su.nnedition.kord.service.StandaloneAvatarService
-import su.nnedition.kord.service.StandaloneBookmarkService
-import su.nnedition.kord.service.StandaloneFavoriteService
-import su.nnedition.kord.service.library.scan.StandaloneLibraryScanService
-import su.nnedition.kord.service.StandalonePlayQueueService
-import su.nnedition.kord.service.StandalonePlaylistService
-import su.nnedition.kord.service.StandaloneRatingService
-import su.nnedition.kord.service.StandaloneScrobbleService
-import su.nnedition.kord.service.StandaloneShareService
-import su.nnedition.kord.service.StandaloneTrackNoteService
-import su.nnedition.kord.service.StandaloneListeningService
-import su.nnedition.kord.service.StandaloneVideoBookmarkService
-import su.nnedition.kord.service.StandaloneVideoPlaybackService
+import su.nnedition.kord.service.ArtworkSearchService
+import su.nnedition.kord.service.AudioTranscodingService
+import su.nnedition.kord.service.UserAvatarService
+import su.nnedition.kord.service.TrackBookmarkService
+import su.nnedition.kord.service.FavoriteService
+import su.nnedition.kord.service.library.scan.LibraryScanService
+import su.nnedition.kord.service.SavedPlayQueueService
+import su.nnedition.kord.service.UserPlaylistService
+import su.nnedition.kord.service.UserRatingService
+import su.nnedition.kord.service.ScrobbleService
+import su.nnedition.kord.service.CatalogShareService
+import su.nnedition.kord.service.TrackNoteService
+import su.nnedition.kord.service.ListeningService
+import su.nnedition.kord.service.VideoBookmarkService
+import su.nnedition.kord.service.VideoPlaybackSessionService
 import su.nnedition.kord.service.StatusService
 import su.nnedition.kord.service.TagEditService
 import su.nnedition.kord.service.TaskSchedulingService
@@ -96,18 +96,18 @@ internal const val MAX_AVATAR_BYTES = 5 * 1024 * 1024
 internal const val MAX_DATABASE_IMPORT_BYTES = 256L * 1024 * 1024
 internal const val MAX_DATABASE_IMPORT_EXPANDED_BYTES = 1024L * 1024 * 1024
 
-/** Minimal new API module used while the application is moving to a standalone Ktor process. */
+/** Minimal new API module used while the application is moving to a Kordinator server process. */
 fun Application.configureApiRouting(
     authService: LocalAuthService? = null,
-    libraryScanService: StandaloneLibraryScanService? = null,
-    playlistService: StandalonePlaylistService? = null,
-    favoriteService: StandaloneFavoriteService? = null,
+    libraryScanService: LibraryScanService? = null,
+    playlistService: UserPlaylistService? = null,
+    favoriteService: FavoriteService? = null,
     mediaFolderService: MediaFolderService? = null,
     mediaCatalogService: KtorCoreMediaCatalogService? = null,
-    playQueueService: StandalonePlayQueueService? = null,
-    bookmarkService: StandaloneBookmarkService? = null,
-    ratingService: StandaloneRatingService? = null,
-    scrobbleService: StandaloneScrobbleService? = null,
+    playQueueService: SavedPlayQueueService? = null,
+    bookmarkService: TrackBookmarkService? = null,
+    ratingService: UserRatingService? = null,
+    scrobbleService: ScrobbleService? = null,
     lyricsService: LyricsService? = null,
     randomSearchService: SearchService? = null,
     genreSeparators: String = ";",
@@ -116,8 +116,8 @@ fun Application.configureApiRouting(
     artistDao: ArtistDao? = null,
     mediaFileDao: MediaFileDao? = null,
     captionService: CaptionService? = null,
-    shareService: StandaloneShareService? = null,
-    avatarService: StandaloneAvatarService? = null,
+    shareService: CatalogShareService? = null,
+    avatarService: UserAvatarService? = null,
     healthContributors: HealthContributorRegistry? = null,
     healthStatusAggregator: StatusAggregator? = null,
     pathWatcherService: PathWatcherService? = null,
@@ -133,20 +133,20 @@ fun Application.configureApiRouting(
     upnpService: UPnPService? = null,
     musicFolderAdministrationService: MusicFolderAdministrationService? = null,
     playerService: PlayerService? = null,
-    jukeboxService: JukeboxService? = null,
+    legacyJukeboxService: JukeboxService? = null,
     databaseService: DatabaseService? = null,
-    videoPlaybackService: StandaloneVideoPlaybackService? = null,
-    standaloneJukeboxService: su.nnedition.kord.service.jukebox.JukeboxService? = null,
-    trackNoteService: StandaloneTrackNoteService? = null,
-    passwordRecoveryService: StandalonePasswordRecoveryService? = null,
+    videoPlaybackService: VideoPlaybackSessionService? = null,
+    jukeboxService: su.nnedition.kord.service.jukebox.JukeboxService? = null,
+    trackNoteService: TrackNoteService? = null,
+    passwordRecoveryService: PasswordRecoveryService? = null,
     tagEditService: TagEditService? = null,
-    artworkSearchService: StandaloneArtworkSearchService? = null,
+    artworkSearchService: ArtworkSearchService? = null,
     artworkManagementService: ArtworkManagementService? = null,
-    videoBookmarkService: StandaloneVideoBookmarkService? = null,
+    videoBookmarkService: VideoBookmarkService? = null,
     trackLyricsService: TrackLyricsService? = null,
-    listeningService: StandaloneListeningService? = null,
+    listeningService: ListeningService? = null,
 ) {
-    val audioTranscoding = transcodingService?.let(::StandaloneAudioTranscodingService)
+    val audioTranscoding = transcodingService?.let(::AudioTranscodingService)
     val loginRateLimiter = LoginRateLimiter()
     val recoveryRateLimiter = LoginRateLimiter(maxFailures = 5)
     val scanScope = libraryScanService?.let { CoroutineScope(SupervisorJob() + scanDispatcher) }
@@ -199,10 +199,10 @@ fun Application.configureApiRouting(
         upnpService = upnpService,
         musicFolderAdministrationService = musicFolderAdministrationService,
         playerService = playerService,
-        jukeboxService = jukeboxService,
+        legacyJukeboxService = legacyJukeboxService,
         databaseService = databaseService,
         videoPlaybackService = videoPlaybackService,
-        standaloneJukeboxService = standaloneJukeboxService,
+        jukeboxService = jukeboxService,
         trackNoteService = trackNoteService,
         listeningService = listeningService,
         passwordRecoveryService = passwordRecoveryService,

@@ -14,7 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
-import su.nnedition.kord.service.library.scan.StandaloneUploadedFile
+import su.nnedition.kord.service.library.scan.UploadedLibraryFile
 import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.scanDispatcher
@@ -47,7 +47,7 @@ fun Route.libraryScanRoutes(
             return@post
         }
         try {
-            var uploaded: StandaloneUploadedFile? = null
+            var uploaded: UploadedLibraryFile? = null
             call.receiveMultipart(formFieldLimit = 1024L).forEachPart { part ->
                 try {
                     if (part is PartData.FileItem) {

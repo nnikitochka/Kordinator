@@ -1,11 +1,11 @@
 package su.nnedition.kord.ktor
 
-import su.nnedition.kord.runtime.StandaloneDatabase
+import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
-import su.nnedition.kord.service.StandaloneFavoriteService
-import su.nnedition.kord.service.library.scan.StandaloneLibraryScanService
-import su.nnedition.kord.service.StandalonePlaylistService
+import su.nnedition.kord.service.FavoriteService
+import su.nnedition.kord.service.library.scan.LibraryScanService
+import su.nnedition.kord.service.UserPlaylistService
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
@@ -19,7 +19,7 @@ class KtorFileDatabaseCopyTest {
     lateinit var temp: Path
 
     @Test
-    fun copiedCoreAndStandaloneDatabasesKeepUsersSessionsCatalogAndRelations() {
+    fun copiedCoreAndKordinatorDatabasesKeepUsersSessionsCatalogAndRelations() {
         val sourceHome = Files.createDirectory(temp.resolve("source-home"))
         val copiedHome = Files.createDirectory(temp.resolve("copied-home"))
         val musicRoot = Files.createDirectory(sourceHome.resolve("music"))
@@ -35,9 +35,9 @@ class KtorFileDatabaseCopyTest {
         var trackId = -1L
         var userToken = ""
         var sourceClosed = false
-        var sourceDatabase: StandaloneDatabase? = null
+        var sourceDatabase: KordinatorDatabase? = null
         try {
-            val database = StandaloneDatabase.connect(source.runtime.configuration)
+            val database = KordinatorDatabase.connect(source.runtime.configuration)
             sourceDatabase = database
             database.migrate()
             val auth = LocalAuthService(database.dataSource)
@@ -50,7 +50,7 @@ class KtorFileDatabaseCopyTest {
             libraryId = folder.id!!.toLong()
             assertTrue(auth.setAllowedLibraries(userId, setOf(libraryId)))
 
-            val scanService = StandaloneLibraryScanService(
+            val scanService = LibraryScanService(
                 database.dataSource,
                 source.mediaFolderService,
                 mediaServices.mediaFileService,
@@ -63,9 +63,9 @@ class KtorFileDatabaseCopyTest {
             val catalog = KtorCoreMediaCatalogService(source.coreDataSource, database.dataSource)
             val track = catalog.tracks(libraryId, null, 10, 0, setOf(libraryId)).single()
             trackId = track.id
-            val playlistService = StandalonePlaylistService(database.dataSource, catalog)
+            val playlistService = UserPlaylistService(database.dataSource, catalog)
             playlistId = playlistService.create(userId, "Saved", listOf(trackId), setOf(libraryId)).id
-            val favorites = StandaloneFavoriteService(database.dataSource, catalog)
+            val favorites = FavoriteService(database.dataSource, catalog)
             assertTrue(favorites.set(userId, trackId, true, setOf(libraryId)))
 
             folder.name = "Renamed library"
@@ -88,7 +88,7 @@ class KtorFileDatabaseCopyTest {
         System.setProperty("kordinator.home", copiedHome.toString())
         val restored = openRuntime(copiedHome, musicRoot)
         try {
-            val database = StandaloneDatabase.connect(restored.runtime.configuration)
+            val database = KordinatorDatabase.connect(restored.runtime.configuration)
             database.migrate()
             database.migrate()
             try {
@@ -104,9 +104,9 @@ class KtorFileDatabaseCopyTest {
                 val catalog = KtorCoreMediaCatalogService(restored.coreDataSource, database.dataSource)
                 val track = assertNotNull(catalog.track(trackId, setOf(libraryId)))
                 assertEquals("piano.mp3", track.relativePath)
-                assertEquals(1, StandalonePlaylistService(database.dataSource, catalog)
+                assertEquals(1, UserPlaylistService(database.dataSource, catalog)
                     .get(userId, playlistId, setOf(libraryId))?.tracks?.size)
-                assertEquals(1, StandaloneFavoriteService(database.dataSource, catalog)
+                assertEquals(1, FavoriteService(database.dataSource, catalog)
                     .count(userId, setOf(libraryId)))
 
                 val scanJobs = database.dataSource.connection.use { connection ->

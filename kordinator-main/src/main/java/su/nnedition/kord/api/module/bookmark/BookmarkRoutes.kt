@@ -10,16 +10,16 @@ import io.ktor.server.routing.put
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
-import su.nnedition.kord.service.StandaloneBookmark
-import su.nnedition.kord.service.StandaloneBookmarkService
+import su.nnedition.kord.service.TrackBookmark
+import su.nnedition.kord.service.TrackBookmarkService
 import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.module.track.TrackResponse
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
 
-/** Bearer-scoped resume positions and comments for the standalone Ktor API. */
+/** Bearer-scoped resume positions and comments for the Ktor API. */
 fun Route.bookmarkRoutes(
-    service: StandaloneBookmarkService?,
+    service: TrackBookmarkService?,
     databaseDispatcher: CoroutineDispatcher,
     accountDispatcher: CoroutineDispatcher,
 ) {
@@ -29,7 +29,7 @@ fun Route.bookmarkRoutes(
         )
         val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
         val items = withContext(databaseDispatcher) { bookmarkService.list(user.id, user.libraryScope()) }
-        call.respondJson(BookmarkPage(items.map(StandaloneBookmark::toResponse), items.size))
+        call.respondJson(BookmarkPage(items.map(TrackBookmark::toResponse), items.size))
     }
 
     put("/tracks/{id}/bookmark") {
@@ -74,7 +74,7 @@ fun Route.bookmarkRoutes(
 
 private fun LocalUserPrincipal.libraryScope() = if (role == "ADMIN") null else allowedLibraryIds
 
-private fun StandaloneBookmark.toResponse() = BookmarkResponse(
+private fun TrackBookmark.toResponse() = BookmarkResponse(
     track = TrackResponse(
         track.id, track.libraryId, track.relativePath, track.title, track.artist, track.album, track.albumArtist,
         track.durationSeconds, track.sizeBytes, track.modifiedAt?.toString(),

@@ -18,9 +18,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
 import su.nnedition.kord.service.media.MediaFileService
-import su.nnedition.kord.service.StandaloneAudioTranscodingService
-import su.nnedition.kord.service.library.scan.StandaloneLibraryScanService
-import su.nnedition.kord.service.StandaloneShareService
+import su.nnedition.kord.service.AudioTranscodingService
+import su.nnedition.kord.service.library.scan.LibraryScanService
+import su.nnedition.kord.service.CatalogShareService
 import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.module.metadata.ByteRange
@@ -28,8 +28,8 @@ import su.nnedition.kord.api.scanDispatcher
 
 internal suspend fun respondPublicShareTrack(
     call: ApplicationCall,
-    shareService: StandaloneShareService?,
-    scanService: StandaloneLibraryScanService?,
+    shareService: CatalogShareService?,
+    scanService: LibraryScanService?,
     catalogService: KtorCoreMediaCatalogService?,
     head: Boolean,
 ) {
@@ -45,13 +45,13 @@ internal suspend fun respondPublicShareTrack(
 
 internal suspend fun respondTrackFile(
     call: ApplicationCall,
-    scanService: StandaloneLibraryScanService?,
+    scanService: LibraryScanService?,
     catalogService: KtorCoreMediaCatalogService?,
     download: Boolean,
     head: Boolean,
     trackIdOverride: Long? = null,
     publicAccess: Boolean = false,
-    audioTranscoding: StandaloneAudioTranscodingService? = null,
+    audioTranscoding: AudioTranscodingService? = null,
     mediaFiles: MediaFileService? = null,
 ) {
     if (scanService == null || catalogService == null) {

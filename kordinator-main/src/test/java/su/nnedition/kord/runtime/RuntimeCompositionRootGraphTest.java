@@ -70,7 +70,6 @@ class RuntimeCompositionRootGraphTest {
         AlbumDao albumDao = daoGraph.getAlbumDao();
         ArtistDao artistDao = daoGraph.getArtistDao();
         AvatarDao avatarDao = daoGraph.getAvatarDao();
-        BookmarkDao bookmarkDao = daoGraph.getBookmarkDao();
         CoverArtDao coverArtDao = daoGraph.getCoverArtDao();
         DatabaseDao databaseDao = daoGraph.getDatabaseDao();
         MediaFileDao mediaFileDao = daoGraph.getMediaFileDao();
@@ -93,7 +92,6 @@ class RuntimeCompositionRootGraphTest {
         assertNotNull(albumDao);
         assertNotNull(artistDao);
         assertNotNull(avatarDao);
-        assertNotNull(bookmarkDao);
         assertNotNull(coverArtDao);
         assertNotNull(databaseDao);
         assertNotNull(mediaFileDao);
@@ -174,8 +172,6 @@ class RuntimeCompositionRootGraphTest {
                 mediaFileService, securityService);
         assertSame(tagEditService, runtimeRoot.createTagEditService(metaDataParserFactory,
                 mediaFileService, securityService));
-        BookmarkService bookmarkService = runtimeRoot.createBookmarkService(daoGraph.getBookmarkDao(), mediaFileService);
-        assertSame(bookmarkService, runtimeRoot.createBookmarkService(daoGraph.getBookmarkDao(), mediaFileService));
         AudioScrobblerService audioScrobblerService =
                 runtimeRoot.createAudioScrobblerService(settingsService, securityService);
         assertSame(audioScrobblerService, runtimeRoot.createAudioScrobblerService(settingsService, securityService));

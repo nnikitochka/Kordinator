@@ -69,7 +69,7 @@ public class JukeboxServiceUnitTest {
         // When
         jukeboxService.updateJukebox(legacyJukeboxPlayer, 0);
         // Then
-        verify(jukeboxLegacySubsonicService).updateJukebox(legacyJukeboxPlayer, 0);
+        verify(jukeboxLegacySubsonicService).updateLegacyJukebox(legacyJukeboxPlayer, 0);
     }
 
     @Test
@@ -102,7 +102,7 @@ public class JukeboxServiceUnitTest {
         jukeboxService.start(legacyJukeboxPlayer);
 
         // Then
-        verify(jukeboxLegacySubsonicService).updateJukebox(legacyJukeboxPlayer, 0);
+        verify(jukeboxLegacySubsonicService).updateLegacyJukebox(legacyJukeboxPlayer, 0);
     }
 
     @Test
@@ -110,7 +110,7 @@ public class JukeboxServiceUnitTest {
         // When
         jukeboxService.play(legacyJukeboxPlayer);
         // Then
-        verify(jukeboxLegacySubsonicService).updateJukebox(legacyJukeboxPlayer, 0);
+        verify(jukeboxLegacySubsonicService).updateLegacyJukebox(legacyJukeboxPlayer, 0);
     }
 
     @Test
@@ -118,7 +118,7 @@ public class JukeboxServiceUnitTest {
         // When
         jukeboxService.stop(legacyJukeboxPlayer);
         // Then
-        verify(jukeboxLegacySubsonicService).updateJukebox(legacyJukeboxPlayer, 0);
+        verify(jukeboxLegacySubsonicService).updateLegacyJukebox(legacyJukeboxPlayer, 0);
     }
 
     @Test
@@ -126,7 +126,7 @@ public class JukeboxServiceUnitTest {
         // When
         jukeboxService.skip(legacyJukeboxPlayer, 0, 1);
         // Then
-        verify(jukeboxLegacySubsonicService).updateJukebox(legacyJukeboxPlayer, 1);
+        verify(jukeboxLegacySubsonicService).updateLegacyJukebox(legacyJukeboxPlayer, 1);
     }
 
     @Test

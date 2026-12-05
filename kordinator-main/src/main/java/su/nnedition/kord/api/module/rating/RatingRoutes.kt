@@ -10,13 +10,13 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
-import su.nnedition.kord.service.StandaloneRatingService
+import su.nnedition.kord.service.UserRatingService
 import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
 
 fun Route.ratingRoutes(
-    service: StandaloneRatingService?,
+    service: UserRatingService?,
     mediaCatalog: KtorCoreMediaCatalogService?,
     databaseDispatcher: CoroutineDispatcher,
     accountDispatcher: CoroutineDispatcher,

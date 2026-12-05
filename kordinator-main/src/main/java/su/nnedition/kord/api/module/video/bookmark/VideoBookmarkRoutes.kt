@@ -11,14 +11,14 @@ import io.ktor.server.routing.put
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
-import su.nnedition.kord.service.StandaloneVideoBookmark
-import su.nnedition.kord.service.StandaloneVideoBookmarkService
+import su.nnedition.kord.service.VideoBookmark
+import su.nnedition.kord.service.VideoBookmarkService
 import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
 
 fun Route.videoBookmarkRoutes(
-    service: StandaloneVideoBookmarkService?,
+    service: VideoBookmarkService?,
     json: Json,
     databaseDispatcher: CoroutineDispatcher,
 ) {
@@ -28,7 +28,7 @@ fun Route.videoBookmarkRoutes(
         )
         val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
         val items = withContext(databaseDispatcher) { bookmarkService.list(user.id, user.libraryScope()) }
-        call.respondJson(VideoBookmarkPage(items.map(StandaloneVideoBookmark::toResponse), items.size))
+        call.respondJson(VideoBookmarkPage(items.map(VideoBookmark::toResponse), items.size))
     }
 
     put("/videos/{id}/bookmark") {
@@ -69,6 +69,6 @@ fun Route.videoBookmarkRoutes(
 
 private fun LocalUserPrincipal.libraryScope(): Set<Long>? = if (role == "ADMIN") null else allowedLibraryIds
 
-private fun StandaloneVideoBookmark.toResponse() = VideoBookmarkResponse(
+private fun VideoBookmark.toResponse() = VideoBookmarkResponse(
     videoId, positionMillis, comment, createdAt.toString(), updatedAt.toString(),
 )

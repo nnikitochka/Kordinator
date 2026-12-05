@@ -50,7 +50,7 @@ fun Route.adminPlayerRoutes(
         }
         val players = context.playerService
             ?: return@put call.respondJson(ApiError("unavailable", "Player settings are not configured"), HttpStatusCode.ServiceUnavailable)
-        val jukebox = context.jukeboxService
+        val jukebox = context.legacyJukeboxService
             ?: return@put call.respondJson(ApiError("unavailable", "Player audio control is not configured"), HttpStatusCode.ServiceUnavailable)
         val transcoding = context.transcodingService
             ?: return@put call.respondJson(ApiError("unavailable", "Transcoding settings are not configured"), HttpStatusCode.ServiceUnavailable)

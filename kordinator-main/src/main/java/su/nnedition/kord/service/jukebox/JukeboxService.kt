@@ -37,7 +37,7 @@ class JukeboxService(
         val queue = player.playQueue!!
         if (current != null) {
             queue.status = PlayQueue.Status.STOPPED
-            audio.updateStandaloneJukebox(player, 0)
+            audio.updateJukebox(player, 0)
         }
         queue.clear()
         queue.addFiles(false, tracks.map { it.mediaFile })
@@ -61,38 +61,38 @@ class JukeboxService(
                 validateOffset(queue.getFile(target), offset)
                     queue.index = target
                 queue.status = PlayQueue.Status.PLAYING
-                audio.updateStandaloneJukebox(active.player, offset)
+                audio.updateJukebox(active.player, offset)
             }
             "pause", "stop" -> {
                 queue.status = PlayQueue.Status.STOPPED
-                audio.updateStandaloneJukebox(active.player, 0)
+                audio.updateJukebox(active.player, 0)
             }
             "next" -> {
                 if (queue.index + 1 >= queue.size()) {
                     queue.status = PlayQueue.Status.STOPPED
-                    audio.updateStandaloneJukebox(active.player, 0)
+                    audio.updateJukebox(active.player, 0)
                 } else {
                     queue.index = queue.index + 1
                     queue.status = PlayQueue.Status.PLAYING
-                    audio.updateStandaloneJukebox(active.player, 0)
+                    audio.updateJukebox(active.player, 0)
                 }
             }
             "previous" -> {
                 val target = if (audio.position > 3) queue.index else (queue.index - 1).coerceAtLeast(0)
                 queue.index = target
                 queue.status = PlayQueue.Status.PLAYING
-                audio.updateStandaloneJukebox(active.player, 0)
+                audio.updateJukebox(active.player, 0)
             }
             "seek" -> {
                 val offset = offsetSeconds ?: throw IllegalArgumentException("offsetSeconds is required")
                 validateOffset(queue.files.getOrNull(queue.index), offset)
                 queue.status = PlayQueue.Status.PLAYING
-                audio.updateStandaloneJukebox(active.player, offset)
+                audio.updateJukebox(active.player, offset)
             }
             "shuffle" -> queue.shuffle()
             "clear" -> {
                 queue.status = PlayQueue.Status.STOPPED
-                audio.updateStandaloneJukebox(active.player, 0)
+                audio.updateJukebox(active.player, 0)
                 queue.clear()
             }
             "gain" -> {
@@ -131,7 +131,7 @@ class JukeboxService(
         val active = session?.takeIf { it.ownerId == ownerId } ?: return false
         val queue = active.player.playQueue!!
         queue.status = PlayQueue.Status.STOPPED
-        audio.releaseStandaloneJukebox(active.player)
+        audio.releaseJukebox(active.player)
         queue.clear()
         session = null
         return true

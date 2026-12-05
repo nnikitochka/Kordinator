@@ -26,7 +26,7 @@ open class JukeboxService(private val jukeboxLegacySubsonicService: JukeboxLegac
     @Deprecated("This method should be removed when the jukebox is controlled only through rest api.")
     open fun updateJukebox(kordinatorPlayer: Player, offset: Int) {
         if (kordinatorPlayer.technology == PlayerTechnology.JUKEBOX) {
-            jukeboxLegacySubsonicService.updateJukebox(kordinatorPlayer, offset)
+            jukeboxLegacySubsonicService.updateLegacyJukebox(kordinatorPlayer, offset)
         }
     }
 
@@ -38,7 +38,7 @@ open class JukeboxService(private val jukeboxLegacySubsonicService: JukeboxLegac
     /** Plays the playQueue of a jukebox player starting at the first item of the queue. */
     open fun play(kordinatorPlayer: Player) {
         if (kordinatorPlayer.technology == PlayerTechnology.JUKEBOX) {
-            jukeboxLegacySubsonicService.updateJukebox(kordinatorPlayer, 0)
+            jukeboxLegacySubsonicService.updateLegacyJukebox(kordinatorPlayer, 0)
         }
     }
 
@@ -47,13 +47,13 @@ open class JukeboxService(private val jukeboxLegacySubsonicService: JukeboxLegac
     open fun stop(kordinatorPlayer: Player) {
         kordinatorPlayer.playQueue?.status = PlayQueue.Status.STOPPED
         if (kordinatorPlayer.technology == PlayerTechnology.JUKEBOX) {
-            jukeboxLegacySubsonicService.updateJukebox(kordinatorPlayer, 0)
+            jukeboxLegacySubsonicService.updateLegacyJukebox(kordinatorPlayer, 0)
         }
     }
 
     open fun skip(kordinatorPlayer: Player, index: Int, offset: Int) {
         if (kordinatorPlayer.technology == PlayerTechnology.JUKEBOX) {
-            jukeboxLegacySubsonicService.updateJukebox(kordinatorPlayer, offset)
+            jukeboxLegacySubsonicService.updateLegacyJukebox(kordinatorPlayer, offset)
         }
     }
 

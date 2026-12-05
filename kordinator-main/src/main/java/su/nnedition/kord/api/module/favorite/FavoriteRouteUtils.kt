@@ -8,7 +8,7 @@ import java.util.Base64
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
-import su.nnedition.kord.service.StandaloneFavoriteService
+import su.nnedition.kord.service.FavoriteService
 import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.support.respondJson
 
@@ -22,7 +22,7 @@ internal fun parsePage(limitValue: String?, offsetValue: String?): Pair<Int, Int
 internal fun LocalUserPrincipal.libraryScope() = if (role == "ADMIN") null else allowedLibraryIds
 
 internal suspend fun ApplicationCall.updateCatalogFavorite(
-    favoriteService: StandaloneFavoriteService?,
+    favoriteService: FavoriteService?,
     dispatcher: CoroutineDispatcher,
     favorite: Boolean,
     artist: Boolean

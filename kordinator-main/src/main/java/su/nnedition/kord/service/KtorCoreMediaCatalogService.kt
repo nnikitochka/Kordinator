@@ -2,9 +2,9 @@ package su.nnedition.kord.service
 
 import su.nnedition.kord.model.ReleaseDate
 
-import su.nnedition.kord.service.library.scan.StandaloneAlbum
-import su.nnedition.kord.service.library.scan.StandaloneArtist
-import su.nnedition.kord.service.library.scan.StandaloneTrack
+import su.nnedition.kord.service.library.scan.CatalogAlbum
+import su.nnedition.kord.service.library.scan.CatalogArtist
+import su.nnedition.kord.service.library.scan.CatalogTrack
 import java.time.LocalDate
 import javax.sql.DataSource
 import org.apache.commons.lang3.StringUtils
@@ -48,7 +48,7 @@ class KtorCoreMediaCatalogService(
         offset: Int,
         accessibleLibraryIds: Set<Long>? = null,
         genre: String? = null,
-    ): List<StandaloneTrack> {
+    ): List<CatalogTrack> {
         val safeLimit = limit.coerceIn(1, 200)
         val safeOffset = offset.coerceAtLeast(0)
         val folderId = libraryId?.toCoreFolderId()
@@ -76,7 +76,7 @@ class KtorCoreMediaCatalogService(
                 statement.executeQuery().use { result -> buildList { while (result.next()) add(result.toCoreTrack()) } }
             }
         }
-        return rows.map { it.toStandalone(it.coreId) }
+        return rows.map { it.toCatalogTrack(it.coreId) }
     }
 
     fun countTracks(
@@ -108,7 +108,7 @@ class KtorCoreMediaCatalogService(
         }
     }
 
-    fun track(trackId: Long, accessibleLibraryIds: Set<Long>? = null): StandaloneTrack? {
+    fun track(trackId: Long, accessibleLibraryIds: Set<Long>? = null): CatalogTrack? {
         val coreTrack = coreDataSource.connection.use { connection ->
             connection.prepareStatement(
                 "SELECT $TRACK_COLUMNS FROM media_file WHERE id = ? AND present AND type IN ('MUSIC', 'AUDIOBOOK')" +
@@ -119,10 +119,10 @@ class KtorCoreMediaCatalogService(
                 statement.executeQuery().use { rows -> if (rows.next()) rows.toCoreTrack() else null }
             }
         } ?: return null
-        return coreTrack.toStandalone(coreTrack.coreId)
+        return coreTrack.toCatalogTrack(coreTrack.coreId)
     }
 
-    fun tracksByCoreIds(coreTrackIds: List<Long>, accessibleLibraryIds: Set<Long>? = null): List<StandaloneTrack> {
+    fun tracksByCoreIds(coreTrackIds: List<Long>, accessibleLibraryIds: Set<Long>? = null): List<CatalogTrack> {
         if (coreTrackIds.isEmpty()) return emptyList()
         val coreTracks = coreTrackIds.distinct().chunked(500).flatMap { ids ->
             val placeholders = ids.joinToString(",") { "?" }
@@ -137,10 +137,10 @@ class KtorCoreMediaCatalogService(
                 }
             }
         }.associateBy { it.coreId }
-        return coreTrackIds.mapNotNull { id -> coreTracks[id]?.toStandalone(id) }
+        return coreTrackIds.mapNotNull { id -> coreTracks[id]?.toCatalogTrack(id) }
     }
 
-    fun tracksByRelativePaths(paths: Set<String>, accessibleLibraryIds: Set<Long>? = null): Map<String, List<StandaloneTrack>> {
+    fun tracksByRelativePaths(paths: Set<String>, accessibleLibraryIds: Set<Long>? = null): Map<String, List<CatalogTrack>> {
         if (paths.isEmpty()) return emptyMap()
         return paths.toList().chunked(400).flatMap { chunk ->
             val placeholders = chunk.joinToString(",") { "?" }
@@ -154,7 +154,7 @@ class KtorCoreMediaCatalogService(
                         buildList {
                             while (rows.next()) {
                                 val track = rows.toCoreTrack()
-                                add(track.toStandalone(track.coreId))
+                                add(track.toCatalogTrack(track.coreId))
                             }
                         }
                     }
@@ -163,25 +163,25 @@ class KtorCoreMediaCatalogService(
         }.groupBy { it.relativePath }
     }
 
-    fun tracksForAlbum(libraryId: Long, album: String, accessibleLibraryIds: Set<Long>? = null): List<StandaloneTrack> = tracksForCatalogEntry(
+    fun tracksForAlbum(libraryId: Long, album: String, accessibleLibraryIds: Set<Long>? = null): List<CatalogTrack> = tracksForCatalogEntry(
         libraryId,
         "album = ?",
         album,
         accessibleLibraryIds,
     )
 
-    fun tracksForArtist(libraryId: Long, artist: String, accessibleLibraryIds: Set<Long>? = null): List<StandaloneTrack> = tracksForCatalogEntry(
+    fun tracksForArtist(libraryId: Long, artist: String, accessibleLibraryIds: Set<Long>? = null): List<CatalogTrack> = tracksForCatalogEntry(
         libraryId,
         "COALESCE(NULLIF(TRIM(album_artist), ''), TRIM(artist)) = ?",
         artist,
         accessibleLibraryIds,
     )
 
-    fun album(libraryId: Long, name: String, accessibleLibraryIds: Set<Long>? = null): StandaloneAlbum? {
+    fun album(libraryId: Long, name: String, accessibleLibraryIds: Set<Long>? = null): CatalogAlbum? {
         val tracks = tracksForAlbum(libraryId, name, accessibleLibraryIds)
         if (tracks.isEmpty()) return null
         val date = ReleaseDate.mostCommon(tracks.map { it.releaseDate })
-        return StandaloneAlbum(
+        return CatalogAlbum(
             libraryId,
             name,
             tracks.first().albumArtist ?: tracks.first().artist,
@@ -193,10 +193,10 @@ class KtorCoreMediaCatalogService(
         )
     }
 
-    fun artist(libraryId: Long, name: String, accessibleLibraryIds: Set<Long>? = null): StandaloneArtist? {
+    fun artist(libraryId: Long, name: String, accessibleLibraryIds: Set<Long>? = null): CatalogArtist? {
         val tracks = tracksForArtist(libraryId, name, accessibleLibraryIds)
         if (tracks.isEmpty()) return null
-        return StandaloneArtist(
+        return CatalogArtist(
             libraryId,
             name,
             tracks.mapNotNull { it.album?.takeIf(String::isNotBlank) }.distinct().size.toLong(),
@@ -214,7 +214,7 @@ class KtorCoreMediaCatalogService(
         fromYear: Int? = null,
         toYear: Int? = null,
         releaseWindow: ClosedRange<LocalDate>? = null,
-    ): List<StandaloneAlbum> {
+    ): List<CatalogAlbum> {
         val folderId = libraryId?.toCoreFolderId()
         require(sort in ALBUM_SORTS) { "Unsupported album sort" }
         require((fromYear == null) == (toYear == null)) { "Both year bounds must be provided" }
@@ -248,7 +248,7 @@ class KtorCoreMediaCatalogService(
                 statement.executeQuery().use { rows ->
                     buildList {
                         while (rows.next()) add(
-                            StandaloneAlbum(
+                            CatalogAlbum(
                                 rows.getLong("folder_id"), rows.getString("album"), rows.getString("album_artist"),
                                 rows.getObject("year")?.let { rows.getInt("year") }, rows.getString("genre"),
                                 rows.getLong("track_count"), rows.getLong("duration_seconds"),
@@ -325,7 +325,7 @@ class KtorCoreMediaCatalogService(
         genre: String?,
         fromYear: Int?,
         toYear: Int?,
-    ): List<StandaloneAlbum> {
+    ): List<CatalogAlbum> {
         val total = countAlbums(libraryId, accessibleLibraryIds, genre, fromYear, toYear)
         val candidates = buildList {
             var currentOffset = 0
@@ -361,7 +361,7 @@ class KtorCoreMediaCatalogService(
             }
         }
         return candidates.sortedWith(
-            compareByDescending<StandaloneAlbum> { ratings[it.libraryId to it.name] ?: -1.0 }
+            compareByDescending<CatalogAlbum> { ratings[it.libraryId to it.name] ?: -1.0 }
                 .thenBy { it.name.lowercase() }.thenBy { it.libraryId },
         ).drop(offset.coerceAtLeast(0)).take(limit.coerceIn(1, 100))
     }
@@ -372,7 +372,7 @@ class KtorCoreMediaCatalogService(
         offset: Int,
         accessibleLibraryIds: Set<Long>? = null,
         prefix: String? = null,
-    ): List<StandaloneArtist> {
+    ): List<CatalogArtist> {
         val folderId = libraryId?.toCoreFolderId()
         val artistExpression = "COALESCE(NULLIF(TRIM(album_artist), ''), TRIM(artist))"
         val prefixPattern = prefix?.trim()?.takeIf(String::isNotEmpty)?.let(::artistSearchPattern)
@@ -395,7 +395,7 @@ class KtorCoreMediaCatalogService(
                 statement.executeQuery().use { rows ->
                     buildList {
                         while (rows.next()) add(
-                            StandaloneArtist(
+                            CatalogArtist(
                                 rows.getLong("folder_id"), rows.getString("artist_name"),
                                 rows.getLong("album_count"), rows.getLong("track_count"),
                             ),
@@ -455,7 +455,7 @@ class KtorCoreMediaCatalogService(
         predicate: String,
         value: String,
         accessibleLibraryIds: Set<Long>?,
-    ): List<StandaloneTrack> {
+    ): List<CatalogTrack> {
         val sql = "SELECT $TRACK_COLUMNS FROM media_file WHERE folder_id = ? AND present " +
             "AND type IN ('MUSIC', 'AUDIOBOOK') AND $predicate" + libraryScope(accessibleLibraryIds) + " " +
             "ORDER BY COALESCE(disc_number, 0), COALESCE(track_number, 0), LOWER(COALESCE(title, '')), id"
@@ -467,7 +467,7 @@ class KtorCoreMediaCatalogService(
                 statement.executeQuery().use { result -> buildList { while (result.next()) add(result.toCoreTrack()) } }
             }
         }
-        return rows.map { it.toStandalone(it.coreId) }
+        return rows.map { it.toCatalogTrack(it.coreId) }
     }
 
     private data class CoreTrack(
@@ -488,7 +488,7 @@ class KtorCoreMediaCatalogService(
         val releaseDate: ReleaseDate?,
         val accentColor: String?,
     ) {
-        fun toStandalone(id: Long) = StandaloneTrack(
+        fun toCatalogTrack(id: Long) = CatalogTrack(
             id, libraryId.toLong(), relativePath, title, artist, album, albumArtist, discNumber, trackNumber,
             year, genre, durationSeconds, sizeBytes, modifiedAt, releaseDate, accentColor,
         )
