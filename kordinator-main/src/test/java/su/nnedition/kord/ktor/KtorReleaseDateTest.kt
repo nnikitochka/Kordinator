@@ -1,5 +1,8 @@
 package su.nnedition.kord.ktor
 
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
+
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
@@ -238,6 +241,7 @@ class KtorReleaseDateTest {
                 )) {
                     val response = client.put("/api/v1/tracks/${track.id}/tags") {
                         bearerAuth(token)
+                        contentType(ContentType.Application.Json)
                         setBody(body)
                     }
                     assertEquals(200, response.status.value, response.bodyAsText())

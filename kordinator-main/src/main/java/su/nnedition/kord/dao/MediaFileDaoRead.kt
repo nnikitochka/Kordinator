@@ -119,6 +119,21 @@ class MediaFileDaoRead(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
         )
     }
 
+    fun getAudioFiles(count: Int, offset: Int, musicFolders: List<MusicFolder>): List<MediaFile> {
+        if (musicFolders.isEmpty()) return emptyList()
+        val args = mapOf(
+            "types" to listOf(MediaFile.MediaType.MUSIC.name, MediaFile.MediaType.AUDIOBOOK.name),
+            "folders" to MusicFolder.toIdList(musicFolders),
+            "count" to count,
+            "offset" to offset,
+        )
+        return namedQuery(
+            "select ${MediaFileDaoSql.QUERY_COLUMNS} from media_file where type in (:types) and present and folder_id in (:folders) " +
+                "order by folder_id, parent_path, path limit :count offset :offset",
+            rowMapper, args,
+        )
+    }
+
     fun getArtistByName(name: String, musicFolders: List<MusicFolder>): MediaFile? {
         if (musicFolders.isEmpty()) return null
         val args = mapOf(
@@ -138,6 +153,14 @@ class MediaFileDaoRead(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
 
     fun getMediaFileCount(folderId: Int?): Int =
         queryForInt("select count(*) from media_file where folder_id=?", 0, folderId) ?: 0
+
+    fun getAudioTrackCount(folderId: Int): Int = queryForInt(
+        "select count(*) from media_file where folder_id=? and present and type in (?,?)",
+        0,
+        folderId,
+        MediaFile.MediaType.MUSIC.name,
+        MediaFile.MediaType.AUDIOBOOK.name,
+    ) ?: 0
 }
 
 private fun Timestamp?.toInstantOrNull(): Instant? = this?.toInstant()

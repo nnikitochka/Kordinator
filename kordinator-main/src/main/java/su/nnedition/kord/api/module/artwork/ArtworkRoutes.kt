@@ -70,6 +70,30 @@ fun Route.artworkRoutes(
             call.respondJson(ApiError("invalid_artwork", failure.message ?: "Artwork selection is invalid"), HttpStatusCode.BadRequest)
         }
     }
+    put("/tracks/{id}/artwork/embed") {
+        val actor = call.principal<LocalUserPrincipal>()
+            ?: return@put call.respond(HttpStatusCode.Unauthorized)
+        if (actor.role != "ADMIN") return@put call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
+        val managementService = context.artworkManagementService
+            ?: return@put call.respondJson(ApiError("unavailable", "Artwork storage is not configured"), HttpStatusCode.ServiceUnavailable)
+        val id = call.parameters["id"]?.toIntOrNull()?.takeIf { it > 0 }
+            ?: return@put call.respondJson(ApiError("invalid_request", "Track ID must be a positive number"), HttpStatusCode.BadRequest)
+        val contentType = call.request.headers[HttpHeaders.ContentType]
+        if (contentType != null && !contentType.substringBefore(';').startsWith("image/", ignoreCase = true)) {
+            return@put call.respondJson(ApiError("invalid_artwork", "Request body must be an image"), HttpStatusCode.UnsupportedMediaType)
+        }
+        val bytes = withContext(Dispatchers.IO) { call.receiveChannel().toInputStream().use { it.readNBytes(20 * 1024 * 1024 + 1) } }
+        if (bytes.size > 20 * 1024 * 1024) return@put call.respondJson(ApiError("artwork_too_large", "Artwork must not exceed 20 MiB"), HttpStatusCode.PayloadTooLarge)
+        try {
+            call.respondJson(withContext(Dispatchers.IO) { managementService.setTrackEmbeddedArtwork(id, bytes) })
+        } catch (failure: IllegalArgumentException) {
+            val missingTrack = failure.message == "Audio track does not exist" || failure.message == "Library does not exist"
+            call.respondJson(ApiError(if (missingTrack) "not_found" else "invalid_artwork", failure.message ?: "Artwork is invalid"),
+                if (missingTrack) HttpStatusCode.NotFound else HttpStatusCode.BadRequest)
+        } catch (failure: Exception) {
+            call.respondJson(ApiError("artwork_embed_failed", failure.message ?: "Artwork could not be embedded"), HttpStatusCode.UnprocessableEntity)
+        }
+    }
     put("/library/directories/{id}/artwork") {
         val actor = call.principal<LocalUserPrincipal>()
                 ?: return@put call.respond(HttpStatusCode.Unauthorized)

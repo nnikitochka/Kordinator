@@ -22,12 +22,14 @@ internal object VerifiedTagWriter {
             tag.setField(FieldKey.ALBUM, metadata.albumName.orEmpty())
             tag.setField(FieldKey.TITLE, metadata.title.orEmpty())
             tag.setField(FieldKey.GENRE, metadata.genre.orEmpty())
-            try {
-                tag.setField(FieldKey.ALBUM_ARTIST, metadata.albumArtist.orEmpty())
-            } catch (_: UnsupportedOperationException) {
-                // A legacy tag may not support album artist.
-            } catch (_: org.jaudiotagger.tag.KeyNotFoundException) {
-                // ID3v1 has no album artist field.
+            if (metadata.updateAlbumArtist) {
+                try {
+                    tag.setField(FieldKey.ALBUM_ARTIST, metadata.albumArtist.orEmpty())
+                } catch (_: UnsupportedOperationException) {
+                    // A legacy tag may not support album artist.
+                } catch (_: org.jaudiotagger.tag.KeyNotFoundException) {
+                    // ID3v1 has no album artist field.
+                }
             }
             metadata.trackNumber?.let { tag.setField(FieldKey.TRACK, it.toString()) } ?: tag.deleteField(FieldKey.TRACK)
             if (metadata.updateReleaseDate) {

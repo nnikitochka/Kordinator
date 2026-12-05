@@ -14,6 +14,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
 import su.nnedition.kord.runtime.StandaloneDatabase
+import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.service.library.scan.LibraryScan
 import su.nnedition.kord.service.library.scan.StandaloneLibraryScanService
@@ -82,7 +83,15 @@ class KtorStandaloneLibraryTest {
                 val movedRoot = Files.createDirectories(musicRoot.resolveSibling("moved-${musicRoot.fileName}"))
 
                 testApplication {
-                    application { configureApiRouting(authService = auth, mediaFolderService = runtime.mediaFolderService, libraryScanService = scans) }
+                    val mediaFileDao = runtime.runtime.createPersistenceGraph().daos.mediaFileDao
+                    application {
+                        configureApiRouting(
+                            authService = auth,
+                            mediaFolderService = runtime.mediaFolderService,
+                            libraryScanService = scans,
+                            mediaFileDao = mediaFileDao,
+                        )
+                    }
 
                     val created = client.post("/api/v1/admin/libraries") {
                     bearerAuth(adminToken)
@@ -94,6 +103,19 @@ class KtorStandaloneLibraryTest {
                     assertTrue(created.bodyAsText().contains(musicRoot.toRealPath().toString()))
                     assertTrue(created.bodyAsText().contains("\"enabled\":true"))
                     val createdId = Regex("\\\"id\\\":(\\d+)").find(created.bodyAsText())!!.groupValues[1]
+                    val timestamp = Instant.now()
+                    mediaFileDao.createOrUpdateMediaFile(
+                        MediaFile().apply {
+                            path = "counted.mp3"
+                            folderId = createdId.toInt()
+                            mediaType = MediaFile.MediaType.MUSIC
+                            this.created = timestamp
+                            changed = timestamp
+                            lastScanned = timestamp
+                            childrenLastUpdated = timestamp
+                            present = true
+                        },
+                    ) { }
 
                     val deniedEdit = client.put("/api/v1/admin/libraries/$createdId") {
                         bearerAuth(userToken)
@@ -161,6 +183,13 @@ class KtorStandaloneLibraryTest {
                     assertTrue(listed.bodyAsText().contains("\"id\""))
                     assertTrue(listed.bodyAsText().contains("\"name\":\"Music\""))
                     assertTrue(listed.bodyAsText().contains("\"name\":\"Renamed again\""))
+                    val listedIds = Regex("\\\"id\\\":(\\d+),\\\"name\\\":")
+                        .findAll(listed.bodyAsText())
+                        .map { it.groupValues[1].toInt() }
+                        .toList()
+                    assertEquals(listedIds.sorted(), listedIds)
+                    assertTrue(listed.bodyAsText().contains("\"trackCount\":1"))
+                    assertTrue(listed.bodyAsText().contains("\"trackCount\":0"))
 
                     val denied = client.get("/api/v1/admin/libraries") { bearerAuth(userToken) }
                     assertEquals(HttpStatusCode.Forbidden, denied.status)

@@ -17,6 +17,8 @@ class MetaData {
     var releaseDate: ReleaseDate? = null
     /** Only an explicit tag-edit request may replace or delete YEAR. */
     var updateReleaseDate: Boolean = false
+    /** Only an explicit tag-edit request may replace ALBUM_ARTIST. */
+    var updateAlbumArtist: Boolean = true
     var bitRate: Int? = null
     var variableBitRate: Boolean = false
     var duration: Double? = null

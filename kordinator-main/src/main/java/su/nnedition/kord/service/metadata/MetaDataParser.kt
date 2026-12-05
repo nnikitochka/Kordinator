@@ -15,7 +15,7 @@ abstract class MetaDataParser {
     fun getMetaData(file: Path): MetaData {
         val metadata = getRawMetaData(file)
         val artist = metadata.artist ?: guessArtist(file)
-        metadata.albumArtist = metadata.albumArtist ?: guessArtist(file)
+        metadata.albumArtist = metadata.albumArtist ?: metadata.artist ?: guessArtist(file)
         metadata.albumName = metadata.albumName ?: guessAlbum(file, artist)
         val title = metadata.title ?: guessTitle(file)
         metadata.artist = artist

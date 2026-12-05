@@ -101,4 +101,37 @@ public class TagEditServiceTest {
         assertThrows(SecurityException.class, () -> service.setTags(data, caller));
         verifyNoInteractions(factory, folders);
     }
+
+    @Test public void explicitlyUpdatesAlbumArtistWithoutReplacingItOnOtherEdits() {
+        MetaDataParserFactory factory = mock(MetaDataParserFactory.class);
+        MediaFileService files = mock(MediaFileService.class);
+        MediaFolderService folders = mock(MediaFolderService.class);
+        SecurityService security = mock(SecurityService.class);
+        MediaFile file = mock(MediaFile.class);
+        MediaFile parent = mock(MediaFile.class);
+        MusicFolder folder = mock(MusicFolder.class);
+        MetaDataParser parser = mock(MetaDataParser.class);
+        MetaData metadata = mock(MetaData.class);
+        Path filePath = Path.of("/music/album/track.mp3");
+        TrackTagUpdate data = new TrackTagUpdate(1, null, null, null, null, null, null, null, false,
+                Set.of("albumArtist"), "Album Artist");
+        CallerContext caller = new CallerContext("admin", Set.of(), Set.of(2), true);
+        when(files.getMediaFile(1)).thenReturn(file);
+        when(file.isFile()).thenReturn(true);
+        when(file.getFolderId()).thenReturn(2);
+        when(file.getArtist()).thenReturn("Track Artist");
+        when(file.getFullPath(any())).thenReturn(filePath);
+        when(files.getParentOf(file)).thenReturn(parent);
+        when(security.isFolderAccessAllowed(file, caller)).thenReturn(true);
+        when(folders.getMusicFolderById(2)).thenReturn(folder);
+        when(folder.getPath()).thenReturn(Path.of("/music"));
+        when(factory.getParser(filePath)).thenReturn(parser);
+        when(parser.isEditingSupported()).thenReturn(true);
+        when(parser.getMetaData(filePath)).thenReturn(metadata);
+
+        assertEquals("UPDATED", new TagEditService(factory, files, folders, security).setTags(data, caller));
+        verify(metadata).setAlbumArtist("Album Artist");
+        verify(metadata).setUpdateAlbumArtist(true);
+        verify(parser).setMetaData(file, metadata);
+    }
 }

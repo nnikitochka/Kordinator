@@ -12,4 +12,5 @@ data class TrackTagUpdate @JvmOverloads constructor(
     val releaseDate: String? = null,
     val updateReleaseDate: Boolean = false,
     val fields: Set<String>? = null,
+    val albumArtist: String? = null,
 )

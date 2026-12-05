@@ -84,6 +84,8 @@ class KtorStandaloneArtworkTest {
                     savedBytes = bytes
                     return StoredArtwork("Album/cover.png", "image/png", bytes.size)
                 }
+                override fun setTrackEmbeddedArtwork(trackId: Int, bytes: ByteArray) =
+                    su.nnedition.kord.service.EmbeddedArtworkResult(trackId)
             }
             val search = StandaloneArtworkSearchService(
                 searchProvider = { query ->

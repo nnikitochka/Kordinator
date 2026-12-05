@@ -76,7 +76,7 @@ fun Route.trackTagRoutes(
                 TrackTagUpdate(
                     id, request.track, request.artist, request.album, request.title, request.year, request.genre,
                     if (hasDate) date?.toString() else request.year?.toString(), hasDate || hasYear,
-                    body.keys,
+                    body.keys, request.albumArtist,
                 ),
                 context,
             )

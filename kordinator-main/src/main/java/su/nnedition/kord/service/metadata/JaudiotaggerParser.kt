@@ -37,8 +37,6 @@ open class JaudiotaggerParser(
                 metadata.musicBrainzRecordingId = tagField(tag, FieldKey.MUSICBRAINZ_TRACK_ID)
                 metadata.artist = tagField(tag, FieldKey.ARTIST)
                 metadata.albumArtist = tagField(tag, FieldKey.ALBUM_ARTIST)
-                if (StringUtils.isBlank(metadata.artist)) metadata.artist = metadata.albumArtist
-                if (StringUtils.isBlank(metadata.albumArtist)) metadata.albumArtist = metadata.artist
             }
             audio.audioHeader?.let { header ->
                 metadata.variableBitRate = header.isVariableBitRate

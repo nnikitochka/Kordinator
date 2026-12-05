@@ -21,9 +21,11 @@ class MediaFileDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
     fun getFilesInPlaylist(playlistId: Int): List<MediaFile> = reads.getFilesInPlaylist(playlistId)
     fun getSongsForAlbum(artist: String, album: String): List<MediaFile> = reads.getSongsForAlbum(artist, album)
     fun getVideos(count: Int, offset: Int, musicFolders: List<MusicFolder>): List<MediaFile> = reads.getVideos(count, offset, musicFolders)
+    fun getAudioFiles(count: Int, offset: Int, musicFolders: List<MusicFolder>): List<MediaFile> = reads.getAudioFiles(count, offset, musicFolders)
     fun getArtistByName(name: String, musicFolders: List<MusicFolder>): MediaFile? = reads.getArtistByName(name, musicFolders)
     fun getMusicFileInfo(path: String): MediaFile? = reads.getMusicFileInfo(path)
     fun getMediaFileCount(folderId: Int?): Int = reads.getMediaFileCount(folderId)
+    fun getAudioTrackCount(folderId: Int): Int = reads.getAudioTrackCount(folderId)
 
     fun createOrUpdateMediaFile(file: MediaFile, preInsertionCallback: Consumer<MediaFile>) =
         mutations.createOrUpdateMediaFile(file, preInsertionCallback)

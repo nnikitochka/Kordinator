@@ -25,7 +25,11 @@ data class StoredArtwork(val relativePath: String, val contentType: String, val 
 
 interface ArtworkManagementService {
     fun setDirectoryArtwork(directoryId: Int, bytes: ByteArray): StoredArtwork
+    fun setTrackEmbeddedArtwork(trackId: Int, bytes: ByteArray): EmbeddedArtworkResult
 }
+
+@Serializable
+data class EmbeddedArtworkResult(val trackId: Int)
 
 /** Searches the artwork provider and returns only entries with a usable image URL. */
 class StandaloneArtworkSearchService(
@@ -134,6 +138,38 @@ class StandaloneArtworkManagementService(
             else -> "image/gif"
         }
         return StoredArtwork(relativePath, contentType, bytes.size)
+    }
+
+    override fun setTrackEmbeddedArtwork(trackId: Int, bytes: ByteArray): EmbeddedArtworkResult {
+        require(bytes.isNotEmpty() && bytes.size <= MAX_ARTWORK_BYTES) { "Artwork must be between 1 byte and 20 MiB" }
+        val format = validateImage(bytes)
+        val track = mediaFileService.getMediaFile(trackId)
+        require(track != null && track.isAudio) { "Audio track does not exist" }
+        val folderId = requireNotNull(track.folderId) { "Track has no library" }
+        val folder = requireNotNull(mediaFolderService.getMusicFolderById(folderId, true, true)) { "Library does not exist" }
+        val target = track.getFullPath(folder.path).toRealPath()
+        val libraryRoot = folder.path.toRealPath()
+        require(target.startsWith(libraryRoot) && Files.isRegularFile(target)) { "Track is outside its library" }
+        val temporary = Files.createTempFile(target.parent, ".kordinator-art-", ".${target.fileName.toString().substringAfterLast('.')}")
+        try {
+            Files.copy(target, temporary, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.COPY_ATTRIBUTES)
+            val audio = org.jaudiotagger.audio.AudioFileIO.read(temporary.toFile())
+            val tag = audio.tagOrCreateAndSetDefault
+            val artwork = org.jaudiotagger.tag.images.ArtworkFactory.getNew().apply {
+                binaryData = bytes
+                mimeType = if (format == "jpeg") "image/jpeg" else "image/$format"
+                pictureType = org.jaudiotagger.tag.reference.PictureTypes.DEFAULT_ID
+                setImageFromData()
+            }
+            tag.setField(artwork)
+            audio.commit()
+            val embedded = org.jaudiotagger.audio.AudioFileIO.read(temporary.toFile()).tag?.firstArtwork
+            require(embedded != null) { "The file format did not preserve embedded artwork" }
+            Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        } finally {
+            Files.deleteIfExists(temporary)
+        }
+        return EmbeddedArtworkResult(trackId)
     }
 
     private fun validateImage(bytes: ByteArray): String {

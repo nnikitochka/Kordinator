@@ -37,9 +37,14 @@ fun Route.adminLibraryRoutes(
             return@get
         }
         val folders = context.mediaFolderService?.let { service ->
-            withContext(authDispatcher) { service.getAllMusicFolders(true, true) }
-            .sortedWith(compareBy<MusicFolder> { it.name }.thenBy { it.id })
-            .map { it.toLibraryResponse() }
+            withContext(authDispatcher) {
+                service.getAllMusicFolders(true, true)
+                    .sortedBy { it.id }
+                    .map { folder ->
+                        val trackCount = folder.id?.let { id -> context.mediaFileDao?.getAudioTrackCount(id) }
+                        folder.toLibraryResponse().copy(trackCount = trackCount)
+                    }
+                }
         }.orEmpty()
         call.respondJson(folders)
     }

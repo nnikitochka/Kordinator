@@ -11,4 +11,5 @@ data class EditTrackTagsRequest(
     val track: Int? = null,
     val year: Int? = null,
     val releaseDate: String? = null,
+    val albumArtist: String? = null,
 )

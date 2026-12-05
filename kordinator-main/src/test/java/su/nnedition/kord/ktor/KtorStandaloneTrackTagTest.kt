@@ -121,6 +121,7 @@ class KtorStandaloneTrackTagTest {
                 }.status.value)
                 val updated = client.put("/api/v1/tracks/42/tags") {
                     bearerAuth(adminToken)
+                    contentType(ContentType.Application.Json)
                     setBody("""{"artist":"Artist","album":"Album","title":"Title","genre":"Rock","track":2,"year":2024}""")
                 }
                 assertEquals(200, updated.status.value, updated.bodyAsText())
@@ -139,6 +140,7 @@ class KtorStandaloneTrackTagTest {
                 )) {
                     val response = client.put("/api/v1/tracks/42/tags") {
                         bearerAuth(adminToken)
+                        contentType(ContentType.Application.Json)
                         setBody(body)
                     }
                     assertEquals(200, response.status.value, response.bodyAsText())
@@ -153,6 +155,7 @@ class KtorStandaloneTrackTagTest {
                 )) {
                     assertEquals(400, client.put("/api/v1/tracks/42/tags") {
                         bearerAuth(adminToken)
+                        contentType(ContentType.Application.Json)
                         setBody(body)
                     }.status.value, body)
                 }

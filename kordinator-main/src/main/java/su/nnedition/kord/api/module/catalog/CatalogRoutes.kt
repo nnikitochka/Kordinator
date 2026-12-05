@@ -24,11 +24,16 @@ import su.nnedition.kord.api.support.catalogLibraryScope
 import su.nnedition.kord.api.support.apiJson
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.toVideoResponse
+import su.nnedition.kord.service.MetadataIssueService
+import su.nnedition.kord.service.MetadataIssueType
 
 fun Route.catalogRoutes(
     context: ApiContext,
 ) {
     val monitor = context.application.monitor
+    val metadataIssueService = context.mediaFileDao?.let { dao ->
+        context.mediaFolderService?.let { folders -> MetadataIssueService(dao, folders) }
+    }
     if (context.mediaFileService != null && context.mediaFolderService != null) {
         libraryRoutes(context.mediaFileService, context.mediaFolderService,
             currentUser = { applicationCall: ApplicationCall -> applicationCall.principal<LocalUserPrincipal>() },
@@ -38,6 +43,31 @@ fun Route.catalogRoutes(
     }
     if (context.tagEditService != null && context.mediaFileService != null && context.mediaFolderService != null) {
         trackTagRoutes(context.tagEditService, context.mediaFileService, context.mediaFolderService)
+    }
+    get("/admin/metadata-issues") {
+        val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
+        if (user.role != "ADMIN") {
+            call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
+            return@get
+        }
+        if (metadataIssueService == null) {
+            call.respondJson(ApiError("unavailable", "Metadata issue scanner is not configured"), HttpStatusCode.ServiceUnavailable)
+            return@get
+        }
+        val rawLimit = call.request.queryParameters["limit"]
+        val limit = rawLimit?.toIntOrNull() ?: if (rawLimit == null) 50 else null
+        val rawOffset = call.request.queryParameters["offset"]
+        val offset = rawOffset?.toIntOrNull() ?: if (rawOffset == null) 0 else null
+        val rawLibraryId = call.request.queryParameters["libraryId"]
+        val libraryId = rawLibraryId?.toIntOrNull() ?: if (rawLibraryId == null) null else -1
+        val rawType = call.request.queryParameters["type"]
+        val type = rawType?.let { raw -> MetadataIssueType.entries.firstOrNull { it.name == raw } }
+        if (limit == null || limit !in 1..100 || offset == null || offset < 0 || libraryId == -1 || (rawType != null && type == null)) {
+            call.respondJson(ApiError("invalid_request", "Invalid libraryId, type, limit, or offset"), HttpStatusCode.BadRequest)
+            return@get
+        }
+        val page = withContext(scanDispatcher) { metadataIssueService.findIssues(libraryId, type, limit, offset) }
+        call.respondJson(page)
     }
     if (context.videoPlaybackService != null && context.mediaFileService != null) {
         videoPlaybackRoutes(context.mediaFileService, context.videoPlaybackService)
