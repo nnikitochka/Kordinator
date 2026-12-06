@@ -146,7 +146,6 @@ object Kordinator {
             statusService,
             audioScrobblerService,
         )
-        val lyricsService = runtime.createLyricsService()
         val searchIndex = runtime.createIndexManager()
         val randomSearchService = runtime.createSearchService(mediaFileService)
         val topSongsService = runtime.createLastFmService(legacyGraph.mediaFileDao, mediaFileService, legacyGraph.artistDao)
@@ -196,7 +195,6 @@ object Kordinator {
                 bookmarkService,
                 ratingService,
                 scrobbleService,
-                lyricsService,
                 randomSearchService,
                 settingsService.getGenreSeparators(),
                 topSongsService,

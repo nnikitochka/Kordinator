@@ -31,7 +31,6 @@ import su.nnedition.kord.service.TrackNoteService
 import su.nnedition.kord.service.ScrobbleService
 import su.nnedition.kord.service.StatusService
 import su.nnedition.kord.service.AudioScrobblerService
-import su.nnedition.kord.service.LyricsService
 import su.nnedition.kord.service.SearchService
 import su.nnedition.kord.service.LastFmService
 import su.nnedition.kord.domain.RandomSearchCriteria
@@ -134,9 +133,6 @@ class KtorPlaylistTest {
                 val statusService = Mockito.mock(StatusService::class.java)
                 val scrobblerService = Mockito.mock(AudioScrobblerService::class.java)
                 val scrobbleService = ScrobbleService(coreCatalog.mediaFileService, statusService, scrobblerService)
-                val lyrics = LyricsService { """
-                    <GetLyricResult><Lyric>Test lyrics</Lyric><LyricArtist>Test Artist</LyricArtist><LyricSong>Test Song</LyricSong></GetLyricResult>
-                """ }
                 val randomSearch = Mockito.mock(SearchService::class.java)
                 val topSongs = Mockito.mock(LastFmService::class.java)
                 val artistDao = Mockito.mock(su.nnedition.kord.dao.ArtistDao::class.java)
@@ -172,7 +168,6 @@ class KtorPlaylistTest {
                             trackNoteService = trackNotes,
                             ratingService = ratings,
                             scrobbleService = scrobbleService,
-                            lyricsService = lyrics,
                             randomSearchService = randomSearch,
                             topSongsService = topSongs,
                             mediaFileService = coreCatalog.mediaFileService,
@@ -260,14 +255,6 @@ class KtorPlaylistTest {
                 }.status.value)
                 Mockito.verify(coreCatalog.mediaFileService).incrementPlayCount(coreFile)
                 Mockito.verify(scrobblerService).register(coreFile, "owner", true, null)
-
-                val lyricsResponse = mapper.readTree(client.get(
-                    "/api/v1/lyrics?artist=Test%20Artist&title=Test%20Song&includeLookupStatus=true",
-                ) { bearerAuth(ownerToken) }.bodyAsText())
-                assertEquals("Test Artist", lyricsResponse.get("artist").asText())
-                assertEquals("Test Song", lyricsResponse.get("title").asText())
-                assertEquals("Test lyrics", lyricsResponse.get("lyrics").asText())
-                assertEquals(false, lyricsResponse.get("tryLater").asBoolean())
 
                 assertEquals(204, client.put("/api/v1/tracks/$trackId/bookmark") {
                     bearerAuth(ownerToken)

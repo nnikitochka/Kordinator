@@ -32,7 +32,6 @@ import su.nnedition.kord.service.DatabaseService
 import su.nnedition.kord.service.GeneralSettingsAdministrationService
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
 import su.nnedition.kord.service.LastFmService
-import su.nnedition.kord.service.LyricsService
 import su.nnedition.kord.service.lyrics.TrackLyricsService
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
@@ -106,7 +105,6 @@ fun Application.configureApiRouting(
     bookmarkService: TrackBookmarkService? = null,
     ratingService: UserRatingService? = null,
     scrobbleService: ScrobbleService? = null,
-    lyricsService: LyricsService? = null,
     randomSearchService: SearchService? = null,
     genreSeparators: String = ";",
     topSongsService: LastFmService? = null,
@@ -170,7 +168,6 @@ fun Application.configureApiRouting(
         bookmarkService = bookmarkService,
         ratingService = ratingService,
         scrobbleService = scrobbleService,
-        lyricsService = lyricsService,
         randomSearchService = randomSearchService,
         genreSeparators = genreSeparators,
         topSongsService = topSongsService,

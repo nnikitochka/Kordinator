@@ -28,7 +28,6 @@ class RuntimeCompositionConcurrencyTest {
                     listOf(
                         root.createTaskSchedulingService(),
                         root.createCoverArtAccentColorBackfill(coverArt),
-                        root.createLyricsService(),
                         root.createAnalyzerFactory(),
                     )
                 })

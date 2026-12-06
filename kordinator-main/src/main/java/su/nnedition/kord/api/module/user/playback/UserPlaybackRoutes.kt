@@ -13,7 +13,6 @@ import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.module.bookmark.bookmarkRoutes
-import su.nnedition.kord.api.module.lyric.lyricsRoutes
 import su.nnedition.kord.api.module.listening.listeningRoutes
 import su.nnedition.kord.api.module.rating.ratingRoutes
 import su.nnedition.kord.api.module.scrobble.scrobbleRoutes
@@ -144,5 +143,4 @@ fun Route.userPlaybackRoutes(
     ratingRoutes(context.ratingService, context.mediaCatalogService, scanDispatcher, authDispatcher)
     listeningRoutes(context.listeningService, scanDispatcher)
     scrobbleRoutes(context.scrobbleService, context.mediaCatalogService, scanDispatcher)
-    lyricsRoutes(context.lyricsService, authDispatcher)
 }

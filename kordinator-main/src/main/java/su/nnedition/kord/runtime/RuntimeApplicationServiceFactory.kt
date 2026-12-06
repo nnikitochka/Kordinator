@@ -7,7 +7,6 @@ import su.nnedition.kord.service.AudioScrobblerService
 import su.nnedition.kord.service.CaptionService
 import su.nnedition.kord.service.DatabaseService
 import su.nnedition.kord.service.LastFmService
-import su.nnedition.kord.service.LyricsService
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.SecurityService
@@ -26,9 +25,6 @@ object RuntimeApplicationServiceFactory {
     fun createStatusService(mediaFileService: MediaFileService, mediaFolderService: MediaFolderService,
                             settingsService: SettingsService, taskSchedulingService: TaskSchedulingService) =
         StatusService(mediaFileService, mediaFolderService, settingsService, taskSchedulingService)
-
-    @JvmStatic
-    fun createLyricsService() = LyricsService()
 
     @JvmStatic
     fun createMusicIndexService(settingsService: SettingsService, mediaFileService: MediaFileService) =

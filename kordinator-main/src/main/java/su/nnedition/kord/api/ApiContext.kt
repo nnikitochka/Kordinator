@@ -17,7 +17,6 @@ import su.nnedition.kord.service.DatabaseService
 import su.nnedition.kord.service.GeneralSettingsAdministrationService
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
 import su.nnedition.kord.service.LastFmService
-import su.nnedition.kord.service.LyricsService
 import su.nnedition.kord.service.lyrics.TrackLyricsService
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
@@ -60,7 +59,6 @@ class ApiContext(
     val bookmarkService: TrackBookmarkService?,
     val ratingService: UserRatingService?,
     val scrobbleService: ScrobbleService?,
-    val lyricsService: LyricsService?,
     val randomSearchService: SearchService?,
     val genreSeparators: String,
     val topSongsService: LastFmService?,

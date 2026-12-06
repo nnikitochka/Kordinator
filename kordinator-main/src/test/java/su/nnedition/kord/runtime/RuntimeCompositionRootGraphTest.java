@@ -101,9 +101,6 @@ class RuntimeCompositionRootGraphTest {
         CacheManager cacheManager = runtimeRoot.createCacheManager();
         assertSame(cacheManager, runtimeRoot.createCacheManager());
         assertNotNull(cacheManager);
-        LyricsService lyricsService = runtimeRoot.createLyricsService();
-        assertSame(lyricsService, runtimeRoot.createLyricsService());
-
         ConfigurationPropertiesService properties = runtimeRoot.createConfigurationPropertiesService();
         assertSame(properties, runtimeRoot.createConfigurationPropertiesService());
         assertNotNull(properties);

@@ -7,7 +7,6 @@ import su.nnedition.kord.service.AudioScrobblerService
 import su.nnedition.kord.service.CaptionService
 import su.nnedition.kord.service.DatabaseService
 import su.nnedition.kord.service.LastFmService
-import su.nnedition.kord.service.LyricsService
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.MusicIndexService
@@ -35,8 +34,6 @@ interface RuntimeApplicationComponents {
         settingsService: SettingsService,
         taskSchedulingService: TaskSchedulingService,
     ): StatusService
-
-    fun createLyricsService(): LyricsService
 
     fun createMusicIndexService(
         settingsService: SettingsService,
