@@ -9,9 +9,8 @@ import java.util.regex.Pattern
 import org.apache.commons.lang3.StringUtils
 import su.nnedition.kord.domain.CoverArtSource
 import su.nnedition.kord.util.StringUtil
-import su.nnedition.kord.util.Util
 
-/** Owns library indexing, file type, playlist-folder, and cover-art preferences. */
+/** Owns library indexing, file type, and cover-art preferences. */
 internal class SettingsCatalogPreferences(private val values: SettingsValueStore) : SettingsCatalogAccess {
     override fun getIndexString(): String = string(KEY_INDEX_STRING, DEFAULT_INDEX_STRING)
     override fun setIndexString(value: String?) = values.setProperty(KEY_INDEX_STRING, value)
@@ -34,9 +33,6 @@ internal class SettingsCatalogPreferences(private val values: SettingsValueStore
     override fun getShortcuts(): String = string(KEY_SHORTCUTS, DEFAULT_SHORTCUTS)
     override fun getShortcutsAsArray(): Array<String> = StringUtil.split(getShortcuts())
     override fun setShortcuts(value: String?) = values.setProperty(KEY_SHORTCUTS, value)
-
-    override fun getPlaylistFolder(): String = string(KEY_PLAYLIST_FOLDER, DEFAULT_PLAYLIST_FOLDER)
-    override fun setPlaylistFolder(value: String?) = values.setProperty(KEY_PLAYLIST_FOLDER, value)
 
     override fun getMusicFileTypes(): String = string(KEY_MUSIC_FILE_TYPES, DEFAULT_MUSIC_FILE_TYPES)
     override fun setMusicFileTypes(value: String?) = setFileTypes(KEY_MUSIC_FILE_TYPES, value)
@@ -85,7 +81,6 @@ internal class SettingsCatalogPreferences(private val values: SettingsValueStore
         const val KEY_GENRE_SEPARATORS = "GenreSeparators"
         const val KEY_UPLOADS_FOLDER = "UploadsFolder"
         const val KEY_SHORTCUTS = "Shortcuts"
-        const val KEY_PLAYLIST_FOLDER = "PlaylistFolder"
         const val KEY_MUSIC_FILE_TYPES = "MusicFileTypes"
         const val KEY_VIDEO_FILE_TYPES = "VideoFileTypes"
         const val KEY_COVER_ART_FILE_TYPES = "CoverArtFileTypes2"
@@ -97,7 +92,6 @@ internal class SettingsCatalogPreferences(private val values: SettingsValueStore
         const val DEFAULT_UPLOADS_FOLDER = "%{['USER_MUSIC_FOLDERS'][0]}/Incoming"
         const val DEFAULT_GENRE_SEPARATORS = ";"
         const val DEFAULT_SHORTCUTS = ""
-        val DEFAULT_PLAYLIST_FOLDER = Util.getDefaultPlaylistFolder()
         const val DEFAULT_MUSIC_FILE_TYPES = "mp3 ogg oga aac m4a m4b flac wav wma aif aiff ape mpc shn mka opus alm 669 mdl far xm mod fnk imf it liq wow mtm ptm rtm stm s3m ult dmf dbm med okt emod sfx m15 mtn amf gdm stx gmc psm j2b umx amd rad hsc flx gtk mgt mtp wv"
         const val DEFAULT_VIDEO_FILE_TYPES = "flv avi mpg mpeg mp4 m4v mkv mov wmv ogv divx m2ts webm"
         const val DEFAULT_COVER_ART_FILE_TYPES = "cover.jpg cover.png cover.gif folder.jpg jpg jpeg gif png"

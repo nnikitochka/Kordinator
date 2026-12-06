@@ -78,7 +78,6 @@ class SettingsService private constructor(
 
     fun buildSpelContext(): MutableMap<String, Any> = HashMap<String, Any>().apply {
         put("KORDINATOR_HOME", getKordinatorHome())
-        put("DEFAULT_PLAYLIST_FOLDER", getPlaylistFolder())
         put("DEFAULT_MUSIC_FOLDER", Util.getDefaultMusicFolder())
     }
 

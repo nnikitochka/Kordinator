@@ -28,12 +28,6 @@ object Util {
     }
 
     @JvmStatic
-    fun getDefaultPlaylistFolder(): String {
-        val defaultFolder = if (isWindows()) "c:\\playlists" else "/var/playlists"
-        return System.getProperty("kordinator.defaultPlaylistFolder", defaultFolder)
-    }
-
-    @JvmStatic
     fun isWindows(): Boolean = SystemUtils.IS_OS_WINDOWS
 
     @JvmStatic

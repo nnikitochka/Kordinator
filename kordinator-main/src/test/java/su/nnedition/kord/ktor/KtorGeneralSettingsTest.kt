@@ -91,7 +91,6 @@ class KtorGeneralSettingsTest {
                     bearerAuth(adminToken)
                     contentType(ContentType.Application.Json)
                     setBody("""{
-                        "playlistFolder":"/tmp/playlists",
                         "musicFileTypes":"mp3,flac",
                         "videoFileTypes":"mp4",
                         "coverArtFileTypes":"jpg,png",

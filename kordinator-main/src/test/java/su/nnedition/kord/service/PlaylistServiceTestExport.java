@@ -38,7 +38,7 @@ public class PlaylistServiceTestExport {
                 new MusicFolder(1, Paths.get(""), "Music", MusicFolder.Type.MEDIA, true, null));
         DefaultPlaylistExportHandler handler = new DefaultPlaylistExportHandler(storage, mediaFolderService);
         playlistService = new PlaylistService(storage, securityService, settingsService,
-                Collections.singletonList(handler), Collections.emptyList(), pathWatcherService);
+                Collections.singletonList(handler));
     }
 
     @Test

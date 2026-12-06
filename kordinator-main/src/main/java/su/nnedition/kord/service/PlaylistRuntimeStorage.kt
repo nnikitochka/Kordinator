@@ -3,7 +3,6 @@ package su.nnedition.kord.service
 import su.nnedition.kord.dao.MediaFileDao
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.Playlist
-import java.time.Instant
 
 /** Compatibility projection for core runtime consumers; playlist rows and ordered tracks live in Kordinator storage. */
 open class PlaylistRuntimeStorage(
@@ -40,18 +39,6 @@ open class PlaylistRuntimeStorage(
     open fun addReader(id: Int, username: String) = playlists.runtimeSetReader(id.toLong(), username, true)
 
     open fun removeReader(id: Int, username: String) = playlists.runtimeSetReader(id.toLong(), username, false)
-
-    open fun importedId(source: String): Int? = playlists.importedBySource(source)?.toIntChecked()
-
-    open fun importedChanged(id: Int): Instant? = playlists.importedSourceChanged(id.toLong())
-
-    open fun adminId(): Long? = playlists.enabledAdminId()
-
-    open fun createImported(ownerId: Long, name: String, source: String, changed: Instant, files: List<MediaFile>): Int =
-        playlists.createImported(ownerId, name, source, changed, files.map { requireNotNull(it.id).toLong() }).toIntChecked()
-
-    open fun refreshImported(id: Int, changed: Instant, files: List<MediaFile>): Boolean =
-        playlists.refreshImported(id.toLong(), changed, files.map { requireNotNull(it.id).toLong() })
 
     fun create(playlist: Playlist) {
         val ownerName = requireNotNull(playlist.username) { "Playlist owner is required" }

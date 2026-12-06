@@ -7,19 +7,14 @@ import su.nnedition.kord.service.PlaylistRuntimeStorage
 import su.nnedition.kord.service.SecurityService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.playlist.DefaultPlaylistExportHandler
-import su.nnedition.kord.service.playlist.DefaultPlaylistImportHandler
 import su.nnedition.kord.service.playlist.PlaylistExportHandler
-import su.nnedition.kord.service.playlist.PlaylistImportHandler
 import su.nnedition.kord.service.playlist.XspfPlaylistExportHandler
-import su.nnedition.kord.service.playlist.XspfPlaylistImportHandler
 
 /** Lazily assembles playlist components under the shared runtime lock. */
 internal class RuntimePlaylistComposition(private val context: RuntimeCompositionContext) : RuntimePlaylistComponents {
     private var playlistService: PlaylistService? = null
     private var defaultPlaylistExportHandler: DefaultPlaylistExportHandler? = null
-    private var defaultPlaylistImportHandler: DefaultPlaylistImportHandler? = null
     private var xspfPlaylistExportHandler: XspfPlaylistExportHandler? = null
-    private var xspfPlaylistImportHandler: XspfPlaylistImportHandler? = null
 
     override fun createDefaultPlaylistExportHandler(playlistStorage: PlaylistRuntimeStorage): DefaultPlaylistExportHandler = synchronized(context.lock) {
         if (defaultPlaylistExportHandler == null) {
@@ -27,17 +22,6 @@ internal class RuntimePlaylistComposition(private val context: RuntimeCompositio
                     playlistStorage, context.root.createMediaFolderService())
         }
         return@synchronized defaultPlaylistExportHandler!!
-    }
-
-    override fun createDefaultPlaylistImportHandler(
-        mediaFileService: MediaFileService,
-        settingsService: SettingsService,
-    ): DefaultPlaylistImportHandler = synchronized(context.lock) {
-        if (defaultPlaylistImportHandler == null) {
-            defaultPlaylistImportHandler = RuntimePlaylistServiceFactory.createDefaultImportHandler(
-                    mediaFileService, settingsService)
-        }
-        return@synchronized defaultPlaylistImportHandler!!
     }
 
     override fun createXspfPlaylistExportHandler(
@@ -49,17 +33,6 @@ internal class RuntimePlaylistComposition(private val context: RuntimeCompositio
                     playlistStorage, context.root.createMediaFolderService(), coverArtService)
         }
         return@synchronized xspfPlaylistExportHandler!!
-    }
-
-    override fun createXspfPlaylistImportHandler(
-        mediaFileService: MediaFileService,
-        settingsService: SettingsService,
-    ): XspfPlaylistImportHandler = synchronized(context.lock) {
-        if (xspfPlaylistImportHandler == null) {
-            xspfPlaylistImportHandler = RuntimePlaylistServiceFactory.createXspfImportHandler(
-                    mediaFileService, settingsService)
-        }
-        return@synchronized xspfPlaylistImportHandler!!
     }
 
     @Throws(Exception::class)
@@ -74,12 +47,8 @@ internal class RuntimePlaylistComposition(private val context: RuntimeCompositio
             val exportHandlers = listOf<PlaylistExportHandler>(
                     createDefaultPlaylistExportHandler(playlistStorage),
                     createXspfPlaylistExportHandler(playlistStorage, coverArtService))
-            val importHandlers = listOf<PlaylistImportHandler>(
-                    createDefaultPlaylistImportHandler(mediaFileService, settingsService),
-                    createXspfPlaylistImportHandler(mediaFileService, settingsService))
             playlistService = RuntimePlaylistServiceFactory.createPlaylistService(
-                    securityService, settingsService, exportHandlers, importHandlers,
-                    context.root.createPathWatcherService(), playlistStorage)
+                    securityService, settingsService, exportHandlers, playlistStorage)
         }
         return@synchronized playlistService!!
     }

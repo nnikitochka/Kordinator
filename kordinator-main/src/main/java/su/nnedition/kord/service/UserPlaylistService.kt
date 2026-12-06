@@ -96,59 +96,10 @@ class UserPlaylistService(
         }
     }
 
-    fun enabledAdminId(): Long? = dataSource.connection.use { connection ->
-        connection.prepareStatement("SELECT id FROM local_user WHERE role='ADMIN' AND enabled=TRUE ORDER BY id").use { statement ->
-            statement.executeQuery().use { rows -> if (rows.next()) rows.getLong(1) else null }
-        }
-    }
-
-    fun importedBySource(source: String): Long? = dataSource.connection.use { connection ->
-        connection.prepareStatement("SELECT playlist_id FROM legacy_playlist_import WHERE imported_from=?").use { statement ->
-            statement.setString(1, source); statement.executeQuery().use { rows -> if (rows.next()) rows.getLong(1) else null }
-        }
-    }
-
     fun importedSource(id: Long): String? = dataSource.connection.use { connection ->
         connection.prepareStatement("SELECT imported_from FROM legacy_playlist_import WHERE playlist_id=?").use { statement ->
             statement.setLong(1, id); statement.executeQuery().use { rows -> if (rows.next()) rows.getString(1) else null }
         }
-    }
-
-    fun importedSourceChanged(id: Long): Instant? = dataSource.connection.use { connection ->
-        connection.prepareStatement("SELECT source_changed FROM legacy_playlist_import WHERE playlist_id=?").use { statement ->
-            statement.setLong(1, id); statement.executeQuery().use { rows -> if (rows.next()) rows.getTimestamp(1)?.toInstant() else null }
-        }
-    }
-
-    fun createImported(ownerId: Long, name: String, source: String, changed: Instant, ids: List<Long>): Long = transaction { connection ->
-        val importedName = name.trim()
-        require(importedName.isNotEmpty() && importedName.length <= 512) { "Imported playlist name is invalid" }
-        require(ids.all { it >= 0 }) { "Imported playlist contains invalid tracks" }
-        val id = connection.prepareStatement(
-            "INSERT INTO user_playlist (owner_id,name,created_at,updated_at,visibility,description) VALUES (?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,'PUBLIC',?)",
-            arrayOf("id"),
-        ).use { statement ->
-            statement.setLong(1, ownerId); statement.setString(2, importedName)
-            statement.setString(3, "Auto-imported from $source"); statement.executeUpdate()
-            statement.generatedKeys.use { keys -> check(keys.next()); keys.getLong(1) }
-        }
-        replaceTracks(connection, id, ids)
-        connection.prepareStatement("INSERT INTO legacy_playlist_import (legacy_playlist_id,playlist_id,imported_from,source_changed) VALUES (?,?,?,?)").use { statement ->
-            statement.setLong(1, id); statement.setLong(2, id); statement.setString(3, source); statement.setTimestamp(4, Timestamp.from(changed)); statement.executeUpdate()
-        }
-        id
-    }
-
-    fun refreshImported(id: Long, changed: Instant, ids: List<Long>): Boolean = transaction { connection ->
-        val valid = connection.prepareStatement("SELECT 1 FROM legacy_playlist_import WHERE playlist_id=?").use { statement ->
-            statement.setLong(1, id); statement.executeQuery().use { it.next() }
-        }
-        if (!valid) return@transaction false
-        require(ids.all { it >= 0 }) { "Imported playlist contains invalid tracks" }
-        replaceTracks(connection, id, ids)
-        connection.prepareStatement("UPDATE user_playlist SET updated_at=CURRENT_TIMESTAMP WHERE id=?").use { statement -> statement.setLong(1, id); statement.executeUpdate() }
-        connection.prepareStatement("UPDATE legacy_playlist_import SET source_changed=? WHERE playlist_id=?").use { statement -> statement.setTimestamp(1, Timestamp.from(changed)); statement.setLong(2, id); statement.executeUpdate() }
-        true
     }
 
     fun list(ownerId: Long, accessibleLibraryIds: Set<Long>? = null): List<UserPlaylistSummary> = dataSource.connection.use { connection ->

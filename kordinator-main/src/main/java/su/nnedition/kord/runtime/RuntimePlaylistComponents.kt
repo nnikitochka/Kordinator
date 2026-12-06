@@ -7,25 +7,13 @@ import su.nnedition.kord.service.PlaylistRuntimeStorage
 import su.nnedition.kord.service.SecurityService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.playlist.DefaultPlaylistExportHandler
-import su.nnedition.kord.service.playlist.DefaultPlaylistImportHandler
 import su.nnedition.kord.service.playlist.XspfPlaylistExportHandler
-import su.nnedition.kord.service.playlist.XspfPlaylistImportHandler
 
 /** Creation boundary for the playlist components owned by one runtime. */
 interface RuntimePlaylistComponents {
     fun createDefaultPlaylistExportHandler(playlistStorage: PlaylistRuntimeStorage): DefaultPlaylistExportHandler
 
-    fun createDefaultPlaylistImportHandler(
-        mediaFileService: MediaFileService,
-        settingsService: SettingsService,
-    ): DefaultPlaylistImportHandler
-
     fun createXspfPlaylistExportHandler(playlistStorage: PlaylistRuntimeStorage, coverArtService: CoverArtService): XspfPlaylistExportHandler
-
-    fun createXspfPlaylistImportHandler(
-        mediaFileService: MediaFileService,
-        settingsService: SettingsService,
-    ): XspfPlaylistImportHandler
 
     @Throws(Exception::class)
     fun createPlaylistService(

@@ -69,7 +69,6 @@ public class SettingsServiceTestCase {
         assertEquals("Wrong default language.", "en", settingsService.getLocale().getLanguage());
         assertEquals("Wrong default index creation interval.", 1, settingsService.getIndexCreationInterval());
         assertEquals("Wrong default index creation hour.", 3, settingsService.getIndexCreationHour());
-        assertTrue("Wrong default playlist folder.", settingsService.getPlaylistFolder().endsWith("playlists"));
         assertEquals("Wrong default theme.", "default", settingsService.getThemeId());
         assertNull("Wrong default SMTP server.", settingsService.getSmtpServer());
         assertEquals("Wrong default SMTP port.", "25", settingsService.getSmtpPort());
@@ -142,7 +141,6 @@ public class SettingsServiceTestCase {
         settingsService.setIndexString("indexString");
         settingsService.setIgnoredArticles("a the foo bar");
         settingsService.setShortcuts("new incoming \"rock 'n' roll\"");
-        settingsService.setPlaylistFolder("playlistFolder");
         settingsService.setMusicFileTypes("mp3 ogg  aac");
         settingsService.setCoverArtFileTypes("jpeg gif  png");
         settingsService.setWelcomeMessage("welcomeMessage");
@@ -187,7 +185,6 @@ public class SettingsServiceTestCase {
         assertEquals("Wrong shortcuts.", "new incoming \"rock 'n' roll\"", ss.getShortcuts());
         assertTrue("Wrong ignored articles array.", Arrays.equals(new String[] {"a", "the", "foo", "bar"}, ss.getIgnoredArticlesAsArray()));
         assertTrue("Wrong shortcut array.", Arrays.equals(new String[] {"new", "incoming", "rock 'n' roll"}, ss.getShortcutsAsArray()));
-        assertEquals("Wrong playlist folder.", "playlistFolder", ss.getPlaylistFolder());
         assertEquals("Wrong music mask.", "mp3 ogg  aac", ss.getMusicFileTypes());
         assertThat(ss.getMusicFileTypesSet()).containsOnly("mp3", "ogg", "aac");
         assertEquals("Wrong cover art mask.", "jpeg gif  png", ss.getCoverArtFileTypes());

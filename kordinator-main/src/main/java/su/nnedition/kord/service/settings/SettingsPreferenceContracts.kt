@@ -21,8 +21,6 @@ interface SettingsCatalogAccess {
     fun getShortcuts(): String
     fun getShortcutsAsArray(): Array<String>
     fun setShortcuts(value: String?)
-    fun getPlaylistFolder(): String
-    fun setPlaylistFolder(value: String?)
     fun getMusicFileTypes(): String
     fun setMusicFileTypes(value: String?)
     fun getMusicFileTypesSet(): Set<String>
