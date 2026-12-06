@@ -1,12 +1,7 @@
 package su.nnedition.kord.service
 
-import java.io.IOException
-import java.nio.file.AccessDeniedException
-import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.Paths
-import java.util.Comparator
 import javax.cache.Cache
 import javax.cache.CacheManager
 import su.nnedition.kord.cache.CacheHelper
@@ -20,7 +15,6 @@ import su.nnedition.kord.security.AuthorizationPolicy
 import su.nnedition.kord.security.CallerContext
 import su.nnedition.kord.security.CredentialEncoderRegistry
 import su.nnedition.kord.service.media.MediaFolderService
-import org.apache.commons.io.FilenameUtils
 import org.slf4j.LoggerFactory
 
 class SecurityService(
@@ -144,24 +138,6 @@ class SecurityService(
     fun isWriteAllowed(relativePath: Path, folder: MusicFolder): Boolean =
         folder.isEnabled() && requireNotNull(relativePath.fileName).toString().startsWith("cover.")
 
-    @Throws(IOException::class)
-    fun checkUploadAllowed(file: Path, checkFileExists: Boolean) {
-        if (getMusicFolderForFile(file) == null) {
-            throw AccessDeniedException(file.toString(), null, "Specified location is not in writable music folder")
-        }
-        if (checkFileExists && Files.exists(file)) {
-            throw FileAlreadyExistsException(file.toString(), null, "File already exists")
-        }
-    }
-
-    private fun getMusicFolderForFile(file: Path): MusicFolder? = getMusicFolderForFile(file, false, true)
-
-    fun getMusicFolderForFile(file: Path, includeDisabled: Boolean, includeNonExisting: Boolean): MusicFolder? =
-        mediaFolderService.getAllMusicFolders(includeDisabled, includeNonExisting).stream()
-            .filter { folder -> isFileInFolder(file, folder.path) }
-            .max(Comparator.comparingInt<MusicFolder> { folder -> folder.path.nameCount })
-            .orElse(null)
-
     fun isFolderAccessAllowed(file: MediaFile, username: String): Boolean =
         mediaFolderService.getMusicFoldersForUser(username).parallelStream()
             .anyMatch { folder -> requireNotNull(folder.id) == file.folderId }
@@ -180,9 +156,5 @@ class SecurityService(
     companion object {
         private val LOG = LoggerFactory.getLogger(SecurityService::class.java)
 
-        @JvmStatic
-        fun isFileInFolder(file: Path, folder: Path): Boolean =
-            Paths.get(FilenameUtils.separatorsToUnix(file.toString())).normalize()
-                .startsWith(Paths.get(FilenameUtils.separatorsToUnix(folder.toString())).normalize())
     }
 }

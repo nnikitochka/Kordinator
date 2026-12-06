@@ -32,7 +32,6 @@ object RuntimeMediaServiceFactory {
 
     @JvmStatic
     fun createMediaFileService(
-        securityService: SecurityService,
         settingsService: SettingsService,
         mediaFileDao: MediaFileDao,
         albumDao: AlbumDao,
@@ -42,7 +41,7 @@ object RuntimeMediaServiceFactory {
         coverArtService: CoverArtService,
         cacheManager: CacheManager,
     ): MediaFileService = MediaFileService(
-        securityService, settingsService, mediaFileDao, mediaFolderService, albumDao,
+        settingsService, mediaFileDao, mediaFolderService, albumDao,
         parser, metaDataParserFactory, coverArtService, cacheManager,
     )
 

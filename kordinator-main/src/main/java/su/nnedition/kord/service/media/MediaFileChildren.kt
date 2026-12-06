@@ -71,7 +71,7 @@ internal class MediaFileChildren(private val service: MediaFileService) {
             Files.list(parent.getFullPath(folder.path)).use { children ->
                 val result = children.parallel()
                     .filter { service.metadata.includeMediaFile(it) }
-                    .filter { service.securityService.getMusicFolderForFile(it, true, true)!!.id == parent.folderId }
+                    .filter { service.mediaFolderService.getMusicFolderForFile(it, true, true)!!.id == parent.folderId }
                     .map { folder.path.relativize(it) }
                     .map { relativePath ->
                         var mediaFile = storedChildrenMap.remove(relativePath.toString())

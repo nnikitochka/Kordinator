@@ -44,7 +44,7 @@ internal class MediaFileMetadataFactory(private val service: MediaFileService) {
         val lastModified = FileUtil.lastModified(file)
         mediaFile.path = relativePath.toString()
         mediaFile.folderId = folder.id
-        val actualFolder = service.securityService.getMusicFolderForFile(file, true, true)!!
+        val actualFolder = service.mediaFolderService.getMusicFolderForFile(file, true, true)!!
         if (actualFolder.id != folder.id) {
             log.warn(
                 "Inconsistent Mediafile folder for media file with path: {}, folder id should be {} and is instead {}",

@@ -36,6 +36,27 @@ class MediaFolderServiceTest {
     }
 
     @Test
+    fun findsMostSpecificFolderAndHonorsDisabledAndMissingOptions() {
+        val library = Files.createDirectory(tempDirectory.resolve("library"))
+        val nested = Files.createDirectory(library.resolve("nested"))
+        val disabledPath = Files.createDirectory(library.resolve("disabled"))
+        val enabledFolder = folder(1, library, "library", true)
+        val nestedFolder = folder(2, nested, "nested", true)
+        val disabledFolder = folder(3, disabledPath, "disabled", false)
+        val missingFolder = folder(4, tempDirectory.resolve("missing"), "missing", true)
+        val dao = mock(MusicFolderDao::class.java)
+        `when`(dao.getAllMusicFolders()).thenReturn(listOf(enabledFolder, nestedFolder, disabledFolder, missingFolder))
+        val service = MediaFolderService(dao, mock(MediaFileDao::class.java))
+
+        assertEquals(nestedFolder, service.getMusicFolderForFile(nested.resolve("song.mp3"), true, true))
+        assertEquals(enabledFolder, service.getMusicFolderForFile(disabledPath.resolve("song.mp3")))
+        assertEquals(disabledFolder, service.getMusicFolderForFile(disabledPath.resolve("song.mp3"), true, true))
+        assertEquals(missingFolder, service.getMusicFolderForFile(missingFolder.path.resolve("song.mp3")))
+        assertEquals(null, service.getMusicFolderForFile(missingFolder.path.resolve("song.mp3"), false, false))
+        assertEquals(missingFolder, service.getMusicFolderForFile(missingFolder.path.resolve("song.mp3"), true, true))
+    }
+
+    @Test
     fun cachesPerUserFoldersAndInvalidatesThatCacheAfterAssignmentsChange() {
         val firstPath = Files.createDirectory(tempDirectory.resolve("first"))
         val secondPath = Files.createDirectory(tempDirectory.resolve("second"))

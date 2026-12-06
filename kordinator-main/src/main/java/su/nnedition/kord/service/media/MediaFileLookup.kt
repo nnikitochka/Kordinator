@@ -12,7 +12,7 @@ import java.time.Instant
 /** Resolves media-file paths and refreshes stale database records. */
 internal class MediaFileLookup(private val service: MediaFileService) {
     fun getMediaFile(fullPath: Path, minimizeDiskAccess: Boolean): MediaFile? {
-        val folder = service.securityService.getMusicFolderForFile(fullPath, true, true) ?: return null
+        val folder = service.mediaFolderService.getMusicFolderForFile(fullPath, true, true) ?: return null
         return try {
             getMediaFile(folder.path.relativize(fullPath), folder, minimizeDiskAccess)
         } catch (_: Exception) {

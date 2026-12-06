@@ -227,7 +227,7 @@ class KtorReleaseDateTest {
             val track = services.mediaFileService.getMediaFile(Paths.get("track.flac"), folder, false)!!
             val tags = su.nnedition.kord.service.TagEditService(
                 runtime.runtime.createMetaDataParserFactory(), services.mediaFileService, runtime.mediaFolderService,
-                services.mediaFileService.securityService,
+                services.securityService,
             )
             testApplication {
                 application {

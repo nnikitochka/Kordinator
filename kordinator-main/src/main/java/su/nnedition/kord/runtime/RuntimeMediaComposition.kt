@@ -46,7 +46,6 @@ internal class RuntimeMediaComposition(private val context: RuntimeCompositionCo
     }
 
     override fun createMediaFileService(
-        securityService: SecurityService,
         settingsService: SettingsService,
         mediaFileDao: MediaFileDao,
         albumDao: AlbumDao,
@@ -56,7 +55,7 @@ internal class RuntimeMediaComposition(private val context: RuntimeCompositionCo
     ): MediaFileService = synchronized(context.lock) {
         if (mediaFileService == null) {
             mediaFileService = RuntimeMediaServiceFactory.createMediaFileService(
-                    securityService, settingsService, mediaFileDao, albumDao, createMediaFolderService(),
+                    settingsService, mediaFileDao, albumDao, createMediaFolderService(),
                     parser, metaDataParserFactory, coverArtService, context.root.createCacheManager())
         }
         return@synchronized mediaFileService!!

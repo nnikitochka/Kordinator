@@ -19,7 +19,6 @@ class MediaRuntimeFixture(database: RuntimeDatabaseRule) {
     )
     private val coverArt = runtime.createCoverArtService(daos.coverArtDao)
     val mediaFiles = runtime.createMediaFileService(
-        security,
         settings,
         daos.mediaFileDao,
         daos.albumDao,

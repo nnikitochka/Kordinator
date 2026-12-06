@@ -117,7 +117,6 @@ object Kordinator {
         )
         val coverArtService = runtime.createCoverArtService(legacyGraph.coverArtDao)
         val mediaFileService = runtime.createMediaFileService(
-            securityService,
             settingsService,
             legacyGraph.mediaFileDao,
             legacyGraph.albumDao,

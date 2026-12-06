@@ -145,9 +145,9 @@ class RuntimeCompositionRootGraphTest {
         assertSame(coverArtBackfill, runtimeRoot.createCoverArtAccentColorBackfill(coverArtService));
         assertEquals(1, lifecycleRegistry.getStartupItems().stream()
                 .filter(item -> item.name().equals("coverArtAccentColorBackfill")).count());
-        MediaFileService mediaFileService = runtimeRoot.createMediaFileService(securityService, settingsService,
+        MediaFileService mediaFileService = runtimeRoot.createMediaFileService(settingsService,
                 mediaFileDao, albumDao, parser, metaDataParserFactory, coverArtService);
-        assertSame(mediaFileService, runtimeRoot.createMediaFileService(securityService, settingsService,
+        assertSame(mediaFileService, runtimeRoot.createMediaFileService(settingsService,
                 mediaFileDao, albumDao, parser, metaDataParserFactory, coverArtService));
         su.nnedition.kord.service.search.SearchServiceUtilities searchServiceUtilities =
                 runtimeRoot.createSearchServiceUtilities(mediaFileService);

@@ -3,8 +3,15 @@ package su.nnedition.kord.service.media
 import su.nnedition.kord.dao.MediaFileDao
 import su.nnedition.kord.dao.MusicFolderDao
 import su.nnedition.kord.domain.MusicFolder
+import org.apache.commons.io.FilenameUtils
 import org.apache.commons.lang3.tuple.Triple
+import java.io.IOException
+import java.nio.file.AccessDeniedException
+import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.Paths
+import java.util.Comparator
 import java.util.concurrent.ConcurrentHashMap
 import javax.cache.CacheManager
 
@@ -56,6 +63,23 @@ class MediaFolderService @JvmOverloads constructor(
 
     fun getMusicFolderById(id: Int?, includeDisabled: Boolean, includeNonExisting: Boolean): MusicFolder? =
         getAllMusicFolders(includeDisabled, includeNonExisting).firstOrNull { id == it.id }
+
+    fun getMusicFolderForFile(file: Path): MusicFolder? = getMusicFolderForFile(file, false, true)
+
+    fun getMusicFolderForFile(file: Path, includeDisabled: Boolean, includeNonExisting: Boolean): MusicFolder? =
+        getAllMusicFolders(includeDisabled, includeNonExisting).asSequence()
+            .filter { isFileInFolder(file, it.path) }
+            .maxByOrNull { it.path.nameCount }
+
+    @Throws(IOException::class)
+    fun checkUploadAllowed(file: Path, checkFileExists: Boolean) {
+        if (getMusicFolderForFile(file) == null) {
+            throw AccessDeniedException(file.toString(), null, "Specified location is not in writable music folder")
+        }
+        if (checkFileExists && Files.exists(file)) {
+            throw FileAlreadyExistsException(file.toString(), null, "File already exists")
+        }
+    }
 
     fun createMusicFolder(musicFolder: MusicFolder) {
         val overlaps = getMusicFolderPathOverlaps(musicFolder, getAllMusicFolders(true, true, true))
@@ -142,6 +166,11 @@ class MediaFolderService @JvmOverloads constructor(
     companion object {
         private const val MEDIA_FILE_PATH_CACHE = "mediaFilePathCache"
         private const val MEDIA_FILE_ID_CACHE = "mediaFileIdCache"
+
+        @JvmStatic
+        fun isFileInFolder(file: Path, folder: Path): Boolean =
+            Paths.get(FilenameUtils.separatorsToUnix(file.toString())).normalize()
+                .startsWith(Paths.get(FilenameUtils.separatorsToUnix(folder.toString())).normalize())
 
         @JvmStatic
         fun getMusicFolderPathOverlaps(

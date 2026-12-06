@@ -7,7 +7,6 @@ import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.domain.RandomSearchCriteria
 import su.nnedition.kord.service.CoverArtService
-import su.nnedition.kord.service.SecurityService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.metadata.JaudiotaggerParser
 import su.nnedition.kord.service.metadata.MetaDataParserFactory
@@ -19,7 +18,6 @@ import javax.cache.CacheManager
 
 /** Facade for media-file lookup, hierarchy, metadata and catalog operations. */
 class MediaFileService @JvmOverloads constructor(
-    internal var securityService: SecurityService,
     internal var settingsService: SettingsService,
     internal var mediaFileDao: MediaFileDao,
     internal val mediaFolderService: MediaFolderService,
@@ -148,10 +146,6 @@ class MediaFileService @JvmOverloads constructor(
     }
 
     fun getMemoryCacheEnabled(): Boolean = memoryCacheEnabled
-
-    fun setSecurityService(securityService: SecurityService) {
-        this.securityService = securityService
-    }
 
     fun setSettingsService(settingsService: SettingsService) {
         this.settingsService = settingsService

@@ -25,7 +25,6 @@ interface RuntimeMediaComponents {
     fun createMediaFolderService(): MediaFolderService
 
     fun createMediaFileService(
-        securityService: SecurityService,
         settingsService: SettingsService,
         mediaFileDao: MediaFileDao,
         albumDao: AlbumDao,
