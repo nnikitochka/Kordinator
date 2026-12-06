@@ -154,9 +154,9 @@ class RuntimeCompositionRootGraphTest {
                 runtimeRoot.createSearchService(mediaFileService);
         assertSame(searchService, runtimeRoot.createSearchService(mediaFileService));
         TagEditService tagEditService = runtimeRoot.createTagEditService(metaDataParserFactory,
-                mediaFileService, securityService);
+                mediaFileService);
         assertSame(tagEditService, runtimeRoot.createTagEditService(metaDataParserFactory,
-                mediaFileService, securityService));
+                mediaFileService));
         AudioScrobblerService audioScrobblerService =
                 runtimeRoot.createAudioScrobblerService(settingsService, securityService);
         assertSame(audioScrobblerService, runtimeRoot.createAudioScrobblerService(settingsService, securityService));

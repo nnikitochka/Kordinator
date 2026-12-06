@@ -92,7 +92,6 @@ class KtorTrackTagTest {
                 Mockito.mock(su.nnedition.kord.service.metadata.MetaDataParserFactory::class.java),
                 mediaFiles,
                 folders,
-                Mockito.mock(su.nnedition.kord.service.SecurityService::class.java),
             ) {
                 override fun setTags(data: TrackTagUpdate, callerContext: CallerContext): String {
                     capturedData = data

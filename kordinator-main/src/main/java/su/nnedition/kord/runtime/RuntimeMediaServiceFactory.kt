@@ -78,8 +78,7 @@ object RuntimeMediaServiceFactory {
         metaDataParserFactory: MetaDataParserFactory,
         mediaFileService: MediaFileService,
         mediaFolderService: MediaFolderService,
-        securityService: SecurityService,
-    ): TagEditService = TagEditService(metaDataParserFactory, mediaFileService, mediaFolderService, securityService)
+    ): TagEditService = TagEditService(metaDataParserFactory, mediaFileService, mediaFolderService)
 
     @JvmStatic
     fun createDownloadService(

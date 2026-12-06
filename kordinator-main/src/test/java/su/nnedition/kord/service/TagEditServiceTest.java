@@ -22,7 +22,6 @@ public class TagEditServiceTest {
         MetaDataParserFactory factory = mock(MetaDataParserFactory.class);
         MediaFileService files = mock(MediaFileService.class);
         MediaFolderService folders = mock(MediaFolderService.class);
-        SecurityService security = mock(SecurityService.class);
         MediaFile file = mock(MediaFile.class);
         MediaFile parent = mock(MediaFile.class);
         MusicFolder folder = mock(MusicFolder.class);
@@ -42,14 +41,13 @@ public class TagEditServiceTest {
         when(file.getTrackNumber()).thenReturn(1);
         when(file.getFullPath(any())).thenReturn(filePath);
         when(files.getParentOf(file)).thenReturn(parent);
-        when(security.isFolderAccessAllowed(file, caller)).thenReturn(true);
         when(folders.getMusicFolderById(2)).thenReturn(folder);
         when(folder.getPath()).thenReturn(Path.of("/music"));
         when(factory.getParser(filePath)).thenReturn(parser);
         when(parser.isEditingSupported()).thenReturn(true);
         when(parser.getMetaData(filePath)).thenReturn(metadata);
 
-        TagEditService service = new TagEditService(factory, files, folders, security);
+        TagEditService service = new TagEditService(factory, files, folders);
 
         assertEquals("UPDATED", service.setTags(data, caller));
         verify(metadata).setArtist("Artist");
@@ -67,7 +65,6 @@ public class TagEditServiceTest {
         MetaDataParserFactory factory = mock(MetaDataParserFactory.class);
         MediaFileService files = mock(MediaFileService.class);
         MediaFolderService folders = mock(MediaFolderService.class);
-        SecurityService security = mock(SecurityService.class);
         MediaFile file = mock(MediaFile.class);
         MusicFolder folder = mock(MusicFolder.class);
         MetaDataParser parser = mock(MetaDataParser.class);
@@ -77,12 +74,11 @@ public class TagEditServiceTest {
         when(file.getPath()).thenReturn("test.wav");
         when(file.getFolderId()).thenReturn(2);
         CallerContext caller = new CallerContext("editor", Set.of(), Set.of(2), true);
-        when(security.isFolderAccessAllowed(file, caller)).thenReturn(true);
         when(folders.getMusicFolderById(2)).thenReturn(folder);
         when(folder.getPath()).thenReturn(Path.of("/music"));
         when(file.getFullPath(any())).thenReturn(Path.of("/music/test.wav"));
         when(factory.getParser(any())).thenReturn(parser);
-        TagEditService service = new TagEditService(factory, files, folders, security);
+        TagEditService service = new TagEditService(factory, files, folders);
         assertEquals("Tag editing of wav files is not supported.", service.setTags(data, caller));
         verify(parser, never()).setMetaData(any(), any());
         verify(files, never()).refreshMediaFile(any(), any());
@@ -92,12 +88,12 @@ public class TagEditServiceTest {
         MetaDataParserFactory factory = mock(MetaDataParserFactory.class);
         MediaFileService files = mock(MediaFileService.class);
         MediaFolderService folders = mock(MediaFolderService.class);
-        SecurityService security = mock(SecurityService.class);
         MediaFile file = mock(MediaFile.class);
         TrackTagUpdate data = new TrackTagUpdate(1, null, null, null, null, null, null);
         CallerContext caller = new CallerContext("reader", Set.of(), Set.of(), true);
+        when(file.getFolderId()).thenReturn(2);
         when(files.getMediaFile(1)).thenReturn(file);
-        TagEditService service = new TagEditService(factory, files, folders, security);
+        TagEditService service = new TagEditService(factory, files, folders);
         assertThrows(SecurityException.class, () -> service.setTags(data, caller));
         verifyNoInteractions(factory, folders);
     }
@@ -106,7 +102,6 @@ public class TagEditServiceTest {
         MetaDataParserFactory factory = mock(MetaDataParserFactory.class);
         MediaFileService files = mock(MediaFileService.class);
         MediaFolderService folders = mock(MediaFolderService.class);
-        SecurityService security = mock(SecurityService.class);
         MediaFile file = mock(MediaFile.class);
         MediaFile parent = mock(MediaFile.class);
         MusicFolder folder = mock(MusicFolder.class);
@@ -122,14 +117,13 @@ public class TagEditServiceTest {
         when(file.getArtist()).thenReturn("Track Artist");
         when(file.getFullPath(any())).thenReturn(filePath);
         when(files.getParentOf(file)).thenReturn(parent);
-        when(security.isFolderAccessAllowed(file, caller)).thenReturn(true);
         when(folders.getMusicFolderById(2)).thenReturn(folder);
         when(folder.getPath()).thenReturn(Path.of("/music"));
         when(factory.getParser(filePath)).thenReturn(parser);
         when(parser.isEditingSupported()).thenReturn(true);
         when(parser.getMetaData(filePath)).thenReturn(metadata);
 
-        assertEquals("UPDATED", new TagEditService(factory, files, folders, security).setTags(data, caller));
+        assertEquals("UPDATED", new TagEditService(factory, files, folders).setTags(data, caller));
         verify(metadata).setAlbumArtist("Album Artist");
         verify(metadata).setUpdateAlbumArtist(true);
         verify(parser).setMetaData(file, metadata);

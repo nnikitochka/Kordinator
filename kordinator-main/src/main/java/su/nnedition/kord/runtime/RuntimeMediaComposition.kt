@@ -103,11 +103,10 @@ internal class RuntimeMediaComposition(private val context: RuntimeCompositionCo
     override fun createTagEditService(
         metaDataParserFactory: MetaDataParserFactory,
         mediaFileService: MediaFileService,
-        securityService: SecurityService,
     ): TagEditService = synchronized(context.lock) {
         if (tagEditService == null) {
             tagEditService = RuntimeMediaServiceFactory.createTagEditService(
-                    metaDataParserFactory, mediaFileService, createMediaFolderService(), securityService)
+                    metaDataParserFactory, mediaFileService, createMediaFolderService())
         }
         return@synchronized tagEditService!!
     }

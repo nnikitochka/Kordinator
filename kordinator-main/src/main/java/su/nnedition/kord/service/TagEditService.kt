@@ -7,6 +7,7 @@ import org.apache.commons.lang.ObjectUtils
 import org.apache.commons.lang.StringUtils
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.security.CallerContext
+import su.nnedition.kord.security.AuthorizationPolicy
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.metadata.MetaData
@@ -18,14 +19,15 @@ open class TagEditService(
     private var metaDataParserFactory: MetaDataParserFactory,
     private var mediaFileService: MediaFileService,
     private val mediaFolderService: MediaFolderService,
-    private val securityService: SecurityService
 ) {
+    private val authorizationPolicy = AuthorizationPolicy()
+
     /** Updates tags, returning `UPDATED`, `SKIPPED`, or a user-facing error message. */
     open fun setTags(data: TrackTagUpdate, callerContext: CallerContext): String {
         try {
             val file = mediaFileService.getMediaFile(data.mediaFileId)
                 ?: throw IllegalArgumentException("Media file not found")
-            if (!securityService.isFolderAccessAllowed(file, callerContext)) {
+            if (!authorizationPolicy.hasFolderAccess(callerContext, file)) {
                 throw SecurityException("Access denied")
             }
             if (!file.isFile) throw IllegalArgumentException("Media file is not a file")

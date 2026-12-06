@@ -48,7 +48,6 @@ interface RuntimeMediaComponents {
     fun createTagEditService(
         metaDataParserFactory: MetaDataParserFactory,
         mediaFileService: MediaFileService,
-        securityService: SecurityService,
     ): TagEditService
 
     fun createDownloadService(

@@ -127,7 +127,7 @@ object Kordinator {
         val artworkSearchService = ArtworkSearchService()
         val artworkManagementService = FileArtworkManagementService(mediaFileService, mediaFolderService, coverArtService)
         val tagEditService = runtime.createTagEditService(
-            runtime.createMetaDataParserFactory(), mediaFileService, securityService,
+            runtime.createMetaDataParserFactory(), mediaFileService,
         )
         val statusService = runtime.createStatusService(
             mediaFileService,
