@@ -3,7 +3,6 @@ package su.nnedition.kord.runtime
 import su.nnedition.kord.dao.ArtistDao
 import su.nnedition.kord.dao.DatabaseDao
 import su.nnedition.kord.dao.MediaFileDao
-import su.nnedition.kord.dao.RatingDao
 import su.nnedition.kord.dao.ShareDao
 import su.nnedition.kord.service.AudioScrobblerService
 import su.nnedition.kord.service.CaptionService
@@ -13,7 +12,6 @@ import su.nnedition.kord.service.LyricsService
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.MusicIndexService
-import su.nnedition.kord.service.RatingService
 import su.nnedition.kord.service.SecurityService
 import su.nnedition.kord.service.ServerInfoService
 import su.nnedition.kord.service.SettingsService
@@ -29,7 +27,6 @@ internal class RuntimeApplicationComposition(private val context: RuntimeComposi
     private var serverInfoService: ServerInfoService? = null
     private var statusService: StatusService? = null
     private var lyricsService: LyricsService? = null
-    private var ratingService: RatingService? = null
     private var musicIndexService: MusicIndexService? = null
     private var databaseService: DatabaseService? = null
     private var lastFmService: LastFmService? = null
@@ -74,17 +71,6 @@ internal class RuntimeApplicationComposition(private val context: RuntimeComposi
             lyricsService = RuntimeApplicationServiceFactory.createLyricsService()
         }
         return@synchronized lyricsService!!
-    }
-
-    override fun createRatingService(
-        ratingDao: RatingDao,
-        securityService: SecurityService,
-        mediaFileService: MediaFileService,
-    ): RatingService = synchronized(context.lock) {
-        if (ratingService == null) {
-            ratingService = RuntimeApplicationServiceFactory.createRatingService(ratingDao, securityService, mediaFileService)
-        }
-        return@synchronized ratingService!!
     }
 
     override fun createMusicIndexService(

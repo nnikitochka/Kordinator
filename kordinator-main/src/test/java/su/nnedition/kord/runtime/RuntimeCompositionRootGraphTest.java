@@ -74,7 +74,6 @@ class RuntimeCompositionRootGraphTest {
         DatabaseDao databaseDao = daoGraph.getDatabaseDao();
         MediaFileDao mediaFileDao = daoGraph.getMediaFileDao();
         MusicFolderDao musicFolderDao = daoGraph.getMusicFolderDao();
-        RatingDao ratingDao = daoGraph.getRatingDao();
         ShareDao shareDao = daoGraph.getShareDao();
         TranscodingDao transcodingDao = daoGraph.getTranscodingDao();
 
@@ -95,7 +94,6 @@ class RuntimeCompositionRootGraphTest {
         assertNotNull(databaseDao);
         assertNotNull(mediaFileDao);
         assertNotNull(musicFolderDao);
-        assertNotNull(ratingDao);
         assertNotNull(shareDao);
         assertNotNull(transcodingDao);
 
@@ -173,10 +171,6 @@ class RuntimeCompositionRootGraphTest {
         AudioScrobblerService audioScrobblerService =
                 runtimeRoot.createAudioScrobblerService(settingsService, securityService);
         assertSame(audioScrobblerService, runtimeRoot.createAudioScrobblerService(settingsService, securityService));
-        RatingService ratingService = runtimeRoot.createRatingService(daoGraph.getRatingDao(), securityService,
-                mediaFileService);
-        assertSame(ratingService, runtimeRoot.createRatingService(daoGraph.getRatingDao(), securityService,
-                mediaFileService));
         MusicIndexService musicIndexService = runtimeRoot.createMusicIndexService(settingsService, mediaFileService);
         assertSame(musicIndexService, runtimeRoot.createMusicIndexService(settingsService, mediaFileService));
         JWTSecurityService jwtSecurityService = runtimeRoot.createJwtSecurityService(settingsService);
