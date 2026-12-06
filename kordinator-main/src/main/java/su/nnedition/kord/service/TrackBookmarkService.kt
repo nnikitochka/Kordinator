@@ -34,11 +34,10 @@ class TrackBookmarkService(
         comment: String?,
         accessibleLibraryIds: Set<Long>? = null,
     ): Boolean {
-        require(positionMillis >= 0) { "Bookmark position must be non-negative" }
-        require(comment == null || comment.length <= 1024) { "Bookmark comment must be at most 1024 characters" }
+        BookmarkProgressPolicy.validate(positionMillis, comment)
         val track = mediaCatalog.track(trackId, accessibleLibraryIds) ?: return false
         val durationMillis = track.durationSeconds.toLong() * 1000L
-        if (durationMillis > 0 && durationMillis - positionMillis < 60_000L) {
+        if (BookmarkProgressPolicy.shouldDeleteAtEnd(durationMillis, positionMillis)) {
             delete(userId, trackId)
             return true
         }

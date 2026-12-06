@@ -37,11 +37,10 @@ class VideoBookmarkService(
         accessibleLibraryIds: Set<Long>? = null,
     ): Boolean {
         require(videoId >= 0) { "Video ID must be non-negative" }
-        require(positionMillis >= 0) { "Bookmark position must be non-negative" }
-        require(comment == null || comment.length <= 1024) { "Bookmark comment must be at most 1024 characters" }
+        BookmarkProgressPolicy.validate(positionMillis, comment)
         val video = accessibleVideo(videoId, accessibleLibraryIds) ?: return false
         val durationMillis = ((video.duration ?: 0.0) * 1000.0).toLong()
-        if (durationMillis > 0 && durationMillis - positionMillis < END_BOOKMARK_WINDOW_MS) {
+        if (BookmarkProgressPolicy.shouldDeleteAtEnd(durationMillis, positionMillis)) {
             delete(userId, videoId)
             return true
         }
@@ -63,9 +62,5 @@ class VideoBookmarkService(
         if (!video.isVideo || !video.isPresent) return null
         if (accessibleLibraryIds != null && video.folderId!!.toLong() !in accessibleLibraryIds) return null
         return video
-    }
-
-    private companion object {
-        const val END_BOOKMARK_WINDOW_MS = 60_000L
     }
 }
