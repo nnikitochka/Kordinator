@@ -2,13 +2,12 @@ package su.nnedition.kord.service.playlist
 
 import chameleon.playlist.xspf.Playlist as XspfPlaylist
 import chameleon.playlist.xspf.XspfProvider
-import su.nnedition.kord.dao.MediaFileDao
-import su.nnedition.kord.dao.PlaylistDao
 import su.nnedition.kord.domain.CoverArt.EntityType
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.domain.Playlist
 import su.nnedition.kord.service.CoverArtService
+import su.nnedition.kord.service.PlaylistRuntimeStorage
 import su.nnedition.kord.service.media.MediaFolderService
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
@@ -18,8 +17,7 @@ import java.nio.file.Path
 class XspfPlaylistExportHandlerTest {
     @Test
     fun exportsOrderedTracksWithMetadataPathsAndArtwork() {
-        val files = mock(MediaFileDao::class.java)
-        val playlists = mock(PlaylistDao::class.java)
+        val storage = mock(PlaylistRuntimeStorage::class.java)
         val folders = mock(MediaFolderService::class.java)
         val artwork = mock(CoverArtService::class.java)
         val first = MediaFile().apply {
@@ -27,11 +25,11 @@ class XspfPlaylistExportHandlerTest {
             albumName = "Album"; trackNumber = 1; duration = 12.6
         }
         val second = MediaFile().apply { id = 12; folderId = 1; path = "album/second.mp3"; title = "Second"; duration = 2.0 }
-        `when`(files.getFilesInPlaylist(3)).thenReturn(listOf(first, second))
-        `when`(playlists.getPlaylist(3)).thenReturn(Playlist().apply { name = "Favorites"; username = "alice" })
+        `when`(storage.files(3, true)).thenReturn(listOf(first, second))
+        `when`(storage.get(3)).thenReturn(Playlist().apply { name = "Favorites"; username = "alice" })
         `when`(folders.getMusicFolderById(1)).thenReturn(MusicFolder(1, Path.of("/music"), "Music", MusicFolder.Type.MEDIA, true, null))
         `when`(artwork.getFullPath(EntityType.MEDIA_FILE, 11)).thenReturn(Path.of("/art/cover.jpg"))
-        val handler = XspfPlaylistExportHandler(files, playlists, folders, artwork)
+        val handler = XspfPlaylistExportHandler(storage, folders, artwork)
         assertTrue(handler.canHandle(XspfProvider::class.java))
         val result = handler.handle(3, mock(XspfProvider::class.java)) as XspfPlaylist
         assertEquals("Favorites", result.title)

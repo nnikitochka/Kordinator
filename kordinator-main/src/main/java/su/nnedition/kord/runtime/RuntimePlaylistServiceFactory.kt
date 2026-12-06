@@ -1,11 +1,10 @@
 package su.nnedition.kord.runtime
 
-import su.nnedition.kord.dao.MediaFileDao
-import su.nnedition.kord.dao.PlaylistDao
 import su.nnedition.kord.service.CoverArtService
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.PlaylistService
+import su.nnedition.kord.service.PlaylistRuntimeStorage
 import su.nnedition.kord.service.SecurityService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.PathWatcherService
@@ -15,15 +14,14 @@ import su.nnedition.kord.service.playlist.PlaylistExportHandler
 import su.nnedition.kord.service.playlist.PlaylistImportHandler
 import su.nnedition.kord.service.playlist.XspfPlaylistExportHandler
 import su.nnedition.kord.service.playlist.XspfPlaylistImportHandler
-import javax.cache.CacheManager
 
 /** Creates playlist import/export components and the service that composes them. */
 object RuntimePlaylistServiceFactory {
     @JvmStatic
     fun createDefaultExportHandler(
-        mediaFileDao: MediaFileDao,
+        playlistStorage: PlaylistRuntimeStorage,
         mediaFolderService: MediaFolderService,
-    ): DefaultPlaylistExportHandler = DefaultPlaylistExportHandler(mediaFileDao, mediaFolderService)
+    ): DefaultPlaylistExportHandler = DefaultPlaylistExportHandler(playlistStorage, mediaFolderService)
 
     @JvmStatic
     fun createDefaultImportHandler(
@@ -33,12 +31,11 @@ object RuntimePlaylistServiceFactory {
 
     @JvmStatic
     fun createXspfExportHandler(
-        mediaFileDao: MediaFileDao,
-        playlistDao: PlaylistDao,
+        playlistStorage: PlaylistRuntimeStorage,
         mediaFolderService: MediaFolderService,
         coverArtService: CoverArtService,
     ): XspfPlaylistExportHandler =
-        XspfPlaylistExportHandler(mediaFileDao, playlistDao, mediaFolderService, coverArtService)
+        XspfPlaylistExportHandler(playlistStorage, mediaFolderService, coverArtService)
 
     @JvmStatic
     fun createXspfImportHandler(
@@ -48,16 +45,14 @@ object RuntimePlaylistServiceFactory {
 
     @JvmStatic
     fun createPlaylistService(
-        mediaFileDao: MediaFileDao,
-        playlistDao: PlaylistDao,
         securityService: SecurityService,
         settingsService: SettingsService,
         exportHandlers: List<PlaylistExportHandler>,
         importHandlers: List<PlaylistImportHandler>,
         pathWatcherService: PathWatcherService,
-        cacheManager: CacheManager,
+        playlistStorage: PlaylistRuntimeStorage,
     ): PlaylistService = PlaylistService(
-        mediaFileDao, playlistDao, securityService, settingsService,
-        exportHandlers, importHandlers, pathWatcherService, cacheManager,
+        playlistStorage, securityService, settingsService,
+        exportHandlers, importHandlers, pathWatcherService,
     )
 }

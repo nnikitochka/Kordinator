@@ -145,6 +145,7 @@ fun Application.configureApiRouting(
     videoBookmarkService: VideoBookmarkService? = null,
     trackLyricsService: TrackLyricsService? = null,
     listeningService: ListeningService? = null,
+    onInitialAdminCreated: (() -> Unit)? = null,
 ) {
     val audioTranscoding = transcodingService?.let(::AudioTranscodingService)
     val loginRateLimiter = LoginRateLimiter()
@@ -215,6 +216,7 @@ fun Application.configureApiRouting(
         recoveryRateLimiter = recoveryRateLimiter,
         scanScope = scanScope,
         trackLyricsService = trackLyricsService,
+        onInitialAdminCreated = onInitialAdminCreated,
     )
     routing {
         publicRoutes(api)

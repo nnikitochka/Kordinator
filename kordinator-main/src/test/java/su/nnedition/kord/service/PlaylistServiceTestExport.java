@@ -1,121 +1,60 @@
 package su.nnedition.kord.service;
 
-import com.google.common.collect.Lists;
-import su.nnedition.kord.dao.MediaFileDao;
-import su.nnedition.kord.dao.PlaylistDao;
 import su.nnedition.kord.domain.MediaFile;
 import su.nnedition.kord.domain.MusicFolder;
-import su.nnedition.kord.domain.Playlist;
-import su.nnedition.kord.service.media.MediaFileService;
 import su.nnedition.kord.service.media.MediaFolderService;
 import su.nnedition.kord.service.playlist.DefaultPlaylistExportHandler;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.io.output.ByteArrayOutputStream;
 import org.junit.Assert;
 import org.junit.Before;
-import org.junit.Rule;
 import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
-import org.junit.runner.RunWith;
-import org.mockito.ArgumentCaptor;
-import org.mockito.Captor;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.MockitoJUnitRunner;
 
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.*;
 
-@RunWith(MockitoJUnitRunner.class)
 public class PlaylistServiceTestExport {
-
-    PlaylistService playlistService;
-
-    @InjectMocks
-    DefaultPlaylistExportHandler defaultPlaylistExportHandler;
-
-    @Mock
-    MediaFileDao mediaFileDao;
-
-    @Mock
-    PlaylistDao playlistDao;
-
-    @Mock
-    MediaFileService mediaFileService;
-
-    @Mock
-    MediaFolderService mediaFolderService;
-
-    @Mock
-    SettingsService settingsService;
-
-    @Mock
-    SecurityService securityService;
-
-    @Mock
-    PathWatcherService pathWatcherService;
-
-    @Rule
-    public TemporaryFolder folder = new TemporaryFolder();
-
-    @Captor
-    ArgumentCaptor<Playlist> actual;
-
-    @Captor
-    ArgumentCaptor<List<MediaFile>> medias;
+    private PlaylistService playlistService;
+    private PlaylistRuntimeStorage storage;
+    private MediaFolderService mediaFolderService;
+    private SettingsService settingsService;
+    private SecurityService securityService;
+    private PathWatcherService pathWatcherService;
 
     @Before
     public void setup() {
-        when(mediaFolderService.getMusicFolderById(any())).thenReturn(new MusicFolder(1, Paths.get(""), "Music", MusicFolder.Type.MEDIA, true, null));
-        playlistService = new PlaylistService(mediaFileDao,
-                                              playlistDao,
-                                              securityService,
-                                              settingsService,
-                                              Lists.newArrayList(
-                                                      defaultPlaylistExportHandler),
-                                              Collections.emptyList(),
-                                                                            pathWatcherService);
+        storage = mock(PlaylistRuntimeStorage.class);
+        mediaFolderService = mock(MediaFolderService.class);
+        settingsService = mock(SettingsService.class);
+        securityService = mock(SecurityService.class);
+        pathWatcherService = mock(PathWatcherService.class);
+        when(mediaFolderService.getMusicFolderById(anyInt())).thenReturn(
+                new MusicFolder(1, Paths.get(""), "Music", MusicFolder.Type.MEDIA, true, null));
+        DefaultPlaylistExportHandler handler = new DefaultPlaylistExportHandler(storage, mediaFolderService);
+        playlistService = new PlaylistService(storage, securityService, settingsService,
+                Collections.singletonList(handler), Collections.emptyList(), pathWatcherService);
     }
 
     @Test
     public void testExportToM3U() throws Exception {
-
-        when(mediaFileDao.getFilesInPlaylist(eq(23))).thenReturn(getPlaylistFiles());
+        when(storage.files(eq(23), eq(true))).thenReturn(getPlaylistFiles());
         when(settingsService.getPlaylistExportFormat()).thenReturn("m3u");
-
-        ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-        playlistService.exportPlaylist(23, outputStream);
-        String actual = outputStream.toString();
-        Assert.assertEquals(IOUtils.toString(getClass().getResourceAsStream("/PLAYLISTS/23.m3u")), actual);
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        playlistService.exportPlaylist(23, output);
+        Assert.assertEquals(IOUtils.toString(getClass().getResourceAsStream("/PLAYLISTS/23.m3u")), output.toString());
     }
 
     private List<MediaFile> getPlaylistFiles() {
-        List<MediaFile> mediaFiles = new ArrayList<>();
-
-        MediaFile mf1 = new MediaFile();
-        mf1.setId(142);
-        mf1.setPath("/some/path/to_album/to_artist/name - of - song.mp3");
-        mf1.setPresent(true);
-        mediaFiles.add(mf1);
-
-        MediaFile mf2 = new MediaFile();
-        mf2.setId(1235);
-        mf2.setPath("/some/path/to_album2/to_artist/another song.mp3");
-        mf2.setPresent(true);
-        mediaFiles.add(mf2);
-
-        MediaFile mf3 = new MediaFile();
-        mf3.setId(198403);
-        mf3.setPath("/some/path/to_album2/to_artist/another song2.mp3");
-        mf3.setPresent(false);
-        mediaFiles.add(mf3);
-
-        return mediaFiles;
+        List<MediaFile> files = new ArrayList<>();
+        MediaFile first = new MediaFile(); first.setId(142); first.setFolderId(1); first.setPath("/some/path/to_album/to_artist/name - of - song.mp3"); first.setPresent(true); files.add(first);
+        MediaFile second = new MediaFile(); second.setId(1235); second.setFolderId(1); second.setPath("/some/path/to_album2/to_artist/another song.mp3"); second.setPresent(true); files.add(second);
+        MediaFile absent = new MediaFile(); absent.setId(198403); absent.setFolderId(1); absent.setPath("/some/path/to_album2/to_artist/another song2.mp3"); absent.setPresent(false); files.add(absent);
+        return files;
     }
 }

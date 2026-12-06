@@ -31,6 +31,134 @@ class UserPlaylistService(
     private val dataSource: DataSource,
     private val mediaCatalog: KtorCoreMediaCatalogService,
 ) {
+    fun publicPlaylistIdsForRuntime(): List<Long> = dataSource.connection.use { connection ->
+        connection.prepareStatement("SELECT id FROM user_playlist WHERE visibility='PUBLIC' ORDER BY name,id").use { statement ->
+            statement.executeQuery().use { rows -> buildList { while (rows.next()) add(rows.getLong(1)) } }
+        }
+    }
+
+    fun getForRuntime(id: Long): UserPlaylist? = dataSource.connection.use { runtimeGet(it, id) }
+
+    fun getPublicForRuntime(id: Long): UserPlaylist? = dataSource.connection.use { connection ->
+        val isPublic = connection.prepareStatement("SELECT 1 FROM user_playlist WHERE id=? AND visibility='PUBLIC'").use { statement ->
+            statement.setLong(1, id); statement.executeQuery().use { it.next() }
+        }
+        if (isPublic) runtimeGet(connection, id) else null
+    }
+
+    fun runtimeTrackIds(id: Long): List<Long> = dataSource.connection.use { connection ->
+        connection.prepareStatement("SELECT track_id FROM user_playlist_track WHERE playlist_id=? ORDER BY position").use { statement ->
+            statement.setLong(1, id); statement.executeQuery().use { rows -> buildList { while (rows.next()) add(rows.getLong(1)) } }
+        }
+    }
+
+    fun runtimeUserId(username: String): Long? = dataSource.connection.use { connection ->
+        connection.prepareStatement("SELECT id FROM local_user WHERE username=? AND enabled=TRUE").use { statement ->
+            statement.setString(1, username); statement.executeQuery().use { rows -> if (rows.next()) rows.getLong(1) else null }
+        }
+    }
+
+    fun runtimeOwner(id: Long): String? = dataSource.connection.use { connection ->
+        connection.prepareStatement("SELECT u.username FROM user_playlist p JOIN local_user u ON u.id=p.owner_id WHERE p.id=?").use { statement ->
+            statement.setLong(1, id); statement.executeQuery().use { rows -> if (rows.next()) rows.getString(1) else null }
+        }
+    }
+
+    fun runtimeOwnerId(id: Long): Long? = dataSource.connection.use { connection ->
+        connection.prepareStatement("SELECT owner_id FROM user_playlist WHERE id=?").use { statement ->
+            statement.setLong(1, id); statement.executeQuery().use { rows -> if (rows.next()) rows.getLong(1) else null }
+        }
+    }
+
+    fun deleteRuntime(ownerId: Long, playlistId: Long): Boolean = dataSource.connection.use { connection ->
+        connection.prepareStatement("DELETE FROM user_playlist WHERE id=? AND owner_id=?").use { statement ->
+            statement.setLong(1, playlistId); statement.setLong(2, ownerId); statement.executeUpdate() == 1
+        }
+    }
+
+    fun replaceRuntimeTracks(ownerId: Long, playlistId: Long, ids: List<Long>): Boolean = transaction { connection ->
+        val owned = connection.prepareStatement("SELECT 1 FROM user_playlist WHERE id=? AND owner_id=?").use { statement ->
+            statement.setLong(1, playlistId); statement.setLong(2, ownerId); statement.executeQuery().use { it.next() }
+        }
+        if (!owned) return@transaction false
+        requireTracksExist(ids, null)
+        replaceTracks(connection, playlistId, ids)
+        true
+    }
+
+    fun runtimeReaders(id: Long): List<String> = dataSource.connection.use { connection ->
+        connection.prepareStatement("SELECT u.username FROM user_playlist_access a JOIN local_user u ON u.id=a.user_id WHERE a.playlist_id=? ORDER BY u.username").use { statement ->
+            statement.setLong(1, id); statement.executeQuery().use { rows -> buildList { while (rows.next()) add(rows.getString(1)) } }
+        }
+    }
+
+    fun runtimeSetReader(playlistId: Long, username: String, allowed: Boolean) = dataSource.connection.use { connection ->
+        val userId = connection.prepareStatement("SELECT id FROM local_user WHERE username=?").use { statement ->
+            statement.setString(1, username); statement.executeQuery().use { rows -> if (rows.next()) rows.getLong(1) else null }
+        } ?: return@use
+        if (allowed) connection.prepareStatement(
+            "INSERT INTO user_playlist_access (playlist_id,user_id) SELECT ?,? WHERE NOT EXISTS (SELECT 1 FROM user_playlist_access WHERE playlist_id=? AND user_id=?)",
+        ).use { statement -> statement.setLong(1, playlistId); statement.setLong(2, userId); statement.setLong(3, playlistId); statement.setLong(4, userId); statement.executeUpdate() }
+        else connection.prepareStatement("DELETE FROM user_playlist_access WHERE playlist_id=? AND user_id=?").use { statement ->
+            statement.setLong(1, playlistId); statement.setLong(2, userId); statement.executeUpdate()
+        }
+    }
+
+    fun enabledAdminId(): Long? = dataSource.connection.use { connection ->
+        connection.prepareStatement("SELECT id FROM local_user WHERE role='ADMIN' AND enabled=TRUE ORDER BY id").use { statement ->
+            statement.executeQuery().use { rows -> if (rows.next()) rows.getLong(1) else null }
+        }
+    }
+
+    fun importedBySource(source: String): Long? = dataSource.connection.use { connection ->
+        connection.prepareStatement("SELECT playlist_id FROM legacy_playlist_import WHERE imported_from=?").use { statement ->
+            statement.setString(1, source); statement.executeQuery().use { rows -> if (rows.next()) rows.getLong(1) else null }
+        }
+    }
+
+    fun importedSource(id: Long): String? = dataSource.connection.use { connection ->
+        connection.prepareStatement("SELECT imported_from FROM legacy_playlist_import WHERE playlist_id=?").use { statement ->
+            statement.setLong(1, id); statement.executeQuery().use { rows -> if (rows.next()) rows.getString(1) else null }
+        }
+    }
+
+    fun importedSourceChanged(id: Long): Instant? = dataSource.connection.use { connection ->
+        connection.prepareStatement("SELECT source_changed FROM legacy_playlist_import WHERE playlist_id=?").use { statement ->
+            statement.setLong(1, id); statement.executeQuery().use { rows -> if (rows.next()) rows.getTimestamp(1)?.toInstant() else null }
+        }
+    }
+
+    fun createImported(ownerId: Long, name: String, source: String, changed: Instant, ids: List<Long>): Long = transaction { connection ->
+        val importedName = name.trim()
+        require(importedName.isNotEmpty() && importedName.length <= 512) { "Imported playlist name is invalid" }
+        require(ids.all { it >= 0 }) { "Imported playlist contains invalid tracks" }
+        val id = connection.prepareStatement(
+            "INSERT INTO user_playlist (owner_id,name,created_at,updated_at,visibility,description) VALUES (?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,'PUBLIC',?)",
+            arrayOf("id"),
+        ).use { statement ->
+            statement.setLong(1, ownerId); statement.setString(2, importedName)
+            statement.setString(3, "Auto-imported from $source"); statement.executeUpdate()
+            statement.generatedKeys.use { keys -> check(keys.next()); keys.getLong(1) }
+        }
+        replaceTracks(connection, id, ids)
+        connection.prepareStatement("INSERT INTO legacy_playlist_import (legacy_playlist_id,playlist_id,imported_from,source_changed) VALUES (?,?,?,?)").use { statement ->
+            statement.setLong(1, id); statement.setLong(2, id); statement.setString(3, source); statement.setTimestamp(4, Timestamp.from(changed)); statement.executeUpdate()
+        }
+        id
+    }
+
+    fun refreshImported(id: Long, changed: Instant, ids: List<Long>): Boolean = transaction { connection ->
+        val valid = connection.prepareStatement("SELECT 1 FROM legacy_playlist_import WHERE playlist_id=?").use { statement ->
+            statement.setLong(1, id); statement.executeQuery().use { it.next() }
+        }
+        if (!valid) return@transaction false
+        require(ids.all { it >= 0 }) { "Imported playlist contains invalid tracks" }
+        replaceTracks(connection, id, ids)
+        connection.prepareStatement("UPDATE user_playlist SET updated_at=CURRENT_TIMESTAMP WHERE id=?").use { statement -> statement.setLong(1, id); statement.executeUpdate() }
+        connection.prepareStatement("UPDATE legacy_playlist_import SET source_changed=? WHERE playlist_id=?").use { statement -> statement.setTimestamp(1, Timestamp.from(changed)); statement.setLong(2, id); statement.executeUpdate() }
+        true
+    }
+
     fun list(ownerId: Long, accessibleLibraryIds: Set<Long>? = null): List<UserPlaylistSummary> = dataSource.connection.use { connection ->
         connection.prepareStatement(
                 "SELECT p.id, p.name, p.created_at, p.updated_at, p.visibility, p.description " +
@@ -87,6 +215,19 @@ class UserPlaylistService(
         }
         val tracks = mediaCatalog.tracksByCoreIds(coreTrackIds, accessibleLibraryIds)
         return UserPlaylist(playlistId, header.name, header.createdAt, header.updatedAt, tracks, header.visibility, header.description)
+    }
+
+    private fun runtimeGet(connection: Connection, playlistId: Long): UserPlaylist? {
+        val header = connection.prepareStatement("SELECT name,created_at,updated_at,visibility,description FROM user_playlist WHERE id=?").use { statement ->
+            statement.setLong(1, playlistId)
+            statement.executeQuery().use { rows -> if (rows.next()) PlaylistHeader(
+                rows.getString(1), rows.getTimestamp(2).toInstant(), rows.getTimestamp(3).toInstant(), rows.getString(4), rows.getString(5),
+            ) else null }
+        } ?: return null
+        val ids = connection.prepareStatement("SELECT track_id FROM user_playlist_track WHERE playlist_id=? ORDER BY position").use { statement ->
+            statement.setLong(1, playlistId); statement.executeQuery().use { rows -> buildList { while (rows.next()) add(rows.getLong(1)) } }
+        }
+        return UserPlaylist(playlistId, header.name, header.createdAt, header.updatedAt, mediaCatalog.tracksByCoreIds(ids, null), header.visibility, header.description)
     }
 
     fun create(

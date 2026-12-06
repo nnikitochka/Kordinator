@@ -6,17 +6,15 @@ import chameleon.playlist.xspf.Location
 import chameleon.playlist.xspf.Playlist as XspfPlaylist
 import chameleon.playlist.xspf.Track
 import chameleon.playlist.xspf.XspfProvider
-import su.nnedition.kord.dao.MediaFileDao
-import su.nnedition.kord.dao.PlaylistDao
 import su.nnedition.kord.domain.CoverArt.EntityType
 import su.nnedition.kord.service.CoverArtService
+import su.nnedition.kord.service.PlaylistRuntimeStorage
 import su.nnedition.kord.service.media.MediaFolderService
 import java.time.Instant
 import java.util.Date
 
 open class XspfPlaylistExportHandler(
-    private val mediaFileDao: MediaFileDao,
-    private val playlistDao: PlaylistDao,
+    private val playlistStorage: PlaylistRuntimeStorage,
     private val mediaFolderService: MediaFolderService,
     private val coverArtService: CoverArtService,
 ) : PlaylistExportHandler {
@@ -26,11 +24,11 @@ open class XspfPlaylistExportHandler(
 
     internal fun createXsfpPlaylistFromDBId(id: Int): XspfPlaylist {
         val output = XspfPlaylist()
-        val playlist = playlistDao.getPlaylist(id)!!
+        val playlist = playlistStorage.get(id)!!
         output.title = playlist.name
         output.creator = "Kordinator user ${playlist.username}"
         output.date = Date.from(Instant.now())
-        mediaFileDao.getFilesInPlaylist(id).forEach { mediaFile ->
+        playlistStorage.files(id, includeNotPresent = true).forEach { mediaFile ->
             val folder = mediaFolderService.getMusicFolderById(mediaFile.folderId)!!
             val track = Track()
             track.trackNumber = mediaFile.trackNumber

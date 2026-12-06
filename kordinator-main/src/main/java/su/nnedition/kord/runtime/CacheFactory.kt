@@ -3,7 +3,6 @@ package su.nnedition.kord.runtime
 import com.github.benmanes.caffeine.jcache.configuration.CaffeineConfiguration
 import su.nnedition.kord.domain.CoverArt
 import su.nnedition.kord.domain.MediaFile
-import su.nnedition.kord.domain.Playlist
 import su.nnedition.kord.domain.User
 import su.nnedition.kord.domain.UserSettings
 import org.slf4j.LoggerFactory
@@ -20,8 +19,6 @@ class CacheFactory {
         createCache(manager, "mediaFilePathCache", String::class.java, MediaFile::class.java, TimeUnit.HOURS.toNanos(2))
         createCache(manager, "mediaFileIdCache", Integer::class.java, MediaFile::class.java, TimeUnit.HOURS.toNanos(2))
         createCache(manager, "coverArtCache", String::class.java, CoverArt::class.java, TimeUnit.DAYS.toNanos(2))
-        createCache(manager, "playlistCache", Integer::class.java, Playlist::class.java, TimeUnit.DAYS.toNanos(10))
-        createCache(manager, "playlistUsersCache", Integer::class.java, Any::class.java, TimeUnit.DAYS.toNanos(10))
         LOG.info("Initialized Caffeine JCache manager with caches: {}", manager.cacheNames)
         return manager
     }

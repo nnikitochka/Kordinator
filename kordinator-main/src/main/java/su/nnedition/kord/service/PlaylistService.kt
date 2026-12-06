@@ -3,18 +3,13 @@ package su.nnedition.kord.service
 import chameleon.playlist.SpecificPlaylist
 import chameleon.playlist.SpecificPlaylistFactory
 import chameleon.playlist.SpecificPlaylistProvider
-import su.nnedition.kord.cache.CacheHelper
-import su.nnedition.kord.dao.MediaFileDao
-import su.nnedition.kord.dao.PlaylistDao
 import su.nnedition.kord.domain.MediaFile
-import su.nnedition.kord.domain.PlayQueue
 import su.nnedition.kord.domain.Playlist
 import su.nnedition.kord.domain.User
 import su.nnedition.kord.service.playlist.PlaylistExportHandler
 import su.nnedition.kord.service.playlist.PlaylistImportHandler
 import su.nnedition.kord.util.StringUtil
 import org.apache.commons.io.FilenameUtils
-import org.apache.commons.lang3.tuple.Pair
 import org.slf4j.LoggerFactory
 import java.io.IOException
 import java.io.InputStream
@@ -25,42 +20,21 @@ import java.nio.file.Paths
 import java.nio.file.WatchEvent
 import java.time.Instant
 import java.util.function.BiConsumer
-import javax.cache.Cache
-import javax.cache.CacheManager
 
 /** Loads and persists playlists and watches their configured import directory. */
 class PlaylistService(
-    mediaFileDao: MediaFileDao,
-    playlistDao: PlaylistDao,
+    private val playlistStorage: PlaylistRuntimeStorage,
     private val securityService: SecurityService,
     private val settingsService: SettingsService,
     exportHandlers: List<PlaylistExportHandler>,
     importHandlers: List<PlaylistImportHandler>,
     private val pathWatcherService: PathWatcherService,
-    cacheManager: CacheManager?
 ) {
-    private val mediaFileDao = mediaFileDao
-    private val playlistDao = playlistDao
     private val exportHandlers = exportHandlers.sortedBy { it.order }
     private val importHandlers = importHandlers.sortedBy { it.getOrder() }
-    private val playlistCache: Cache<Int, Playlist>? = cacheManager?.getCache("playlistCache", Int::class.javaObjectType, Playlist::class.java)
-    private val playlistUsersCache: Cache<Int, Any>? = cacheManager?.getCache("playlistUsersCache", Int::class.javaObjectType, Any::class.java)
-
-    constructor(
-        mediaFileDao: MediaFileDao,
-        playlistDao: PlaylistDao,
-        securityService: SecurityService,
-        settingsService: SettingsService,
-        exportHandlers: List<PlaylistExportHandler>,
-        importHandlers: List<PlaylistImportHandler>,
-        pathWatcherService: PathWatcherService
-    ) : this(
-        mediaFileDao, playlistDao, securityService, settingsService,
-        exportHandlers, importHandlers, pathWatcherService, null
-    )
 
     private val playlistModified = BiConsumer<Path, WatchEvent<Path>> { directory, event ->
-        importPlaylist(directory.resolve(event.context()), playlistDao.getAllPlaylists())
+        importPlaylist(directory.resolve(event.context()))
     }
 
     @Throws(IOException::class)
@@ -80,57 +54,50 @@ class PlaylistService(
         }
     }
 
-    val allPlaylists: List<Playlist> get() = playlistDao.getAllPlaylists()
+    val allPlaylists: List<Playlist> get() = playlistStorage.all()
+
+    fun getPublicPlaylist(id: Int): Playlist? = playlistStorage.getPublic(id)
 
     fun getReadablePlaylistsForUser(username: String): List<Playlist> =
-        playlistDao.getReadablePlaylistsForUser(username)
+        playlistStorage.readable(username)
 
     fun getWritablePlaylistsForUser(username: String): List<Playlist> {
         if (securityService.isAdmin(username)) return getReadablePlaylistsForUser(username)
-        return playlistDao.getWritablePlaylistsForUser(username)
+        return playlistStorage.writable(username)
     }
 
-    fun getPlaylist(id: Int): Playlist? = CacheHelper.getOrCompute(playlistCache, id) { key -> playlistDao.getPlaylist(key!!) }
+    fun getPlaylist(id: Int): Playlist? = playlistStorage.get(id)
 
-    @Suppress("UNCHECKED_CAST")
-    fun getPlaylistUsers(playlistId: Int): List<String> = CacheHelper.getOrCompute(
-        playlistUsersCache, playlistId
-    ) { key -> playlistDao.getPlaylistUsers(key!!) } as List<String>
+    fun getPlaylistUsers(playlistId: Int): List<String> = playlistStorage.readers(playlistId)
 
     fun getFilesInPlaylist(id: Int): List<MediaFile> = getFilesInPlaylist(id, false)
 
     fun getFilesInPlaylist(id: Int, includeNotPresent: Boolean): List<MediaFile> =
-        mediaFileDao.getFilesInPlaylist(id).filter { includeNotPresent || it.isPresent }
+        playlistStorage.files(id, includeNotPresent)
 
     fun setFilesInPlaylist(id: Int, files: List<MediaFile>) {
-        playlistDao.setFilesInPlaylist(id, files)
-        refreshPlaylistStats(id)
+        if (playlistStorage.refreshImported(id, Instant.now(), files)) return
+        playlistStorage.replaceTracks(id, files)
     }
 
     fun refreshPlaylistsStats() {
-        allPlaylists.forEach { refreshPlaylistStats(it.id) }
+        // Track counts and durations are derived from the ordered track rows at read time.
     }
 
     fun refreshPlaylistStats(id: Int) {
-        val playlist = Playlist(getPlaylist(id)!!)
-        val stats: Pair<Int, Double> = playlistDao.getPlaylistFileStats(id)!!
-        playlist.fileCount = stats.left
-        playlist.duration = stats.right
-        updatePlaylist(playlist)
+        // Track counts and durations are derived from the ordered track rows at read time.
     }
 
     fun createPlaylist(playlist: Playlist) {
-        playlistDao.createPlaylist(playlist)
+        playlistStorage.create(playlist)
     }
 
     fun addPlaylistUser(playlist: Playlist, username: String) {
-        playlistUsersCache?.remove(playlist.id)
-        playlistDao.addPlaylistUser(playlist.id, username)
+        playlistStorage.addReader(playlist.id, username)
     }
 
     fun deletePlaylistUser(playlist: Playlist, username: String) {
-        playlistUsersCache?.remove(playlist.id)
-        playlistDao.deletePlaylistUser(playlist.id, username)
+        playlistStorage.removeReader(playlist.id, username)
     }
 
     fun isReadAllowed(playlist: Playlist, username: String?): Boolean {
@@ -142,13 +109,11 @@ class PlaylistService(
     fun isWriteAllowed(playlist: Playlist, username: String?): Boolean = username != null && username == playlist.username
 
     fun deletePlaylist(id: Int) {
-        playlistCache?.remove(id)
-        playlistDao.deletePlaylist(id)
+        playlistStorage.delete(id)
     }
 
     fun updatePlaylist(playlist: Playlist) {
-        playlistCache?.remove(playlist.id)
-        playlistDao.updatePlaylist(playlist)
+        // Runtime stats are projections and are not persisted separately.
     }
 
     fun getExportPlaylistExtension(): String {
@@ -174,6 +139,10 @@ class PlaylistService(
         ?: throw RuntimeException("No export handler for ${provider.javaClass.name}")
 
     fun importPlaylists() {
+        if (playlistStorage.adminId() == null) {
+            log.info("Skipping playlist import until an enabled local administrator exists.")
+            return
+        }
         try {
             log.info("Starting playlist import.")
             doImportPlaylists()
@@ -187,19 +156,19 @@ class PlaylistService(
         val folderPath = settingsService.getPlaylistFolder() ?: return
         val playlistFolder = Paths.get(folderPath)
         if (!Files.exists(playlistFolder)) return
-        val all = playlistDao.getAllPlaylists()
         try {
-            Files.walk(playlistFolder).use { it.forEach { path -> importPlaylist(path, all) } }
+            Files.walk(playlistFolder).use { it.forEach(::importPlaylist) }
         } catch (failure: IOException) {
             log.warn("Error while reading directory {} when importing playlists", playlistFolder, failure)
         }
     }
 
-    private fun importPlaylist(file: Path, allPlaylists: List<Playlist>) {
+    private fun importPlaylist(file: Path) {
+        if (playlistStorage.adminId() == null) return
         if (Files.isRegularFile(file) && Files.isReadable(file)) {
             try {
                 val fileName = file.fileName.toString()
-                val existing = allPlaylists.firstOrNull { fileName == it.importedFrom }
+                val existing = playlistStorage.importedId(fileName)?.let(::getPlaylist)
                 importPlaylistIfUpdated(file, existing)
             } catch (failure: Exception) {
                 log.warn("Failed to auto-import playlist {}", file, failure)
@@ -224,27 +193,20 @@ class PlaylistService(
         if (files.isEmpty() && errors.isNotEmpty()) throw Exception("No songs in the playlist were found.")
         errors.forEach { log.warn("File in playlist '{}' not found: {}", fileName, it) }
 
-        val now = Instant.now()
-        val playlist = if (existingPlaylist == null) {
-            Playlist().apply {
-                this.username = username
-                this.created = now
-                this.changed = now
-                this.shared = true
-                this.name = playlistName
-                this.comment = "Auto-imported from $fileName"
-                this.importedFrom = fileName
-            }.also(::createPlaylist)
-        } else {
-            existingPlaylist
-        }
-        setFilesInPlaylist(playlist.id, files)
+        val ownerId = playlistStorage.adminId() ?: throw IllegalStateException("Playlist auto-import is deferred until an enabled local administrator exists")
+        val changed = runCatching { Files.getLastModifiedTime(file).toInstant() }.getOrElse { Instant.now() }
+        val id = existingPlaylist?.id ?: playlistStorage.importedId(fileName)
+        if (id == null) playlistStorage.createImported(ownerId, playlistName, fileName, changed, files)
+        else playlistStorage.refreshImported(id, changed, files)
+        val playlist = id?.let(::getPlaylist) ?: playlistStorage.importedId(fileName)?.let(::getPlaylist)
+            ?: error("Imported playlist was not stored")
         return playlist
     }
 
     private fun importPlaylistIfUpdated(file: Path, existingPlaylist: Playlist?) {
         val fileName = file.fileName.toString()
-        if (existingPlaylist != null && Files.getLastModifiedTime(file).toMillis() <= existingPlaylist.changed!!.toEpochMilli()) return
+        val lastModified = Files.getLastModifiedTime(file).toInstant()
+        if (existingPlaylist != null && lastModified <= (playlistStorage.importedChanged(existingPlaylist.id) ?: existingPlaylist.changed ?: Instant.EPOCH)) return
         Files.newInputStream(file).use { input ->
             importPlaylist(User.USERNAME_ADMIN, FilenameUtils.getBaseName(fileName), fileName, file, input, existingPlaylist)
             log.info("Auto-imported playlist {}", file)

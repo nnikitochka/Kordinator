@@ -1,10 +1,9 @@
 package su.nnedition.kord.runtime
 
-import su.nnedition.kord.dao.MediaFileDao
-import su.nnedition.kord.dao.PlaylistDao
 import su.nnedition.kord.service.CoverArtService
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.PlaylistService
+import su.nnedition.kord.service.PlaylistRuntimeStorage
 import su.nnedition.kord.service.SecurityService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.playlist.DefaultPlaylistExportHandler
@@ -22,12 +21,10 @@ internal class RuntimePlaylistComposition(private val context: RuntimeCompositio
     private var xspfPlaylistExportHandler: XspfPlaylistExportHandler? = null
     private var xspfPlaylistImportHandler: XspfPlaylistImportHandler? = null
 
-    override fun createDefaultPlaylistExportHandler(
-        mediaFileDao: MediaFileDao,
-    ): DefaultPlaylistExportHandler = synchronized(context.lock) {
+    override fun createDefaultPlaylistExportHandler(playlistStorage: PlaylistRuntimeStorage): DefaultPlaylistExportHandler = synchronized(context.lock) {
         if (defaultPlaylistExportHandler == null) {
             defaultPlaylistExportHandler = RuntimePlaylistServiceFactory.createDefaultExportHandler(
-                    mediaFileDao, context.root.createMediaFolderService())
+                    playlistStorage, context.root.createMediaFolderService())
         }
         return@synchronized defaultPlaylistExportHandler!!
     }
@@ -44,13 +41,12 @@ internal class RuntimePlaylistComposition(private val context: RuntimeCompositio
     }
 
     override fun createXspfPlaylistExportHandler(
-        mediaFileDao: MediaFileDao,
-        playlistDao: PlaylistDao,
+        playlistStorage: PlaylistRuntimeStorage,
         coverArtService: CoverArtService,
     ): XspfPlaylistExportHandler = synchronized(context.lock) {
         if (xspfPlaylistExportHandler == null) {
             xspfPlaylistExportHandler = RuntimePlaylistServiceFactory.createXspfExportHandler(
-                    mediaFileDao, playlistDao, context.root.createMediaFolderService(), coverArtService)
+                    playlistStorage, context.root.createMediaFolderService(), coverArtService)
         }
         return@synchronized xspfPlaylistExportHandler!!
     }
@@ -72,22 +68,18 @@ internal class RuntimePlaylistComposition(private val context: RuntimeCompositio
         settingsService: SettingsService,
         mediaFileService: MediaFileService,
         coverArtService: CoverArtService,
+        playlistStorage: PlaylistRuntimeStorage,
     ): PlaylistService = synchronized(context.lock) {
         if (playlistService == null) {
-            if (context.persistenceGraph == null) {
-                throw IllegalStateException("Persistence graph must be created before PlaylistService")
-            }
-            val daos = context.persistenceGraph!!.daos
             val exportHandlers = listOf<PlaylistExportHandler>(
-                    createDefaultPlaylistExportHandler(daos.mediaFileDao),
-                    createXspfPlaylistExportHandler(daos.mediaFileDao, daos.playlistDao, coverArtService))
+                    createDefaultPlaylistExportHandler(playlistStorage),
+                    createXspfPlaylistExportHandler(playlistStorage, coverArtService))
             val importHandlers = listOf<PlaylistImportHandler>(
                     createDefaultPlaylistImportHandler(mediaFileService, settingsService),
                     createXspfPlaylistImportHandler(mediaFileService, settingsService))
             playlistService = RuntimePlaylistServiceFactory.createPlaylistService(
-                    daos.mediaFileDao, daos.playlistDao,
                     securityService, settingsService, exportHandlers, importHandlers,
-                    context.root.createPathWatcherService(), context.root.createCacheManager())
+                    context.root.createPathWatcherService(), playlistStorage)
             playlistService!!.init()
         }
         return@synchronized playlistService!!

@@ -14,6 +14,7 @@ import su.nnedition.kord.service.library.scan.LibraryScanService
 import su.nnedition.kord.service.ArtworkSearchService
 import su.nnedition.kord.service.FileArtworkManagementService
 import su.nnedition.kord.service.UserPlaylistService
+import su.nnedition.kord.service.PlaylistRuntimeStorage
 import su.nnedition.kord.service.SavedPlayQueueService
 import su.nnedition.kord.service.VideoPlaybackSessionService
 import su.nnedition.kord.service.jukebox.JukeboxService
@@ -87,6 +88,7 @@ object Kordinator {
             LyricsSearchService(runtime.createAnalyzerFactory(), runtime.createIndexManager()),
         )
         val playlistService = UserPlaylistService(database.dataSource, mediaCatalogService)
+        val playlistStorage = PlaylistRuntimeStorage(playlistService, legacyGraph.mediaFileDao)
         val favoriteService = FavoriteService(database.dataSource, mediaCatalogService)
         val playQueueService = SavedPlayQueueService(database.dataSource, mediaCatalogService)
         val bookmarkService = TrackBookmarkService(database.dataSource, mediaCatalogService)
@@ -155,7 +157,8 @@ object Kordinator {
             settingsService,
             runtime.createMetaDataParserFactory(),
         )
-        val corePlaylistService = runtime.createPlaylistService(securityService, settingsService, mediaFileService, coverArtService)
+        val corePlaylistService = runtime.createPlaylistService(securityService, settingsService, mediaFileService, coverArtService, playlistStorage)
+        corePlaylistService.importPlaylists()
         val legacyJukeboxEngine = runtime.createJukeboxLegacySubsonicService(
             transcodingService,
             audioScrobblerService,
@@ -251,6 +254,7 @@ object Kordinator {
                 artworkManagementService,
                 videoBookmarkService,
                 trackLyricsService = trackLyricsService,
+                onInitialAdminCreated = { corePlaylistService.importPlaylists() },
                 listeningService = listeningService,
             )
         }

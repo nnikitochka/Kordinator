@@ -62,7 +62,8 @@ class FolderBasedContentDirectory(
             }
             if (objectId!!.startsWith(CONTAINER_ID_PLAYLIST_PREFIX)) {
                 val playlistId = objectId.replace(CONTAINER_ID_PLAYLIST_PREFIX, "").toInt()
-                val playlist = playlistService!!.getPlaylist(playlistId)!!
+                val playlist = playlistService!!.getPublicPlaylist(playlistId)
+                    ?: return createBrowseResult(DIDLContent(), 0, 0)
                 return if (browseFlag == BrowseFlag.METADATA) {
                     browsePlaylistMetadata(playlist)
                 } else {

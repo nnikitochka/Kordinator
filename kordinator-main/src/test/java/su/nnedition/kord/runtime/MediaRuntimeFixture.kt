@@ -1,6 +1,8 @@
 package su.nnedition.kord.runtime
 
 import su.nnedition.kord.security.CredentialEncoderRegistry
+import su.nnedition.kord.service.PlaylistRuntimeStorage
+import su.nnedition.kord.service.UserPlaylistService
 import org.mockito.Mockito.mock
 
 /** Builds the media services used in scanner and search tests. */
@@ -26,7 +28,8 @@ class MediaRuntimeFixture(database: RuntimeDatabaseRule) {
         coverArt,
     )
     val index = runtime.createIndexManager()
-    private val playlists = runtime.createPlaylistService(security, settings, mediaFiles, coverArt)
+    private val playlistStorage = PlaylistRuntimeStorage(mock(UserPlaylistService::class.java), daos.mediaFileDao)
+    private val playlists = runtime.createPlaylistService(security, settings, mediaFiles, coverArt, playlistStorage)
     val scanner = runtime.createMediaScannerService(playlists, settings, index, mediaFiles, mediaFolders, coverArt)
     val search = runtime.createSearchService(mediaFiles)
 }

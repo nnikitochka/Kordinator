@@ -9,6 +9,8 @@ import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.media.MediaScannerService
 import su.nnedition.kord.service.CoverArtService
 import su.nnedition.kord.service.PlaylistService
+import su.nnedition.kord.service.PlaylistRuntimeStorage
+import su.nnedition.kord.service.UserPlaylistService
 import su.nnedition.kord.security.LegacyCredentialEncoderRegistry
 import java.nio.file.Path
 import java.nio.file.Paths
@@ -99,7 +101,9 @@ internal fun createRealMediaServices(
         coverArt,
     )
     val index = root.createIndexManager()
-    val playlists: PlaylistService = root.createPlaylistService(security, settings, mediaFiles, coverArt)
+    val daos = root.createPersistenceGraph().daos
+    val playlistStorage = PlaylistRuntimeStorage(Mockito.mock(UserPlaylistService::class.java), daos.mediaFileDao)
+    val playlists: PlaylistService = root.createPlaylistService(security, settings, mediaFiles, coverArt, playlistStorage)
     val scanner = root.createMediaScannerService(playlists, settings, index, mediaFiles, folders, coverArt)
     return RealMediaServices(mediaFiles, scanner)
 }

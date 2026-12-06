@@ -15,10 +15,10 @@ class MediaFileDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
     private val mutations = MediaFileDaoMutation(jdbcHelper)
 
     fun getMediaFile(path: String, folderId: Int): MediaFile? = reads.getMediaFile(path, folderId)
+
     fun getMediaFile(id: Int): MediaFile? = reads.getMediaFile(id)
     fun getMediaFilesByRelativePath(path: String): List<MediaFile> = reads.getMediaFilesByRelativePath(path)
     fun getChildrenOf(path: String, folderId: Int, onlyPresent: Boolean): List<MediaFile> = reads.getChildrenOf(path, folderId, onlyPresent)
-    fun getFilesInPlaylist(playlistId: Int): List<MediaFile> = reads.getFilesInPlaylist(playlistId)
     fun getSongsForAlbum(artist: String, album: String): List<MediaFile> = reads.getSongsForAlbum(artist, album)
     fun getVideos(count: Int, offset: Int, musicFolders: List<MusicFolder>): List<MediaFile> = reads.getVideos(count, offset, musicFolders)
     fun getAudioFiles(count: Int, offset: Int, musicFolders: List<MusicFolder>): List<MediaFile> = reads.getAudioFiles(count, offset, musicFolders)

@@ -103,4 +103,5 @@ class ApiContext(
     val recoveryRateLimiter: LoginRateLimiter,
     val scanScope: CoroutineScope?,
     val trackLyricsService: TrackLyricsService? = null,
+    val onInitialAdminCreated: (() -> Unit)? = null,
 )

@@ -245,6 +245,15 @@
                                  constraintName="fk_legacy_playlist_import_playlist" referencedTableName="user_playlist"
                                  referencedColumnNames="id" onDelete="CASCADE"/>
     </changeSet>
+    <changeSet id="standalone-legacy-playlist-import-metadata-1" author="kordinator">
+        <addColumn tableName="legacy_playlist_import">
+            <column name="imported_from" type="VARCHAR(1024)"/>
+            <column name="source_changed" type="TIMESTAMP"/>
+        </addColumn>
+        <createIndex tableName="legacy_playlist_import" indexName="ix_legacy_playlist_import_source" unique="true">
+            <column name="imported_from"/>
+        </createIndex>
+    </changeSet>
     <changeSet id="standalone-track-tags-1" author="kordinator">
         <addColumn tableName="media_track">
             <column name="disc_number" type="INT"/>

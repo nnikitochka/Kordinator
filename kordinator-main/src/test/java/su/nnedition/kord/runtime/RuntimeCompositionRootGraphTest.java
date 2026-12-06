@@ -74,7 +74,6 @@ class RuntimeCompositionRootGraphTest {
         DatabaseDao databaseDao = daoGraph.getDatabaseDao();
         MediaFileDao mediaFileDao = daoGraph.getMediaFileDao();
         MusicFolderDao musicFolderDao = daoGraph.getMusicFolderDao();
-        PlaylistDao playlistDao = daoGraph.getPlaylistDao();
         RatingDao ratingDao = daoGraph.getRatingDao();
         ShareDao shareDao = daoGraph.getShareDao();
         TranscodingDao transcodingDao = daoGraph.getTranscodingDao();
@@ -96,7 +95,6 @@ class RuntimeCompositionRootGraphTest {
         assertNotNull(databaseDao);
         assertNotNull(mediaFileDao);
         assertNotNull(musicFolderDao);
-        assertNotNull(playlistDao);
         assertNotNull(ratingDao);
         assertNotNull(shareDao);
         assertNotNull(transcodingDao);
@@ -224,10 +222,12 @@ class RuntimeCompositionRootGraphTest {
         PathWatcherService pathWatcher = runtimeRoot.createPathWatcherService();
         assertSame(pathWatcher, runtimeRoot.createPathWatcherService());
         assertNotNull(pathWatcher);
+        PlaylistRuntimeStorage playlistStorage = new PlaylistRuntimeStorage(
+                mock(UserPlaylistService.class), mediaFileDao);
         PlaylistService playlistService = runtimeRoot.createPlaylistService(
-                securityService, settingsService, mediaFileService, coverArtService);
+                securityService, settingsService, mediaFileService, coverArtService, playlistStorage);
         assertSame(playlistService, runtimeRoot.createPlaylistService(
-                securityService, settingsService, mediaFileService, coverArtService));
+                securityService, settingsService, mediaFileService, coverArtService, playlistStorage));
         CoverArtImageService coverArtImageService = runtimeRoot.createCoverArtImageService(mediaFileService,
                 coverArtService, transcodingService, settingsService, playlistService, artistDao, albumDao);
         assertSame(coverArtImageService, runtimeRoot.createCoverArtImageService(mediaFileService,

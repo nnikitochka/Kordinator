@@ -26,7 +26,7 @@ class PlaylistUpnpProcessor : UpnpContentProcessor<Playlist, MediaFile>() {
 
     override fun getAllItems(): List<Playlist> = getPlaylistService().allPlaylists
 
-    override fun getItemById(id: String): Playlist? = getDispatcher().getPlaylistService().getPlaylist(id.toInt())
+    override fun getItemById(id: String): Playlist? = getDispatcher().getPlaylistService().getPublicPlaylist(id.toInt())
 
     override fun getChildren(item: Playlist): List<MediaFile> = getPlaylistService().getFilesInPlaylist(item.id)
 

@@ -5,6 +5,7 @@ import su.nnedition.kord.service.CoverArtService
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.PathWatcherService
 import su.nnedition.kord.service.PlaylistService
+import su.nnedition.kord.service.PlaylistRuntimeStorage
 import su.nnedition.kord.service.SecurityService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.VersionService
@@ -43,8 +44,9 @@ class RuntimeCompositionRoot private constructor(
         settingsService: SettingsService,
         mediaFileService: MediaFileService,
         coverArtService: CoverArtService,
+        playlistStorage: PlaylistRuntimeStorage,
     ): PlaylistService = context.playlist.createPlaylistService(
-        securityService, settingsService, mediaFileService, coverArtService,
+        securityService, settingsService, mediaFileService, coverArtService, playlistStorage,
     )
 
     constructor() : this(RuntimeConfiguration(RuntimeConfiguration.DEFAULT_HEALTH_STATUS_ORDER))
