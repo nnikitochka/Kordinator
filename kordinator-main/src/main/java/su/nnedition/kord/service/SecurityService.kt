@@ -19,7 +19,6 @@ import su.nnedition.kord.domain.UserCredential.App
 import su.nnedition.kord.security.AuthorizationPolicy
 import su.nnedition.kord.security.CallerContext
 import su.nnedition.kord.security.CredentialEncoderRegistry
-import su.nnedition.kord.security.UserIdentity
 import su.nnedition.kord.service.media.MediaFolderService
 import org.apache.commons.io.FilenameUtils
 import org.slf4j.LoggerFactory
@@ -39,23 +38,6 @@ class SecurityService(
         userDao = { this.userDao },
         settingsService = { this.settingsService },
         credentialEncoders = credentialEncoders,
-    )
-
-    fun findUserIdentity(username: String?, caseSensitive: Boolean): UserIdentity? {
-        val user = getUserByName(username, caseSensitive) ?: return null
-        return UserIdentity(user.username, getCredentials(user.username, App.KORDINATOR), user.roles)
-    }
-
-    fun updateCredentials(
-        oldCredentials: UserCredential,
-        newCredentials: UserCredential,
-        comment: String?,
-        reencodePlaintextNewCredentials: Boolean,
-    ): Boolean = credentialOperations.updateCredentials(
-        oldCredentials,
-        newCredentials,
-        comment,
-        reencodePlaintextNewCredentials,
     )
 
     fun createCredential(credentials: UserCredential): Boolean = credentialOperations.createCredential(credentials)

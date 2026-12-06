@@ -2,13 +2,12 @@ package su.nnedition.kord.runtime
 
 import su.nnedition.kord.dao.UserDao
 import su.nnedition.kord.security.CredentialEncoderRegistry
-import su.nnedition.kord.security.SubsonicCredentialAuthenticationService
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.SecurityService
 import su.nnedition.kord.service.SettingsService
 import javax.cache.CacheManager
 
-/** Builds the runtime authentication and token services. */
+/** Builds the core security service. */
 object RuntimeSecurityServiceFactory {
     @JvmStatic
     fun createSecurityService(
@@ -20,12 +19,4 @@ object RuntimeSecurityServiceFactory {
     ): SecurityService = SecurityService(
         userDao, settingsService, mediaFolderService, cacheManager, credentialEncoders,
     )
-
-    @JvmStatic
-    fun createCredentialAuthenticationService(
-        securityService: SecurityService,
-        credentialEncoders: CredentialEncoderRegistry,
-    ): SubsonicCredentialAuthenticationService =
-        SubsonicCredentialAuthenticationService(securityService, credentialEncoders)
-
 }

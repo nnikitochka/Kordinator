@@ -130,10 +130,6 @@ class RuntimeCompositionRootGraphTest {
         assertSame(securityService, runtimeRoot.createSecurityService(userDao, settingsService, mediaFolderService,
                 credentialEncoders));
         assertNotNull(securityService);
-        su.nnedition.kord.security.SubsonicCredentialAuthenticationService credentialAuthenticationService =
-                runtimeRoot.createSubsonicCredentialAuthenticationService(securityService, credentialEncoders);
-        assertSame(credentialAuthenticationService,
-                runtimeRoot.createSubsonicCredentialAuthenticationService(securityService, credentialEncoders));
         assertNotNull(runtimeRoot.createDefaultMetaDataParser());
         assertSame(runtimeRoot.createDefaultMetaDataParser(), runtimeRoot.createDefaultMetaDataParser());
         assertNotNull(runtimeRoot.createFFmpegParser());
@@ -234,10 +230,6 @@ class RuntimeCompositionRootGraphTest {
 
         DatabaseService databaseService = runtimeRoot.createDatabaseService(settingsService, databaseDao, scheduler);
         assertSame(databaseService, runtimeRoot.createDatabaseService(settingsService, databaseDao, scheduler));
-        su.nnedition.kord.ktor.KordinatorSessionService sessionService =
-                runtimeRoot.createKordinatorSessionService(securityService, credentialEncoders, settingsService);
-        assertSame(sessionService, runtimeRoot.createKordinatorSessionService(
-                securityService, credentialEncoders, settingsService));
         su.nnedition.kord.health.HealthContributorRegistry healthContributors =
                 runtimeRoot.createHealthContributorRegistry(dataSource);
         assertSame(healthContributors, runtimeRoot.createHealthContributorRegistry(dataSource));
