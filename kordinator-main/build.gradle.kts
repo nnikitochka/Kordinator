@@ -107,7 +107,6 @@ dependencies {
     runtimeOnly("org.hsqldb:hsqldb:2.5.0")
     testImplementation("org.hsqldb:hsqldb:2.5.0")
     implementation("net.jthink:jaudiotagger:3.0.1")
-    implementation("org.jdom:jdom:2.0.2")
     implementation("jakarta.mail:jakarta.mail-api:2.1.3")
     implementation("de.u-mass:lastfm-java:0.1.2")
     implementation("de.triology.recaptchav2-java:recaptchav2-java:1.0.4")
