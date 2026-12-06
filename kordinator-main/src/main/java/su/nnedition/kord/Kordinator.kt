@@ -155,7 +155,6 @@ object Kordinator {
             runtime.createMetaDataParserFactory(),
         )
         val corePlaylistService = runtime.createPlaylistService(securityService, settingsService, mediaFileService, coverArtService, playlistStorage)
-        corePlaylistService.importPlaylists()
         val generalSettingsService = runtime.createGeneralSettingsAdministrationService(settingsService, corePlaylistService)
         val mediaScannerService = runtime.createMediaScannerService(
             corePlaylistService,
@@ -226,7 +225,6 @@ object Kordinator {
                 artworkManagementService,
                 videoBookmarkService,
                 trackLyricsService = trackLyricsService,
-                onInitialAdminCreated = { corePlaylistService.importPlaylists() },
                 listeningService = listeningService,
             )
         }

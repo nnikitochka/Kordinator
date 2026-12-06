@@ -8,7 +8,6 @@ import su.nnedition.kord.domain.Theme
 /** General server settings submitted by the administration API. */
 @Serializable
 class GeneralSettingsCommand {
-    var playlistFolder: String? = null
     var musicFileTypes: String? = null
     var videoFileTypes: String? = null
     var coverArtFileTypes: String? = null

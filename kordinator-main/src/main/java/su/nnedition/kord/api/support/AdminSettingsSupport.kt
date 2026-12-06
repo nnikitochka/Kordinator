@@ -21,7 +21,6 @@ import su.nnedition.kord.api.module.admin.settings.UpdateAdvancedSettingsRequest
 import su.nnedition.kord.api.module.admin.settings.UpdateTranscodingSettingsRequest
 
 internal fun validateGeneralSettings(command: GeneralSettingsCommand, service: GeneralSettingsAdministrationService) {
-    require(!command.playlistFolder.isNullOrBlank()) { "Playlist folder is required" }
     require(!command.musicFileTypes.isNullOrBlank()) { "Music file types are required" }
     require(command.videoFileTypes != null && command.coverArtFileTypes != null) { "Media file types are required" }
     require(command.coverArtSource != null) { "Cover art source is required" }
@@ -38,7 +37,6 @@ internal fun validateGeneralSettings(command: GeneralSettingsCommand, service: G
     require(themeIndex in themes.indices) { "Unknown theme index" }
     val localeIndex = command.localeIndex?.toIntOrNull() ?: throw IllegalArgumentException("Invalid locale index")
     require(localeIndex in service.availableLocales.indices) { "Unknown locale index" }
-    java.nio.file.Paths.get(command.playlistFolder)
     val duration = command.sessionDuration?.trim().orEmpty()
     require(duration.isNotEmpty()) { "Session duration is required" }
     if (duration.startsWith("P", true) || duration.startsWith("-P", true) || duration.startsWith("+P", true)) {

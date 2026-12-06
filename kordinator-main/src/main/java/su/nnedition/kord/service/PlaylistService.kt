@@ -5,23 +5,17 @@ import chameleon.playlist.SpecificPlaylistFactory
 import chameleon.playlist.SpecificPlaylistProvider
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.Playlist
-import su.nnedition.kord.domain.User
 import su.nnedition.kord.service.playlist.PlaylistExportHandler
 import su.nnedition.kord.service.playlist.PlaylistImportHandler
 import su.nnedition.kord.util.StringUtil
-import org.apache.commons.io.FilenameUtils
 import org.slf4j.LoggerFactory
-import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.Paths
-import java.nio.file.WatchEvent
 import java.time.Instant
-import java.util.function.BiConsumer
 
-/** Loads and persists playlists and watches their configured import directory. */
+/** Provides playlist operations and file format conversion. */
 class PlaylistService(
     private val playlistStorage: PlaylistRuntimeStorage,
     private val securityService: SecurityService,
@@ -32,27 +26,6 @@ class PlaylistService(
 ) {
     private val exportHandlers = exportHandlers.sortedBy { it.order }
     private val importHandlers = importHandlers.sortedBy { it.getOrder() }
-
-    private val playlistModified = BiConsumer<Path, WatchEvent<Path>> { directory, event ->
-        importPlaylist(directory.resolve(event.context()))
-    }
-
-    @Throws(IOException::class)
-    fun init() {
-        addPlaylistFolderWatcher()
-    }
-
-    fun addPlaylistFolderWatcher() {
-        val playlistFolder = Paths.get(settingsService.getPlaylistFolder())
-        if (Files.exists(playlistFolder) && Files.isDirectory(playlistFolder)) {
-            try {
-                val ignoreEvent = BiConsumer<Path, WatchEvent<Path>> { _, _ -> }
-                pathWatcherService.setWatcher("Playlist folder watcher", playlistFolder, playlistModified, ignoreEvent, playlistModified, ignoreEvent)
-            } catch (_: Exception) {
-                log.warn("Issues setting watcher for folder: {}", playlistFolder)
-            }
-        }
-    }
 
     val allPlaylists: List<Playlist> get() = playlistStorage.all()
 
@@ -138,44 +111,6 @@ class PlaylistService(
         .firstOrNull { it.canHandle(provider.javaClass) }
         ?: throw RuntimeException("No export handler for ${provider.javaClass.name}")
 
-    fun importPlaylists() {
-        if (playlistStorage.adminId() == null) {
-            log.info("Skipping playlist import until an enabled local administrator exists.")
-            return
-        }
-        try {
-            log.info("Starting playlist import.")
-            doImportPlaylists()
-            log.info("Completed playlist import.")
-        } catch (failure: Throwable) {
-            log.warn("Failed to import playlists: {}", failure.toString(), failure)
-        }
-    }
-
-    private fun doImportPlaylists() {
-        val folderPath = settingsService.getPlaylistFolder() ?: return
-        val playlistFolder = Paths.get(folderPath)
-        if (!Files.exists(playlistFolder)) return
-        try {
-            Files.walk(playlistFolder).use { it.forEach(::importPlaylist) }
-        } catch (failure: IOException) {
-            log.warn("Error while reading directory {} when importing playlists", playlistFolder, failure)
-        }
-    }
-
-    private fun importPlaylist(file: Path) {
-        if (playlistStorage.adminId() == null) return
-        if (Files.isRegularFile(file) && Files.isReadable(file)) {
-            try {
-                val fileName = file.fileName.toString()
-                val existing = playlistStorage.importedId(fileName)?.let(::getPlaylist)
-                importPlaylistIfUpdated(file, existing)
-            } catch (failure: Exception) {
-                log.warn("Failed to auto-import playlist {}", file, failure)
-            }
-        }
-    }
-
     @Throws(Exception::class)
     fun importPlaylist(
         username: String,
@@ -201,16 +136,6 @@ class PlaylistService(
         val playlist = id?.let(::getPlaylist) ?: playlistStorage.importedId(fileName)?.let(::getPlaylist)
             ?: error("Imported playlist was not stored")
         return playlist
-    }
-
-    private fun importPlaylistIfUpdated(file: Path, existingPlaylist: Playlist?) {
-        val fileName = file.fileName.toString()
-        val lastModified = Files.getLastModifiedTime(file).toInstant()
-        if (existingPlaylist != null && lastModified <= (playlistStorage.importedChanged(existingPlaylist.id) ?: existingPlaylist.changed ?: Instant.EPOCH)) return
-        Files.newInputStream(file).use { input ->
-            importPlaylist(User.USERNAME_ADMIN, FilenameUtils.getBaseName(fileName), fileName, file, input, existingPlaylist)
-            log.info("Auto-imported playlist {}", file)
-        }
     }
 
     companion object {

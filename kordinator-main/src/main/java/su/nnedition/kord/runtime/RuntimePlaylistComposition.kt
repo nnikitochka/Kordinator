@@ -80,7 +80,6 @@ internal class RuntimePlaylistComposition(private val context: RuntimeCompositio
             playlistService = RuntimePlaylistServiceFactory.createPlaylistService(
                     securityService, settingsService, exportHandlers, importHandlers,
                     context.root.createPathWatcherService(), playlistStorage)
-            playlistService!!.init()
         }
         return@synchronized playlistService!!
     }

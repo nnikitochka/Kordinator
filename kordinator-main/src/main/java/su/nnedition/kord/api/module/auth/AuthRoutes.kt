@@ -29,7 +29,6 @@ fun Route.authRoutes(
         val request = call.receiveJsonRequest<LoginRequest>("Expected username and password", catchOtherExceptions = false) ?: return@post
         try {
             withContext(authDispatcher) { authService.createInitialAdmin(request.username, request.password) }
-            withContext(Dispatchers.IO) { context.onInitialAdminCreated?.invoke() }
             call.respond(HttpStatusCode.Created)
         } catch (_: IllegalArgumentException) {
             call.respondJson(

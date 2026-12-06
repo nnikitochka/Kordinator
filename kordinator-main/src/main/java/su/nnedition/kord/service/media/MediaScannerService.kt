@@ -88,7 +88,6 @@ class MediaScannerService(
         scanning = true
         val pool = ForkJoinPool(scannerParallelism, MEDIA_SCANNER_THREAD_FACTORY, null, true)
         CompletableFuture.runAsync({ doScanLibrary(pool) }, pool)
-            .thenRunAsync({ playlists.importPlaylists() }, pool)
             .whenComplete { _, _ -> pool.shutdown() }
             .whenComplete { _, _ -> scanning = false }
     }
