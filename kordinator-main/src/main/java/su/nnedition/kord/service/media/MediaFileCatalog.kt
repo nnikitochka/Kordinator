@@ -1,9 +1,7 @@
 package su.nnedition.kord.service.media
 
 import su.nnedition.kord.domain.Album
-import su.nnedition.kord.domain.Genre
 import su.nnedition.kord.domain.MediaFile
-import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.domain.RandomSearchCriteria
 import java.time.Instant
 import java.util.Collections
@@ -12,34 +10,6 @@ import java.util.Collections
 internal class MediaFileCatalog(
     private val service: MediaFileService
 ) {
-    fun getGenres(sortByAlbum: Boolean): List<Genre> = service.mediaFileDao.getGenres(sortByAlbum)
-
-    fun getMostFrequentlyPlayedAlbums(offset: Int, count: Int, folders: List<MusicFolder>): List<MediaFile> =
-        service.mediaFileDao.getMostFrequentlyPlayedAlbums(offset, count, folders)
-
-    fun getMostRecentlyPlayedAlbums(offset: Int, count: Int, folders: List<MusicFolder>): List<MediaFile> =
-        service.mediaFileDao.getMostRecentlyPlayedAlbums(offset, count, folders)
-
-    fun getNewestAlbums(offset: Int, count: Int, folders: List<MusicFolder>): List<MediaFile> =
-        service.mediaFileDao.getNewestAlbums(offset, count, folders)
-
-    fun getStarredAlbums(offset: Int, count: Int, username: String, folders: List<MusicFolder>): List<MediaFile> =
-        service.mediaFileDao.getStarredAlbums(offset, count, username, folders)
-
-    fun getAlphabeticalAlbums(offset: Int, count: Int, byArtist: Boolean, folders: List<MusicFolder>): List<MediaFile> =
-        service.mediaFileDao.getAlphabeticalAlbums(offset, count, byArtist, folders)
-
-    fun getAlbumsByYear(
-        offset: Int,
-        count: Int,
-        fromYear: Int,
-        toYear: Int,
-        folders: List<MusicFolder>,
-    ): List<MediaFile> = service.mediaFileDao.getAlbumsByYear(offset, count, fromYear, toYear, folders)
-
-    fun getAlbumsByGenre(offset: Int, count: Int, genre: String, folders: List<MusicFolder>): List<MediaFile> =
-        service.mediaFileDao.getAlbumsByGenre(offset, count, genre, folders)
-
     fun getRandomSongsForParent(parent: MediaFile, count: Int): List<MediaFile> {
         val children = service.children.getDescendantsOf(parent, false)
         removeVideoFiles(children)
@@ -86,11 +56,4 @@ internal class MediaFileCatalog(
             service.albumDao.createOrUpdateAlbum(album)
         }
     }
-
-    fun getAlbumCount(folders: List<MusicFolder>): Int = service.mediaFileDao.getAlbumCount(folders)
-
-    fun getPlayedAlbumCount(folders: List<MusicFolder>): Int = service.mediaFileDao.getPlayedAlbumCount(folders)
-
-    fun getStarredAlbumCount(username: String, folders: List<MusicFolder>): Int =
-        service.mediaFileDao.getStarredAlbumCount(username, folders)
 }

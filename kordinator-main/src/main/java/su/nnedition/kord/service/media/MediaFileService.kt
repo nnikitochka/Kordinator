@@ -2,7 +2,6 @@ package su.nnedition.kord.service.media
 
 import su.nnedition.kord.dao.AlbumDao
 import su.nnedition.kord.dao.MediaFileDao
-import su.nnedition.kord.domain.Genre
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.domain.RandomSearchCriteria
@@ -84,38 +83,6 @@ class MediaFileService @JvmOverloads constructor(
 
     fun isRoot(mediaFile: MediaFile): Boolean = children.isRoot(mediaFile)
 
-    fun getGenres(sortByAlbum: Boolean): List<Genre> = catalog.getGenres(sortByAlbum)
-
-    fun getMostFrequentlyPlayedAlbums(offset: Int, count: Int, musicFolders: List<MusicFolder>): List<MediaFile> =
-        catalog.getMostFrequentlyPlayedAlbums(offset, count, musicFolders)
-
-    fun getMostRecentlyPlayedAlbums(offset: Int, count: Int, musicFolders: List<MusicFolder>): List<MediaFile> =
-        catalog.getMostRecentlyPlayedAlbums(offset, count, musicFolders)
-
-    fun getNewestAlbums(offset: Int, count: Int, musicFolders: List<MusicFolder>): List<MediaFile> =
-        catalog.getNewestAlbums(offset, count, musicFolders)
-
-    fun getStarredAlbums(offset: Int, count: Int, username: String, musicFolders: List<MusicFolder>): List<MediaFile> =
-        catalog.getStarredAlbums(offset, count, username, musicFolders)
-
-    fun getAlphabeticalAlbums(
-        offset: Int,
-        count: Int,
-        byArtist: Boolean,
-        musicFolders: List<MusicFolder>,
-    ): List<MediaFile> = catalog.getAlphabeticalAlbums(offset, count, byArtist, musicFolders)
-
-    fun getAlbumsByYear(
-        offset: Int,
-        count: Int,
-        fromYear: Int,
-        toYear: Int,
-        musicFolders: List<MusicFolder>,
-    ): List<MediaFile> = catalog.getAlbumsByYear(offset, count, fromYear, toYear, musicFolders)
-
-    fun getAlbumsByGenre(offset: Int, count: Int, genre: String, musicFolders: List<MusicFolder>): List<MediaFile> =
-        catalog.getAlbumsByGenre(offset, count, genre, musicFolders)
-
     fun getRandomSongsForParent(parent: MediaFile, count: Int): List<MediaFile> = catalog.getRandomSongsForParent(parent, count)
 
     fun getRandomSongs(criteria: RandomSearchCriteria, username: String): List<MediaFile> =
@@ -164,13 +131,6 @@ class MediaFileService @JvmOverloads constructor(
     fun updateMediaFile(mediaFile: MediaFile) = lookup.updateMediaFile(mediaFile)
 
     fun incrementPlayCount(file: MediaFile) = catalog.incrementPlayCount(file)
-
-    fun getAlbumCount(musicFolders: List<MusicFolder>): Int = catalog.getAlbumCount(musicFolders)
-
-    fun getPlayedAlbumCount(musicFolders: List<MusicFolder>): Int = catalog.getPlayedAlbumCount(musicFolders)
-
-    fun getStarredAlbumCount(username: String, musicFolders: List<MusicFolder>): Int =
-        catalog.getStarredAlbumCount(username, musicFolders)
 
     fun setAlbumDao(albumDao: AlbumDao) {
         this.albumDao = albumDao
