@@ -104,6 +104,8 @@ open class PlaylistRuntimeStorage(
         )
     }
 
-    private fun Long.toIntChecked(): Int =
-        check(this in 1..Int.MAX_VALUE.toLong()) { "Playlist ID $this cannot be represented by the internal runtime API" }.toInt()
+    private fun Long.toIntChecked(): Int {
+        check(this in 1..Int.MAX_VALUE.toLong()) { "Playlist ID $this cannot be represented by the internal runtime API" }
+        return toInt()
+    }
 }
