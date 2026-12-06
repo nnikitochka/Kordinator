@@ -37,7 +37,7 @@ public class UserDaoTestCase extends DaoTestCase {
 
     @Test
     public void testCreateUser() {
-        User user = new User("sindre", "sindre@activeobjects.no", false, 1000L, 2000L, 3000L, Set.of(Role.ADMIN, Role.COMMENT, Role.COVERART, Role.PLAYLIST, Role.STREAM, Role.SETTINGS));
+        User user = new User("sindre", "sindre@activeobjects.no", 1000L, 2000L, 3000L, Set.of(Role.ADMIN, Role.COMMENT, Role.COVERART, Role.PLAYLIST, Role.STREAM, Role.SETTINGS));
         UserCredential uc = new UserCredential("sindre", "sindre", "secret", "noop", App.KORDINATOR);
         daos().getUserDao().createUser(user, uc);
 
@@ -85,7 +85,6 @@ public class UserDaoTestCase extends DaoTestCase {
         daos().getUserDao().createUser(user, uc);
 
         user.setEmail("sindre@foo.bar");
-        user.setLdapAuthenticated(true);
         user.setBytesStreamed(1);
         user.setBytesDownloaded(2);
         user.setBytesUploaded(3);

@@ -9,14 +9,13 @@ import java.util.Collections
 open class User(
     val username: String,
     var email: String?,
-    var isLdapAuthenticated: Boolean,
     var bytesStreamed: Long,
     var bytesDownloaded: Long,
     var bytesUploaded: Long,
     open var roles: Set<Role>
 ) {
     constructor(username: String, email: String?) : this(
-        username, email, false, 0, 0, 0, Collections.emptySet()
+        username, email, 0, 0, 0, Collections.emptySet()
     )
 
     val isAdminRole: Boolean get() = roles.contains(Role.ADMIN)

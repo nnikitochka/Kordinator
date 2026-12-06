@@ -46,7 +46,6 @@ object LegacyPasswordEncoders {
     @JvmStatic
     fun create(): Map<String, PasswordEncoder> = linkedMapOf(
         "bcrypt" to BcryptEncoder(),
-        "ldap" to LdapShaEncoder(),
         "MD4" to MessageDigestEncoder("MD4"),
         "MD5" to MessageDigestEncoder("MD5"),
         "pbkdf2" to Pbkdf2Encoder(),
@@ -106,28 +105,6 @@ object LegacyPasswordEncoders {
 
         override fun upgradeEncoding(encodedPassword: String): Boolean =
             runCatching { encodedPassword.substring(4, 6).toInt() < 10 }.getOrDefault(false)
-    }
-
-    private class LdapShaEncoder : PasswordEncoder {
-        override fun encode(rawPassword: CharSequence): String {
-            val salt = randomBytes(8)
-            val sha = MessageDigest.getInstance("SHA-1")
-            sha.update(utf8(rawPassword.toString()))
-            val digest = sha.digest(salt)
-            return "{SSHA}" + Base64.getEncoder().encodeToString(digest + salt)
-        }
-
-        override fun matches(rawPassword: CharSequence, encodedPassword: String): Boolean = runCatching {
-            val prefixEnd = encodedPassword.indexOf('}')
-            if (prefixEnd < 0) return@runCatching MessageDigest.isEqual(utf8(rawPassword.toString()), utf8(encodedPassword))
-            val prefix = encodedPassword.substring(0, prefixEnd + 1).uppercase()
-            val payload = base64Decoder.decode(encodedPassword.substring(prefixEnd + 1))
-            val salted = prefix == "{SSHA}"
-            if (!salted && prefix != "{SHA}") return@runCatching false
-            val salt = if (salted) payload.copyOfRange(20, payload.size) else byteArrayOf()
-            val hash = MessageDigest.getInstance("SHA-1").digest(utf8(rawPassword.toString()) + salt)
-            MessageDigest.isEqual(if (salted) hash + salt else hash, payload)
-        }.getOrDefault(false)
     }
 
     private class MessageDigestEncoder(private val algorithm: String) : PasswordEncoder {

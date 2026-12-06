@@ -103,21 +103,6 @@ interface SettingsTranscodingAccess {
     fun setSubtitlesExtractionCommand(command: String?)
 }
 
-interface SettingsLdapAccess {
-    fun isLdapEnabled(): Boolean
-    fun setLdapEnabled(enabled: Boolean)
-    fun getLdapUrl(): String?
-    fun setLdapUrl(url: String?)
-    fun getLdapSearchFilter(): String
-    fun setLdapSearchFilter(filter: String?)
-    fun getLdapManagerDn(): String?
-    fun setLdapManagerDn(dn: String?)
-    fun getLdapManagerPassword(): String?
-    fun setLdapManagerPassword(password: String?)
-    fun isLdapAutoShadowing(): Boolean
-    fun setLdapAutoShadowing(enabled: Boolean)
-}
-
 interface SettingsMailAccess {
     fun getSmtpServer(): String?
     fun setSmtpServer(server: String?)

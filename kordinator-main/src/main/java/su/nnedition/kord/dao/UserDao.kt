@@ -96,7 +96,7 @@ class UserDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
         inTransaction {
             val sql = "insert into users ($USER_COLUMNS) values (${questionMarks(USER_COLUMNS)})"
             update(
-                sql, user.username, user.email, user.isLdapAuthenticated,
+                sql, user.username, user.email,
                 user.bytesStreamed, user.bytesDownloaded, user.bytesUploaded, Util.toJson(user.roles)
             )
             createCredential(credential)
@@ -113,10 +113,10 @@ class UserDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
     }
 
     fun updateUser(user: User) {
-        val sql = "update users set email=?, ldap_authenticated=?, bytes_streamed=?, bytes_downloaded=?, " +
+        val sql = "update users set email=?, bytes_streamed=?, bytes_downloaded=?, " +
             "bytes_uploaded=?, roles=? where username=?"
         update(
-            sql, user.email, user.isLdapAuthenticated, user.bytesStreamed, user.bytesDownloaded,
+            sql, user.email, user.bytesStreamed, user.bytesDownloaded,
             user.bytesUploaded, Util.toJson(user.roles), user.username
         )
     }
@@ -160,7 +160,7 @@ class UserDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
                 ?: emptySet()
             val roles = User.Role.values().filter { it.name in roleNames }.toSet()
             return User(
-                rs.getString("username"), rs.getString("email"), rs.getBoolean("ldap_authenticated"),
+                rs.getString("username"), rs.getString("email"),
                 rs.getLong("bytes_streamed"), rs.getLong("bytes_downloaded"), rs.getLong("bytes_uploaded"), roles
             )
         }
@@ -173,7 +173,7 @@ class UserDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
 
     private companion object {
         private const val USER_COLUMNS =
-            "username, email, ldap_authenticated, bytes_streamed, bytes_downloaded, bytes_uploaded, roles"
+            "username, email, bytes_streamed, bytes_downloaded, bytes_uploaded, roles"
         private const val USER_SETTINGS_COLUMNS = "username, settings"
         private const val USER_CREDENTIALS_COLUMNS =
             "username, app_username, credential, encoder, app, created, updated, expiration, comment"

@@ -123,10 +123,9 @@ fun Route.adminSettingsRoutes(
             ?: return@get call.respondJson(ApiError("unavailable", "Settings are not configured"), HttpStatusCode.ServiceUnavailable)
         call.respondJson(AdvancedSettingsResponse(
                 settings.getDownloadBitrateLimit(), settings.getUploadBitrateLimit(),
-                settings.getLdapUrl().orEmpty(), settings.getLdapSearchFilter().orEmpty(), settings.getLdapManagerDn().orEmpty(),
                 settings.getSmtpServer().orEmpty(), settings.getSmtpEncryption().orEmpty(), settings.getSmtpPort().orEmpty(),
                 settings.getSmtpUser().orEmpty(), settings.getSmtpFrom().orEmpty(), settings.getRecaptchaSiteKey().orEmpty(),
-                settings.getBrand(), settings.isLdapEnabled(), settings.isLdapAutoShadowing(), settings.isCaptchaEnabled(),
+                settings.getBrand(), settings.isCaptchaEnabled(),
         ))
     }
     put("/admin/settings/advanced") {

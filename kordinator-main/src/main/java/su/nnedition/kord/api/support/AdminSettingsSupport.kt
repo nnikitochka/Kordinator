@@ -101,19 +101,13 @@ internal fun updateAdvancedSettings(settings: SettingsService, request: UpdateAd
     require(request.smtpEncryption in setOf("None", "STARTTLS", "SSL/TLS")) { "Invalid SMTP encryption" }
     settings.setDownloadBitrateLimit(request.downloadLimit)
     settings.setUploadBitrateLimit(request.uploadLimit)
-    settings.setLdapUrl(request.ldapUrl)
-    settings.setLdapSearchFilter(request.ldapSearchFilter)
-    settings.setLdapManagerDn(request.ldapManagerDn)
     settings.setSmtpServer(request.smtpServer)
     settings.setSmtpEncryption(request.smtpEncryption)
     settings.setSmtpPort(request.smtpPort)
     settings.setSmtpUser(request.smtpUser)
     settings.setSmtpFrom(request.smtpFrom)
     settings.setRecaptchaSiteKey(request.recaptchaSiteKey)
-    settings.setLdapEnabled(request.ldapEnabled)
-    settings.setLdapAutoShadowing(request.ldapAutoShadowing)
     settings.setCaptchaEnabled(request.captchaEnabled)
-    request.ldapManagerPassword?.takeIf { it.isNotEmpty() }?.let { settings.setLdapManagerPassword(it) }
     request.smtpPassword?.takeIf { it.isNotEmpty() }?.let { settings.setSmtpPassword(it) }
     request.recaptchaSecretKey?.takeIf { it.isNotEmpty() }?.let { settings.setRecaptchaSecretKey(it) }
     settings.save()

@@ -48,7 +48,7 @@ class KtorAdvancedSettingsTest {
                 val read = client.get("/api/v1/admin/settings/advanced") { bearerAuth(adminToken) }
                 assertEquals(HttpStatusCode.OK, read.status)
                 assertTrue(read.bodyAsText().contains("Kordinator"))
-                assertFalse(read.bodyAsText().contains("ldapManagerPassword"))
+                assertFalse(read.bodyAsText().contains("ldap"))
                 assertFalse(read.bodyAsText().contains("smtpPassword"))
                 assertFalse(read.bodyAsText().contains("recaptchaSecretKey"))
 
@@ -57,10 +57,9 @@ class KtorAdvancedSettingsTest {
                     contentType(ContentType.Application.Json)
                     setBody("""{
                         "downloadLimit":1000,"uploadLimit":2000,
-                        "ldapUrl":"","ldapSearchFilter":"","ldapManagerDn":"",
                         "smtpServer":"mail.example","smtpEncryption":"STARTTLS","smtpPort":"587",
                         "smtpUser":"music","smtpFrom":"music@example","recaptchaSiteKey":"site",
-                        "ldapEnabled":false,"ldapAutoShadowing":false,"captchaEnabled":false,
+                        "captchaEnabled":false,
                         "smtpPassword":"new-secret"
                     }""")
                 }

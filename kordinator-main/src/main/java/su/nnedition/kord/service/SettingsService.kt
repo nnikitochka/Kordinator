@@ -18,7 +18,6 @@ import su.nnedition.kord.runtime.RuntimeConfiguration
 import su.nnedition.kord.service.settings.SettingsCatalogAccess
 import su.nnedition.kord.service.settings.SettingsCredentialAccess
 import su.nnedition.kord.service.settings.SettingsDatabaseAccess
-import su.nnedition.kord.service.settings.SettingsLdapAccess
 import su.nnedition.kord.service.settings.SettingsMailAccess
 import su.nnedition.kord.service.settings.SettingsOperationalAccess
 import su.nnedition.kord.service.settings.SettingsPresentationAccess
@@ -38,7 +37,6 @@ class SettingsService private constructor(
     SettingsOperationalAccess by components.operationalPreferences,
     SettingsRateLimitAccess by components.rateLimitPreferences,
     SettingsTranscodingAccess by components.transcodingPreferences,
-    SettingsLdapAccess by components.ldapPreferences,
     SettingsMailAccess by components.mailPreferences,
     SettingsDatabaseAccess by components.databasePreferences,
     SettingsCredentialAccess by components.credentialPreferences,

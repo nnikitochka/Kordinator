@@ -71,12 +71,6 @@ public class SettingsServiceTestCase {
         assertEquals("Wrong default index creation hour.", 3, settingsService.getIndexCreationHour());
         assertTrue("Wrong default playlist folder.", settingsService.getPlaylistFolder().endsWith("playlists"));
         assertEquals("Wrong default theme.", "default", settingsService.getThemeId());
-        assertEquals("Wrong default LDAP enabled.", false, settingsService.isLdapEnabled());
-        assertEquals("Wrong default LDAP URL.", "ldap://host.domain.com:389/cn=Users,dc=domain,dc=com", settingsService.getLdapUrl());
-        assertNull("Wrong default LDAP manager DN.", settingsService.getLdapManagerDn());
-        assertNull("Wrong default LDAP manager password.", settingsService.getLdapManagerPassword());
-        assertEquals("Wrong default LDAP search filter.", "(sAMAccountName={0})", settingsService.getLdapSearchFilter());
-        assertEquals("Wrong default LDAP auto-shadowing.", false, settingsService.isLdapAutoShadowing());
         assertNull("Wrong default SMTP server.", settingsService.getSmtpServer());
         assertEquals("Wrong default SMTP port.", "25", settingsService.getSmtpPort());
         assertEquals("Wrong default SMTP encryption.", "None", settingsService.getSmtpEncryption());
@@ -158,12 +152,6 @@ public class SettingsServiceTestCase {
         settingsService.setThemeId("dark");
         settingsService.setIndexCreationInterval(4);
         settingsService.setIndexCreationHour(9);
-        settingsService.setLdapEnabled(true);
-        settingsService.setLdapUrl("newLdapUrl");
-        settingsService.setLdapManagerDn("admin");
-        settingsService.setLdapManagerPassword("secret");
-        settingsService.setLdapSearchFilter("newLdapSearchFilter");
-        settingsService.setLdapAutoShadowing(true);
         settingsService.setSmtpServer("smtp.example.test");
         settingsService.setSmtpPort("587");
         settingsService.setSmtpEncryption("STARTTLS");
@@ -211,12 +199,6 @@ public class SettingsServiceTestCase {
         assertEquals("Wrong theme.", "dark", ss.getThemeId());
         assertEquals("Wrong index creation interval.", 4, ss.getIndexCreationInterval());
         assertEquals("Wrong index creation hour.", 9, ss.getIndexCreationHour());
-        assertTrue("Wrong LDAP enabled.", settingsService.isLdapEnabled());
-        assertEquals("Wrong LDAP URL.", "newLdapUrl", settingsService.getLdapUrl());
-        assertEquals("Wrong LDAP manager DN.", "admin", settingsService.getLdapManagerDn());
-        assertEquals("Wrong LDAP manager password.", "secret", settingsService.getLdapManagerPassword());
-        assertEquals("Wrong LDAP search filter.", "newLdapSearchFilter", settingsService.getLdapSearchFilter());
-        assertTrue("Wrong LDAP auto-shadowing.", settingsService.isLdapAutoShadowing());
         assertEquals("Wrong SMTP server.", "smtp.example.test", ss.getSmtpServer());
         assertEquals("Wrong SMTP port.", "587", ss.getSmtpPort());
         assertEquals("Wrong SMTP encryption.", "STARTTLS", ss.getSmtpEncryption());
