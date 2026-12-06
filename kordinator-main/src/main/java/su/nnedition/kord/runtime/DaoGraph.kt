@@ -11,7 +11,6 @@ data class DaoGraph(
     val mediaFileDao: MediaFileDao,
     val musicFolderDao: MusicFolderDao,
     val playQueueDao: PlayQueueDao,
-    val shareDao: ShareDao,
     val transcodingDao: TranscodingDao,
     val userDao: UserDao,
 )
@@ -28,7 +27,6 @@ class DaoFactory {
             mediaFileDao = MediaFileDao(jdbcHelper),
             musicFolderDao = MusicFolderDao(jdbcHelper).apply { register() },
             playQueueDao = PlayQueueDao(jdbcHelper).apply { register() },
-            shareDao = ShareDao(jdbcHelper).apply { register() },
             transcodingDao = TranscodingDao(jdbcHelper).apply { register() },
             userDao = UserDao(jdbcHelper),
         )

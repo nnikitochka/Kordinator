@@ -3,7 +3,6 @@ package su.nnedition.kord.runtime
 import su.nnedition.kord.dao.ArtistDao
 import su.nnedition.kord.dao.DatabaseDao
 import su.nnedition.kord.dao.MediaFileDao
-import su.nnedition.kord.dao.ShareDao
 import su.nnedition.kord.service.AudioScrobblerService
 import su.nnedition.kord.service.CaptionService
 import su.nnedition.kord.service.DatabaseService
@@ -15,7 +14,6 @@ import su.nnedition.kord.service.MusicIndexService
 import su.nnedition.kord.service.SecurityService
 import su.nnedition.kord.service.ServerInfoService
 import su.nnedition.kord.service.SettingsService
-import su.nnedition.kord.service.ShareService
 import su.nnedition.kord.service.StatusService
 import su.nnedition.kord.service.TaskSchedulingService
 import su.nnedition.kord.service.VersionService
@@ -30,7 +28,6 @@ internal class RuntimeApplicationComposition(private val context: RuntimeComposi
     private var musicIndexService: MusicIndexService? = null
     private var databaseService: DatabaseService? = null
     private var lastFmService: LastFmService? = null
-    private var shareService: ShareService? = null
     private var audioScrobblerService: AudioScrobblerService? = null
     private var captionService: CaptionService? = null
 
@@ -106,16 +103,6 @@ internal class RuntimeApplicationComposition(private val context: RuntimeComposi
             lastFmService!!.init()
         }
         return@synchronized lastFmService!!
-    }
-
-    override fun createShareService(
-        shareDao: ShareDao,
-        mediaFileService: MediaFileService,
-    ): ShareService = synchronized(context.lock) {
-        if (shareService == null) {
-            shareService = RuntimeApplicationServiceFactory.createShareService(shareDao, mediaFileService)
-        }
-        return@synchronized shareService!!
     }
 
     override fun createAudioScrobblerService(

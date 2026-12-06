@@ -74,7 +74,6 @@ class RuntimeCompositionRootGraphTest {
         DatabaseDao databaseDao = daoGraph.getDatabaseDao();
         MediaFileDao mediaFileDao = daoGraph.getMediaFileDao();
         MusicFolderDao musicFolderDao = daoGraph.getMusicFolderDao();
-        ShareDao shareDao = daoGraph.getShareDao();
         TranscodingDao transcodingDao = daoGraph.getTranscodingDao();
 
         su.nnedition.kord.service.search.AnalyzerFactory analyzerFactory = runtimeRoot.createAnalyzerFactory();
@@ -94,7 +93,6 @@ class RuntimeCompositionRootGraphTest {
         assertNotNull(databaseDao);
         assertNotNull(mediaFileDao);
         assertNotNull(musicFolderDao);
-        assertNotNull(shareDao);
         assertNotNull(transcodingDao);
 
         // Cache & Settings
@@ -178,8 +176,6 @@ class RuntimeCompositionRootGraphTest {
         assertNotNull(jwtSecurityService);
         LastFmService lastFmService = runtimeRoot.createLastFmService(mediaFileDao, mediaFileService, artistDao);
         assertSame(lastFmService, runtimeRoot.createLastFmService(mediaFileDao, mediaFileService, artistDao));
-        ShareService shareService = runtimeRoot.createShareService(daoGraph.getShareDao(), mediaFileService);
-        assertSame(shareService, runtimeRoot.createShareService(daoGraph.getShareDao(), mediaFileService));
         CaptionService captionService = runtimeRoot.createCaptionService(mediaFileService, mediaFolderService,
                 settingsService, metaDataParserFactory);
         assertSame(captionService, runtimeRoot.createCaptionService(mediaFileService, mediaFolderService,

@@ -3,7 +3,6 @@ package su.nnedition.kord.runtime
 import su.nnedition.kord.dao.ArtistDao
 import su.nnedition.kord.dao.DatabaseDao
 import su.nnedition.kord.dao.MediaFileDao
-import su.nnedition.kord.dao.ShareDao
 import su.nnedition.kord.service.AudioScrobblerService
 import su.nnedition.kord.service.CaptionService
 import su.nnedition.kord.service.DatabaseService
@@ -14,7 +13,6 @@ import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.SecurityService
 import su.nnedition.kord.service.ServerInfoService
 import su.nnedition.kord.service.SettingsService
-import su.nnedition.kord.service.ShareService
 import su.nnedition.kord.service.StatusService
 import su.nnedition.kord.service.TaskSchedulingService
 
@@ -44,10 +42,6 @@ object RuntimeApplicationServiceFactory {
     @JvmStatic
     fun createLastFmService(mediaFileDao: MediaFileDao, mediaFileService: MediaFileService,
                             artistDao: ArtistDao) = LastFmService(mediaFileDao, mediaFileService, artistDao)
-
-    @JvmStatic
-    fun createShareService(shareDao: ShareDao, mediaFileService: MediaFileService) =
-        ShareService(shareDao, mediaFileService)
 
     @JvmStatic
     fun createAudioScrobblerService(settingsService: SettingsService, securityService: SecurityService) =
