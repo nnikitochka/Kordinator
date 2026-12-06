@@ -66,7 +66,6 @@ class ArtworkSearchService(
         const val MAX_RESULTS = 50
         const val MAX_ARTWORK_BYTES = 20 * 1024 * 1024
         val ALLOWED_ARTWORK_HOSTS = setOf("lastfm.freetls.fastly.net", "lastfm-img2.akamaized.net")
-        const val LAST_FM_API_KEY = "ece4499898a9440896dfdce5dab26bbf"
 
         fun downloadLastFmArtwork(uri: URI): ByteArray {
             val client = HttpClient.newBuilder()

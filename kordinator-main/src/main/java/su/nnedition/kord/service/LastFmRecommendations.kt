@@ -24,9 +24,9 @@ internal class LastFmRecommendations(
     ): List<MediaFile> {
         val result = ArrayList<MediaFile>()
         if (mediaFile == null) return result
-        val artistName = artistName(mediaFile)
+        val artistName = mediaFile.lastFmArtistName()
         try {
-            val similarArtists = LastFmArtist.getSimilar(canonicalArtistName(artistName), API_KEY)
+            val similarArtists = LastFmArtist.getSimilar(canonicalArtistName(artistName), LAST_FM_API_KEY)
             for (lastFmArtist in similarArtists) {
                 val similarArtist = mediaFileDao.getArtistByName(lastFmArtist.name, musicFolders)
                 if (similarArtist != null) {
@@ -59,7 +59,7 @@ internal class LastFmRecommendations(
     ): List<su.nnedition.kord.domain.Artist> {
         val result = ArrayList<su.nnedition.kord.domain.Artist>()
         try {
-            val similarArtists = LastFmArtist.getSimilar(canonicalArtistName(artist.name), API_KEY)
+            val similarArtists = LastFmArtist.getSimilar(canonicalArtistName(artist.name), LAST_FM_API_KEY)
             for (lastFmArtist in similarArtists) {
                 val similarArtist = artistDao.getArtist(lastFmArtist.name, musicFolders)
                 if (similarArtist != null) {
@@ -96,7 +96,7 @@ internal class LastFmRecommendations(
 
     fun getSimilarSongs(mediaFile: MediaFile, count: Int, musicFolders: List<MusicFolder>): List<MediaFile> {
         val similarSongs = ArrayList<MediaFile>()
-        val artistName = artistName(mediaFile)
+        val artistName = mediaFile.lastFmArtistName()
         val artist = mediaFileDao.getArtistByName(artistName!!, musicFolders)
         if (artist != null) similarSongs.addAll(mediaFileService.getRandomSongsForParent(artist, count))
         for (similarArtist in getSimilarArtists(mediaFile, 100, false, musicFolders)) {
@@ -110,7 +110,7 @@ internal class LastFmRecommendations(
         try {
             if (org.apache.commons.lang.StringUtils.isBlank(artistName) || count <= 0) return emptyList()
             val result = ArrayList<MediaFile>()
-            for (topTrack: Track in LastFmArtist.getTopTracks(artistName, API_KEY)) {
+            for (topTrack: Track in LastFmArtist.getTopTracks(artistName, LAST_FM_API_KEY)) {
                 val song = mediaFileDao.getSongByArtistAndTitle(artistName, topTrack.name, musicFolders)
                 if (song != null) {
                     result.add(song)
@@ -126,13 +126,7 @@ internal class LastFmRecommendations(
 
     private fun canonicalArtistName(artistName: String?): String? = LastFmMetadataClient().canonicalArtistName(artistName)
 
-    private fun artistName(mediaFile: MediaFile): String? = when {
-        mediaFile.isAlbum || mediaFile.isFile -> mediaFile.albumArtist ?: mediaFile.artist
-        else -> mediaFile.name
-    }
-
     companion object {
-        private const val API_KEY = "ece4499898a9440896dfdce5dab26bbf"
         private val log = LoggerFactory.getLogger(LastFmRecommendations::class.java)
     }
 }

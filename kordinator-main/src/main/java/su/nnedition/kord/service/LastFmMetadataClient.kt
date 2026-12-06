@@ -13,13 +13,13 @@ import java.util.regex.Pattern
 /** Fetches Last.fm biographies and album notes and normalizes their wiki markup. */
 internal class LastFmMetadataClient {
     fun getArtistBio(mediaFile: MediaFile, locale: Locale): ArtistBio? =
-        getArtistBio(canonicalArtistName(artistName(mediaFile)), locale)
+        getArtistBio(canonicalArtistName(mediaFile.lastFmArtistName()), locale)
 
     fun getArtistBio(artist: su.nnedition.kord.domain.Artist, locale: Locale): ArtistBio? =
         getArtistBio(canonicalArtistName(artist.name), locale)
 
     fun getAlbumNotes(mediaFile: MediaFile): AlbumNotes? =
-        getAlbumNotes(canonicalArtistName(artistName(mediaFile)), mediaFile.albumName)
+        getAlbumNotes(canonicalArtistName(mediaFile.lastFmArtistName()), mediaFile.albumName)
 
     fun getAlbumNotes(album: su.nnedition.kord.domain.Album): AlbumNotes? =
         getAlbumNotes(canonicalArtistName(album.artist), album.name)
@@ -27,7 +27,7 @@ internal class LastFmMetadataClient {
     fun canonicalArtistName(artistName: String?): String? {
         try {
             if (artistName == null) return null
-            val info = LastFmArtist.getInfo(artistName, API_KEY) ?: return null
+            val info = LastFmArtist.getInfo(artistName, LAST_FM_API_KEY) ?: return null
             val redirect = redirectedArtist(processWikiText(info.wikiSummary))
             return redirect ?: artistName
         } catch (failure: Throwable) {
@@ -39,7 +39,7 @@ internal class LastFmMetadataClient {
     private fun getArtistBio(artistName: String?, locale: Locale): ArtistBio? {
         try {
             if (artistName == null) return null
-            val info = LastFmArtist.getInfo(artistName, locale, null, API_KEY) ?: return null
+            val info = LastFmArtist.getInfo(artistName, locale, null, LAST_FM_API_KEY) ?: return null
             return ArtistBio(
                 processWikiText(info.wikiSummary)!!,
                 info.mbid,
@@ -57,7 +57,7 @@ internal class LastFmMetadataClient {
     private fun getAlbumNotes(artistName: String?, albumName: String?): AlbumNotes? {
         if (artistName == null || albumName == null) return null
         try {
-            val info = LastFmAlbum.getInfo(artistName, albumName, API_KEY) ?: return null
+            val info = LastFmAlbum.getInfo(artistName, albumName, LAST_FM_API_KEY) ?: return null
             return AlbumNotes(
                 processWikiText(info.wikiSummary),
                 info.mbid,
@@ -91,13 +91,7 @@ internal class LastFmMetadataClient {
         return if (processed != null && processed.startsWith("This is an incorrect tag")) null else processed
     }
 
-    private fun artistName(mediaFile: MediaFile): String? = when {
-        mediaFile.isAlbum || mediaFile.isFile -> mediaFile.albumArtist ?: mediaFile.artist
-        else -> mediaFile.name
-    }
-
     companion object {
-        private const val API_KEY = "ece4499898a9440896dfdce5dab26bbf"
         private val log = LoggerFactory.getLogger(LastFmMetadataClient::class.java)
         private val REDIRECT_PATTERN = Pattern.compile(
             "((This is mistagged for)|(Fix your tags to)).*class=\"bbcode_artist\">(.*?)</a>"
