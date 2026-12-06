@@ -73,7 +73,7 @@ open class PlaylistRuntimeStorage(
 
     fun delete(id: Int): Boolean {
         val ownerId = playlists.runtimeOwnerId(id.toLong()) ?: return false
-        return playlists.deleteRuntime(ownerId, id.toLong())
+        return playlists.delete(ownerId, id.toLong())
     }
 
     private fun project(id: Long): Playlist? {

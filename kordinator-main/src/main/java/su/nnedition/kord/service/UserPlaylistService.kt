@@ -46,11 +46,12 @@ class UserPlaylistService(
         if (isPublic) runtimeGet(connection, id) else null
     }
 
-    fun runtimeTrackIds(id: Long): List<Long> = dataSource.connection.use { connection ->
+    fun runtimeTrackIds(id: Long): List<Long> = dataSource.connection.use { connection -> trackIds(connection, id) }
+
+    private fun trackIds(connection: Connection, id: Long): List<Long> =
         connection.prepareStatement("SELECT track_id FROM user_playlist_track WHERE playlist_id=? ORDER BY position").use { statement ->
             statement.setLong(1, id); statement.executeQuery().use { rows -> buildList { while (rows.next()) add(rows.getLong(1)) } }
         }
-    }
 
     fun runtimeUserId(username: String): Long? = dataSource.connection.use { connection ->
         connection.prepareStatement("SELECT id FROM local_user WHERE username=? AND enabled=TRUE").use { statement ->
@@ -70,17 +71,8 @@ class UserPlaylistService(
         }
     }
 
-    fun deleteRuntime(ownerId: Long, playlistId: Long): Boolean = dataSource.connection.use { connection ->
-        connection.prepareStatement("DELETE FROM user_playlist WHERE id=? AND owner_id=?").use { statement ->
-            statement.setLong(1, playlistId); statement.setLong(2, ownerId); statement.executeUpdate() == 1
-        }
-    }
-
     fun replaceRuntimeTracks(ownerId: Long, playlistId: Long, ids: List<Long>): Boolean = transaction { connection ->
-        val owned = connection.prepareStatement("SELECT 1 FROM user_playlist WHERE id=? AND owner_id=?").use { statement ->
-            statement.setLong(1, playlistId); statement.setLong(2, ownerId); statement.executeQuery().use { it.next() }
-        }
-        if (!owned) return@transaction false
+        if (!owns(connection, ownerId, playlistId)) return@transaction false
         requireTracksExist(ids, null)
         replaceTracks(connection, playlistId, ids)
         true
@@ -207,12 +199,7 @@ class UserPlaylistService(
             }
         } ?: return null
 
-        val coreTrackIds = connection.prepareStatement(
-            "SELECT track_id FROM user_playlist_track WHERE playlist_id = ? ORDER BY position",
-        ).use { statement ->
-            statement.setLong(1, playlistId)
-            statement.executeQuery().use { rows -> buildList { while (rows.next()) add(rows.getLong(1)) } }
-        }
+        val coreTrackIds = trackIds(connection, playlistId)
         val tracks = mediaCatalog.tracksByCoreIds(coreTrackIds, accessibleLibraryIds)
         return UserPlaylist(playlistId, header.name, header.createdAt, header.updatedAt, tracks, header.visibility, header.description)
     }
@@ -224,9 +211,7 @@ class UserPlaylistService(
                 rows.getString(1), rows.getTimestamp(2).toInstant(), rows.getTimestamp(3).toInstant(), rows.getString(4), rows.getString(5),
             ) else null }
         } ?: return null
-        val ids = connection.prepareStatement("SELECT track_id FROM user_playlist_track WHERE playlist_id=? ORDER BY position").use { statement ->
-            statement.setLong(1, playlistId); statement.executeQuery().use { rows -> buildList { while (rows.next()) add(rows.getLong(1)) } }
-        }
+        val ids = trackIds(connection, playlistId)
         return UserPlaylist(playlistId, header.name, header.createdAt, header.updatedAt, mediaCatalog.tracksByCoreIds(ids, null), header.visibility, header.description)
     }
 
