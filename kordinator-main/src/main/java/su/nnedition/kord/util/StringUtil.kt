@@ -130,16 +130,6 @@ object StringUtil {
     fun utf8HexEncode(value: String?): String? = value?.let { String(Hex.encodeHex(it.toByteArray(StandardCharsets.UTF_8))) }
 
     @JvmStatic
-    fun decodeSubsonicPassword(value: String?): String? {
-        if (value == null || !value.startsWith("enc:")) return value
-        return try {
-            utf8HexDecode(value.substring(4))
-        } catch (_: Exception) {
-            value
-        }
-    }
-
-    @JvmStatic
     @Throws(DecoderException::class)
     fun utf8HexDecode(value: String?): String? =
         value?.let { String(Hex.decodeHex(it.toCharArray()), StandardCharsets.UTF_8) }

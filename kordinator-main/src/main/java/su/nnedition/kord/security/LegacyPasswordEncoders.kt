@@ -34,7 +34,7 @@ object LegacyPasswordEncoders {
 
     @JvmField
     val NONLEGACY_ENCODERS: Set<String> = CODECS.keys.filterNot {
-        it.contains("legacy") || it.contains("salttoken")
+        it.contains("legacy")
     }.toSet()
 
     @JvmField
@@ -57,13 +57,8 @@ object LegacyPasswordEncoders {
         "noop" to NoopEncoder,
         "hex" to HexPasswordEncoder.instance,
         "encrypted-AES-GCM" to AesGcmPasswordEncoder(),
-        "noopsalttoken" to SaltedTokenPasswordEncoder(NoopEncoder),
-        "hexsalttoken" to SaltedTokenPasswordEncoder(HexPasswordEncoder.instance),
-        "encrypted-AES-GCMsalttoken" to SaltedTokenPasswordEncoder(AesGcmPasswordEncoder()),
         "legacynoop" to NoopEncoder,
         "legacyhex" to HexPasswordEncoder.instance,
-        "legacynoopsalttoken" to SaltedTokenPasswordEncoder(NoopEncoder),
-        "legacyhexsalttoken" to SaltedTokenPasswordEncoder(HexPasswordEncoder.instance),
     )
 
     @JvmStatic
@@ -85,7 +80,6 @@ object LegacyPasswordEncoders {
         if (generatedKeys) settingsService.save()
         val aes = AesGcmPasswordEncoder(keyPass, keySalt)
         CODECS["encrypted-AES-GCM"] = aes
-        CODECS["encrypted-AES-GCMsalttoken"] = SaltedTokenPasswordEncoder(aes)
     }
 
     private object NoopEncoder : PasswordEncoder, PasswordDecoder {
