@@ -2,7 +2,6 @@ package su.nnedition.kord.runtime
 
 import su.nnedition.kord.dao.AlbumDao
 import su.nnedition.kord.dao.ArtistDao
-import su.nnedition.kord.dao.AvatarDao
 import su.nnedition.kord.dao.MediaFileDao
 import su.nnedition.kord.dao.UserDao
 import su.nnedition.kord.service.ConfigurationPropertiesService
@@ -22,11 +21,10 @@ object RuntimeSettingsServiceFactory {
     @JvmStatic
     fun createSettingsService(
         userDao: UserDao,
-        avatarDao: AvatarDao,
         configuration: RuntimeConfiguration,
         cacheManager: CacheManager,
         propertiesService: ConfigurationPropertiesService,
-    ) = SettingsService(userDao, avatarDao, configuration, cacheManager, propertiesService)
+    ) = SettingsService(userDao, configuration, cacheManager, propertiesService)
 
     @JvmStatic
     fun createGeneralSettingsAdministrationService(

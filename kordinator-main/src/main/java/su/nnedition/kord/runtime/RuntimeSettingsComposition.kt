@@ -36,7 +36,7 @@ internal class RuntimeSettingsComposition(private val context: RuntimeCompositio
             }
             val daos = context.persistenceGraph!!.daos
             settingsService = RuntimeSettingsServiceFactory.createSettingsService(
-                    daos.userDao, daos.avatarDao, context.configuration, context.root.createCacheManager(),
+                    daos.userDao, context.configuration, context.root.createCacheManager(),
                     createConfigurationPropertiesService())
             settingsService!!.init()
         }

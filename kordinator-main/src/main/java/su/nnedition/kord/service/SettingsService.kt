@@ -8,7 +8,6 @@ import java.util.function.Function
 import java.util.function.Supplier
 import java.util.regex.Pattern
 import javax.cache.CacheManager
-import su.nnedition.kord.dao.AvatarDao
 import su.nnedition.kord.dao.UserDao
 import su.nnedition.kord.domain.Avatar
 import su.nnedition.kord.domain.CoverArtSource
@@ -47,14 +46,12 @@ class SettingsService private constructor(
 
     constructor(
         userDao: UserDao,
-        avatarDao: AvatarDao,
         configuration: RuntimeConfiguration,
         cacheManager: CacheManager?,
         properties: ConfigurationPropertiesService,
     ) : this(
         SettingsServiceComponents.create(
             userDao,
-            avatarDao,
             { key -> configuration.getProperty(key) },
             cacheManager,
             properties,

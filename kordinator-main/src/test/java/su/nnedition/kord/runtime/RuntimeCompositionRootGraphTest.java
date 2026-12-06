@@ -69,7 +69,6 @@ class RuntimeCompositionRootGraphTest {
         PlayQueueDao playQueueDao = daoGraph.getPlayQueueDao();
         AlbumDao albumDao = daoGraph.getAlbumDao();
         ArtistDao artistDao = daoGraph.getArtistDao();
-        AvatarDao avatarDao = daoGraph.getAvatarDao();
         CoverArtDao coverArtDao = daoGraph.getCoverArtDao();
         DatabaseDao databaseDao = daoGraph.getDatabaseDao();
         MediaFileDao mediaFileDao = daoGraph.getMediaFileDao();
@@ -88,7 +87,6 @@ class RuntimeCompositionRootGraphTest {
         assertNotNull(playQueueDao);
         assertNotNull(albumDao);
         assertNotNull(artistDao);
-        assertNotNull(avatarDao);
         assertNotNull(coverArtDao);
         assertNotNull(databaseDao);
         assertNotNull(mediaFileDao);

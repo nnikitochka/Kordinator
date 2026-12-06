@@ -5,7 +5,6 @@ import su.nnedition.kord.dao.*
 data class DaoGraph(
     val albumDao: AlbumDao,
     val artistDao: ArtistDao,
-    val avatarDao: AvatarDao,
     val coverArtDao: CoverArtDao,
     val databaseDao: DatabaseDao,
     val mediaFileDao: MediaFileDao,
@@ -21,7 +20,6 @@ class DaoFactory {
         return DaoGraph(
             albumDao = AlbumDao(jdbcHelper),
             artistDao = ArtistDao(jdbcHelper),
-            avatarDao = AvatarDao(jdbcHelper),
             coverArtDao = CoverArtDao(jdbcHelper).apply { register() },
             databaseDao = DatabaseDao(jdbcHelper),
             mediaFileDao = MediaFileDao(jdbcHelper),

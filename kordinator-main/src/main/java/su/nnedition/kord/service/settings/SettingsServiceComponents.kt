@@ -2,7 +2,6 @@ package su.nnedition.kord.service.settings
 
 import javax.cache.Cache
 import javax.cache.CacheManager
-import su.nnedition.kord.dao.AvatarDao
 import su.nnedition.kord.dao.UserDao
 import su.nnedition.kord.domain.UserSettings
 import su.nnedition.kord.service.ConfigurationPropertiesService
@@ -26,7 +25,6 @@ internal class SettingsServiceComponents private constructor(
     companion object {
         fun create(
             userDao: UserDao,
-            avatarDao: AvatarDao,
             propertyLookup: Function<String, String?>,
             cacheManager: CacheManager?,
             properties: ConfigurationPropertiesService,
@@ -41,7 +39,7 @@ internal class SettingsServiceComponents private constructor(
             return SettingsServiceComponents(
                 propertyService,
                 values,
-                SettingsUserPreferences(userDao, avatarDao, userCache),
+                SettingsUserPreferences(userDao, userCache),
                 SettingsPresentationPreferences(values),
                 SettingsCatalogPreferences(values),
                 SettingsOperationalPreferences(values),

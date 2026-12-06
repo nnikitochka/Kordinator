@@ -3,7 +3,6 @@ package su.nnedition.kord.service.settings
 import com.google.common.util.concurrent.RateLimiter
 import java.util.Locale
 import java.util.regex.Pattern
-import su.nnedition.kord.domain.Avatar
 import su.nnedition.kord.domain.CoverArtSource
 import su.nnedition.kord.domain.Theme
 import su.nnedition.kord.domain.UserSettings
@@ -153,12 +152,7 @@ interface SettingsCredentialAccess {
 interface SettingsUserAccess {
     fun getUserSettings(username: String): UserSettings
     fun updateUserSettings(settings: UserSettings?)
-    fun getAllSystemAvatars(): List<Avatar>
-    fun getSystemAvatar(id: Int): Avatar?
-    fun getCustomAvatar(username: String): Avatar?
-    fun setCustomAvatar(avatar: Avatar?, username: String)
     fun setUserDao(userDao: su.nnedition.kord.dao.UserDao)
-    fun setAvatarDao(avatarDao: su.nnedition.kord.dao.AvatarDao)
 }
 
 interface SettingsPresentationAccess {
