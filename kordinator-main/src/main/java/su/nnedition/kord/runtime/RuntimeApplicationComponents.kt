@@ -9,7 +9,6 @@ import su.nnedition.kord.service.DatabaseService
 import su.nnedition.kord.service.LastFmService
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
-import su.nnedition.kord.service.MusicIndexService
 import su.nnedition.kord.service.SecurityService
 import su.nnedition.kord.service.ServerInfoService
 import su.nnedition.kord.service.SettingsService
@@ -34,11 +33,6 @@ interface RuntimeApplicationComponents {
         settingsService: SettingsService,
         taskSchedulingService: TaskSchedulingService,
     ): StatusService
-
-    fun createMusicIndexService(
-        settingsService: SettingsService,
-        mediaFileService: MediaFileService,
-    ): MusicIndexService
 
     fun createDatabaseService(
         settingsService: SettingsService,

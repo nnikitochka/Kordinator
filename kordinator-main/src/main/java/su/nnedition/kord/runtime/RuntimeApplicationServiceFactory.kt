@@ -27,10 +27,6 @@ object RuntimeApplicationServiceFactory {
         StatusService(mediaFileService, mediaFolderService, settingsService, taskSchedulingService)
 
     @JvmStatic
-    fun createMusicIndexService(settingsService: SettingsService, mediaFileService: MediaFileService) =
-        su.nnedition.kord.service.MusicIndexService(settingsService, mediaFileService)
-
-    @JvmStatic
     fun createDatabaseService(settingsService: SettingsService, databaseDao: DatabaseDao,
                               taskSchedulingService: TaskSchedulingService) =
         DatabaseService(settingsService, databaseDao, taskSchedulingService)

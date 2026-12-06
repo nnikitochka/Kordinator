@@ -9,7 +9,6 @@ import su.nnedition.kord.service.DatabaseService
 import su.nnedition.kord.service.LastFmService
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
-import su.nnedition.kord.service.MusicIndexService
 import su.nnedition.kord.service.SecurityService
 import su.nnedition.kord.service.ServerInfoService
 import su.nnedition.kord.service.SettingsService
@@ -23,7 +22,6 @@ internal class RuntimeApplicationComposition(private val context: RuntimeComposi
     private var versionService: VersionService? = null
     private var serverInfoService: ServerInfoService? = null
     private var statusService: StatusService? = null
-    private var musicIndexService: MusicIndexService? = null
     private var databaseService: DatabaseService? = null
     private var lastFmService: LastFmService? = null
     private var audioScrobblerService: AudioScrobblerService? = null
@@ -59,16 +57,6 @@ internal class RuntimeApplicationComposition(private val context: RuntimeComposi
             statusService!!.cleanup()
         }
         return@synchronized statusService!!
-    }
-
-    override fun createMusicIndexService(
-        settingsService: SettingsService,
-        mediaFileService: MediaFileService,
-    ): MusicIndexService = synchronized(context.lock) {
-        if (musicIndexService == null) {
-            musicIndexService = RuntimeApplicationServiceFactory.createMusicIndexService(settingsService, mediaFileService)
-        }
-        return@synchronized musicIndexService!!
     }
 
     override fun createDatabaseService(

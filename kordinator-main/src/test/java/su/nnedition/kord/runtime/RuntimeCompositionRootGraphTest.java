@@ -162,8 +162,6 @@ class RuntimeCompositionRootGraphTest {
         AudioScrobblerService audioScrobblerService =
                 runtimeRoot.createAudioScrobblerService(settingsService, securityService);
         assertSame(audioScrobblerService, runtimeRoot.createAudioScrobblerService(settingsService, securityService));
-        MusicIndexService musicIndexService = runtimeRoot.createMusicIndexService(settingsService, mediaFileService);
-        assertSame(musicIndexService, runtimeRoot.createMusicIndexService(settingsService, mediaFileService));
         LastFmService lastFmService = runtimeRoot.createLastFmService(mediaFileDao, mediaFileService, artistDao);
         assertSame(lastFmService, runtimeRoot.createLastFmService(mediaFileDao, mediaFileService, artistDao));
         CaptionService captionService = runtimeRoot.createCaptionService(mediaFileService, mediaFolderService,
