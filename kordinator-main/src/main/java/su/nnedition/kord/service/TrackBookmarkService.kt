@@ -1,9 +1,8 @@
 package su.nnedition.kord.service
 
-import su.nnedition.kord.service.library.scan.CatalogTrack
-import java.sql.Timestamp
 import java.time.Instant
 import javax.sql.DataSource
+import su.nnedition.kord.service.library.scan.CatalogTrack
 
 data class TrackBookmark(
     val track: CatalogTrack,
@@ -15,31 +14,14 @@ data class TrackBookmark(
 
 /** Stores track resume positions for Kordinator accounts. */
 class TrackBookmarkService(
-    private val dataSource: DataSource,
+    dataSource: DataSource,
     private val mediaCatalog: KtorCoreMediaCatalogService,
 ) {
+    private val bookmarks = MediaBookmarkStore(dataSource, BookmarkMediaType.TRACK)
+
     fun list(userId: Long, accessibleLibraryIds: Set<Long>? = null): List<TrackBookmark> {
-        val rows = dataSource.connection.use { connection ->
-            connection.prepareStatement(
-                "SELECT track_id, position_ms, comment, created_at, updated_at FROM track_bookmark WHERE user_id = ? ORDER BY updated_at DESC, track_id",
-            ).use { statement ->
-                statement.setLong(1, userId)
-                statement.executeQuery().use { result ->
-                    buildList {
-                        while (result.next()) {
-                            add(
-                                BookmarkRow(
-                                    result.getLong("track_id"), result.getLong("position_ms"), result.getString("comment"),
-                                    result.getTimestamp("created_at").toInstant(), result.getTimestamp("updated_at").toInstant(),
-                                ),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        return rows.mapNotNull { row ->
-            mediaCatalog.track(row.trackId, accessibleLibraryIds)?.let {
+        return bookmarks.list(userId).mapNotNull { row ->
+            mediaCatalog.track(row.mediaId, accessibleLibraryIds)?.let {
                 TrackBookmark(it, row.positionMillis, row.comment, row.createdAt, row.updatedAt)
             }
         }
@@ -60,48 +42,9 @@ class TrackBookmarkService(
             delete(userId, trackId)
             return true
         }
-        val now = Timestamp.from(Instant.now())
-        return dataSource.connection.use { connection ->
-            val updated = connection.prepareStatement(
-                "UPDATE track_bookmark SET position_ms = ?, comment = ?, updated_at = ? WHERE user_id = ? AND track_id = ?",
-            ).use { statement ->
-                statement.setLong(1, positionMillis)
-                statement.setString(2, comment)
-                statement.setTimestamp(3, now)
-                statement.setLong(4, userId)
-                statement.setLong(5, trackId)
-                statement.executeUpdate()
-            }
-            if (updated == 0) {
-                connection.prepareStatement(
-                    "INSERT INTO track_bookmark (user_id, track_id, position_ms, comment, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
-                ).use { statement ->
-                    statement.setLong(1, userId)
-                    statement.setLong(2, trackId)
-                    statement.setLong(3, positionMillis)
-                    statement.setString(4, comment)
-                    statement.setTimestamp(5, now)
-                    statement.setTimestamp(6, now)
-                    statement.executeUpdate()
-                }
-            }
-            true
-        }
+        bookmarks.save(userId, trackId, positionMillis, comment)
+        return true
     }
 
-    fun delete(userId: Long, trackId: Long): Boolean = dataSource.connection.use { connection ->
-        connection.prepareStatement("DELETE FROM track_bookmark WHERE user_id = ? AND track_id = ?").use { statement ->
-            statement.setLong(1, userId)
-            statement.setLong(2, trackId)
-            statement.executeUpdate() > 0
-        }
-    }
-
-    private data class BookmarkRow(
-        val trackId: Long,
-        val positionMillis: Long,
-        val comment: String?,
-        val createdAt: Instant,
-        val updatedAt: Instant,
-    )
+    fun delete(userId: Long, trackId: Long): Boolean = bookmarks.delete(userId, trackId)
 }
