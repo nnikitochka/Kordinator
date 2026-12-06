@@ -82,7 +82,6 @@ public class SettingsServiceTestCase {
         assertEquals("Wrong default SMTP encryption.", "None", settingsService.getSmtpEncryption());
         assertEquals("Wrong default SMTP from address.", "kordinator@kordinator.org", settingsService.getSmtpFrom());
         assertFalse("Wrong default CAPTCHA setting.", settingsService.isCaptchaEnabled());
-        assertNull("Wrong default JWT key.", settingsService.getJWTKey());
         assertNull("Wrong default encryption password.", settingsService.getEncryptionPassword());
         assertNull("Wrong default encryption salt.", settingsService.getEncryptionSalt());
         assertEquals("Wrong default decodable password encoder.", "encrypted-AES-GCM", settingsService.getDecodablePasswordEncoder());
@@ -174,7 +173,6 @@ public class SettingsServiceTestCase {
         settingsService.setCaptchaEnabled(true);
         settingsService.setRecaptchaSiteKey("site-key");
         settingsService.setRecaptchaSecretKey("secret-key");
-        settingsService.setJWTKey("jwt-signing-key");
         settingsService.setEncryptionPassword("encryption-password");
         settingsService.setEncryptionSalt("encryption-salt");
         settingsService.setDecodablePasswordEncoder("custom-decodable");
@@ -228,7 +226,6 @@ public class SettingsServiceTestCase {
         assertTrue("Wrong CAPTCHA setting.", ss.isCaptchaEnabled());
         assertEquals("Wrong reCAPTCHA site key.", "site-key", ss.getRecaptchaSiteKey());
         assertEquals("Wrong reCAPTCHA secret key.", "secret-key", ss.getRecaptchaSecretKey());
-        assertEquals("Wrong JWT key.", "jwt-signing-key", ss.getJWTKey());
         assertEquals("Wrong encryption password.", "encryption-password", ss.getEncryptionPassword());
         assertEquals("Wrong encryption salt.", "encryption-salt", ss.getEncryptionSalt());
         assertEquals("Wrong decodable password encoder.", "custom-decodable", ss.getDecodablePasswordEncoder());

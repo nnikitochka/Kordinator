@@ -1,7 +1,6 @@
 package su.nnedition.kord.security
 
 import com.google.common.io.BaseEncoding
-import su.nnedition.kord.service.JWTSecurityService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.security.crypto.PasswordEncoder
 import org.bouncycastle.crypto.generators.Argon2BytesGenerator
@@ -12,6 +11,7 @@ import org.bouncycastle.crypto.digests.MD4Digest
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.security.SecureRandom
+import java.math.BigInteger
 import java.util.Base64
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
@@ -72,7 +72,7 @@ object LegacyPasswordEncoders {
         var generatedKeys = false
         var keyPass = settingsService.getEncryptionPassword()
         if (keyPass.isNullOrBlank()) {
-            keyPass = JWTSecurityService.generateKey()
+            keyPass = BigInteger(130, random).toString(32)
             settingsService.setEncryptionPassword(keyPass)
             generatedKeys = true
         }

@@ -2,8 +2,6 @@ package su.nnedition.kord.service.settings
 
 /** Owns signing, encryption, and password encoder preferences. */
 internal class SettingsCredentialPreferences(private val values: SettingsValueStore) : SettingsCredentialAccess {
-    override fun getJWTKey(): String? = values.getString(KEY_JWT_KEY, null)
-    override fun setJWTKey(key: String?) = values.setProperty(KEY_JWT_KEY, key)
     override fun getEncryptionPassword(): String? = values.getString(KEY_ENCRYPTION_PASSWORD, null)
     override fun setEncryptionPassword(password: String?) = values.setProperty(KEY_ENCRYPTION_PASSWORD, password)
     override fun getEncryptionSalt(): String? = values.getString(KEY_ENCRYPTION_SALT, null)
@@ -20,7 +18,6 @@ internal class SettingsCredentialPreferences(private val values: SettingsValueSt
     override fun setPreferNonDecodablePasswords(preference: Boolean) = values.setProperty(KEY_PREFER_NON_DECODABLE, preference)
 
     private companion object {
-        const val KEY_JWT_KEY = "JWTKey"
         const val KEY_ENCRYPTION_PASSWORD = "EncryptionKeyPassword"
         const val KEY_ENCRYPTION_SALT = "EncryptionKeySalt"
         const val KEY_DECODABLE_ENCODER = "DecodablePasswordEncoder"

@@ -3,7 +3,6 @@ package su.nnedition.kord.runtime
 import su.nnedition.kord.dao.UserDao
 import su.nnedition.kord.security.CredentialEncoderRegistry
 import su.nnedition.kord.security.SubsonicCredentialAuthenticationService
-import su.nnedition.kord.service.JWTSecurityService
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.SecurityService
 import su.nnedition.kord.service.SettingsService
@@ -28,7 +27,4 @@ interface RuntimeSecurityComponents {
         credentialEncoders: CredentialEncoderRegistry,
     ): SubsonicCredentialAuthenticationService
 
-    fun createJwtSecurityService(
-        settingsService: SettingsService,
-    ): JWTSecurityService
 }

@@ -3,7 +3,6 @@ package su.nnedition.kord.runtime
 import su.nnedition.kord.dao.UserDao
 import su.nnedition.kord.security.CredentialEncoderRegistry
 import su.nnedition.kord.security.SubsonicCredentialAuthenticationService
-import su.nnedition.kord.service.JWTSecurityService
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.SecurityService
 import su.nnedition.kord.service.SettingsService
@@ -12,7 +11,6 @@ import su.nnedition.kord.service.SettingsService
 internal class RuntimeSecurityComposition(private val context: RuntimeCompositionContext) : RuntimeSecurityComponents {
     private var securityService: SecurityService? = null
     private var subsonicCredentialAuthenticationService: SubsonicCredentialAuthenticationService? = null
-    private var jwtSecurityService: JWTSecurityService? = null
     private var kordinatorSessionService: su.nnedition.kord.ktor.KordinatorSessionService? = null
 
     override fun createKordinatorSessionService(
@@ -57,12 +55,4 @@ internal class RuntimeSecurityComposition(private val context: RuntimeCompositio
         return@synchronized subsonicCredentialAuthenticationService!!
     }
 
-    override fun createJwtSecurityService(
-        settingsService: SettingsService,
-    ): JWTSecurityService = synchronized(context.lock) {
-        if (jwtSecurityService == null) {
-            jwtSecurityService = RuntimeSecurityServiceFactory.createJwtSecurityService(settingsService)
-        }
-        return@synchronized jwtSecurityService!!
-    }
 }

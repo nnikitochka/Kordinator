@@ -228,7 +228,6 @@ class RuntimeConfigurationLoaderTest {
             setProperty("spring.datasource.password", "secretPassword123")
             setProperty("DatabaseConfigEmbedPassword", "legacySecret")
             setProperty("server.remember-me-key", "mySuperKey")
-            setProperty("kordinator.jwt.key", "jwtSecretKey")
             setProperty("ldap.managerPassword", "ldapPass")
             setProperty("server.port", "8080")
             setProperty("kordinator.home", "/var/kordinator")
@@ -240,7 +239,6 @@ class RuntimeConfigurationLoaderTest {
         assertEquals("******", masked["spring.datasource.password"])
         assertEquals("******", masked["DatabaseConfigEmbedPassword"])
         assertEquals("******", masked["server.remember-me-key"])
-        assertEquals("******", masked["kordinator.jwt.key"])
         assertEquals("******", masked["ldap.managerPassword"])
         // Non-sensitive keys remain unmasked
         assertEquals("8080", masked["server.port"])

@@ -3,7 +3,6 @@ package su.nnedition.kord.runtime
 import su.nnedition.kord.dao.UserDao
 import su.nnedition.kord.security.CredentialEncoderRegistry
 import su.nnedition.kord.security.SubsonicCredentialAuthenticationService
-import su.nnedition.kord.service.JWTSecurityService
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.SecurityService
 import su.nnedition.kord.service.SettingsService
@@ -29,9 +28,4 @@ object RuntimeSecurityServiceFactory {
     ): SubsonicCredentialAuthenticationService =
         SubsonicCredentialAuthenticationService(securityService, credentialEncoders)
 
-    @JvmStatic
-    fun createJwtSecurityService(settingsService: SettingsService): JWTSecurityService {
-        JWTSecurityService.initializeSigningKey(settingsService)
-        return JWTSecurityService(settingsService)
-    }
 }

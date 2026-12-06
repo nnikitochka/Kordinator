@@ -85,8 +85,6 @@ dependencies {
     testImplementation("org.hamcrest:hamcrest-core:3.0")
     testRuntimeOnly("net.bytebuddy:byte-buddy-agent:1.17.7")
 
-    implementation("com.auth0:java-jwt:4.5.0")
-    // java-jwt uses Jackson internally; preserve its previous runtime version.
     runtimeOnly(platform("com.fasterxml.jackson:jackson-bom:2.19.2"))
     implementation("org.bouncycastle:bcprov-jdk18on:1.81")
     implementation("org.apache.lucene:lucene-core:8.9.0")

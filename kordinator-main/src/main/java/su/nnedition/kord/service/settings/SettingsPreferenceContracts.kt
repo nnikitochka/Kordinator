@@ -155,8 +155,6 @@ interface SettingsDatabaseAccess {
 }
 
 interface SettingsCredentialAccess {
-    fun getJWTKey(): String?
-    fun setJWTKey(key: String?)
     fun getEncryptionPassword(): String?
     fun setEncryptionPassword(password: String?)
     fun getEncryptionSalt(): String?
