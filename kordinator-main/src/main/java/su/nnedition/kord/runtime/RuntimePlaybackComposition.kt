@@ -6,7 +6,6 @@ import su.nnedition.kord.dao.TranscodingDao
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.PlayerService
-import su.nnedition.kord.service.SecurityService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.StatusService
 import su.nnedition.kord.service.TranscodingService
@@ -69,12 +68,11 @@ internal class RuntimePlaybackComposition(private val context: RuntimeCompositio
     override fun createPlayerService(
         playerDao: PlayerDao,
         statusService: StatusService,
-        securityService: SecurityService,
         transcodingService: TranscodingService,
     ): PlayerService = synchronized(context.lock) {
         if (playerService == null) {
             playerService = RuntimePlaybackServiceFactory.createPlayerService(
-                    playerDao, statusService, securityService, transcodingService)
+                    playerDao, statusService, transcodingService)
             playerService!!.init()
         }
         return@synchronized playerService!!

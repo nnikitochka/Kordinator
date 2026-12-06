@@ -187,9 +187,9 @@ class RuntimeCompositionRootGraphTest {
                 daoGraph.getTranscodingDao(), settingsService, mediaFolderService));
         PlayerDao playerServiceDao = mock(PlayerDao.class);
         PlayerService playerService = runtimeRoot.createPlayerService(playerServiceDao, statusService,
-                securityService, transcodingService);
+                transcodingService);
         assertSame(playerService, runtimeRoot.createPlayerService(playerServiceDao, statusService,
-                securityService, transcodingService));
+                transcodingService));
         verify(playerServiceDao).deleteOldPlayers(60);
         PathWatcherService pathWatcher = runtimeRoot.createPathWatcherService();
         assertSame(pathWatcher, runtimeRoot.createPathWatcherService());

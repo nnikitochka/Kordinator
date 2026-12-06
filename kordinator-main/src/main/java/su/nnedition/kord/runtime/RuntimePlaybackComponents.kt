@@ -6,7 +6,6 @@ import su.nnedition.kord.dao.TranscodingDao
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.PlayerService
-import su.nnedition.kord.service.SecurityService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.StatusService
 import su.nnedition.kord.service.TranscodingService
@@ -34,7 +33,6 @@ interface RuntimePlaybackComponents {
     fun createPlayerService(
         playerDao: PlayerDao,
         statusService: StatusService,
-        securityService: SecurityService,
         transcodingService: TranscodingService,
     ): PlayerService
 }

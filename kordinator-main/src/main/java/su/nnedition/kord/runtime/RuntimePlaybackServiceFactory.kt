@@ -4,7 +4,6 @@ import su.nnedition.kord.dao.PlayerDao
 import su.nnedition.kord.dao.TranscodingDao
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.PlayerService
-import su.nnedition.kord.service.SecurityService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.StatusService
 import su.nnedition.kord.service.TranscodingService
@@ -26,8 +25,7 @@ object RuntimePlaybackServiceFactory {
     fun createPlayerService(
         playerDao: PlayerDao,
         statusService: StatusService,
-        securityService: SecurityService,
         transcodingService: TranscodingService,
-    ): PlayerService = PlayerService(playerDao, statusService, securityService, transcodingService)
+    ): PlayerService = PlayerService(playerDao, statusService, transcodingService)
 
 }

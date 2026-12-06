@@ -138,7 +138,7 @@ object Kordinator {
         val transcodingService = runtime.createTranscodingService(legacyGraph.transcodingDao, settingsService, mediaFolderService)
         val videoPlaybackService = VideoPlaybackSessionService(mediaFileService, transcodingService)
         val videoBookmarkService = VideoBookmarkService(database.dataSource, mediaFileService)
-        val playerService = runtime.createPlayerService(runtime.createPlayerDao(), statusService, securityService, transcodingService)
+        val playerService = runtime.createPlayerService(runtime.createPlayerDao(), statusService, transcodingService)
         val audioScrobblerService = runtime.createAudioScrobblerService(settingsService, securityService)
         val scrobbleService = ScrobbleService(
             mediaFileService,
