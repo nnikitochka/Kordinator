@@ -3,9 +3,6 @@ package su.nnedition.kord.util
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import java.io.IOException
-import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
-import java.util.function.Function
 
 class LambdaUtilsTest {
     @Test
@@ -23,19 +20,5 @@ class LambdaUtilsTest {
         var result = 0
         LambdaUtils.uncheckBiConsumer(LambdaUtils.ThrowingBiConsumer<Int, Int, Exception> { a, b -> result = a + b }).accept(2, 4)
         assertEquals(6, result)
-    }
-
-    @Test
-    fun distinctKeysRemainUniqueAcrossConcurrentCallers() {
-        val predicate = LambdaUtils.distinctByKey(Function<Int, Int> { it % 10 })
-        val executor = Executors.newFixedThreadPool(4)
-        try {
-            val tasks = (0 until 100).map { value -> executor.submit<Boolean> { predicate.test(value) } }
-            assertEquals(10, tasks.count { it.get(5, TimeUnit.SECONDS) })
-        } finally {
-            executor.shutdownNow()
-        }
-        val nullKey = LambdaUtils.distinctByKey(Function<Int, Any?> { null })
-        assertThrows(NullPointerException::class.java) { nullKey.test(1) }
     }
 }

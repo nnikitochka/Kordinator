@@ -1,11 +1,9 @@
 package su.nnedition.kord.util
 
-import java.util.concurrent.ConcurrentHashMap
 import java.util.function.BiConsumer
 import java.util.function.BiFunction
 import java.util.function.Consumer
 import java.util.function.Function
-import java.util.function.Predicate
 import java.util.function.Supplier
 
 /** Adapts operations that throw checked exceptions to Java functional interfaces. */
@@ -34,10 +32,5 @@ object LambdaUtils {
 
     @JvmStatic fun <T, R, S, E : Exception> uncheckBiFunction(function: ThrowingBiFunction<T, R, S, E>): BiFunction<T, R, S> = BiFunction { first, second ->
         try { function.apply(first, second) } catch (failure: Exception) { throw RuntimeException(failure) }
-    }
-
-    @JvmStatic fun <T> distinctByKey(keyExtractor: Function<in T, *>): Predicate<T> {
-        val seen = ConcurrentHashMap.newKeySet<Any>()
-        return Predicate { value -> seen.add(keyExtractor.apply(value)!!) }
     }
 }
