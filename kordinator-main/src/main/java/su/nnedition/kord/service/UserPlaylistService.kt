@@ -31,20 +31,7 @@ class UserPlaylistService(
     private val dataSource: DataSource,
     private val mediaCatalog: KtorCoreMediaCatalogService,
 ) {
-    fun publicPlaylistIdsForRuntime(): List<Long> = dataSource.connection.use { connection ->
-        connection.prepareStatement("SELECT id FROM user_playlist WHERE visibility='PUBLIC' ORDER BY name,id").use { statement ->
-            statement.executeQuery().use { rows -> buildList { while (rows.next()) add(rows.getLong(1)) } }
-        }
-    }
-
     fun getForRuntime(id: Long): UserPlaylist? = dataSource.connection.use { runtimeGet(it, id) }
-
-    fun getPublicForRuntime(id: Long): UserPlaylist? = dataSource.connection.use { connection ->
-        val isPublic = connection.prepareStatement("SELECT 1 FROM user_playlist WHERE id=? AND visibility='PUBLIC'").use { statement ->
-            statement.setLong(1, id); statement.executeQuery().use { it.next() }
-        }
-        if (isPublic) runtimeGet(connection, id) else null
-    }
 
     fun runtimeTrackIds(id: Long): List<Long> = dataSource.connection.use { connection -> trackIds(connection, id) }
 
@@ -53,46 +40,9 @@ class UserPlaylistService(
             statement.setLong(1, id); statement.executeQuery().use { rows -> buildList { while (rows.next()) add(rows.getLong(1)) } }
         }
 
-    fun runtimeUserId(username: String): Long? = dataSource.connection.use { connection ->
-        connection.prepareStatement("SELECT id FROM local_user WHERE username=? AND enabled=TRUE").use { statement ->
-            statement.setString(1, username); statement.executeQuery().use { rows -> if (rows.next()) rows.getLong(1) else null }
-        }
-    }
-
     fun runtimeOwner(id: Long): String? = dataSource.connection.use { connection ->
         connection.prepareStatement("SELECT u.username FROM user_playlist p JOIN local_user u ON u.id=p.owner_id WHERE p.id=?").use { statement ->
             statement.setLong(1, id); statement.executeQuery().use { rows -> if (rows.next()) rows.getString(1) else null }
-        }
-    }
-
-    fun runtimeOwnerId(id: Long): Long? = dataSource.connection.use { connection ->
-        connection.prepareStatement("SELECT owner_id FROM user_playlist WHERE id=?").use { statement ->
-            statement.setLong(1, id); statement.executeQuery().use { rows -> if (rows.next()) rows.getLong(1) else null }
-        }
-    }
-
-    fun replaceRuntimeTracks(ownerId: Long, playlistId: Long, ids: List<Long>): Boolean = transaction { connection ->
-        if (!owns(connection, ownerId, playlistId)) return@transaction false
-        requireTracksExist(ids, null)
-        replaceTracks(connection, playlistId, ids)
-        true
-    }
-
-    fun runtimeReaders(id: Long): List<String> = dataSource.connection.use { connection ->
-        connection.prepareStatement("SELECT u.username FROM user_playlist_access a JOIN local_user u ON u.id=a.user_id WHERE a.playlist_id=? ORDER BY u.username").use { statement ->
-            statement.setLong(1, id); statement.executeQuery().use { rows -> buildList { while (rows.next()) add(rows.getString(1)) } }
-        }
-    }
-
-    fun runtimeSetReader(playlistId: Long, username: String, allowed: Boolean) = dataSource.connection.use { connection ->
-        val userId = connection.prepareStatement("SELECT id FROM local_user WHERE username=?").use { statement ->
-            statement.setString(1, username); statement.executeQuery().use { rows -> if (rows.next()) rows.getLong(1) else null }
-        } ?: return@use
-        if (allowed) connection.prepareStatement(
-            "INSERT INTO user_playlist_access (playlist_id,user_id) SELECT ?,? WHERE NOT EXISTS (SELECT 1 FROM user_playlist_access WHERE playlist_id=? AND user_id=?)",
-        ).use { statement -> statement.setLong(1, playlistId); statement.setLong(2, userId); statement.setLong(3, playlistId); statement.setLong(4, userId); statement.executeUpdate() }
-        else connection.prepareStatement("DELETE FROM user_playlist_access WHERE playlist_id=? AND user_id=?").use { statement ->
-            statement.setLong(1, playlistId); statement.setLong(2, userId); statement.executeUpdate()
         }
     }
 

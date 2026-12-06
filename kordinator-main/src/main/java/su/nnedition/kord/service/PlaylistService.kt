@@ -18,65 +18,15 @@ class PlaylistService(
 ) {
     private val exportHandlers = exportHandlers.sortedBy { it.order }
 
-    val allPlaylists: List<Playlist> get() = playlistStorage.all()
-
-    fun getPublicPlaylist(id: Int): Playlist? = playlistStorage.getPublic(id)
-
-    fun getReadablePlaylistsForUser(username: String): List<Playlist> =
-        playlistStorage.readable(username)
-
-    fun getWritablePlaylistsForUser(username: String): List<Playlist> {
-        if (securityService.isAdmin(username)) return getReadablePlaylistsForUser(username)
-        return playlistStorage.writable(username)
-    }
-
     fun getPlaylist(id: Int): Playlist? = playlistStorage.get(id)
-
-    fun getPlaylistUsers(playlistId: Int): List<String> = playlistStorage.readers(playlistId)
 
     fun getFilesInPlaylist(id: Int): List<MediaFile> = getFilesInPlaylist(id, false)
 
     fun getFilesInPlaylist(id: Int, includeNotPresent: Boolean): List<MediaFile> =
         playlistStorage.files(id, includeNotPresent)
 
-    fun setFilesInPlaylist(id: Int, files: List<MediaFile>) {
-        playlistStorage.replaceTracks(id, files)
-    }
-
     fun refreshPlaylistsStats() {
         // Track counts and durations are derived from the ordered track rows at read time.
-    }
-
-    fun refreshPlaylistStats(id: Int) {
-        // Track counts and durations are derived from the ordered track rows at read time.
-    }
-
-    fun createPlaylist(playlist: Playlist) {
-        playlistStorage.create(playlist)
-    }
-
-    fun addPlaylistUser(playlist: Playlist, username: String) {
-        playlistStorage.addReader(playlist.id, username)
-    }
-
-    fun deletePlaylistUser(playlist: Playlist, username: String) {
-        playlistStorage.removeReader(playlist.id, username)
-    }
-
-    fun isReadAllowed(playlist: Playlist, username: String?): Boolean {
-        if (username == null) return false
-        if (username == playlist.username || playlist.shared) return true
-        return getPlaylistUsers(playlist.id).contains(username)
-    }
-
-    fun isWriteAllowed(playlist: Playlist, username: String?): Boolean = username != null && username == playlist.username
-
-    fun deletePlaylist(id: Int) {
-        playlistStorage.delete(id)
-    }
-
-    fun updatePlaylist(playlist: Playlist) {
-        // Runtime stats are projections and are not persisted separately.
     }
 
     fun getExportPlaylistExtension(): String {
