@@ -20,17 +20,6 @@ allprojects {
             name = "projectArtifacts"
             url = rootProject.layout.projectDirectory.dir("repo").asFile.toURI()
         }
-        mavenLocal {
-            content {
-                includeGroup("org.fourthline.cling")
-                includeGroup("org.seamless")
-            }
-        }
-        maven {
-            name = "clingRepository"
-            url = uri("http://4thline.org/m2")
-            isAllowInsecureProtocol = true
-        }
     }
 }
 

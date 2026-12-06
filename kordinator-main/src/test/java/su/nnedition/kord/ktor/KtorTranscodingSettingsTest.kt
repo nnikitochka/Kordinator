@@ -60,7 +60,7 @@ class KtorTranscodingSettingsTest {
                     contentType(ContentType.Application.Json)
                     setBody("""{
                         "profiles":[],"deleteIds":[],"downsampleCommand":"ffmpeg",
-                        "hlsCommand":"ffmpeg","jukeboxCommand":"ffmpeg","videoImageCommand":"ffmpeg",
+                        "hlsCommand":"ffmpeg","videoImageCommand":"ffmpeg",
                         "subtitlesExtractionCommand":"ffmpeg","estimateTimePadding":100,"estimateBytePadding":200
                     }""")
                 }
@@ -71,7 +71,7 @@ class KtorTranscodingSettingsTest {
                     contentType(ContentType.Application.Json)
                     setBody("""{
                         "profiles":[{"id":999,"name":"bad","sourceFormats":"flac","targetFormat":"mp3","step1":"ffmpeg"}],
-                        "deleteIds":[],"downsampleCommand":"","hlsCommand":"","jukeboxCommand":"",
+                        "deleteIds":[],"downsampleCommand":"","hlsCommand":"",
                         "videoImageCommand":"","subtitlesExtractionCommand":""
                     }""")
                 }

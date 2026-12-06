@@ -15,7 +15,6 @@ import su.nnedition.kord.service.ArtworkManagementService
 import su.nnedition.kord.service.CaptionService
 import su.nnedition.kord.service.DatabaseService
 import su.nnedition.kord.service.GeneralSettingsAdministrationService
-import su.nnedition.kord.service.JukeboxService
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
 import su.nnedition.kord.service.LastFmService
 import su.nnedition.kord.service.LyricsService
@@ -48,7 +47,6 @@ import su.nnedition.kord.service.StatusService
 import su.nnedition.kord.service.TagEditService
 import su.nnedition.kord.service.TaskSchedulingService
 import su.nnedition.kord.service.TranscodingService
-import su.nnedition.kord.service.UPnPService
 
 class ApiContext(
     val application: Application,
@@ -84,13 +82,10 @@ class ApiContext(
     val settingsService: SettingsService?,
     val generalSettingsService: GeneralSettingsAdministrationService?,
     val transcodingService: TranscodingService?,
-    val upnpService: UPnPService?,
     val musicFolderAdministrationService: MusicFolderAdministrationService?,
     val playerService: PlayerService?,
-    val legacyJukeboxService: JukeboxService?,
     val databaseService: DatabaseService?,
     val videoPlaybackService: VideoPlaybackSessionService?,
-    val jukeboxService: su.nnedition.kord.service.jukebox.JukeboxService?,
     val trackNoteService: TrackNoteService?,
     val listeningService: ListeningService?,
     val passwordRecoveryService: PasswordRecoveryService?,

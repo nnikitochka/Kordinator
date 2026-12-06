@@ -17,7 +17,6 @@ import su.nnedition.kord.service.UserPlaylistService
 import su.nnedition.kord.service.PlaylistRuntimeStorage
 import su.nnedition.kord.service.SavedPlayQueueService
 import su.nnedition.kord.service.VideoPlaybackSessionService
-import su.nnedition.kord.service.jukebox.JukeboxService
 import su.nnedition.kord.service.FavoriteService
 import su.nnedition.kord.service.TrackBookmarkService
 import su.nnedition.kord.service.VideoBookmarkService
@@ -159,27 +158,6 @@ object Kordinator {
         )
         val corePlaylistService = runtime.createPlaylistService(securityService, settingsService, mediaFileService, coverArtService, playlistStorage)
         corePlaylistService.importPlaylists()
-        val legacyJukeboxEngine = runtime.createJukeboxLegacySubsonicService(
-            transcodingService,
-            audioScrobblerService,
-            statusService,
-            settingsService,
-            securityService,
-            mediaFileService,
-        )
-        val legacyJukeboxService = runtime.createJukeboxService(legacyJukeboxEngine)
-        val jukeboxService = JukeboxService(mediaFolderService, legacyJukeboxEngine)
-        val upnpContentDirectory = runtime.createFolderBasedContentDirectory(
-            mediaFileService,
-            mediaFolderService,
-            corePlaylistService,
-            searchIndex,
-            settingsService,
-            playerService,
-            transcodingService,
-            runtime.createJwtSecurityService(settingsService),
-        )
-        val upnpService = runtime.createUpnpService(settingsService, upnpContentDirectory)
         val generalSettingsService = runtime.createGeneralSettingsAdministrationService(settingsService, corePlaylistService)
         val mediaScannerService = runtime.createMediaScannerService(
             corePlaylistService,
@@ -240,13 +218,10 @@ object Kordinator {
                 settingsService,
                 generalSettingsService,
                 transcodingService,
-                upnpService,
                 musicFolderAdministrationService,
                 playerService,
-                legacyJukeboxService,
                 databaseService,
                 videoPlaybackService,
-                jukeboxService,
                 trackNoteService,
                 passwordRecoveryService,
                 tagEditService,

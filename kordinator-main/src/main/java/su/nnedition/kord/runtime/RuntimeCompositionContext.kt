@@ -12,7 +12,6 @@ internal class RuntimeCompositionContext(
     val security = RuntimeSecurityComposition(this)
     val search = RuntimeSearchComposition(this)
     val settings = RuntimeSettingsComposition(this)
-    val upnp = RuntimeUpnpComposition(this)
     val media = RuntimeMediaComposition(this)
     val playlist = RuntimePlaylistComposition(this)
     val playback = RuntimePlaybackComposition(this)

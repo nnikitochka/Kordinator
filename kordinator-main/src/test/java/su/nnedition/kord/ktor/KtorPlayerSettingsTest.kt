@@ -18,7 +18,6 @@ import su.nnedition.kord.domain.PlayerTechnology
 import su.nnedition.kord.domain.Transcoding
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
-import su.nnedition.kord.service.JukeboxService
 import su.nnedition.kord.service.PlayerService
 import su.nnedition.kord.service.TranscodingService
 import org.mockito.Mockito
@@ -50,7 +49,6 @@ class KtorPlayerSettingsTest {
                     configureApiRouting(
                         authService = auth,
                         playerService = players,
-                        legacyJukeboxService = Mockito.mock(JukeboxService::class.java),
                         transcodingService = Mockito.mock(TranscodingService::class.java),
                     )
                 }
@@ -93,7 +91,6 @@ class KtorPlayerSettingsTest {
             Mockito.`when`(transcoding.allTranscodings).thenReturn(listOf(Transcoding(3, "MP3", "flac", "mp3", "ffmpeg", null, null, false)))
             Mockito.`when`(transcoding.getTranscodingsForPlayer(player)).thenReturn(emptyList())
             Mockito.`when`(transcoding.getTranscodingsForPlayer(cloned)).thenReturn(emptyList())
-            val jukebox = Mockito.mock(JukeboxService::class.java)
 
             testApplication {
                 application {
@@ -101,7 +98,6 @@ class KtorPlayerSettingsTest {
                         authService = auth,
                         playerService = players,
                         transcodingService = transcoding,
-                        legacyJukeboxService = jukebox,
                     )
                 }
 
@@ -117,12 +113,11 @@ class KtorPlayerSettingsTest {
                     contentType(ContentType.Application.Json)
                     setBody("""{
                         "name":"Living room","dynamicIp":true,"autoControlEnabled":false,
-                        "m3uBomEnabled":true,"technology":"JUKEBOX","transcodeScheme":"OFF","transcodingIds":[3]
+                        "m3uBomEnabled":true,"technology":"WEB","transcodeScheme":"OFF","transcodingIds":[3]
                     }""")
                 }
                 assertEquals(HttpStatusCode.OK, updated.status, updated.bodyAsText())
-                assertEquals(PlayerTechnology.JUKEBOX, player.technology)
-                Mockito.verify(jukebox).stop(player)
+                assertEquals(PlayerTechnology.WEB, player.technology)
                 assertTrue(Mockito.mockingDetails(transcoding).invocations.any { it.method.name == "setTranscodingsForPlayer" })
 
                 val clonedResponse = client.post("/api/v1/admin/players/7/clone") { bearerAuth(adminToken) }

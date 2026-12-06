@@ -87,7 +87,6 @@ internal fun saveTranscodingSettings(
     profiles.filter { it.id == null }.forEach(service::createTranscoding)
     settings.setDownsamplingCommand(request.downsampleCommand)
     settings.setHlsCommand(request.hlsCommand)
-    settings.setJukeboxCommand(request.jukeboxCommand)
     settings.setVideoImageCommand(request.videoImageCommand)
     settings.setSubtitlesExtractionCommand(request.subtitlesExtractionCommand)
     settings.setTranscodeEstimateTimePadding(request.estimateTimePadding)

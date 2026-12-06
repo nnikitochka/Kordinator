@@ -80,7 +80,7 @@ fun Route.adminSettingsRoutes(
                     settings.getBrand(),
                     SettingsService.getTranscodeDirectory().toString(),
                     settings.getDownsamplingCommand().orEmpty(), settings.getHlsCommand().orEmpty(),
-                    settings.getJukeboxCommand().orEmpty(), settings.getVideoImageCommand().orEmpty(),
+                    settings.getVideoImageCommand().orEmpty(),
                     settings.getSubtitlesExtractionCommand().orEmpty(), settings.getTranscodeEstimateTimePadding(),
                     settings.getTranscodeEstimateBytePadding(),
                     service.allTranscodings.sortedBy { it.id }.map { it.toResponse() },
@@ -148,35 +148,6 @@ fun Route.adminSettingsRoutes(
                     failure.message ?: "Invalid advanced settings"
                 ), HttpStatusCode.BadRequest)
         }
-    }
-    get("/admin/settings/dlna") {
-        val actor = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") {
-            call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
-            return@get
-        }
-        val settings = context.settingsService
-            ?: return@get call.respondJson(ApiError("unavailable", "Settings are not configured"), HttpStatusCode.ServiceUnavailable)
-        call.respondJson(DlnaSettingsResponse(settings.isDlnaEnabled(), settings.getDlnaServerName(), settings.getDlnaBaseLANURL().orEmpty()))
-    }
-    put("/admin/settings/dlna") {
-        val actor = call.principal<LocalUserPrincipal>() ?: return@put call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") {
-            call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
-            return@put
-        }
-        val settings = context.settingsService
-            ?: return@put call.respondJson(ApiError("unavailable", "Settings are not configured"), HttpStatusCode.ServiceUnavailable)
-        val service = context.upnpService
-            ?: return@put call.respondJson(ApiError("unavailable", "DLNA service is not configured"), HttpStatusCode.ServiceUnavailable)
-        val request = call.receiveJsonRequest<UpdateDlnaSettingsRequest>("Expected a JSON DLNA settings object") ?: return@put
-        service.setMediaServerEnabled(false)
-        settings.setDlnaEnabled(request.enabled)
-        settings.setDlnaServerName(request.serverName.trim().ifEmpty { "Kordinator" })
-        settings.setDlnaBaseLANURL(request.baseLanUrl.trim().ifEmpty { null })
-        settings.save()
-        service.setMediaServerEnabled(request.enabled)
-        call.respond(HttpStatusCode.NoContent)
     }
     get("/admin/settings/music-folders") {
         val actor = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)

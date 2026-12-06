@@ -97,8 +97,6 @@ interface SettingsTranscodingAccess {
     fun setDownsamplingCommand(command: String?)
     fun getHlsCommand(): String
     fun setHlsCommand(command: String?)
-    fun getJukeboxCommand(): String
-    fun setJukeboxCommand(command: String?)
     fun getVideoImageCommand(): String
     fun setVideoImageCommand(command: String?)
     fun getSubtitlesExtractionCommand(): String
@@ -139,18 +137,6 @@ interface SettingsMailAccess {
     fun setRecaptchaSiteKey(key: String?)
     fun getRecaptchaSecretKey(): String?
     fun setRecaptchaSecretKey(key: String?)
-}
-
-interface SettingsDlnaAccess {
-    fun isDlnaEnabled(): Boolean
-    fun setDlnaEnabled(enabled: Boolean)
-    fun getDlnaServerName(): String
-    fun setDlnaServerName(name: String?)
-    fun getDlnaServerId(): String?
-    fun setDlnaServerId(id: String?)
-    fun getDlnaBaseLANURL(): String?
-    fun setDlnaBaseLANURL(url: String?)
-    fun getUPnpPort(): Int
 }
 
 interface SettingsDatabaseAccess {

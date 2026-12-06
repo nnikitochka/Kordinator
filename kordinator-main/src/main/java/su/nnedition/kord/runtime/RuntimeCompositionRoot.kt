@@ -17,7 +17,6 @@ class RuntimeCompositionRoot private constructor(
     RuntimeSecurityComponents by context.security,
     RuntimeSearchComponents by context.search,
     RuntimeSettingsComponents by context.settings,
-    RuntimeUpnpComponents by context.upnp,
     RuntimeMediaComponents by context.media,
     RuntimePlaylistComponents by context.playlist,
     RuntimePlaybackComponents by context.playback,

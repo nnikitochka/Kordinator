@@ -37,9 +37,9 @@ class PlayerTest {
         val seen = Instant.parse("2026-11-24T00:00:00Z")
 
         player.name = "  "
-        player.technology = PlayerTechnology.JUKEBOX
+        player.technology = PlayerTechnology.WEB
         player.clientId = "desktop"
-        player.type = "jukebox"
+        player.type = "browser"
         player.ipAddress = "127.0.0.1"
         player.dynamicIp = false
         player.autoControlEnabled = false
@@ -48,17 +48,15 @@ class PlayerTest {
         player.transcodeScheme = TranscodeScheme.MAX_192
         player.playQueue = queue
 
-        assertTrue(player.isJukebox())
+        assertTrue(player.isWeb())
         assertFalse(player.isExternal())
         assertFalse(player.isExternalWithPlaylist())
-        assertFalse(player.isWeb())
         assertEquals("Player null", player.shortDescription)
         assertEquals(queue, player.playQueue)
         assertEquals(seen, player.lastSeen)
 
         val playerClass = Player::class.java
         assertEquals(Player::class.java, playerClass.getConstructor().declaringClass)
-        assertFalse(Modifier.isFinal(playerClass.getMethod("isJukebox").modifiers))
         assertFalse(Modifier.isFinal(playerClass.getMethod("setPlayQueue", PlayQueue::class.java).modifiers))
     }
 }

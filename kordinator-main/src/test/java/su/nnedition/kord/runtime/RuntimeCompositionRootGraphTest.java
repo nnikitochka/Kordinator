@@ -201,14 +201,6 @@ class RuntimeCompositionRootGraphTest {
         assertSame(playerService, runtimeRoot.createPlayerService(playerServiceDao, statusService,
                 securityService, transcodingService));
         verify(playerServiceDao).deleteOldPlayers(60);
-        JukeboxLegacySubsonicService legacyJukebox = runtimeRoot.createJukeboxLegacySubsonicService(
-                transcodingService, audioScrobblerService, statusService, settingsService, securityService,
-                mediaFileService);
-        assertSame(legacyJukebox, runtimeRoot.createJukeboxLegacySubsonicService(
-                transcodingService, audioScrobblerService, statusService, settingsService, securityService,
-                mediaFileService));
-        JukeboxService jukeboxService = runtimeRoot.createJukeboxService(legacyJukebox);
-        assertSame(jukeboxService, runtimeRoot.createJukeboxService(legacyJukebox));
         PathWatcherService pathWatcher = runtimeRoot.createPathWatcherService();
         assertSame(pathWatcher, runtimeRoot.createPathWatcherService());
         assertNotNull(pathWatcher);
@@ -245,28 +237,6 @@ class RuntimeCompositionRootGraphTest {
         su.nnedition.kord.dao.PlayerDaoPlayQueueFactory playQueueFactory =
                 runtimeRoot.createPlayerDaoPlayQueueFactory();
         assertSame(playQueueFactory, runtimeRoot.createPlayerDaoPlayQueueFactory());
-
-        su.nnedition.kord.service.upnp.DispatchingContentDirectory dispatchingContentDirectory =
-                runtimeRoot.createDispatchingContentDirectory(mediaFileService, mediaFolderService, playlistService,
-                        searchService, musicIndexService, indexManager, settingsService, playerService,
-                        transcodingService, jwtSecurityService);
-        assertSame(dispatchingContentDirectory, runtimeRoot.createDispatchingContentDirectory(mediaFileService,
-                mediaFolderService, playlistService, searchService, musicIndexService, indexManager,
-                settingsService, playerService, transcodingService, jwtSecurityService));
-        su.nnedition.kord.service.UPnPService upnpService = runtimeRoot.createUpnpService(settingsService,
-                dispatchingContentDirectory);
-        assertSame(upnpService, runtimeRoot.createUpnpService(settingsService, dispatchingContentDirectory));
-        runtimeRoot.createAlbumUpnpProcessor(albumDao);
-        runtimeRoot.createRecentAlbumUpnpProcessor(albumDao);
-        runtimeRoot.createArtistUpnpProcessor(artistDao);
-        runtimeRoot.createGenreUpnpProcessor();
-        runtimeRoot.createMediaFileUpnpProcessor(mediaFileDao);
-        runtimeRoot.createPlaylistUpnpProcessor(playlistService);
-        runtimeRoot.createRootUpnpProcessor(indexManager);
-        su.nnedition.kord.service.upnp.FolderBasedContentDirectory folderDirectory =
-                runtimeRoot.createFolderBasedContentDirectory(mediaFileService, mediaFolderService, playlistService,
-                        indexManager, settingsService, playerService, transcodingService, jwtSecurityService);
-        assertNotNull(folderDirectory);
 
         DatabaseService databaseService = runtimeRoot.createDatabaseService(settingsService, databaseDao, scheduler);
         assertSame(databaseService, runtimeRoot.createDatabaseService(settingsService, databaseDao, scheduler));

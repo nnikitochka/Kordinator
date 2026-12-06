@@ -18,7 +18,6 @@ import su.nnedition.kord.runtime.RuntimeConfiguration
 import su.nnedition.kord.service.settings.SettingsCatalogAccess
 import su.nnedition.kord.service.settings.SettingsCredentialAccess
 import su.nnedition.kord.service.settings.SettingsDatabaseAccess
-import su.nnedition.kord.service.settings.SettingsDlnaAccess
 import su.nnedition.kord.service.settings.SettingsLdapAccess
 import su.nnedition.kord.service.settings.SettingsMailAccess
 import su.nnedition.kord.service.settings.SettingsOperationalAccess
@@ -41,7 +40,6 @@ class SettingsService private constructor(
     SettingsTranscodingAccess by components.transcodingPreferences,
     SettingsLdapAccess by components.ldapPreferences,
     SettingsMailAccess by components.mailPreferences,
-    SettingsDlnaAccess by components.dlnaPreferences,
     SettingsDatabaseAccess by components.databasePreferences,
     SettingsCredentialAccess by components.credentialPreferences,
     SettingsUserAccess by components.userPreferences,
@@ -64,8 +62,6 @@ class SettingsService private constructor(
             properties,
         ),
     )
-
-    override fun getUPnpPort(): Int = components.dlnaPreferences.getUPnpPort()
 
     fun getLogFile(): String = requireNotNull(values.getString(LOG_FILE_NAME_PROPERTY, getDefaultLogFile()))
 

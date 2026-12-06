@@ -15,7 +15,6 @@ import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.error.respondError
 import su.nnedition.kord.api.error.respondForbidden
-import su.nnedition.kord.api.module.jukebox.jukeboxRoutes
 import su.nnedition.kord.api.module.library.libraryRoutes
 import su.nnedition.kord.api.module.track.tag.trackTagRoutes
 import su.nnedition.kord.api.module.video.bookmark.videoBookmarkRoutes
@@ -76,10 +75,6 @@ fun Route.catalogRoutes(
         monitor.subscribe(ApplicationStopped) { context.videoPlaybackService.close() }
     }
     videoBookmarkRoutes(context.videoBookmarkService, apiJson, scanDispatcher)
-    if (context.jukeboxService != null && context.mediaCatalogService != null && context.mediaFileService != null) {
-        jukeboxRoutes(context.mediaCatalogService, context.mediaFileService, context.jukeboxService)
-        monitor.subscribe(ApplicationStopped) { context.jukeboxService.close() }
-    }
     get("/libraries") {
         val user = call.principal<LocalUserPrincipal>()
             ?: return@get call.respond(HttpStatusCode.Unauthorized)

@@ -27,13 +27,12 @@ open class User(
     val isPlaylistRole: Boolean get() = roles.contains(Role.PLAYLIST)
     val isCoverArtRole: Boolean get() = roles.contains(Role.COVERART)
     val isStreamRole: Boolean get() = roles.contains(Role.STREAM)
-    val isJukeboxRole: Boolean get() = roles.contains(Role.JUKEBOX)
     val isShareRole: Boolean get() = roles.contains(Role.SHARE)
 
     override fun toString(): String = "$username ${Util.toJson(roles)}"
 
     enum class Role {
-        ADMIN, SETTINGS, DOWNLOAD, UPLOAD, PLAYLIST, COVERART, COMMENT, STREAM, JUKEBOX, SHARE
+        ADMIN, SETTINGS, DOWNLOAD, UPLOAD, PLAYLIST, COVERART, COMMENT, STREAM, SHARE
     }
 
     companion object {

@@ -50,8 +50,6 @@ fun Route.adminPlayerRoutes(
         }
         val players = context.playerService
             ?: return@put call.respondJson(ApiError("unavailable", "Player settings are not configured"), HttpStatusCode.ServiceUnavailable)
-        val jukebox = context.legacyJukeboxService
-            ?: return@put call.respondJson(ApiError("unavailable", "Player audio control is not configured"), HttpStatusCode.ServiceUnavailable)
         val transcoding = context.transcodingService
             ?: return@put call.respondJson(ApiError("unavailable", "Transcoding settings are not configured"), HttpStatusCode.ServiceUnavailable)
         val id = call.parameters["id"]?.toIntOrNull()?.takeIf { it > 0 }
@@ -73,7 +71,6 @@ fun Route.adminPlayerRoutes(
             return@put
         }
         val normalizedName = request.name.trim().ifEmpty { null }
-        if (player.technology != technology || player.transcodeScheme != scheme) jukebox.stop(player)
         player.name = normalizedName
         player.dynamicIp = request.dynamicIp
         player.autoControlEnabled = request.autoControlEnabled

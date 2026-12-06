@@ -29,7 +29,7 @@ object SettingsPropertyMigration {
     private val obsoleteKeys = listOf(
         "PortForwardingPublicPort", "PortForwardingLocalPort", "DownsamplingCommand", "DownsamplingCommand2",
         "DownsamplingCommand3", "AutoCoverBatch", "MusicMask", "VideoMask", "CoverArtMask", "HlsCommand",
-        "HlsCommand2", "HlsCommand3", "JukeboxCommand", "CoverArtFileTypes", "UrlRedirectCustomHost",
+        "HlsCommand2", "HlsCommand3", "CoverArtFileTypes", "UrlRedirectCustomHost",
         "CoverArtLimit", "StreamPort", "PortForwardingEnabled", "RewriteUrl", "UrlRedirectCustomUrl",
         "UrlRedirectContextPath", "UrlRedirectFrom", "UrlRedirectionEnabled", "UrlRedirectType", "Port",
         "HttpsPort", "MediaLibraryStatistics", "LastScanned", "database.config.type", "DatabaseConfigType",

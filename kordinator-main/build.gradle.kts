@@ -111,11 +111,6 @@ dependencies {
     implementation("net.jthink:jaudiotagger:3.0.1")
     implementation("org.jdom:jdom:2.0.2")
     implementation("jakarta.mail:jakarta.mail-api:2.1.3")
-    implementation("com.hoodcomputing:natpmp:0.1")
-
-    implementation("org.fourthline.cling:cling-core:2.0.1")
-    implementation("org.fourthline.cling:cling-support:2.0.1")
-    implementation("org.seamless:seamless-util:1.1.0")
     implementation("de.u-mass:lastfm-java:0.1.2")
     implementation("de.triology.recaptchav2-java:recaptchav2-java:1.0.4")
     implementation("org.apache.commons:commons-configuration2:2.12.0") {

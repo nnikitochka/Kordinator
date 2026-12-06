@@ -19,8 +19,6 @@ open class Player {
     open var transcodeScheme: TranscodeScheme = TranscodeScheme.OFF
     open var playQueue: PlayQueue? = null
 
-    open fun isJukebox(): Boolean = technology == PlayerTechnology.JUKEBOX
-
     open fun isExternal(): Boolean = technology == PlayerTechnology.EXTERNAL
 
     open fun isExternalWithPlaylist(): Boolean = technology == PlayerTechnology.EXTERNAL_WITH_PLAYLIST

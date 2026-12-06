@@ -20,8 +20,4 @@ enum class PlayerTechnology {
      */
     EXTERNAL_WITH_PLAYLIST,
 
-    /**
-     * Plays music directly on the audio device of the Kordinator server.
-     */
-    JUKEBOX
 }

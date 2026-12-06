@@ -8,7 +8,6 @@ data class UpdateTranscodingSettingsRequest(
     val deleteIds: Set<Int> = emptySet(),
     val downsampleCommand: String,
     val hlsCommand: String,
-    val jukeboxCommand: String,
     val videoImageCommand: String,
     val subtitlesExtractionCommand: String,
     val estimateTimePadding: Long? = null,

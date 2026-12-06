@@ -94,7 +94,7 @@ class PlayerDao(
             lastSeen = rs.getTimestamp("last_seen").toInstantOrNull()
             transcodeScheme = TranscodeScheme.valueOf(rs.getString("transcode_scheme"))
             dynamicIp = rs.getBoolean("dynamic_ip")
-            technology = PlayerTechnology.valueOf(rs.getString("technology"))
+            technology = PlayerTechnology.entries.firstOrNull { it.name == rs.getString("technology") } ?: PlayerTechnology.WEB
             clientId = rs.getString("client_id")
             addPlaylist(this)
         }

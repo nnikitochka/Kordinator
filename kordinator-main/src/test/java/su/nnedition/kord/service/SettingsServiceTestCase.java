@@ -82,11 +82,6 @@ public class SettingsServiceTestCase {
         assertEquals("Wrong default SMTP encryption.", "None", settingsService.getSmtpEncryption());
         assertEquals("Wrong default SMTP from address.", "kordinator@kordinator.org", settingsService.getSmtpFrom());
         assertFalse("Wrong default CAPTCHA setting.", settingsService.isCaptchaEnabled());
-        assertFalse("Wrong default DLNA state.", settingsService.isDlnaEnabled());
-        assertEquals("Wrong default DLNA server name.", "Kordinator", settingsService.getDlnaServerName());
-        assertNull("Wrong default DLNA server ID.", settingsService.getDlnaServerId());
-        assertNull("Wrong default DLNA base URL.", settingsService.getDlnaBaseLANURL());
-        assertEquals("Wrong default UPnP port.", 4041, settingsService.getUPnpPort());
         assertNull("Wrong default JWT key.", settingsService.getJWTKey());
         assertNull("Wrong default encryption password.", settingsService.getEncryptionPassword());
         assertNull("Wrong default encryption salt.", settingsService.getEncryptionSalt());
@@ -106,19 +101,16 @@ public class SettingsServiceTestCase {
     public void transcodingCommandDefaultsAndOverridesArePreserved() {
         assertEquals("ffmpeg -i %s -map 0:0 -b:a %bk -v 0 -f mp3 -", settingsService.getDownsamplingCommand());
         assertTrue(settingsService.getHlsCommand().contains("-hls_time %d -hls_list_size 0"));
-        assertEquals("ffmpeg -ss %o -i %s -map 0:0 -v 0 -ar 44100 -ac 2 -f s16be -", settingsService.getJukeboxCommand());
         assertEquals("ffmpeg -r 1 -ss %o -t 1 -i %s -s %wx%h -v 0 -f mjpeg -", settingsService.getVideoImageCommand());
         assertEquals("ffmpeg -i %s -map 0:%i -f %f -", settingsService.getSubtitlesExtractionCommand());
 
         settingsService.setDownsamplingCommand("audio %s %bk");
         settingsService.setHlsCommand("hls %s %p");
-        settingsService.setJukeboxCommand("jukebox %s");
         settingsService.setVideoImageCommand("image %s");
         settingsService.setSubtitlesExtractionCommand("captions %i %f");
 
         assertEquals("audio %s %bk", settingsService.getDownsamplingCommand());
         assertEquals("hls %s %p", settingsService.getHlsCommand());
-        assertEquals("jukebox %s", settingsService.getJukeboxCommand());
         assertEquals("image %s", settingsService.getVideoImageCommand());
         assertEquals("captions %i %f", settingsService.getSubtitlesExtractionCommand());
     }
@@ -182,10 +174,6 @@ public class SettingsServiceTestCase {
         settingsService.setCaptchaEnabled(true);
         settingsService.setRecaptchaSiteKey("site-key");
         settingsService.setRecaptchaSecretKey("secret-key");
-        settingsService.setDlnaEnabled(true);
-        settingsService.setDlnaServerName("Kordinator");
-        settingsService.setDlnaServerId("server-id");
-        settingsService.setDlnaBaseLANURL("http://music.example.test/");
         settingsService.setJWTKey("jwt-signing-key");
         settingsService.setEncryptionPassword("encryption-password");
         settingsService.setEncryptionSalt("encryption-salt");
@@ -240,10 +228,6 @@ public class SettingsServiceTestCase {
         assertTrue("Wrong CAPTCHA setting.", ss.isCaptchaEnabled());
         assertEquals("Wrong reCAPTCHA site key.", "site-key", ss.getRecaptchaSiteKey());
         assertEquals("Wrong reCAPTCHA secret key.", "secret-key", ss.getRecaptchaSecretKey());
-        assertTrue("Wrong DLNA state.", ss.isDlnaEnabled());
-        assertEquals("Wrong DLNA server name.", "Kordinator", ss.getDlnaServerName());
-        assertEquals("Wrong DLNA server ID.", "server-id", ss.getDlnaServerId());
-        assertEquals("Wrong DLNA base URL.", "http://music.example.test/", ss.getDlnaBaseLANURL());
         assertEquals("Wrong JWT key.", "jwt-signing-key", ss.getJWTKey());
         assertEquals("Wrong encryption password.", "encryption-password", ss.getEncryptionPassword());
         assertEquals("Wrong encryption salt.", "encryption-salt", ss.getEncryptionSalt());

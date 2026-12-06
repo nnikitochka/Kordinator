@@ -30,7 +30,6 @@ import su.nnedition.kord.service.ArtworkManagementService
 import su.nnedition.kord.service.CaptionService
 import su.nnedition.kord.service.DatabaseService
 import su.nnedition.kord.service.GeneralSettingsAdministrationService
-import su.nnedition.kord.service.JukeboxService
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
 import su.nnedition.kord.service.LastFmService
 import su.nnedition.kord.service.LyricsService
@@ -63,7 +62,6 @@ import su.nnedition.kord.service.StatusService
 import su.nnedition.kord.service.TagEditService
 import su.nnedition.kord.service.TaskSchedulingService
 import su.nnedition.kord.service.TranscodingService
-import su.nnedition.kord.service.UPnPService
 import su.nnedition.kord.api.module.admin.library.adminLibraryRoutes
 import su.nnedition.kord.api.module.admin.library.libraryScanRoutes
 import su.nnedition.kord.api.module.admin.player.adminPlayerRoutes
@@ -130,13 +128,10 @@ fun Application.configureApiRouting(
     settingsService: SettingsService? = null,
     generalSettingsService: GeneralSettingsAdministrationService? = null,
     transcodingService: TranscodingService? = null,
-    upnpService: UPnPService? = null,
     musicFolderAdministrationService: MusicFolderAdministrationService? = null,
     playerService: PlayerService? = null,
-    legacyJukeboxService: JukeboxService? = null,
     databaseService: DatabaseService? = null,
     videoPlaybackService: VideoPlaybackSessionService? = null,
-    jukeboxService: su.nnedition.kord.service.jukebox.JukeboxService? = null,
     trackNoteService: TrackNoteService? = null,
     passwordRecoveryService: PasswordRecoveryService? = null,
     tagEditService: TagEditService? = null,
@@ -197,13 +192,10 @@ fun Application.configureApiRouting(
         settingsService = settingsService,
         generalSettingsService = generalSettingsService,
         transcodingService = transcodingService,
-        upnpService = upnpService,
         musicFolderAdministrationService = musicFolderAdministrationService,
         playerService = playerService,
-        legacyJukeboxService = legacyJukeboxService,
         databaseService = databaseService,
         videoPlaybackService = videoPlaybackService,
-        jukeboxService = jukeboxService,
         trackNoteService = trackNoteService,
         listeningService = listeningService,
         passwordRecoveryService = passwordRecoveryService,

@@ -18,7 +18,6 @@ import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.service.GeneralSettingsAdministrationService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.TranscodingService
-import su.nnedition.kord.service.UPnPService
 import su.nnedition.kord.service.MusicFolderAdministrationService
 import org.mockito.Mockito
 import su.nnedition.kord.api.configureApiRouting
@@ -49,7 +48,6 @@ class KtorGeneralSettingsTest {
                         generalSettingsService = Mockito.mock(GeneralSettingsAdministrationService::class.java),
                         transcodingService = Mockito.mock(TranscodingService::class.java),
                         settingsService = Mockito.mock(SettingsService::class.java),
-                        upnpService = Mockito.mock(UPnPService::class.java),
                         musicFolderAdministrationService = Mockito.mock(MusicFolderAdministrationService::class.java),
                     )
                 }
@@ -131,7 +129,6 @@ class KtorGeneralSettingsTest {
             "/api/v1/admin/settings/general" to "Expected a JSON general settings object",
             "/api/v1/admin/settings/transcoding" to "Expected a JSON transcoding settings object",
             "/api/v1/admin/settings/advanced" to "Expected a JSON advanced settings object",
-            "/api/v1/admin/settings/dlna" to "Expected a JSON DLNA settings object",
             "/api/v1/admin/settings/music-folders" to "Expected a JSON music folder settings object",
         )
         for ((path, expectedMessage) in endpoints) {
