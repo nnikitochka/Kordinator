@@ -1,6 +1,5 @@
 package su.nnedition.kord.runtime
 
-import su.nnedition.kord.security.CredentialEncoderRegistry
 import su.nnedition.kord.service.PlaylistRuntimeStorage
 import su.nnedition.kord.service.UserPlaylistService
 import org.mockito.Mockito.mock
@@ -11,12 +10,6 @@ class MediaRuntimeFixture(database: RuntimeDatabaseRule) {
     val daos: DaoGraph = database.persistence.daos
     private val settings = runtime.createSettingsService()
     val mediaFolders = runtime.createMediaFolderService()
-    private val security = runtime.createSecurityService(
-        daos.userDao,
-        settings,
-        mediaFolders,
-        mock(CredentialEncoderRegistry::class.java),
-    )
     private val coverArt = runtime.createCoverArtService(daos.coverArtDao)
     val mediaFiles = runtime.createMediaFileService(
         settings,

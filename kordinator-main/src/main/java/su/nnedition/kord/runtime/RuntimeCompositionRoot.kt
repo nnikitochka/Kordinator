@@ -6,7 +6,6 @@ import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.PathWatcherService
 import su.nnedition.kord.service.PlaylistService
 import su.nnedition.kord.service.PlaylistRuntimeStorage
-import su.nnedition.kord.service.SecurityService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.VersionService
 
@@ -14,7 +13,6 @@ import su.nnedition.kord.service.VersionService
 class RuntimeCompositionRoot private constructor(
     private val context: RuntimeCompositionContext,
 ) : RuntimeInfrastructureComponents by context.infrastructure,
-    RuntimeSecurityComponents by context.security,
     RuntimeSearchComponents by context.search,
     RuntimeSettingsComponents by context.settings,
     RuntimeMediaComponents by context.media,

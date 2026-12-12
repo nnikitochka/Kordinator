@@ -9,7 +9,6 @@ internal class RuntimeCompositionContext(
     lateinit var root: RuntimeCompositionRoot
     var persistenceGraph: PersistenceGraph? = null
     val infrastructure = RuntimeInfrastructureComposition(this)
-    val security = RuntimeSecurityComposition(this)
     val search = RuntimeSearchComposition(this)
     val settings = RuntimeSettingsComposition(this)
     val media = RuntimeMediaComposition(this)

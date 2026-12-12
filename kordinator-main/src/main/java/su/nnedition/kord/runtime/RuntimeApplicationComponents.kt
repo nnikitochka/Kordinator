@@ -8,7 +8,6 @@ import su.nnedition.kord.service.DatabaseService
 import su.nnedition.kord.service.LastFmService
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
-import su.nnedition.kord.service.SecurityService
 import su.nnedition.kord.service.ServerInfoService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.StatusService

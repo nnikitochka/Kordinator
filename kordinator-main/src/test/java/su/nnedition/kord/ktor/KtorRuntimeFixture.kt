@@ -11,8 +11,6 @@ import su.nnedition.kord.service.CoverArtService
 import su.nnedition.kord.service.PlaylistService
 import su.nnedition.kord.service.PlaylistRuntimeStorage
 import su.nnedition.kord.service.UserPlaylistService
-import su.nnedition.kord.service.SecurityService
-import su.nnedition.kord.security.LegacyCredentialEncoderRegistry
 import java.nio.file.Path
 import java.nio.file.Paths
 import java.time.Instant
@@ -73,7 +71,6 @@ internal data class CoreCatalogFixture(
 internal data class RealMediaServices(
     val mediaFileService: MediaFileService,
     val mediaScannerService: MediaScannerService,
-    val securityService: SecurityService,
 )
 
 internal fun createRealMediaServices(runtime: KtorRuntimeFixture): RealMediaServices {
@@ -86,12 +83,6 @@ internal fun createRealMediaServices(
 ): RealMediaServices {
     val daos = root.createPersistenceGraph().daos
     val settings = root.createSettingsService()
-    val security = root.createSecurityService(
-        daos.userDao,
-        settings,
-        folders,
-        LegacyCredentialEncoderRegistry(settings),
-    )
     val coverArt: CoverArtService = root.createCoverArtService(daos.coverArtDao)
     val mediaFiles = root.createMediaFileService(
         settings,
@@ -105,7 +96,7 @@ internal fun createRealMediaServices(
     val playlistStorage = PlaylistRuntimeStorage(Mockito.mock(UserPlaylistService::class.java), daos.mediaFileDao)
     val playlists: PlaylistService = root.createPlaylistService(settings, mediaFiles, coverArt, playlistStorage)
     val scanner = root.createMediaScannerService(playlists, settings, index, mediaFiles, folders, coverArt)
-    return RealMediaServices(mediaFiles, scanner, security)
+    return RealMediaServices(mediaFiles, scanner)
 }
 
 internal fun mockCoreCatalog(

@@ -120,14 +120,7 @@ class RuntimeCompositionRootGraphTest {
         assertSame(playerDao, runtimeRoot.createPlayerDao());
         assertNotNull(playerDao);
 
-        // Security & scheduling services
-        su.nnedition.kord.security.CredentialEncoderRegistry credentialEncoders =
-                mock(su.nnedition.kord.security.CredentialEncoderRegistry.class);
-        SecurityService securityService = runtimeRoot.createSecurityService(userDao, settingsService, mediaFolderService,
-                credentialEncoders);
-        assertSame(securityService, runtimeRoot.createSecurityService(userDao, settingsService, mediaFolderService,
-                credentialEncoders));
-        assertNotNull(securityService);
+        // Media services
         assertNotNull(runtimeRoot.createDefaultMetaDataParser());
         assertSame(runtimeRoot.createDefaultMetaDataParser(), runtimeRoot.createDefaultMetaDataParser());
         assertNotNull(runtimeRoot.createFFmpegParser());
