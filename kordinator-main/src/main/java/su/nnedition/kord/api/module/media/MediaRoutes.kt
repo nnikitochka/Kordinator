@@ -6,6 +6,7 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.head
 import io.ktor.server.routing.route
 import su.nnedition.kord.api.ApiContext
+import su.nnedition.kord.api.module.download.archiveDownloadRoutes
 import su.nnedition.kord.api.support.respondCatalogEntityArtwork
 import su.nnedition.kord.api.support.respondPlaylistArtwork
 import su.nnedition.kord.api.support.respondTrackArtwork
@@ -14,6 +15,7 @@ import su.nnedition.kord.api.support.respondTrackFile
 fun Route.mediaRoutes(
     context: ApiContext,
 ) {
+    archiveDownloadRoutes(context)
     route("/tracks/{id}/stream") {
         install(HttpRequestLifecycle) { cancelCallOnClose = true }
         get {

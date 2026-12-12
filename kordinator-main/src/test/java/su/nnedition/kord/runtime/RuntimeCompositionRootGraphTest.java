@@ -197,10 +197,6 @@ class RuntimeCompositionRootGraphTest {
                 coverArtService, transcodingService, settingsService, playlistService, artistDao, albumDao);
         assertSame(coverArtImageService, runtimeRoot.createCoverArtImageService(mediaFileService,
                 coverArtService, transcodingService, settingsService, playlistService, artistDao, albumDao));
-        DownloadService downloadService = runtimeRoot.createDownloadService(statusService, securityService,
-                playlistService, settingsService, mediaFileService, coverArtService);
-        assertSame(downloadService, runtimeRoot.createDownloadService(statusService, securityService,
-                playlistService, settingsService, mediaFileService, coverArtService));
         settingsService.setIndexCreationInterval(-1);
         MediaScannerService mediaScannerService = runtimeRoot.createMediaScannerService(
                 playlistService, settingsService, indexManager, mediaFileService, mediaFolderService, coverArtService);

@@ -6,13 +6,10 @@ import su.nnedition.kord.dao.CoverArtDao
 import su.nnedition.kord.dao.MediaFileDao
 import su.nnedition.kord.service.CoverArtImageService
 import su.nnedition.kord.service.CoverArtService
-import su.nnedition.kord.service.DownloadService
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.PlaylistService
-import su.nnedition.kord.service.SecurityService
 import su.nnedition.kord.service.SettingsService
-import su.nnedition.kord.service.StatusService
 import su.nnedition.kord.service.TagEditService
 import su.nnedition.kord.service.TranscodingService
 import su.nnedition.kord.service.metadata.DefaultMetaDataParser
@@ -30,7 +27,6 @@ internal class RuntimeMediaComposition(private val context: RuntimeCompositionCo
     private var metaDataParserFactory: MetaDataParserFactory? = null
     private var coverArtService: CoverArtService? = null
     private var tagEditService: TagEditService? = null
-    private var downloadService: DownloadService? = null
     private var coverArtImageService: CoverArtImageService? = null
 
     override fun createMediaFolderService(): MediaFolderService = synchronized(context.lock) {
@@ -109,21 +105,6 @@ internal class RuntimeMediaComposition(private val context: RuntimeCompositionCo
                     metaDataParserFactory, mediaFileService, createMediaFolderService())
         }
         return@synchronized tagEditService!!
-    }
-
-    override fun createDownloadService(
-        statusService: StatusService,
-        securityService: SecurityService,
-        playlistService: PlaylistService,
-        settingsService: SettingsService,
-        mediaFileService: MediaFileService,
-        coverArtService: CoverArtService,
-    ): DownloadService = synchronized(context.lock) {
-        if (downloadService == null) {
-            downloadService = RuntimeMediaServiceFactory.createDownloadService(statusService, securityService,
-                    playlistService, settingsService, mediaFileService, createMediaFolderService(), coverArtService)
-        }
-        return@synchronized downloadService!!
     }
 
     override fun createCoverArtImageService(

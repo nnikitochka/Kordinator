@@ -6,13 +6,10 @@ import su.nnedition.kord.dao.CoverArtDao
 import su.nnedition.kord.dao.MediaFileDao
 import su.nnedition.kord.service.CoverArtImageService
 import su.nnedition.kord.service.CoverArtService
-import su.nnedition.kord.service.DownloadService
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.PlaylistService
-import su.nnedition.kord.service.SecurityService
 import su.nnedition.kord.service.SettingsService
-import su.nnedition.kord.service.StatusService
 import su.nnedition.kord.service.TagEditService
 import su.nnedition.kord.service.TranscodingService
 import su.nnedition.kord.service.metadata.DefaultMetaDataParser
@@ -49,15 +46,6 @@ interface RuntimeMediaComponents {
         metaDataParserFactory: MetaDataParserFactory,
         mediaFileService: MediaFileService,
     ): TagEditService
-
-    fun createDownloadService(
-        statusService: StatusService,
-        securityService: SecurityService,
-        playlistService: PlaylistService,
-        settingsService: SettingsService,
-        mediaFileService: MediaFileService,
-        coverArtService: CoverArtService,
-    ): DownloadService
 
     fun createCoverArtImageService(
         mediaFileService: MediaFileService,
