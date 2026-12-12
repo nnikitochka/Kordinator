@@ -1,7 +1,5 @@
 package su.nnedition.kord.service.library.scan
 
-import su.nnedition.kord.model.ReleaseDate
-
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
@@ -21,40 +19,6 @@ import java.sql.Timestamp
 import java.time.Instant
 import java.util.UUID
 import javax.sql.DataSource
-
-data class CatalogTrack(
-    val id: Long,
-    val libraryId: Long,
-    val relativePath: String,
-    val title: String,
-    val artist: String?,
-    val album: String?,
-    val albumArtist: String?,
-    val discNumber: Int?,
-    val trackNumber: Int?,
-    val year: Int?,
-    val genre: String?,
-    val durationSeconds: Int,
-    val sizeBytes: Long,
-    val modifiedAt: Instant?,
-    val releaseDate: ReleaseDate? = ReleaseDate.fromYear(year),
-    val accentColor: String? = null,
-)
-
-data class CatalogTrackFile(val path: Path, val sizeBytes: Long, val contentType: String)
-data class UploadedLibraryFile(val relativePath: String, val sizeBytes: Long)
-data class CatalogArtwork(val bytes: ByteArray, val contentType: String)
-data class CatalogAlbum(
-    val libraryId: Long,
-    val name: String,
-    val artist: String?,
-    val year: Int?,
-    val genre: String?,
-    val trackCount: Long,
-    val durationSeconds: Long,
-    val releaseDate: ReleaseDate? = ReleaseDate.fromYear(year),
-)
-data class CatalogArtist(val libraryId: Long, val name: String, val albumCount: Long, val trackCount: Long)
 
 /** Coordinates the core media scan and projects its catalog entries into the Ktor API store. */
 class LibraryScanService(
@@ -348,7 +312,7 @@ class LibraryScanService(
 
     private companion object {
         const val MAX_UPLOAD_BYTES = 2L * 1024 * 1024 * 1024
-        val LOG = LoggerFactory.getLogger(LibraryScanService::class.java)
+        val LOG = LoggerFactory.getLogger(LibraryScanService::class.java)!!
         const val CORE_SCAN_TIMEOUT_NANOS = 21_600_000_000_000L
         const val CORE_SCAN_POLL_MILLIS = 100L
         val MIME_TYPES = mapOf("mp3" to "audio/mpeg", "flac" to "audio/flac", "ogg" to "audio/ogg", "opus" to "audio/ogg", "m4a" to "audio/mp4")
