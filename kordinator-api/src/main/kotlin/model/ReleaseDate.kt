@@ -25,7 +25,7 @@ data class ReleaseDate(
     }
 
     companion object {
-        private val FORMAT = Regex("[0-9]{4}(?:([-\\.])[0-9]{2}(?:\\1[0-9]{2})?)?")
+        private val FORMAT = Regex("[0-9]{4}(?:([-.])[0-9]{2}(?:\\1[0-9]{2})?)?")
 
         fun parse(value: String?): ReleaseDate? {
             val text = value?.trim() ?: return null
