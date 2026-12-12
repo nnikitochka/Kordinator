@@ -27,7 +27,6 @@ public class PlaylistServiceHandlerOrderTest {
     @Test
     public void specializedHandlersTakePriorityWhenConstructedManually() throws Exception {
         PlaylistRuntimeStorage storage = mock(PlaylistRuntimeStorage.class);
-        SecurityService security = mock(SecurityService.class);
         SettingsService settings = mock(SettingsService.class);
         PathWatcherService watcher = mock(PathWatcherService.class);
         MediaFileService mediaFiles = mock(MediaFileService.class);
@@ -42,7 +41,7 @@ public class PlaylistServiceHandlerOrderTest {
         doReturn(mock(SpecificPlaylist.class)).when(xspfExport).handle(eq(23), any());
         when(settings.getPlaylistExportFormat()).thenReturn("xspf");
         when(storage.get(23)).thenReturn(playlist);
-        PlaylistService service = new PlaylistService(storage, security, settings,
+        PlaylistService service = new PlaylistService(storage, settings,
                 List.of(defaultExport, xspfExport));
 
         service.exportPlaylist(23, new ByteArrayOutputStream());

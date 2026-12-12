@@ -4,7 +4,6 @@ import su.nnedition.kord.service.CoverArtService
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.PlaylistService
 import su.nnedition.kord.service.PlaylistRuntimeStorage
-import su.nnedition.kord.service.SecurityService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.playlist.DefaultPlaylistExportHandler
 import su.nnedition.kord.service.playlist.PlaylistExportHandler
@@ -28,12 +27,11 @@ object RuntimePlaylistServiceFactory {
 
     @JvmStatic
     fun createPlaylistService(
-        securityService: SecurityService,
         settingsService: SettingsService,
         exportHandlers: List<PlaylistExportHandler>,
         playlistStorage: PlaylistRuntimeStorage,
     ): PlaylistService = PlaylistService(
-        playlistStorage, securityService, settingsService,
+        playlistStorage, settingsService,
         exportHandlers,
     )
 }

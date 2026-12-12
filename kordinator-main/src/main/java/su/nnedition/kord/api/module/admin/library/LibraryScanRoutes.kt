@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.library.scan.UploadedLibraryFile
+import su.nnedition.kord.service.TransferKind
 import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.scanDispatcher
@@ -69,6 +70,7 @@ fun Route.libraryScanRoutes(
             if (result == null) {
                 call.respondJson(ApiError("invalid_request", "A single file field is required"), HttpStatusCode.BadRequest)
             } else {
+                withContext(Dispatchers.IO) { context.authService?.transferStatistics?.record(actor.id, TransferKind.UPLOAD, result.sizeBytes) }
                 call.respondJson(
                     UploadedLibraryFileResponse(libraryId, result.relativePath, result.sizeBytes),
                     HttpStatusCode.Created,

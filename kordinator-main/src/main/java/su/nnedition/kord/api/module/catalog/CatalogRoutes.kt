@@ -71,7 +71,7 @@ fun Route.catalogRoutes(
         call.respondJson(page)
     }
     if (context.videoPlaybackService != null && context.mediaFileService != null) {
-        videoPlaybackRoutes(context.mediaFileService, context.videoPlaybackService)
+        videoPlaybackRoutes(context.mediaFileService, context.videoPlaybackService, context.authService?.transferStatistics)
         monitor.subscribe(ApplicationStopped) { context.videoPlaybackService.close() }
     }
     videoBookmarkRoutes(context.videoBookmarkService, apiJson, scanDispatcher)

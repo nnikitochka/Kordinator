@@ -24,7 +24,6 @@ import su.nnedition.kord.service.MusicFolderAdministrationService
 import su.nnedition.kord.service.PathWatcherService
 import su.nnedition.kord.service.PlayerService
 import su.nnedition.kord.service.SearchService
-import su.nnedition.kord.service.SecurityService
 import su.nnedition.kord.service.ServerInfoService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.ArtworkSearchService
@@ -75,7 +74,6 @@ class ApiContext(
     val cacheManager: CacheManager?,
     val meterRegistry: MeterRegistry?,
     val statusService: StatusService?,
-    val securityService: SecurityService?,
     val serverInfoService: ServerInfoService?,
     val settingsService: SettingsService?,
     val generalSettingsService: GeneralSettingsAdministrationService?,

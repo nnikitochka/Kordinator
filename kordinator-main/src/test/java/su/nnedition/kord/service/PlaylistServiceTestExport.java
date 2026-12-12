@@ -24,7 +24,6 @@ public class PlaylistServiceTestExport {
     private PlaylistRuntimeStorage storage;
     private MediaFolderService mediaFolderService;
     private SettingsService settingsService;
-    private SecurityService securityService;
     private PathWatcherService pathWatcherService;
 
     @Before
@@ -32,12 +31,11 @@ public class PlaylistServiceTestExport {
         storage = mock(PlaylistRuntimeStorage.class);
         mediaFolderService = mock(MediaFolderService.class);
         settingsService = mock(SettingsService.class);
-        securityService = mock(SecurityService.class);
         pathWatcherService = mock(PathWatcherService.class);
         when(mediaFolderService.getMusicFolderById(anyInt())).thenReturn(
                 new MusicFolder(1, Paths.get(""), "Music", MusicFolder.Type.MEDIA, true, null));
         DefaultPlaylistExportHandler handler = new DefaultPlaylistExportHandler(storage, mediaFolderService);
-        playlistService = new PlaylistService(storage, securityService, settingsService,
+        playlistService = new PlaylistService(storage, settingsService,
                 Collections.singletonList(handler));
     }
 

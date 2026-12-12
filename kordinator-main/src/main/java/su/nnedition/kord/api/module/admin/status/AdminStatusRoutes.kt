@@ -127,12 +127,12 @@ fun Route.adminStatusRoutes(
             call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
             return@get
         }
-        val security = context.securityService
+        val statistics = context.authService?.transferStatistics
             ?: return@get call.respondJson(ApiError("unavailable", "User statistics service is not configured"), HttpStatusCode.ServiceUnavailable)
         call.response.headers.append(HttpHeaders.CacheControl, "no-store")
         val users = withContext(Dispatchers.IO) {
-            security.getAllUsers().sortedBy { it.username }.map { user ->
-                UserTransferStatisticsResponse(user.username, user.bytesStreamed, user.bytesDownloaded, user.bytesUploaded)
+            statistics.all().map { user ->
+                UserTransferStatisticsResponse(user.username, user.streamed, user.downloaded, user.uploaded)
             }
         }
         call.respondJson(users)

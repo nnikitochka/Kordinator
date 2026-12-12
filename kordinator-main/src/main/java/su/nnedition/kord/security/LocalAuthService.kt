@@ -1,5 +1,6 @@
 package su.nnedition.kord.security
 
+import su.nnedition.kord.service.UserTransferStatisticsService
 import org.bouncycastle.crypto.generators.Argon2BytesGenerator
 import org.bouncycastle.crypto.params.Argon2Parameters
 import java.security.MessageDigest
@@ -28,6 +29,8 @@ class LocalAuthService(
     private val clock: Clock = Clock.systemUTC(),
     private val sessionDuration: Duration = Duration.ofDays(30),
 ) {
+    val transferStatistics = UserTransferStatisticsService(dataSource)
+
     private val dummyPasswordHash: String by lazy { hashPassword("constant-time-login-dummy-password") }
 
     fun createUser(username: String, password: String, role: String = "USER", email: String? = null): Long {

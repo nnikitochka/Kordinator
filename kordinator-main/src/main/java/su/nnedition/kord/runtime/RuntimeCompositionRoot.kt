@@ -39,13 +39,12 @@ class RuntimeCompositionRoot private constructor(
 
     @Throws(Exception::class)
     override fun createPlaylistService(
-        securityService: SecurityService,
         settingsService: SettingsService,
         mediaFileService: MediaFileService,
         coverArtService: CoverArtService,
         playlistStorage: PlaylistRuntimeStorage,
     ): PlaylistService = context.playlist.createPlaylistService(
-        securityService, settingsService, mediaFileService, coverArtService, playlistStorage,
+        settingsService, mediaFileService, coverArtService, playlistStorage,
     )
 
     constructor() : this(RuntimeConfiguration(RuntimeConfiguration.DEFAULT_HEALTH_STATUS_ORDER))

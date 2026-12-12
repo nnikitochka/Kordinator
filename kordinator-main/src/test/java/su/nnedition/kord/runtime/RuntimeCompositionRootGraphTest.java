@@ -190,9 +190,9 @@ class RuntimeCompositionRootGraphTest {
         PlaylistRuntimeStorage playlistStorage = new PlaylistRuntimeStorage(
                 mock(UserPlaylistService.class), mediaFileDao);
         PlaylistService playlistService = runtimeRoot.createPlaylistService(
-                securityService, settingsService, mediaFileService, coverArtService, playlistStorage);
+                settingsService, mediaFileService, coverArtService, playlistStorage);
         assertSame(playlistService, runtimeRoot.createPlaylistService(
-                securityService, settingsService, mediaFileService, coverArtService, playlistStorage));
+                settingsService, mediaFileService, coverArtService, playlistStorage));
         CoverArtImageService coverArtImageService = runtimeRoot.createCoverArtImageService(mediaFileService,
                 coverArtService, transcodingService, settingsService, playlistService, artistDao, albumDao);
         assertSame(coverArtImageService, runtimeRoot.createCoverArtImageService(mediaFileService,

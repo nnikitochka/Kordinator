@@ -12,10 +12,13 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.VideoPlaybackSessionService
+import su.nnedition.kord.service.UserTransferStatisticsService
+import su.nnedition.kord.service.TransferKind
 import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
@@ -23,6 +26,7 @@ import su.nnedition.kord.api.support.respondJson
 fun Route.videoPlaybackRoutes(
     mediaFiles: MediaFileService,
     playback: VideoPlaybackSessionService,
+    transferStatistics: UserTransferStatisticsService? = null,
 ) {
     fun LocalUserPrincipal.libraryScope(): Set<Long>? = if (role == "ADMIN") null else allowedLibraryIds
 
@@ -85,7 +89,22 @@ fun Route.videoPlaybackRoutes(
             } ?: return@get call.respond(HttpStatusCode.NotFound)
             call.response.headers.append("Cache-Control", "private, no-store")
             call.respondOutputStream(ContentType.parse("video/mp2t"), contentLength = segment.contentLength) {
-                segment.stream.use { it.copyTo(this) }
+                var transferred = 0L
+                try {
+                    segment.stream.use { input ->
+                        val buffer = ByteArray(64 * 1024)
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            write(buffer, 0, count)
+                            transferred += count
+                        }
+                    }
+                } finally {
+                    if (transferStatistics != null) withContext(NonCancellable + Dispatchers.IO) {
+                        transferStatistics.record(user.id, TransferKind.STREAM, transferred)
+                    }
+                }
             }
         }
         delete("/{sessionId}") {

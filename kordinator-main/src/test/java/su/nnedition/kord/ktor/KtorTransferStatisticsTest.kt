@@ -9,9 +9,8 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
 import su.nnedition.kord.domain.Player
 import su.nnedition.kord.domain.TransferStatus
-import su.nnedition.kord.domain.User
-import su.nnedition.kord.service.SecurityService
 import su.nnedition.kord.service.StatusService
+import su.nnedition.kord.service.TransferKind
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
 import org.mockito.Mockito
@@ -34,7 +33,7 @@ class KtorTransferStatisticsTest {
         dataSource.use {
             KordinatorDatabase.migrate(dataSource)
             val auth = LocalAuthService(dataSource)
-            auth.createInitialAdmin("admin", "a strong password for tests")
+            val adminId = auth.createInitialAdmin("admin", "a strong password for tests")
             val token = auth.login("admin", "a strong password for tests")!!.token
             val player = Player().apply { username = "admin"; type = "test-client"; name = "Test player" }
             val transfer = TransferStatus(player).apply {
@@ -47,15 +46,12 @@ class KtorTransferStatisticsTest {
             Mockito.`when`(statuses.getAllUploadStatuses()).thenReturn(emptyList())
             Mockito.`when`(statuses.getActivePlays()).thenReturn(emptyList())
             Mockito.`when`(statuses.getInactivePlays()).thenReturn(emptyList())
-            val security = Mockito.mock(SecurityService::class.java)
-            Mockito.`when`(security.getAllUsers()).thenReturn(listOf(User("admin", null).apply {
-                bytesStreamed = 1234
-                bytesDownloaded = 56
-                bytesUploaded = 7
-            }))
+            auth.transferStatistics.record(adminId, TransferKind.STREAM, 1234)
+            auth.transferStatistics.record(adminId, TransferKind.DOWNLOAD, 56)
+            auth.transferStatistics.record(adminId, TransferKind.UPLOAD, 7)
 
             testApplication {
-                application { configureApiRouting(authService = auth, statusService = statuses, securityService = security) }
+                application { configureApiRouting(authService = auth, statusService = statuses) }
 
                 val transfers = client.get("/api/v1/admin/transfer-statistics") { bearerAuth(token) }
                 assertEquals(HttpStatusCode.OK, transfers.status)

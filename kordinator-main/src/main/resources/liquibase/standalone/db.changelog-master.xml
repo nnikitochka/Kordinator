@@ -617,4 +617,13 @@
                                  constraintName="fk_local_user_scrobbling_user" referencedTableName="local_user"
                                  referencedColumnNames="id" onDelete="CASCADE"/>
     </changeSet>
+    <changeSet id="local-user-transfer-statistics-1" author="kordinator">
+        <createTable tableName="local_user_transfer_statistics">
+            <column name="user_id" type="BIGINT"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="streamed" type="BIGINT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="downloaded" type="BIGINT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="uploaded" type="BIGINT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="local_user_transfer_statistics" baseColumnNames="user_id" constraintName="fk_local_user_transfer_stats" referencedTableName="local_user" referencedColumnNames="id" onDelete="CASCADE"/>
+    </changeSet>
 </databaseChangeLog>

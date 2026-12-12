@@ -12,7 +12,6 @@ import java.io.OutputStream
 /** Provides playlist operations and file format conversion. */
 class PlaylistService(
     private val playlistStorage: PlaylistRuntimeStorage,
-    private val securityService: SecurityService,
     private val settingsService: SettingsService,
     exportHandlers: List<PlaylistExportHandler>,
 ) {

@@ -4,7 +4,6 @@ import su.nnedition.kord.service.CoverArtService
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.PlaylistService
 import su.nnedition.kord.service.PlaylistRuntimeStorage
-import su.nnedition.kord.service.SecurityService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.playlist.DefaultPlaylistExportHandler
 import su.nnedition.kord.service.playlist.PlaylistExportHandler
@@ -37,7 +36,6 @@ internal class RuntimePlaylistComposition(private val context: RuntimeCompositio
 
     @Throws(Exception::class)
     override fun createPlaylistService(
-        securityService: SecurityService,
         settingsService: SettingsService,
         mediaFileService: MediaFileService,
         coverArtService: CoverArtService,
@@ -48,7 +46,7 @@ internal class RuntimePlaylistComposition(private val context: RuntimeCompositio
                     createDefaultPlaylistExportHandler(playlistStorage),
                     createXspfPlaylistExportHandler(playlistStorage, coverArtService))
             playlistService = RuntimePlaylistServiceFactory.createPlaylistService(
-                    securityService, settingsService, exportHandlers, playlistStorage)
+                    settingsService, exportHandlers, playlistStorage)
         }
         return@synchronized playlistService!!
     }

@@ -5,6 +5,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import io.ktor.server.application.ApplicationCall
+import io.ktor.server.auth.principal
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytesWriter
 import io.ktor.utils.io.writeFully
@@ -15,12 +16,16 @@ import java.nio.file.StandardOpenOption
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.AudioTranscodingService
 import su.nnedition.kord.service.library.scan.LibraryScanService
 import su.nnedition.kord.service.CatalogShareService
+import su.nnedition.kord.service.UserTransferStatisticsService
+import su.nnedition.kord.service.TransferKind
+import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.module.metadata.ByteRange
@@ -53,6 +58,7 @@ internal suspend fun respondTrackFile(
     publicAccess: Boolean = false,
     audioTranscoding: AudioTranscodingService? = null,
     mediaFiles: MediaFileService? = null,
+    transferStatistics: UserTransferStatisticsService? = null,
 ) {
     if (scanService == null || catalogService == null) {
         call.respondJson(ApiError("unavailable", "Track catalog is not configured"), HttpStatusCode.ServiceUnavailable)
@@ -78,7 +84,7 @@ internal suspend fun respondTrackFile(
     if (!download && !publicAccess &&
         (call.request.queryParameters.contains("format") || call.request.queryParameters.contains("bitrateKbps") || call.request.queryParameters.contains("startSeconds"))) {
         respondTranscodedAudio(call, trackId, catalogTrack.libraryId, catalogTrack.relativePath,
-            head, audioTranscoding, mediaFiles)
+            head, audioTranscoding, mediaFiles, transferStatistics)
         return
     }
     if (download) {
@@ -122,22 +128,31 @@ internal suspend fun respondTrackFile(
         return
     }
     call.respondBytesWriter(contentType = contentType, status = status, contentLength = length) {
-        FileChannel.open(track.path, StandardOpenOption.READ).use { file ->
-            file.position(range.start)
-            val buffer = ByteBuffer.allocate(64 * 1024)
-            var remaining = length
-            while (remaining > 0) {
-                buffer.clear()
-                buffer.limit(minOf(buffer.capacity().toLong(), remaining).toInt())
-                val read = withContext(Dispatchers.IO) { file.read(buffer) }
-                if (read <= 0) {
-                    throw java.io.IOException(
-                        "Track file ended before its declared length: trackId=$trackId, " +
-                            "remainingBytes=$remaining, expectedLength=$length",
-                    )
+        var transferred = 0L
+        try {
+            FileChannel.open(track.path, StandardOpenOption.READ).use { file ->
+                file.position(range.start)
+                val buffer = ByteBuffer.allocate(64 * 1024)
+                var remaining = length
+                while (remaining > 0) {
+                    buffer.clear()
+                    buffer.limit(minOf(buffer.capacity().toLong(), remaining).toInt())
+                    val read = withContext(Dispatchers.IO) { file.read(buffer) }
+                    if (read <= 0) {
+                        throw java.io.IOException(
+                            "Track file ended before its declared length: trackId=$trackId, " +
+                                "remainingBytes=$remaining, expectedLength=$length",
+                        )
+                    }
+                    writeFully(buffer.array(), 0, read)
+                    transferred += read
+                    remaining -= read
                 }
-                writeFully(buffer.array(), 0, read)
-                remaining -= read
+            }
+        } finally {
+            val userId = if (publicAccess) null else call.principal<LocalUserPrincipal>()?.id
+            if (userId != null && transferStatistics != null) withContext(NonCancellable + Dispatchers.IO) {
+                transferStatistics.record(userId, if (download) TransferKind.DOWNLOAD else TransferKind.STREAM, transferred)
             }
         }
     }

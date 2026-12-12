@@ -28,7 +28,7 @@ class MediaRuntimeFixture(database: RuntimeDatabaseRule) {
     )
     val index = runtime.createIndexManager()
     private val playlistStorage = PlaylistRuntimeStorage(mock(UserPlaylistService::class.java), daos.mediaFileDao)
-    private val playlists = runtime.createPlaylistService(security, settings, mediaFiles, coverArt, playlistStorage)
+    private val playlists = runtime.createPlaylistService(settings, mediaFiles, coverArt, playlistStorage)
     val scanner = runtime.createMediaScannerService(playlists, settings, index, mediaFiles, mediaFolders, coverArt)
     val search = runtime.createSearchService(mediaFiles)
 }

@@ -39,7 +39,6 @@ import su.nnedition.kord.service.MusicFolderAdministrationService
 import su.nnedition.kord.service.PathWatcherService
 import su.nnedition.kord.service.PlayerService
 import su.nnedition.kord.service.SearchService
-import su.nnedition.kord.service.SecurityService
 import su.nnedition.kord.service.ServerInfoService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.ArtworkSearchService
@@ -121,7 +120,6 @@ fun Application.configureApiRouting(
     cacheManager: CacheManager? = null,
     meterRegistry: MeterRegistry? = null,
     statusService: StatusService? = null,
-    securityService: SecurityService? = null,
     serverInfoService: ServerInfoService? = null,
     settingsService: SettingsService? = null,
     generalSettingsService: GeneralSettingsAdministrationService? = null,
@@ -183,7 +181,6 @@ fun Application.configureApiRouting(
         cacheManager = cacheManager,
         meterRegistry = meterRegistry,
         statusService = statusService,
-        securityService = securityService,
         serverInfoService = serverInfoService,
         settingsService = settingsService,
         generalSettingsService = generalSettingsService,

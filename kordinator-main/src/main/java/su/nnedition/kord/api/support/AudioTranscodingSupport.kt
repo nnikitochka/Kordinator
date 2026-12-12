@@ -5,12 +5,14 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import io.ktor.server.application.ApplicationCall
+import io.ktor.server.auth.principal
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytesWriter
 import io.ktor.utils.io.writeFully
 import java.io.InputStream
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
@@ -18,6 +20,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.AudioTranscodingService
+import su.nnedition.kord.service.UserTransferStatisticsService
+import su.nnedition.kord.service.TransferKind
+import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.error.ApiError
 
 internal suspend fun respondTranscodedAudio(
@@ -28,6 +33,7 @@ internal suspend fun respondTranscodedAudio(
     head: Boolean,
     service: AudioTranscodingService?,
     mediaFiles: MediaFileService?,
+    transferStatistics: UserTransferStatisticsService? = null,
 ) {
     val query = call.request.queryParameters
     val format = query["format"] ?: "mp3"
@@ -109,23 +115,33 @@ internal suspend fun respondTranscodedAudio(
     }
     try {
         call.respondBytesWriter(contentType = contentType) {
-            coroutineScope {
-                // Closing the process stream unblocks a read when the HTTP request is cancelled.
-                val closer = launch(start = CoroutineStart.UNDISPATCHED) {
-                    try { awaitCancellation() } finally { input.close() }
-                }
-                try {
-                    input.use {
-                        writeFully(buffer, 0, firstCount)
-                        while (true) {
-                            kotlinx.coroutines.currentCoroutineContext().ensureActive()
-                            val count = withContext(Dispatchers.IO) { it.read(buffer) }
-                            if (count < 0) break
-                            writeFully(buffer, 0, count)
-                        }
+            var transferred = 0L
+            try {
+                coroutineScope {
+                    // Closing the process stream unblocks a read when the HTTP request is cancelled.
+                    val closer = launch(start = CoroutineStart.UNDISPATCHED) {
+                        try { awaitCancellation() } finally { input.close() }
                     }
-                } finally {
-                    closer.cancel()
+                    try {
+                        input.use {
+                            writeFully(buffer, 0, firstCount)
+                            transferred += firstCount
+                            while (true) {
+                                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                                val count = withContext(Dispatchers.IO) { it.read(buffer) }
+                                if (count < 0) break
+                                writeFully(buffer, 0, count)
+                                transferred += count
+                            }
+                        }
+                    } finally {
+                        closer.cancel()
+                    }
+                }
+            } finally {
+                val userId = call.principal<LocalUserPrincipal>()?.id
+                if (userId != null && transferStatistics != null) withContext(NonCancellable + Dispatchers.IO) {
+                    transferStatistics.record(userId, TransferKind.STREAM, transferred)
                 }
             }
         }

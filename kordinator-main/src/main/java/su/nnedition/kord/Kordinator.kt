@@ -9,7 +9,6 @@ import su.nnedition.kord.runtime.RuntimeConfigurationLoader
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.security.PasswordRecoveryService
-import su.nnedition.kord.security.LegacyCredentialEncoderRegistry
 import su.nnedition.kord.service.library.scan.LibraryScanService
 import su.nnedition.kord.service.ArtworkSearchService
 import su.nnedition.kord.service.FileArtworkManagementService
@@ -111,12 +110,6 @@ object Kordinator {
         val versionService = runtime.createVersionService()
         val serverInfoService = runtime.createServerInfoService(versionService, settingsService)
         val ratingService = UserRatingService(database.dataSource, mediaCatalogService)
-        val securityService = runtime.createSecurityService(
-            legacyGraph.userDao,
-            settingsService,
-            mediaFolderService,
-            LegacyCredentialEncoderRegistry(settingsService),
-        )
         val coverArtService = runtime.createCoverArtService(legacyGraph.coverArtDao)
         val mediaFileService = runtime.createMediaFileService(
             settingsService,
@@ -158,7 +151,7 @@ object Kordinator {
             settingsService,
             runtime.createMetaDataParserFactory(),
         )
-        val corePlaylistService = runtime.createPlaylistService(securityService, settingsService, mediaFileService, coverArtService, playlistStorage)
+        val corePlaylistService = runtime.createPlaylistService(settingsService, mediaFileService, coverArtService, playlistStorage)
         val generalSettingsService = runtime.createGeneralSettingsAdministrationService(settingsService, corePlaylistService)
         val mediaScannerService = runtime.createMediaScannerService(
             corePlaylistService,
@@ -213,7 +206,6 @@ object Kordinator {
                 cacheManager,
                 meterRegistry,
                 statusService,
-                securityService,
                 serverInfoService,
                 settingsService,
                 generalSettingsService,

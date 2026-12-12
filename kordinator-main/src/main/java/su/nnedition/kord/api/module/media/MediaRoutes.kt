@@ -18,16 +18,16 @@ fun Route.mediaRoutes(
         install(HttpRequestLifecycle) { cancelCallOnClose = true }
         get {
             respondTrackFile(call, context.libraryScanService, context.mediaCatalogService, false, false,
-                audioTranscoding = context.audioTranscoding, mediaFiles = context.mediaFileService)
+                audioTranscoding = context.audioTranscoding, mediaFiles = context.mediaFileService, transferStatistics = context.authService?.transferStatistics)
         }
         head {
             respondTrackFile(call, context.libraryScanService, context.mediaCatalogService, false, true,
-                audioTranscoding = context.audioTranscoding, mediaFiles = context.mediaFileService)
+                audioTranscoding = context.audioTranscoding, mediaFiles = context.mediaFileService, transferStatistics = context.authService?.transferStatistics)
         }
     }
-    get("/tracks/{id}/download") { respondTrackFile(call, context.libraryScanService, context.mediaCatalogService, true, false) }
+    get("/tracks/{id}/download") { respondTrackFile(call, context.libraryScanService, context.mediaCatalogService, true, false, transferStatistics = context.authService?.transferStatistics) }
     head("/tracks/{id}/download") {
-        respondTrackFile(call, context.libraryScanService, context.mediaCatalogService, true, true)
+        respondTrackFile(call, context.libraryScanService, context.mediaCatalogService, true, true, transferStatistics = context.authService?.transferStatistics)
     }
     get("/tracks/{id}/artwork") { respondTrackArtwork(call, context.mediaCatalogService, context.libraryScanService, head = false) }
     head("/tracks/{id}/artwork") { respondTrackArtwork(call, context.mediaCatalogService, context.libraryScanService, head = true) }

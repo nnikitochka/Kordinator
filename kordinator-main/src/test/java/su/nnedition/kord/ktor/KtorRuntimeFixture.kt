@@ -103,7 +103,7 @@ internal fun createRealMediaServices(
     )
     val index = root.createIndexManager()
     val playlistStorage = PlaylistRuntimeStorage(Mockito.mock(UserPlaylistService::class.java), daos.mediaFileDao)
-    val playlists: PlaylistService = root.createPlaylistService(security, settings, mediaFiles, coverArt, playlistStorage)
+    val playlists: PlaylistService = root.createPlaylistService(settings, mediaFiles, coverArt, playlistStorage)
     val scanner = root.createMediaScannerService(playlists, settings, index, mediaFiles, folders, coverArt)
     return RealMediaServices(mediaFiles, scanner, security)
 }
