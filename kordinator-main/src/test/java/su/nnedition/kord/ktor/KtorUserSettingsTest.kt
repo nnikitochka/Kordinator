@@ -69,10 +69,11 @@ class KtorUserSettingsTest {
             val settings = Mockito.mock(SettingsService::class.java)
             val userSettings = UserSettings("admin")
             userSettings.showSideBar = true
+            Mockito.`when`(settings.getUserSettings(adminId, "admin")).thenReturn(userSettings)
             Mockito.doAnswer { invocation ->
-                invocation.getArgument<(UserSettings) -> Unit>(2).invoke(userSettings)
+                invocation.getArgument<(UserSettings) -> Unit>(1).invoke(userSettings)
                 userSettings
-            }.`when`(settings).modifyUserSettings(Mockito.eq(adminId), Mockito.any())
+            }.`when`(settings).modifyUserSettings(Mockito.eq(adminId), anyMutation())
             val scrobbleService = Mockito.mock(ScrobbleService::class.java)
             val scrobblingSettings = Mockito.mock(ScrobblingSettingsService::class.java)
             Mockito.`when`(scrobbleService.settings).thenReturn(scrobblingSettings)
@@ -91,7 +92,7 @@ class KtorUserSettingsTest {
                 assertEquals(40, userSettings.paginationSizeFiles)
                 Mockito.verify(scrobblingSettings).updateOptions(Mockito.anyLong(), Mockito.isNull(), Mockito.isNull(), Mockito.eq("https://listen.example"))
                 assertTrue(updated.bodyAsText().contains("\"nowPlayingAllowed\":true"))
-                Mockito.verify(settings).modifyUserSettings(Mockito.eq(adminId), Mockito.any())
+                Mockito.verify(settings).modifyUserSettings(Mockito.eq(adminId), anyMutation())
 
                 val invalid = client.patch("/api/v1/me/settings") {
                     bearerAuth(adminToken)
@@ -100,7 +101,7 @@ class KtorUserSettingsTest {
                 }
                 assertEquals(HttpStatusCode.BadRequest, invalid.status)
                 assertTrue(userSettings.showSideBar)
-                Mockito.verify(settings, Mockito.times(1)).modifyUserSettings(Mockito.eq(adminId), Mockito.any())
+                Mockito.verify(settings, Mockito.times(1)).modifyUserSettings(Mockito.eq(adminId), anyMutation())
                 assertFalse(invalid.bodyAsText().isEmpty())
             }
         }
@@ -167,4 +168,9 @@ class KtorUserSettingsTest {
         }
         assertEquals(HttpStatusCode.Unauthorized, unauthorizedMalformedSettings.status)
     }
+}
+
+private fun anyMutation(): (UserSettings) -> Unit {
+    Mockito.any<kotlin.jvm.functions.Function1<UserSettings, Unit>>()
+    return {}
 }
