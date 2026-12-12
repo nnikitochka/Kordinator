@@ -16,6 +16,8 @@ import su.nnedition.kord.domain.UserSettings
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.service.SettingsService
+import su.nnedition.kord.service.ScrobbleService
+import su.nnedition.kord.service.ScrobblingSettingsService
 import org.mockito.Mockito
 import su.nnedition.kord.api.configureApiRouting
 import kotlin.test.Test
@@ -65,9 +67,12 @@ class KtorUserSettingsTest {
             val userSettings = UserSettings("admin")
             userSettings.showSideBar = true
             Mockito.`when`(settings.getUserSettings("admin")).thenReturn(userSettings)
+            val scrobbleService = Mockito.mock(ScrobbleService::class.java)
+            val scrobblingSettings = Mockito.mock(ScrobblingSettingsService::class.java)
+            Mockito.`when`(scrobbleService.settings).thenReturn(scrobblingSettings)
 
             testApplication {
-                application { configureApiRouting(authService = auth, settingsService = settings) }
+                application { configureApiRouting(authService = auth, settingsService = settings, scrobbleService = scrobbleService) }
 
                 assertEquals(HttpStatusCode.OK, client.get("/api/v1/me/settings") { bearerAuth(adminToken) }.status)
                 val updated = client.patch("/api/v1/me/settings") {
@@ -78,7 +83,7 @@ class KtorUserSettingsTest {
                 assertEquals(HttpStatusCode.OK, updated.status)
                 assertTrue(userSettings.nowPlayingAllowed)
                 assertEquals(40, userSettings.paginationSizeFiles)
-                assertEquals("https://listen.example", userSettings.listenBrainzUrl)
+                Mockito.verify(scrobblingSettings).updateOptions(Mockito.anyLong(), Mockito.isNull(), Mockito.isNull(), Mockito.eq("https://listen.example"))
                 assertTrue(updated.bodyAsText().contains("\"nowPlayingAllowed\":true"))
                 Mockito.verify(settings).updateUserSettings(userSettings)
 

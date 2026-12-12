@@ -11,8 +11,9 @@ class ScrobbleService(
     private val mediaFiles: MediaFileService,
     private val status: StatusService,
     private val scrobbler: AudioScrobblerService,
+    val settings: ScrobblingSettingsService,
 ) {
-    fun scrobble(username: String, trackId: Long, time: Instant?, submission: Boolean): Boolean {
+    fun scrobble(userId: Long, username: String, trackId: Long, time: Instant?, submission: Boolean): Boolean {
         if (trackId !in 0..Int.MAX_VALUE.toLong()) return false
         val mediaFile = mediaFiles.getMediaFile(trackId.toInt()) ?: return false
         val player = Player().apply {
@@ -21,7 +22,7 @@ class ScrobbleService(
         }
         status.addRemotePlay(PlayStatus(UUID.randomUUID(), mediaFile, player, time ?: Instant.now()))
         mediaFiles.incrementPlayCount(mediaFile)
-        scrobbler.register(mediaFile, username, submission, time)
+        scrobbler.register(mediaFile, userId, submission, time)
         return true
     }
 }

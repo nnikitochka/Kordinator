@@ -27,6 +27,8 @@ import su.nnedition.kord.service.UserAvatarService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.UserRatingService
 import su.nnedition.kord.service.ScrobbleService
+import su.nnedition.kord.service.AudioScrobblerService
+import su.nnedition.kord.service.ScrobblingSettingsService
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
 import su.nnedition.kord.service.lyrics.LyricsMetadataDao
 import su.nnedition.kord.service.lyrics.LyricsSearchService
@@ -139,11 +141,13 @@ object Kordinator {
         val videoPlaybackService = VideoPlaybackSessionService(mediaFileService, transcodingService)
         val videoBookmarkService = VideoBookmarkService(database.dataSource, mediaFileService)
         val playerService = runtime.createPlayerService(runtime.createPlayerDao(), statusService, transcodingService)
-        val audioScrobblerService = runtime.createAudioScrobblerService(settingsService, securityService)
+        val scrobblingSettings = ScrobblingSettingsService(database.dataSource, SettingsService.getKordinatorHome())
+        val audioScrobblerService = AudioScrobblerService(scrobblingSettings)
         val scrobbleService = ScrobbleService(
             mediaFileService,
             statusService,
             audioScrobblerService,
+            scrobblingSettings,
         )
         val searchIndex = runtime.createIndexManager()
         val randomSearchService = runtime.createSearchService(mediaFileService)

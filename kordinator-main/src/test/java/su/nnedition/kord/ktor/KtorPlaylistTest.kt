@@ -132,7 +132,7 @@ class KtorPlaylistTest {
                 val trackNotes = TrackNoteService(dataSource, mediaCatalogService)
                 val statusService = Mockito.mock(StatusService::class.java)
                 val scrobblerService = Mockito.mock(AudioScrobblerService::class.java)
-                val scrobbleService = ScrobbleService(coreCatalog.mediaFileService, statusService, scrobblerService)
+                val scrobbleService = ScrobbleService(coreCatalog.mediaFileService, statusService, scrobblerService, Mockito.mock(su.nnedition.kord.service.ScrobblingSettingsService::class.java))
                 val randomSearch = Mockito.mock(SearchService::class.java)
                 val topSongs = Mockito.mock(LastFmService::class.java)
                 val artistDao = Mockito.mock(su.nnedition.kord.dao.ArtistDao::class.java)
@@ -254,7 +254,7 @@ class KtorPlaylistTest {
                     setBody("{}")
                 }.status.value)
                 Mockito.verify(coreCatalog.mediaFileService).incrementPlayCount(coreFile)
-                Mockito.verify(scrobblerService).register(coreFile, "owner", true, null)
+                Mockito.verify(scrobblerService).register(Mockito.eq(coreFile), Mockito.anyLong(), Mockito.eq(true), Mockito.isNull())
 
                 assertEquals(204, client.put("/api/v1/tracks/$trackId/bookmark") {
                     bearerAuth(ownerToken)

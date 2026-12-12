@@ -3,7 +3,6 @@ package su.nnedition.kord.runtime
 import su.nnedition.kord.dao.ArtistDao
 import su.nnedition.kord.dao.DatabaseDao
 import su.nnedition.kord.dao.MediaFileDao
-import su.nnedition.kord.service.AudioScrobblerService
 import su.nnedition.kord.service.CaptionService
 import su.nnedition.kord.service.DatabaseService
 import su.nnedition.kord.service.LastFmService
@@ -45,11 +44,6 @@ interface RuntimeApplicationComponents {
         mediaFileService: MediaFileService,
         artistDao: ArtistDao,
     ): LastFmService
-
-    fun createAudioScrobblerService(
-        settingsService: SettingsService,
-        securityService: SecurityService,
-    ): AudioScrobblerService
 
     fun createCaptionService(
         mediaFileService: MediaFileService,

@@ -603,4 +603,18 @@
         <addForeignKeyConstraint baseTableName="listening_interval" baseColumnNames="user_id, session_id" constraintName="fk_listening_interval_session" referencedTableName="listening_session" referencedColumnNames="user_id, session_id" onDelete="CASCADE"/>
         <createIndex tableName="listening_interval" indexName="ix_listening_interval_session"><column name="user_id"/><column name="session_id"/></createIndex>
     </changeSet>
+    <changeSet id="standalone-user-scrobbling-settings-1" author="kordinator">
+        <createTable tableName="local_user_scrobbling_settings">
+            <column name="user_id" type="BIGINT"><constraints nullable="false" primaryKey="true" primaryKeyName="pk_local_user_scrobbling"/></column>
+            <column name="lastfm_username" type="VARCHAR(255)"/>
+            <column name="lastfm_password_ciphertext" type="VARCHAR(2048)"/>
+            <column name="lastfm_enabled" type="BOOLEAN" defaultValueBoolean="false"><constraints nullable="false"/></column>
+            <column name="listenbrainz_token_ciphertext" type="VARCHAR(2048)"/>
+            <column name="listenbrainz_url" type="VARCHAR(2048)"/>
+            <column name="listenbrainz_enabled" type="BOOLEAN" defaultValueBoolean="false"><constraints nullable="false"/></column>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="local_user_scrobbling_settings" baseColumnNames="user_id"
+                                 constraintName="fk_local_user_scrobbling_user" referencedTableName="local_user"
+                                 referencedColumnNames="id" onDelete="CASCADE"/>
+    </changeSet>
 </databaseChangeLog>

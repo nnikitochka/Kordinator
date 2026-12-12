@@ -46,7 +46,15 @@ fun Route.userProfileRoutes(
         val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
         val service = context.settingsService
             ?: return@get call.respondJson(ApiError("unavailable", "User settings are not configured"), HttpStatusCode.ServiceUnavailable)
-        call.respondJson(withContext(Dispatchers.IO) { service.getUserSettings(user.username).toUserSettingsResponse() })
+        val response = withContext(Dispatchers.IO) {
+            val settings = context.scrobbleService?.settings?.get(user.id)
+            service.getUserSettings(user.username).toUserSettingsResponse().copy(
+                lastFmEnabled = settings?.lastFmEnabled ?: false,
+                listenBrainzEnabled = settings?.listenBrainzEnabled ?: false,
+                listenBrainzUrl = settings?.listenBrainzUrl,
+            )
+        }
+        call.respondJson(response)
     }
     patch("/me/settings") {
         val user = call.principal<LocalUserPrincipal>() ?: return@patch call.respond(HttpStatusCode.Unauthorized)
@@ -74,7 +82,7 @@ fun Route.userProfileRoutes(
             }
             request.listenBrainzUrl?.takeIf { it.isNotBlank() }?.let {
                 val uri = URI.create(it)
-                require(uri.scheme in setOf("http", "https") && uri.host != null) { "Invalid ListenBrainz URL" }
+                require(uri.scheme.equals("https", true) && uri.host != null && uri.userInfo == null && uri.fragment == null && it.length <= 2048) { "Invalid ListenBrainz URL" }
             }
             request.paginationSizeFiles?.let { require(it == -1 || it > 0) { "Invalid files page size" } }
             request.paginationSizeFolders?.let { require(it == -1 || it > 0) { "Invalid folders page size" } }
@@ -85,6 +93,12 @@ fun Route.userProfileRoutes(
             request.videoBookmarkFrequency?.let { require(it > 0) { "Invalid video bookmark frequency" } }
             request.searchCount?.let { require(it > 0) { "Invalid search count" } }
             request.listenBrainzUrl?.let { require(it.isBlank() || it == it.trim()) { "ListenBrainz URL cannot have surrounding whitespace" } }
+            val scrobblingUpdate = request.lastFmEnabled != null || request.listenBrainzEnabled != null || request.listenBrainzUrl != null
+            val otherSettingsUpdate = request.copy(lastFmEnabled = null, listenBrainzEnabled = null, listenBrainzUrl = null).hasChanges()
+            val scrobbling = context.scrobbleService?.settings
+            if (scrobblingUpdate && scrobbling == null) {
+                return@patch call.respondJson(ApiError("unavailable", "Scrobbling settings are not configured"), HttpStatusCode.ServiceUnavailable)
+            }
 
             val updated = withContext(Dispatchers.IO) {
                 val value = service.getUserSettings(user.username)
@@ -102,9 +116,6 @@ fun Route.userProfileRoutes(
                 request.showSideBar?.let { value.showSideBar = it }
                 request.viewAsList?.let { value.viewAsList = it }
                 request.queueFollowingSongs?.let { value.queueFollowingSongs = it }
-                request.lastFmEnabled?.let { value.lastFmEnabled = it }
-                request.listenBrainzEnabled?.let { value.listenBrainzEnabled = it }
-                request.listenBrainzUrl?.let { value.listenBrainzUrl = it.ifBlank { null } }
                 request.partyModeEnabled?.let { value.partyModeEnabled = it }
                 request.nowPlayingAllowed?.let { value.nowPlayingAllowed = it }
                 request.paginationSizeFiles?.let { value.paginationSizeFiles = it }
@@ -119,9 +130,17 @@ fun Route.userProfileRoutes(
                 request.mainVisibility?.let { value.mainVisibility = it }
                 request.playlistVisibility?.let { value.playlistVisibility = it }
                 request.playqueueVisibility?.let { value.playqueueVisibility = it }
-                value.changed = Instant.now()
-                service.updateUserSettings(value)
-                value.toUserSettingsResponse()
+                if (otherSettingsUpdate) {
+                    value.changed = Instant.now()
+                    service.updateUserSettings(value)
+                }
+                if (scrobblingUpdate) scrobbling!!.updateOptions(user.id, request.lastFmEnabled, request.listenBrainzEnabled, request.listenBrainzUrl)
+                val scrobblingSettings = scrobbling?.get(user.id)
+                value.toUserSettingsResponse().copy(
+                    lastFmEnabled = scrobblingSettings?.lastFmEnabled ?: false,
+                    listenBrainzEnabled = scrobblingSettings?.listenBrainzEnabled ?: false,
+                    listenBrainzUrl = scrobblingSettings?.listenBrainzUrl,
+                )
             }
             call.respondJson(updated)
         } catch (failure: IllegalArgumentException) {

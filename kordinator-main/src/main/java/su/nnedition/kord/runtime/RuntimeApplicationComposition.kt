@@ -3,7 +3,6 @@ package su.nnedition.kord.runtime
 import su.nnedition.kord.dao.ArtistDao
 import su.nnedition.kord.dao.DatabaseDao
 import su.nnedition.kord.dao.MediaFileDao
-import su.nnedition.kord.service.AudioScrobblerService
 import su.nnedition.kord.service.CaptionService
 import su.nnedition.kord.service.DatabaseService
 import su.nnedition.kord.service.LastFmService
@@ -24,7 +23,6 @@ internal class RuntimeApplicationComposition(private val context: RuntimeComposi
     private var statusService: StatusService? = null
     private var databaseService: DatabaseService? = null
     private var lastFmService: LastFmService? = null
-    private var audioScrobblerService: AudioScrobblerService? = null
     private var captionService: CaptionService? = null
 
     @Throws(java.io.IOException::class)
@@ -82,17 +80,6 @@ internal class RuntimeApplicationComposition(private val context: RuntimeComposi
             lastFmService!!.init()
         }
         return@synchronized lastFmService!!
-    }
-
-    override fun createAudioScrobblerService(
-        settingsService: SettingsService,
-        securityService: SecurityService,
-    ): AudioScrobblerService = synchronized(context.lock) {
-        if (audioScrobblerService == null) {
-            audioScrobblerService = RuntimeApplicationServiceFactory.createAudioScrobblerService(
-                    settingsService, securityService)
-        }
-        return@synchronized audioScrobblerService!!
     }
 
     override fun createCaptionService(
