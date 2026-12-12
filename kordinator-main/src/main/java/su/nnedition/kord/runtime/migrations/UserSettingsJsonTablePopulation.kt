@@ -17,7 +17,7 @@ import liquibase.statement.core.InsertStatement
 import su.nnedition.kord.domain.AlbumListType
 import su.nnedition.kord.domain.AvatarScheme
 import su.nnedition.kord.domain.TranscodeScheme
-import su.nnedition.kord.domain.UserSettings
+import su.nnedition.kord.domain.user.UserSettings
 import su.nnedition.kord.util.StringUtil
 import su.nnedition.kord.util.Util
 

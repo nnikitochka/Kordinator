@@ -1,8 +1,8 @@
 package su.nnedition.kord.dao
 
-import su.nnedition.kord.domain.User
-import su.nnedition.kord.domain.UserCredential
-import su.nnedition.kord.domain.UserCredential.App
+import su.nnedition.kord.domain.user.User
+import su.nnedition.kord.domain.user.UserCredential
+import su.nnedition.kord.domain.user.UserCredential.App
 import su.nnedition.kord.util.Util
 import java.sql.ResultSet
 import java.sql.Timestamp

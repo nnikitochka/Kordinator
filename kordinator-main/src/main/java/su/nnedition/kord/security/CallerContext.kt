@@ -1,6 +1,6 @@
 package su.nnedition.kord.security
 
-import su.nnedition.kord.domain.User
+import su.nnedition.kord.domain.user.User
 import java.util.Collections
 import java.util.Objects
 

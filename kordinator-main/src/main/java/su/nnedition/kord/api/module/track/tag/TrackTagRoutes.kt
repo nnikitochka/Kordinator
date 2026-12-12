@@ -12,7 +12,7 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.put
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import su.nnedition.kord.domain.User
+import su.nnedition.kord.domain.user.User
 import su.nnedition.kord.security.CallerContext
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.media.MediaFileService

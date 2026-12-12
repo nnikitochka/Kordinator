@@ -3,7 +3,7 @@ package su.nnedition.kord.service.settings
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import su.nnedition.kord.domain.AlbumListType
-import su.nnedition.kord.domain.UserSettings
+import su.nnedition.kord.domain.user.UserSettings
 import su.nnedition.kord.serialization.KordinatorJson
 import java.sql.Connection
 import java.sql.SQLException

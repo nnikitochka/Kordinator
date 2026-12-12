@@ -4,8 +4,8 @@ import su.nnedition.kord.domain.Genre
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.domain.RandomSearchCriteria
-import su.nnedition.kord.domain.User
-import su.nnedition.kord.domain.UserCredential
+import su.nnedition.kord.domain.user.User
+import su.nnedition.kord.domain.user.UserCredential
 import org.junit.After
 import org.junit.Before
 import org.junit.Test

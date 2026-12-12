@@ -1,7 +1,7 @@
 package su.nnedition.kord.security
 
 import su.nnedition.kord.domain.MediaFile
-import su.nnedition.kord.domain.User
+import su.nnedition.kord.domain.user.User
 
 /** Pure authorization decisions over an immutable request caller context. */
 class AuthorizationPolicy {

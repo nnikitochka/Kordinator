@@ -1,6 +1,6 @@
 package su.nnedition.kord.security
 
-import su.nnedition.kord.domain.User
+import su.nnedition.kord.domain.user.User
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 

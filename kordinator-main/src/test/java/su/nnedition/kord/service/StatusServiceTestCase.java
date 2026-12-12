@@ -4,7 +4,7 @@ import su.nnedition.kord.domain.MediaFile;
 import su.nnedition.kord.domain.PlayStatus;
 import su.nnedition.kord.domain.Player;
 import su.nnedition.kord.domain.TransferStatus;
-import su.nnedition.kord.domain.UserSettings;
+import su.nnedition.kord.domain.user.UserSettings;
 import su.nnedition.kord.service.media.MediaFileService;
 import su.nnedition.kord.service.media.MediaFolderService;
 import org.junit.Before;

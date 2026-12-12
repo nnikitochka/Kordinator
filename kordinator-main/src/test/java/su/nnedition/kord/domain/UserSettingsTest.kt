@@ -1,6 +1,7 @@
 package su.nnedition.kord.domain
 
 import org.junit.jupiter.api.Test
+import su.nnedition.kord.domain.user.UserSettings
 import java.lang.reflect.Modifier
 import java.time.Instant
 import java.util.Locale

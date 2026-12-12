@@ -1,4 +1,4 @@
-package su.nnedition.kord.domain
+package su.nnedition.kord.domain.user
 
 import su.nnedition.kord.util.Util
 import java.util.Collections

@@ -1,4 +1,4 @@
-package su.nnedition.kord.domain
+package su.nnedition.kord.domain.user
 
 import java.time.Instant
 import java.util.Objects

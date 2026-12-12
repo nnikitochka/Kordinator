@@ -5,7 +5,7 @@ import java.util.Locale
 import java.util.regex.Pattern
 import su.nnedition.kord.domain.CoverArtSource
 import su.nnedition.kord.domain.Theme
-import su.nnedition.kord.domain.UserSettings
+import su.nnedition.kord.domain.user.UserSettings
 
 interface SettingsCatalogAccess {
     fun getIndexString(): String

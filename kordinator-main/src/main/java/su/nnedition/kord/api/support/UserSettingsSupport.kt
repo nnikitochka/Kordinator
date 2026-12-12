@@ -1,6 +1,6 @@
 package su.nnedition.kord.api.support
 
-import su.nnedition.kord.domain.UserSettings
+import su.nnedition.kord.domain.user.UserSettings
 import su.nnedition.kord.api.module.user.profile.UserSettingsResponse
 
 internal fun UserSettings.toUserSettingsResponse() = UserSettingsResponse(

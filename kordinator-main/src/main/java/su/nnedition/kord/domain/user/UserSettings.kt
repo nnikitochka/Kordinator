@@ -1,9 +1,12 @@
 @file:UseSerializers(InstantJsonSerializer::class, LocaleJsonSerializer::class)
 
-package su.nnedition.kord.domain
+package su.nnedition.kord.domain.user
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
+import su.nnedition.kord.domain.AlbumListType
+import su.nnedition.kord.domain.AvatarScheme
+import su.nnedition.kord.domain.TranscodeScheme
 import su.nnedition.kord.serialization.InstantJsonSerializer
 import su.nnedition.kord.serialization.LocaleJsonSerializer
 

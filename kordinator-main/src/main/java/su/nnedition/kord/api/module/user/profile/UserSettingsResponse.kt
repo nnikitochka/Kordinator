@@ -2,7 +2,7 @@ package su.nnedition.kord.api.module.user.profile
 
 import kotlinx.serialization.Serializable
 
-import su.nnedition.kord.domain.UserSettings
+import su.nnedition.kord.domain.user.UserSettings
 
 @Serializable
 data class UserSettingsResponse(

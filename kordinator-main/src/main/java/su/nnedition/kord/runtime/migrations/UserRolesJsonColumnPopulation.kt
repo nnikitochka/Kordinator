@@ -14,7 +14,7 @@ import liquibase.exception.ValidationErrors
 import liquibase.resource.ResourceAccessor
 import liquibase.statement.SqlStatement
 import liquibase.statement.core.UpdateStatement
-import su.nnedition.kord.domain.User
+import su.nnedition.kord.domain.user.User
 import su.nnedition.kord.util.Util
 import org.slf4j.LoggerFactory
 
