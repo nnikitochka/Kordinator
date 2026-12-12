@@ -3,7 +3,7 @@ package su.nnedition.kord.service;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.util.concurrent.RateLimiter;
 import su.nnedition.kord.TestCaseUtils;
-import su.nnedition.kord.dao.UserDao;
+import su.nnedition.kord.service.settings.LocalUserSettingsStore;
 import su.nnedition.kord.util.HomeRule;
 import org.junit.Before;
 import org.junit.ClassRule;
@@ -48,9 +48,9 @@ public class SettingsServiceTestCase {
     }
 
     private SettingsService newSettingsService() {
-        SettingsService settingsService = new SettingsService(mock(UserDao.class),
+        SettingsService settingsService = new SettingsService(mock(LocalUserSettingsStore.class),
                 new su.nnedition.kord.runtime.RuntimeConfiguration(Collections.emptyMap(),
-                        this::configurationProperty, null), null, ConfigurationPropertiesService.getInstance());
+                        this::configurationProperty, null), ConfigurationPropertiesService.getInstance());
         return settingsService;
     }
 

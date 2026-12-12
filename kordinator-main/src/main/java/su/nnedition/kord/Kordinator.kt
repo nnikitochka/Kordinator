@@ -32,6 +32,7 @@ import su.nnedition.kord.service.KtorCoreMediaCatalogService
 import su.nnedition.kord.service.lyrics.LyricsMetadataDao
 import su.nnedition.kord.service.lyrics.LyricsSearchService
 import su.nnedition.kord.service.lyrics.TrackLyricsService
+import su.nnedition.kord.service.settings.LocalUserSettingsStore
 
 object Kordinator {
     @JvmStatic
@@ -78,7 +79,8 @@ object Kordinator {
             return
         }
         val legacyGraph = runtime.createPersistenceGraph(runtime.createDataSource()).daos
-        val settingsService = runtime.createSettingsService()
+        val localUserSettingsStore = LocalUserSettingsStore(database.dataSource)
+        val settingsService = runtime.createSettingsService(localUserSettingsStore)
         val mediaFolderService = runtime.createMediaFolderService()
         val mediaCatalogService = KtorCoreMediaCatalogService(runtime.createDataSource(), database.dataSource)
         val trackLyricsService = TrackLyricsService(

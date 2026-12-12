@@ -13,6 +13,7 @@ import su.nnedition.kord.service.MusicFolderAdministrationService
 import su.nnedition.kord.service.PlaylistService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.search.IndexManager
+import su.nnedition.kord.service.settings.LocalUserSettingsStore
 
 /** Lazily assembles settings components under the shared runtime lock. */
 internal class RuntimeSettingsComposition(private val context: RuntimeCompositionContext) : RuntimeSettingsComponents {
@@ -29,14 +30,17 @@ internal class RuntimeSettingsComposition(private val context: RuntimeCompositio
         return@synchronized configurationPropertiesService!!
     }
 
-    override fun createSettingsService(): SettingsService = synchronized(context.lock) {
+    override fun createSettingsService(): SettingsService = createSettingsService(
+        LocalUserSettingsStore(context.root.createDataSource()),
+    )
+
+    override fun createSettingsService(userSettingsStore: LocalUserSettingsStore): SettingsService = synchronized(context.lock) {
         if (settingsService == null) {
             if (context.persistenceGraph == null) {
                 throw IllegalStateException("Persistence graph must be created before SettingsService")
             }
-            val daos = context.persistenceGraph!!.daos
             settingsService = RuntimeSettingsServiceFactory.createSettingsService(
-                    daos.userDao, context.configuration, context.root.createCacheManager(),
+                    userSettingsStore, context.configuration,
                     createConfigurationPropertiesService())
             settingsService!!.init()
         }

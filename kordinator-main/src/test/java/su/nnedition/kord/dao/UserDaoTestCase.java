@@ -1,19 +1,12 @@
 package su.nnedition.kord.dao;
 
-import su.nnedition.kord.domain.AvatarScheme;
-import su.nnedition.kord.domain.TranscodeScheme;
 import su.nnedition.kord.domain.User;
 import su.nnedition.kord.domain.User.Role;
 import su.nnedition.kord.domain.UserCredential;
 import su.nnedition.kord.domain.UserCredential.App;
-import su.nnedition.kord.domain.UserSettings;
 import org.junit.Before;
 import org.junit.Test;
 
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
-import java.util.Comparator;
-import java.util.Locale;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -151,65 +144,6 @@ public class UserDaoTestCase extends DaoTestCase {
 
         Set<Role> roles = daos().getUserDao().getUserByName("sindre", true).getRoles();
         assertThat(roles).containsOnly(Role.ADMIN, Role.COMMENT, Role.STREAM, Role.SETTINGS);
-    }
-
-    @Test
-    public void testUserSettings() {
-        assertNull("Error in getUserSettings.", daos().getUserDao().getUserSettings("sindre"));
-
-        assertThatExceptionOfType(RuntimeException.class)
-                .isThrownBy(() -> updateUserSettings(new UserSettings("sindre")));
-
-        daos().getUserDao().createUser(new User("sindre", null), new UserCredential("sindre", "sindre", "secret", "noop", App.KORDINATOR));
-        assertNull("Error in getUserSettings.", daos().getUserDao().getUserSettings("sindre"));
-
-        UserSettings settings = new UserSettings("sindre");
-        daos().getUserDao().updateUserSettings(settings);
-        UserSettings userSettings = daos().getUserDao().getUserSettings("sindre");
-        assertThat(userSettings).usingComparatorForType(Comparator.nullsFirst((o1, o2) -> {
-            // use a custom comparator to account for micro second differences
-            // (Mysql only stores floats in json to a certain value)
-            if (o1.equals(o2) || Math.abs(ChronoUnit.MICROS.between(o1, o2)) <= 2) {
-                return 0;
-            }
-            return o1.compareTo(o2);
-        }), Instant.class)
-                .usingRecursiveComparison().isEqualTo(settings);
-
-        settings = new UserSettings("sindre");
-        settings.setLocale(Locale.SIMPLIFIED_CHINESE);
-        settings.setThemeId("midnight");
-        settings.setBetaVersionNotificationEnabled(true);
-        settings.setSongNotificationEnabled(false);
-        settings.setShowSideBar(true);
-        settings.getMainVisibility().setBitRateVisible(true);
-        settings.getPlaylistVisibility().setYearVisible(true);
-        settings.setLastFmEnabled(true);
-        settings.setListenBrainzEnabled(true);
-        settings.setTranscodeScheme(TranscodeScheme.MAX_192);
-        settings.setShowNowPlayingEnabled(false);
-        settings.setSelectedMusicFolderId(3);
-        settings.setPartyModeEnabled(true);
-        settings.setNowPlayingAllowed(true);
-        settings.setAvatarScheme(AvatarScheme.SYSTEM);
-        settings.setSystemAvatarId(1);
-        settings.setChanged(Instant.ofEpochMilli(9412L));
-        settings.setKeyboardShortcutsEnabled(true);
-        settings.setPaginationSizeFiles(120);
-        settings.setPaginationSizeFolders(9);
-        settings.setPaginationSizePlayqueue(121);
-        settings.setPaginationSizePlaylist(122);
-
-        daos().getUserDao().updateUserSettings(settings);
-        userSettings = daos().getUserDao().getUserSettings("sindre");
-        assertThat(userSettings).usingRecursiveComparison().isEqualTo(settings);
-
-        daos().getUserDao().deleteUser("sindre");
-        assertNull("Error in cascading delete.", daos().getUserDao().getUserSettings("sindre"));
-    }
-
-    private void updateUserSettings(UserSettings settings) {
-        inNewTransaction(() -> daos().getUserDao().updateUserSettings(settings));
     }
 
     private void inNewTransaction(Runnable action) {

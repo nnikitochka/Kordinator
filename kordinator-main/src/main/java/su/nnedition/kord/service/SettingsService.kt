@@ -1,18 +1,17 @@
 package su.nnedition.kord.service
 
 import com.google.common.util.concurrent.RateLimiter
-import java.nio.file.Path
-import java.util.HashMap
 import java.util.Locale
-import java.util.function.Function
-import java.util.function.Supplier
 import java.util.regex.Pattern
-import javax.cache.CacheManager
-import su.nnedition.kord.dao.UserDao
 import su.nnedition.kord.domain.Avatar
 import su.nnedition.kord.domain.CoverArtSource
 import su.nnedition.kord.domain.Theme
 import su.nnedition.kord.domain.UserSettings
+
+import java.nio.file.Path
+import java.util.HashMap
+import java.util.function.Function
+import java.util.function.Supplier
 import su.nnedition.kord.runtime.RuntimeConfiguration
 import su.nnedition.kord.service.settings.SettingsCatalogAccess
 import su.nnedition.kord.service.settings.SettingsCredentialAccess
@@ -45,15 +44,13 @@ class SettingsService private constructor(
     private val values: SettingsValueStore = components.valueStore
 
     constructor(
-        userDao: UserDao,
+        userSettingsStore: su.nnedition.kord.service.settings.LocalUserSettingsStore,
         configuration: RuntimeConfiguration,
-        cacheManager: CacheManager?,
         properties: ConfigurationPropertiesService,
     ) : this(
         SettingsServiceComponents.create(
-            userDao,
+            userSettingsStore,
             { key -> configuration.getProperty(key) },
-            cacheManager,
             properties,
         ),
     )

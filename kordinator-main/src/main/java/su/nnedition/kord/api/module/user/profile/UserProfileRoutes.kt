@@ -32,6 +32,7 @@ import su.nnedition.kord.api.support.MAX_PASSWORD_LENGTH
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.toUserSettingsResponse
+import su.nnedition.kord.service.settings.LocalUserSettingsAccountMissingException
 
 fun Route.userProfileRoutes(
     context: ApiContext,
@@ -48,7 +49,7 @@ fun Route.userProfileRoutes(
             ?: return@get call.respondJson(ApiError("unavailable", "User settings are not configured"), HttpStatusCode.ServiceUnavailable)
         val response = withContext(Dispatchers.IO) {
             val settings = context.scrobbleService?.settings?.get(user.id)
-            service.getUserSettings(user.username).toUserSettingsResponse().copy(
+            service.getUserSettings(user.id, user.username).toUserSettingsResponse().copy(
                 lastFmEnabled = settings?.lastFmEnabled ?: false,
                 listenBrainzEnabled = settings?.listenBrainzEnabled ?: false,
                 listenBrainzUrl = settings?.listenBrainzUrl,
@@ -101,39 +102,37 @@ fun Route.userProfileRoutes(
             }
 
             val updated = withContext(Dispatchers.IO) {
-                val value = service.getUserSettings(user.username)
-                request.themeId?.let { value.themeId = it.ifEmpty { null } }
-                if (request.locale != null) value.locale = parsedLocale
-                if (albumList != null) value.defaultAlbumList = albumList
-                if (transcode != null) value.transcodeScheme = transcode
-                request.showNowPlayingEnabled?.let { value.showNowPlayingEnabled = it }
-                request.showArtistInfoEnabled?.let { value.showArtistInfoEnabled = it }
-                request.finalVersionNotificationEnabled?.let { value.finalVersionNotificationEnabled = it }
-                request.betaVersionNotificationEnabled?.let { value.betaVersionNotificationEnabled = it }
-                request.songNotificationEnabled?.let { value.songNotificationEnabled = it }
-                request.keyboardShortcutsEnabled?.let { value.keyboardShortcutsEnabled = it }
-                request.autoHidePlayQueue?.let { value.autoHidePlayQueue = it }
-                request.showSideBar?.let { value.showSideBar = it }
-                request.viewAsList?.let { value.viewAsList = it }
-                request.queueFollowingSongs?.let { value.queueFollowingSongs = it }
-                request.partyModeEnabled?.let { value.partyModeEnabled = it }
-                request.nowPlayingAllowed?.let { value.nowPlayingAllowed = it }
-                request.paginationSizeFiles?.let { value.paginationSizeFiles = it }
-                request.paginationSizeFolders?.let { value.paginationSizeFolders = it }
-                request.paginationSizePlaylist?.let { value.paginationSizePlaylist = it }
-                request.paginationSizePlayqueue?.let { value.paginationSizePlayqueue = it }
-                request.paginationSizeBookmarks?.let { value.paginationSizeBookmarks = it }
-                request.autoBookmark?.let { value.autoBookmark = it }
-                request.audioBookmarkFrequency?.let { value.audioBookmarkFrequency = it }
-                request.videoBookmarkFrequency?.let { value.videoBookmarkFrequency = it }
-                request.searchCount?.let { value.searchCount = it }
-                request.mainVisibility?.let { value.mainVisibility = it }
-                request.playlistVisibility?.let { value.playlistVisibility = it }
-                request.playqueueVisibility?.let { value.playqueueVisibility = it }
-                if (otherSettingsUpdate) {
+                val value = if (otherSettingsUpdate) service.modifyUserSettings(user.id) { value ->
+                    request.themeId?.let { value.themeId = it.ifEmpty { null } }
+                    if (request.locale != null) value.locale = parsedLocale
+                    if (albumList != null) value.defaultAlbumList = albumList
+                    if (transcode != null) value.transcodeScheme = transcode
+                    request.showNowPlayingEnabled?.let { value.showNowPlayingEnabled = it }
+                    request.showArtistInfoEnabled?.let { value.showArtistInfoEnabled = it }
+                    request.finalVersionNotificationEnabled?.let { value.finalVersionNotificationEnabled = it }
+                    request.betaVersionNotificationEnabled?.let { value.betaVersionNotificationEnabled = it }
+                    request.songNotificationEnabled?.let { value.songNotificationEnabled = it }
+                    request.keyboardShortcutsEnabled?.let { value.keyboardShortcutsEnabled = it }
+                    request.autoHidePlayQueue?.let { value.autoHidePlayQueue = it }
+                    request.showSideBar?.let { value.showSideBar = it }
+                    request.viewAsList?.let { value.viewAsList = it }
+                    request.queueFollowingSongs?.let { value.queueFollowingSongs = it }
+                    request.partyModeEnabled?.let { value.partyModeEnabled = it }
+                    request.nowPlayingAllowed?.let { value.nowPlayingAllowed = it }
+                    request.paginationSizeFiles?.let { value.paginationSizeFiles = it }
+                    request.paginationSizeFolders?.let { value.paginationSizeFolders = it }
+                    request.paginationSizePlaylist?.let { value.paginationSizePlaylist = it }
+                    request.paginationSizePlayqueue?.let { value.paginationSizePlayqueue = it }
+                    request.paginationSizeBookmarks?.let { value.paginationSizeBookmarks = it }
+                    request.autoBookmark?.let { value.autoBookmark = it }
+                    request.audioBookmarkFrequency?.let { value.audioBookmarkFrequency = it }
+                    request.videoBookmarkFrequency?.let { value.videoBookmarkFrequency = it }
+                    request.searchCount?.let { value.searchCount = it }
+                    request.mainVisibility?.let { value.mainVisibility = it }
+                    request.playlistVisibility?.let { value.playlistVisibility = it }
+                    request.playqueueVisibility?.let { value.playqueueVisibility = it }
                     value.changed = Instant.now()
-                    service.updateUserSettings(value)
-                }
+                } else service.getUserSettings(user.id, user.username)
                 if (scrobblingUpdate) scrobbling!!.updateOptions(user.id, request.lastFmEnabled, request.listenBrainzEnabled, request.listenBrainzUrl)
                 val scrobblingSettings = scrobbling?.get(user.id)
                 value.toUserSettingsResponse().copy(
@@ -145,6 +144,8 @@ fun Route.userProfileRoutes(
             call.respondJson(updated)
         } catch (failure: IllegalArgumentException) {
             call.respondJson(ApiError("invalid_request", failure.message ?: "Invalid user settings"), HttpStatusCode.BadRequest)
+        } catch (_: LocalUserSettingsAccountMissingException) {
+            call.respond(HttpStatusCode.Unauthorized)
         }
     }
 

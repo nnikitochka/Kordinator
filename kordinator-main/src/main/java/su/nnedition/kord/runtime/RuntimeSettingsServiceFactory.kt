@@ -3,7 +3,6 @@ package su.nnedition.kord.runtime
 import su.nnedition.kord.dao.AlbumDao
 import su.nnedition.kord.dao.ArtistDao
 import su.nnedition.kord.dao.MediaFileDao
-import su.nnedition.kord.dao.UserDao
 import su.nnedition.kord.service.ConfigurationPropertiesService
 import su.nnedition.kord.service.CoverArtAccentColorBackfill
 import su.nnedition.kord.service.CoverArtService
@@ -14,17 +13,16 @@ import su.nnedition.kord.service.MusicFolderAdministrationService
 import su.nnedition.kord.service.PlaylistService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.search.IndexManager
-import javax.cache.CacheManager
+import su.nnedition.kord.service.settings.LocalUserSettingsStore
 
 /** Constructors for user settings and settings administration services. */
 object RuntimeSettingsServiceFactory {
     @JvmStatic
     fun createSettingsService(
-        userDao: UserDao,
+        userSettingsStore: LocalUserSettingsStore,
         configuration: RuntimeConfiguration,
-        cacheManager: CacheManager,
         propertiesService: ConfigurationPropertiesService,
-    ) = SettingsService(userDao, configuration, cacheManager, propertiesService)
+    ) = SettingsService(userSettingsStore, configuration, propertiesService)
 
     @JvmStatic
     fun createGeneralSettingsAdministrationService(

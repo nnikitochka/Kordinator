@@ -49,6 +49,19 @@
             <column name="expires_at"/>
         </createIndex>
     </changeSet>
+    <changeSet id="standalone-local-user-settings-1" author="kordinator">
+        <createTable tableName="local_user_settings">
+            <column name="user_id" type="BIGINT">
+                <constraints primaryKey="true" nullable="false" primaryKeyName="pk_local_user_settings"/>
+            </column>
+            <column name="settings_json" type="CLOB">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="local_user_settings" baseColumnNames="user_id"
+                                 constraintName="fk_local_user_settings_user" referencedTableName="local_user"
+                                 referencedColumnNames="id" onDelete="CASCADE"/>
+    </changeSet>
     <changeSet id="standalone-library-table-1" author="kordinator">
         <createTable tableName="music_library">
             <column name="id" type="BIGINT" autoIncrement="true">

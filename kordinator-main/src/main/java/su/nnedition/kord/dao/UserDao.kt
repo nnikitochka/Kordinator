@@ -3,7 +3,6 @@ package su.nnedition.kord.dao
 import su.nnedition.kord.domain.User
 import su.nnedition.kord.domain.UserCredential
 import su.nnedition.kord.domain.UserCredential.App
-import su.nnedition.kord.domain.UserSettings
 import su.nnedition.kord.util.Util
 import java.sql.ResultSet
 import java.sql.Timestamp
@@ -13,7 +12,6 @@ import java.util.function.Predicate
 /** Provides user, credential, and user-settings persistence. */
 class UserDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
     private val userRowMapper = UserRowMapper()
-    private val userSettingsRowMapper = UserSettingsRowMapper()
     private val userCredentialRowMapper = UserCredentialRowMapper()
 
     fun getUserByName(username: String?, caseSensitive: Boolean): User? {
@@ -129,17 +127,6 @@ class UserDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
         )
     }
 
-    fun getUserSettings(username: String): UserSettings? = queryOne(
-        "select $USER_SETTINGS_COLUMNS from user_settings where username=?", userSettingsRowMapper, username
-    )
-
-    fun updateUserSettings(settings: UserSettings): Boolean = inTransaction {
-        update("delete from user_settings where username=?", settings.username)
-        val sql = "insert into user_settings ($USER_SETTINGS_COLUMNS) " +
-            "values (${questionMarks(USER_SETTINGS_COLUMNS)})"
-        update(sql, settings.username, Util.toJson(settings)) == 1
-    }
-
     private class UserCredentialRowMapper : RowMapper<UserCredential> {
         override fun mapRow(rs: ResultSet, rowNum: Int): UserCredential = UserCredential(
             rs.getString("username"),
@@ -166,15 +153,9 @@ class UserDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
         }
     }
 
-    private class UserSettingsRowMapper : RowMapper<UserSettings> {
-        override fun mapRow(rs: ResultSet, rowNum: Int): UserSettings =
-            Util.fromJson<UserSettings>(rs.getString("settings"))!!
-    }
-
     private companion object {
         private const val USER_COLUMNS =
             "username, email, bytes_streamed, bytes_downloaded, bytes_uploaded, roles"
-        private const val USER_SETTINGS_COLUMNS = "username, settings"
         private const val USER_CREDENTIALS_COLUMNS =
             "username, app_username, credential, encoder, app, created, updated, expiration, comment"
     }

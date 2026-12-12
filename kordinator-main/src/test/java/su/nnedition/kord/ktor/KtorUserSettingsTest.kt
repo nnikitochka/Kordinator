@@ -16,6 +16,7 @@ import su.nnedition.kord.domain.UserSettings
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.service.SettingsService
+import su.nnedition.kord.service.settings.LocalUserSettingsStore
 import su.nnedition.kord.service.ScrobbleService
 import su.nnedition.kord.service.ScrobblingSettingsService
 import org.mockito.Mockito
@@ -24,6 +25,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 
 class KtorUserSettingsTest {
     @Test
@@ -61,12 +64,15 @@ class KtorUserSettingsTest {
         dataSource.use {
             KordinatorDatabase.migrate(dataSource)
             val auth = LocalAuthService(dataSource)
-            auth.createInitialAdmin("admin", "a strong password for tests")
+            val adminId = auth.createInitialAdmin("admin", "a strong password for tests")
             val adminToken = auth.login("admin", "a strong password for tests")!!.token
             val settings = Mockito.mock(SettingsService::class.java)
             val userSettings = UserSettings("admin")
             userSettings.showSideBar = true
-            Mockito.`when`(settings.getUserSettings("admin")).thenReturn(userSettings)
+            Mockito.doAnswer { invocation ->
+                invocation.getArgument<(UserSettings) -> Unit>(2).invoke(userSettings)
+                userSettings
+            }.`when`(settings).modifyUserSettings(Mockito.eq(adminId), Mockito.any())
             val scrobbleService = Mockito.mock(ScrobbleService::class.java)
             val scrobblingSettings = Mockito.mock(ScrobblingSettingsService::class.java)
             Mockito.`when`(scrobbleService.settings).thenReturn(scrobblingSettings)
@@ -85,7 +91,7 @@ class KtorUserSettingsTest {
                 assertEquals(40, userSettings.paginationSizeFiles)
                 Mockito.verify(scrobblingSettings).updateOptions(Mockito.anyLong(), Mockito.isNull(), Mockito.isNull(), Mockito.eq("https://listen.example"))
                 assertTrue(updated.bodyAsText().contains("\"nowPlayingAllowed\":true"))
-                Mockito.verify(settings).updateUserSettings(userSettings)
+                Mockito.verify(settings).modifyUserSettings(Mockito.eq(adminId), Mockito.any())
 
                 val invalid = client.patch("/api/v1/me/settings") {
                     bearerAuth(adminToken)
@@ -94,9 +100,45 @@ class KtorUserSettingsTest {
                 }
                 assertEquals(HttpStatusCode.BadRequest, invalid.status)
                 assertTrue(userSettings.showSideBar)
-                Mockito.verify(settings, Mockito.times(1)).updateUserSettings(userSettings)
+                Mockito.verify(settings, Mockito.times(1)).modifyUserSettings(Mockito.eq(adminId), Mockito.any())
                 assertFalse(invalid.bodyAsText().isEmpty())
             }
+        }
+    }
+
+    @Test
+    fun parallelProfilePreferenceUpdatesPreserveBothChanges() {
+        val dataSource = HikariDataSource(HikariConfig().apply {
+            jdbcUrl = "jdbc:hsqldb:mem:kordinator_parallel_user_settings"
+            driverClassName = "org.hsqldb.jdbc.JDBCDriver"
+            username = "sa"
+            password = ""
+            maximumPoolSize = 3
+        })
+        dataSource.use {
+            KordinatorDatabase.migrate(dataSource)
+            val adminId = LocalAuthService(dataSource).createInitialAdmin("admin", "a strong password for tests")
+            val store = LocalUserSettingsStore(dataSource)
+            val executor = Executors.newFixedThreadPool(2)
+            val start = CountDownLatch(1)
+            try {
+                val sideBarUpdate = executor.submit {
+                    start.await()
+                    store.modify(adminId) { it.showSideBar = true }
+                }
+                val listViewUpdate = executor.submit {
+                    start.await()
+                    store.modify(adminId) { it.viewAsList = true }
+                }
+                start.countDown()
+                sideBarUpdate.get()
+                listViewUpdate.get()
+            } finally {
+                executor.shutdownNow()
+            }
+            val result = store.get(adminId, "admin")
+            assertTrue(result.showSideBar)
+            assertTrue(result.viewAsList)
         }
     }
 

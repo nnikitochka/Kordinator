@@ -1,11 +1,8 @@
 package su.nnedition.kord.service.settings
 
-import javax.cache.Cache
-import javax.cache.CacheManager
-import su.nnedition.kord.dao.UserDao
-import su.nnedition.kord.domain.UserSettings
-import su.nnedition.kord.service.ConfigurationPropertiesService
 import su.nnedition.kord.runtime.RuntimeConfiguration
+
+import su.nnedition.kord.service.ConfigurationPropertiesService
 import java.util.function.Function
 
 /** Creates the shared settings store and its domain-specific preference adapters. */
@@ -24,22 +21,16 @@ internal class SettingsServiceComponents private constructor(
 ) {
     companion object {
         fun create(
-            userDao: UserDao,
+            userSettingsStore: LocalUserSettingsStore,
             propertyLookup: Function<String, String?>,
-            cacheManager: CacheManager?,
             properties: ConfigurationPropertiesService,
         ): SettingsServiceComponents {
             val propertyService = requireNotNull(properties)
             val values = SettingsValueStore(propertyService, requireNotNull(propertyLookup))
-            val userCache: Cache<String, UserSettings>? = cacheManager?.getCache(
-                "userSettingsCache",
-                String::class.java,
-                UserSettings::class.java,
-            )
             return SettingsServiceComponents(
                 propertyService,
                 values,
-                SettingsUserPreferences(userDao, userCache),
+                SettingsUserPreferences(userSettingsStore),
                 SettingsPresentationPreferences(values),
                 SettingsCatalogPreferences(values),
                 SettingsOperationalPreferences(values),

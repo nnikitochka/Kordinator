@@ -151,8 +151,8 @@ interface SettingsCredentialAccess {
 
 interface SettingsUserAccess {
     fun getUserSettings(username: String): UserSettings
-    fun updateUserSettings(settings: UserSettings?)
-    fun setUserDao(userDao: su.nnedition.kord.dao.UserDao)
+    fun getUserSettings(userId: Long, username: String): UserSettings
+    fun modifyUserSettings(userId: Long, mutation: (UserSettings) -> Unit): UserSettings
 }
 
 interface SettingsPresentationAccess {
