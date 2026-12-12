@@ -15,7 +15,7 @@ class RuntimeConfiguration {
     private val healthStatusOrder: List<String>
 
     constructor(healthStatusOrder: String) : this(
-        mapOf(HEALTH_STATUS_ORDER_KEY to requireNotNull(healthStatusOrder)),
+        mapOf(HEALTH_STATUS_ORDER_KEY to healthStatusOrder),
         null,
         healthStatusOrder,
     )

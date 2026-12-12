@@ -1,7 +1,5 @@
 package su.nnedition.kord.service.settings
 
-import su.nnedition.kord.runtime.RuntimeConfiguration
-
 import su.nnedition.kord.service.ConfigurationPropertiesService
 import java.util.function.Function
 

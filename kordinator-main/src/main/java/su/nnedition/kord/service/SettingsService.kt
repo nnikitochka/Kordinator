@@ -1,13 +1,5 @@
 package su.nnedition.kord.service
 
-import com.google.common.util.concurrent.RateLimiter
-import java.util.Locale
-import java.util.regex.Pattern
-import su.nnedition.kord.domain.Avatar
-import su.nnedition.kord.domain.CoverArtSource
-import su.nnedition.kord.domain.Theme
-import su.nnedition.kord.domain.UserSettings
-
 import java.nio.file.Path
 import java.util.HashMap
 import java.util.function.Function

@@ -14,7 +14,8 @@ object IndexStatisticsJson {
         val songCount: Int = 0,
         val totalLengthInBytes: Long = 0,
         val totalDurationInSeconds: Double = 0.0,
-        @Serializable(with = InstantJsonSerializer::class) val scanDate: Instant? = Instant.now(),
+        @Serializable(with = InstantJsonSerializer::class)
+        val scanDate: Instant? = Instant.now(),
     )
 
     fun encode(value: MediaLibraryStatistics?): Map<String, String>? {
