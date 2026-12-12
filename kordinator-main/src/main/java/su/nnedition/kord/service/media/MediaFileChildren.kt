@@ -7,15 +7,20 @@ import org.slf4j.LoggerFactory
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.Arrays
 import java.util.function.Function
 import java.util.stream.Collectors
 
 /** Maintains and traverses the on-disk hierarchy of media files. */
-internal class MediaFileChildren(private val service: MediaFileService) {
+internal class MediaFileChildren(
+    private val service: MediaFileService
+) {
     fun getParentOf(mediaFile: MediaFile, minimizeDiskAccess: Boolean): MediaFile? {
         val parentPath = mediaFile.parentPath ?: return null
-        return service.lookup.getMediaFile(Path.of(parentPath), service.mediaFolderService.getMusicFolderById(mediaFile.folderId)!!, minimizeDiskAccess)
+        return service.lookup.getMediaFile(
+            Path.of(parentPath),
+            service.mediaFolderService.getMusicFolderById(mediaFile.folderId)!!,
+            minimizeDiskAccess
+        )
     }
 
     fun getChildrenOf(
@@ -46,7 +51,7 @@ internal class MediaFileChildren(private val service: MediaFileService) {
             .anyMatch { mediaFile.folderId == it.id }
 
     fun getDescendantsOf(ancestor: MediaFile, sort: Boolean): MutableList<MediaFile> {
-        if (ancestor.isFile) return Arrays.asList(ancestor)
+        if (ancestor.isFile) return mutableListOf(ancestor)
         val result = ArrayList<MediaFile>()
         for (child in getChildrenOf(ancestor, true, true, sort, service.settingsService.isFastCacheEnabled())) {
             if (child.isDirectory) result.addAll(getDescendantsOf(child, sort)) else result.add(child)

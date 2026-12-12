@@ -26,10 +26,16 @@ class MediaFileService @JvmOverloads constructor(
     internal val coverArtService: CoverArtService,
     cacheManager: CacheManager? = null,
 ) {
-    internal val mediaFilePathCache: Cache<String, MediaFile>? =
-        cacheManager?.getCache("mediaFilePathCache", String::class.java, MediaFile::class.java)
-    internal val mediaFileIdCache: Cache<Int, MediaFile>? =
-        cacheManager?.getCache("mediaFileIdCache", Int::class.javaObjectType, MediaFile::class.java)
+    internal val mediaFilePathCache: Cache<String, MediaFile>? = cacheManager?.getCache(
+        "mediaFilePathCache",
+        String::class.java,
+        MediaFile::class.java
+    )
+    internal val mediaFileIdCache: Cache<Int, MediaFile>? = cacheManager?.getCache(
+        "mediaFileIdCache",
+        Int::class.javaObjectType,
+        MediaFile::class.java
+    )
 
     internal var memoryCacheEnabled = true
         private set
@@ -43,8 +49,7 @@ class MediaFileService @JvmOverloads constructor(
 
     fun getMediaFile(fullPath: Path): MediaFile? = lookup.getMediaFile(fullPath, settingsService.isFastCacheEnabled())
 
-    fun getMediaFile(fullPath: Path, minimizeDiskAccess: Boolean): MediaFile? =
-        lookup.getMediaFile(fullPath, minimizeDiskAccess)
+    fun getMediaFile(fullPath: Path, minimizeDiskAccess: Boolean): MediaFile? = lookup.getMediaFile(fullPath, minimizeDiskAccess)
 
     fun getMediaFile(relativePath: String, folderId: Int?): MediaFile? =
         getMediaFile(relativePath, mediaFolderService.getMusicFolderById(folderId)!!)

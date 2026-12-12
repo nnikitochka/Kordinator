@@ -20,7 +20,9 @@ import java.util.Locale
 import java.util.stream.Collectors
 
 /** Builds media-file records from filesystem entries and embedded metadata. */
-internal class MediaFileMetadataFactory(private val service: MediaFileService) {
+internal class MediaFileMetadataFactory(
+    private val service: MediaFileService,
+) {
     fun includeMediaFile(candidate: MediaFile, folder: MusicFolder): Boolean =
         includeMediaFile(candidate.getFullPath(folder.path))
 
@@ -47,10 +49,7 @@ internal class MediaFileMetadataFactory(private val service: MediaFileService) {
         val actualFolder = service.mediaFolderService.getMusicFolderForFile(file, true, true)!!
         if (actualFolder.id != folder.id) {
             log.warn(
-                "Inconsistent Mediafile folder for media file with path: {}, folder id should be {} and is instead {}",
-                file,
-                actualFolder.id,
-                folder.id,
+                "Inconsistent Mediafile folder for media file with path: $file, folder id should be ${actualFolder.id} and is instead ${folder.id}"
             )
         }
         mediaFile.parentPath = if (relativePath.toString().isNotEmpty()) {

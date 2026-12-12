@@ -10,7 +10,9 @@ import java.nio.file.Path
 import java.time.Instant
 
 /** Resolves media-file paths and refreshes stale database records. */
-internal class MediaFileLookup(private val service: MediaFileService) {
+internal class MediaFileLookup(
+    private val service: MediaFileService,
+) {
     fun getMediaFile(fullPath: Path, minimizeDiskAccess: Boolean): MediaFile? {
         val folder = service.mediaFolderService.getMusicFolderForFile(fullPath, true, true) ?: return null
         return try {
@@ -75,7 +77,7 @@ internal class MediaFileLookup(private val service: MediaFileService) {
         mediaFile: MediaFile,
         folder: MusicFolder?,
         minimizeDiskAccess: Boolean,
-    ): MediaFile? {
+    ): MediaFile {
         if (minimizeDiskAccess) return mediaFile
         val actualFolder = folder!!
         if (Files.notExists(mediaFile.getFullPath(actualFolder.path))) {

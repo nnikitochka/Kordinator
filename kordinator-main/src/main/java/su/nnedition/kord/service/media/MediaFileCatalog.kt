@@ -4,7 +4,6 @@ import su.nnedition.kord.domain.Album
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.RandomSearchCriteria
 import java.time.Instant
-import java.util.Collections
 
 /** Album, genre, play-history and recommendation queries for media files. */
 internal class MediaFileCatalog(
@@ -14,7 +13,7 @@ internal class MediaFileCatalog(
         val children = service.children.getDescendantsOf(parent, false)
         removeVideoFiles(children)
         if (children.isEmpty()) return children
-        Collections.shuffle(children as MutableList<MediaFile>)
+        children.shuffle()
         return children.subList(0, minOf(count, children.size))
     }
 
