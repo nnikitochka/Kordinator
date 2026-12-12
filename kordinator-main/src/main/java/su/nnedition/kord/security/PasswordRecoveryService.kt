@@ -2,7 +2,6 @@ package su.nnedition.kord.security
 
 import jakarta.mail.Message
 import jakarta.mail.Session
-import jakarta.mail.Transport
 import jakarta.mail.internet.InternetAddress
 import jakarta.mail.internet.MimeMessage
 import su.nnedition.kord.service.SettingsService
@@ -14,10 +13,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import java.util.Date
 import java.util.Properties
-
-fun interface PasswordRecoveryEmailSender {
-    fun send(recipient: String, subject: String, body: String)
-}
 
 /** Sends one-time password reset links for Kordinator user accounts. */
 class PasswordRecoveryService(
