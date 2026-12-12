@@ -10,7 +10,7 @@ suspend fun RoutingCall.respondError(apiError: ApiError, status: HttpStatusCode)
 }
 
 suspend fun ApplicationCall.respondInvalidRequest(message: String) {
-    this.respond(HttpStatusCode.BadRequest, ApiError.unavailable(message))
+    this.respond(HttpStatusCode.BadRequest, ApiError.invalidRequest(message))
 }
 
 suspend fun ApplicationCall.respondUnavailable(message: String) {

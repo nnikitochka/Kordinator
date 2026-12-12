@@ -12,6 +12,7 @@ data class ApiError(
         fun invalidRequest(message: String) = ApiError("invalid_request", message)
         @JvmStatic
         fun unavailable(message: String) = ApiError("unavailable", message)
+        @JvmStatic
         fun forbidden(message: String) = ApiError("forbidden", message)
     }
 }

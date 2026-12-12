@@ -7,6 +7,8 @@ import io.ktor.server.routing.get
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.error.ApiError
+import su.nnedition.kord.api.error.respondInvalidRequest
+import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.module.album.AlbumSummaryResponse
 import su.nnedition.kord.api.scanDispatcher
 import su.nnedition.kord.api.support.catalogLibraryScope
@@ -21,7 +23,7 @@ fun Route.artistRoutes(
 ) {
     get("/artists") {
         if (context.mediaCatalogService == null) {
-            call.respondJson(ApiError("unavailable", "Track catalog is not configured"), HttpStatusCode.ServiceUnavailable)
+            call.respondUnavailable("Track catalog is not configured")
             return@get
         }
         val requestedLibraryId = call.request.queryParameters["libraryId"]
@@ -36,12 +38,9 @@ fun Route.artistRoutes(
             (requestedPrefix != null && requestedPrefix.length > 100) ||
             limit == null || limit !in 1..100 || offset == null || offset < 0
         ) {
-            call.respondJson(
-                ApiError(
-                    "invalid_request",
-                    "libraryId must be between 0 and ${Int.MAX_VALUE}, prefix at most 100 characters, limit between 1 and 100, and offset non-negative"
-                ), HttpStatusCode.BadRequest)
-            return@get
+            return@get call.respondInvalidRequest(
+                "libraryId must be between 0 and ${Int.MAX_VALUE}, prefix at most 100 characters, limit between 1 and 100, and offset non-negative"
+            )
         }
         val accessibleLibraries = call.catalogLibraryScope()
         if (libraryId != null && accessibleLibraries?.contains(libraryId) == false) {

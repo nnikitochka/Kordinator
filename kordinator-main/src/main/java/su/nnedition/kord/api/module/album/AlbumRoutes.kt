@@ -7,6 +7,8 @@ import io.ktor.server.routing.get
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.error.ApiError
+import su.nnedition.kord.api.error.respondInvalidRequest
+import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.scanDispatcher
 import su.nnedition.kord.api.support.catalogLibraryScope
 import su.nnedition.kord.api.support.decodeKordinatorCatalogId
@@ -22,8 +24,7 @@ fun Route.albumRoutes(
 ) {
     get("/albums") {
         if (context.mediaCatalogService == null) {
-            call.respondJson(ApiError("unavailable", "Track catalog is not configured"), HttpStatusCode.ServiceUnavailable)
-            return@get
+            return@get call.respondUnavailable("Track catalog is not configured")
         }
         val requestedLibraryId = call.request.queryParameters["libraryId"]
         val libraryId = requestedLibraryId?.toLongOrNull()
@@ -37,12 +38,9 @@ fun Route.albumRoutes(
         val toYear = rawToYear?.toIntOrNull()
         val rawReleasedWithinDays = call.request.queryParameters["releasedWithinDays"]
         val releasedWithinDays = rawReleasedWithinDays?.toIntOrNull()?.takeIf { it > 0 }
+
         if (rawReleasedWithinDays != null && releasedWithinDays == null) {
-            call.respondJson(
-                ApiError("invalid_request", "releasedWithinDays must be a positive integer"),
-                HttpStatusCode.BadRequest,
-            )
-            return@get
+            return@get call.respondInvalidRequest("releasedWithinDays must be a positive integer")
         }
         val limit = limitValue?.toIntOrNull() ?: if (limitValue == null) 50 else null
         val offset = offsetValue?.toIntOrNull() ?: if (offsetValue == null) 0 else null
@@ -56,10 +54,7 @@ fun Route.albumRoutes(
             (rawFromYear == null) != (rawToYear == null) ||
             fromYear != null && toYear != null && fromYear > toYear
         ) {
-            call.respondJson(
-                ApiError("invalid_request", "Invalid libraryId, sort, genre, year range, limit, or offset"),
-                HttpStatusCode.BadRequest,
-            )
+            call.respondInvalidRequest("Invalid libraryId, sort, genre, year range, limit, or offset")
             return@get
         }
         val accessibleLibraries = call.catalogLibraryScope()
@@ -85,12 +80,12 @@ fun Route.albumRoutes(
     get("/albums/{id}") {
         val selector = call.parameters["id"]?.decodeKordinatorCatalogId()
         if (selector == null) {
-            call.respondJson(ApiError("invalid_request", "Album ID is invalid"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("Album ID is invalid")
             return@get
         }
         val service = context.mediaCatalogService
         if (service == null) {
-            call.respondJson(ApiError("unavailable", "Track catalog is not configured"), HttpStatusCode.ServiceUnavailable)
+            call.respondUnavailable("Track catalog is not configured")
             return@get
         }
         val accessibleLibraries = call.catalogLibraryScope()
