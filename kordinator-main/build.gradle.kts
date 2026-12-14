@@ -148,6 +148,7 @@ dependencies {
     }
     runtimeOnly("com.mysql:mysql-connector-j:9.4.0")
     runtimeOnly("org.mariadb.jdbc:mariadb-java-client:3.5.5")
+    runtimeOnly("org.xerial:sqlite-jdbc:3.51.0.0")
 
     implementation(project(":kordinator-api"))
 }

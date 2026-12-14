@@ -4,6 +4,7 @@ import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
 import su.nnedition.kord.api.configureApiRouting
 import su.nnedition.kord.audit.JdbcAuditEventStore
+import su.nnedition.kord.audit.EventJournalArchiveService
 import su.nnedition.kord.dao.JdbcHelper
 import su.nnedition.kord.runtime.LifecycleRegistry
 import su.nnedition.kord.runtime.RuntimeCompositionRoot
@@ -58,7 +59,9 @@ object Kordinator {
             lifecycle.shutdown()
             throw failure
         }
-        val auditEventStore = JdbcAuditEventStore(JdbcHelper(database.dataSource))
+        val hotAuditEventStore = JdbcAuditEventStore(JdbcHelper(database.dataSource))
+        val auditEventStore = EventJournalArchiveService(database.dataSource, hotAuditEventStore, configuration.kordinatorHome)
+        lifecycle.registerShutdown("event-journal-archive", auditEventStore)
         val authService = LocalAuthService(database.dataSource, auditEventRecorder = auditEventStore)
         val libraryScanService: LibraryScanService
         if (configuration.getBooleanProperty("kordinator.create-admin", false)) {
@@ -110,6 +113,7 @@ object Kordinator {
         val pathWatcherService = runtime.createPathWatcherService()
         val taskSchedulingService = runtime.createTaskSchedulingService()
         val databaseService = runtime.createDatabaseService(settingsService, legacyGraph.databaseDao, taskSchedulingService)
+            .also { it.setEventJournalArchiveService(auditEventStore) }
         val cacheManager = runtime.createCacheManager()
         val meterRegistry = runtime.createMeterRegistry()
         val versionService = runtime.createVersionService()
@@ -230,6 +234,7 @@ object Kordinator {
                 listeningService = listeningService,
                 auditEventRecorder = auditEventStore,
                 auditEventStore = auditEventStore,
+                eventJournalArchiveService = auditEventStore,
             )
         }
         lifecycle.registerShutdown("ktor-server") { server.stop(1_000, 5_000) }

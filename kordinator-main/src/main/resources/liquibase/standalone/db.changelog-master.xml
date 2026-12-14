@@ -654,4 +654,21 @@
         <createIndex tableName="event_journal" indexName="idx_event_journal_time_id"><column name="occurred_at"/><column name="id"/></createIndex>
         <createIndex tableName="event_journal" indexName="idx_event_journal_category_time"><column name="category"/><column name="occurred_at"/></createIndex>
     </changeSet>
+    <changeSet id="standalone-event-journal-archive-1" author="kordinator">
+        <createTable tableName="event_journal_archive_registry">
+            <column name="archive_path" type="VARCHAR(4096)"><constraints nullable="false"/></column>
+            <column name="from_at" type="TIMESTAMP"><constraints nullable="false" primaryKey="true" primaryKeyName="pk_event_journal_archive"/></column>
+            <column name="to_at" type="TIMESTAMP"><constraints nullable="false"/></column>
+            <column name="row_count" type="INT"><constraints nullable="false"/></column>
+        </createTable>
+        <createIndex tableName="event_journal_archive_registry" indexName="idx_event_journal_archive_to"><column name="to_at"/></createIndex>
+        <createTable tableName="event_journal_archive_settings">
+            <column name="id" type="INT"><constraints nullable="false" primaryKey="true" primaryKeyName="pk_event_journal_archive_settings"/></column>
+            <column name="archive_path" type="VARCHAR(4096)"><constraints nullable="false"/></column>
+            <column name="hot_days" type="INT" defaultValueNumeric="90"><constraints nullable="false"/></column>
+            <column name="last_run_at" type="TIMESTAMP"/>
+            <column name="last_run_result" type="VARCHAR(32)"/>
+            <column name="last_run_message" type="VARCHAR(256)"/>
+        </createTable>
+    </changeSet>
 </databaseChangeLog>

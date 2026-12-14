@@ -19,6 +19,13 @@ import su.nnedition.kord.util.LambdaUtils
 import su.nnedition.kord.util.LegacyHsqlMigrationUtil
 import org.apache.commons.lang3.StringUtils
 import org.slf4j.LoggerFactory
+import kotlinx.serialization.encodeToString
+import su.nnedition.kord.audit.AuditEvent
+import su.nnedition.kord.audit.AuditResult
+import su.nnedition.kord.audit.EventJournalArchiveService
+import su.nnedition.kord.audit.EventJournalArchiveEntry
+import su.nnedition.kord.audit.InitiatorType
+import su.nnedition.kord.serialization.KordinatorJson
 
 class DatabaseService(
     private val settingsService: SettingsService,
@@ -26,6 +33,11 @@ class DatabaseService(
     private val taskService: TaskSchedulingService,
 ) {
     private val changeLogs = DatabaseChangeLogSupport()
+    @Volatile private var eventJournalArchiveService: EventJournalArchiveService? = null
+
+    fun setEventJournalArchiveService(service: EventJournalArchiveService) {
+        eventJournalArchiveService = service
+    }
 
     @Serializable
     data class OperationStatus(
@@ -55,8 +67,9 @@ class DatabaseService(
 
     private val backupTask = Runnable {
         LOG.info("Starting scheduled DB backup")
-        backup()
-        LOG.info("Completed scheduled DB backup")
+        runCatching { backupInternal(automatic = true) }
+            .onSuccess { LOG.info("Completed scheduled DB backup") }
+            .onFailure { LOG.warn("Scheduled DB backup failed") }
     }
 
     fun init() {
@@ -87,16 +100,27 @@ class DatabaseService(
 
     @Synchronized
     fun backup() {
+        backupInternal(automatic = false)
+    }
+
+    @Synchronized
+    private fun backupInternal(automatic: Boolean) {
         backupStatus = OperationStatus(backupStatus.version + 1, true, false, STARTED)
         try {
             if (backuppable()) {
                 try {
                     val dbPath = StringUtils.substringBetween(settingsService.getDatabaseUrl(), "jdbc:hsqldb:file:", ";")
-                    val backupLocation = LegacyHsqlMigrationUtil.performHsqlDbBackup(dbPath)
+                    val backupLocation = eventJournalArchiveService?.withArchiveSnapshot { archives ->
+                        val destination = LegacyHsqlMigrationUtil.performHsqlDbBackup(dbPath)
+                        copyEventJournalArchives(destination, archives)
+                        destination
+                    } ?: LegacyHsqlMigrationUtil.performHsqlDbBackup(dbPath)
                     LOG.info("Backed up DB to location: {}", backupLocation)
                     backupStatus = OperationStatus(backupStatus.version, true, false, "location: $backupLocation")
                     deleteObsoleteBackups(backupLocation)
+                    if (automatic) recordAutomaticBackup(AuditResult.SUCCESS)
                 } catch (failure: Exception) {
+                    if (automatic) recordAutomaticBackup(AuditResult.FAILURE)
                     throw RuntimeException("Failed to backup HSQLDB database", failure)
                 }
             } else {
@@ -109,9 +133,39 @@ class DatabaseService(
                 if (backupStatus.message == STARTED) "Backup complete" else backupStatus.message,
             )
         } catch (failure: RuntimeException) {
-            backupStatus = OperationStatus(backupStatus.version, false, true, "Backup failed; check logs")
+            val detail = failure.cause?.message ?: failure.message ?: "check server logs"
+            LOG.error("Database backup failed: {}", detail, failure)
+            backupStatus = OperationStatus(backupStatus.version, false, true, "Backup failed: ${detail.take(180)}")
             throw failure
         }
+    }
+
+    private fun recordAutomaticBackup(result: AuditResult) {
+        runCatching {
+            eventJournalArchiveService?.record(AuditEvent(
+                category = "system",
+                action = "database_backup",
+                initiatorType = InitiatorType.AUTOMATIC,
+                targetType = "database",
+                targetId = "database",
+                result = result,
+                summary = if (result == AuditResult.SUCCESS) "Scheduled database backup completed" else "Scheduled database backup failed",
+            ))
+        }.onFailure { LOG.warn("Could not record scheduled database backup event") }
+    }
+
+    private fun copyEventJournalArchives(backup: Path, archives: List<EventJournalArchiveEntry>) {
+        val archiveRoot = backup.resolve("event-journal-archives")
+        val copiedRoot = archiveRoot.resolve("archives")
+        Files.createDirectories(copiedRoot)
+        val manifest = archives.mapIndexed { index, entry ->
+            val source = Path.of(entry.path).toAbsolutePath().normalize()
+            check(Files.isRegularFile(source)) { "Registered event journal archive is missing: $source" }
+            val relative = "archives/${(index + 1).toString().padStart(6, '0')}-${source.fileName}"
+            Files.copy(source, archiveRoot.resolve(relative), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            BackupArchiveEntry(entry.path, entry.from.toString(), entry.to.toString(), relative)
+        }
+        Files.writeString(archiveRoot.resolve("manifest.json"), KordinatorJson.storage.encodeToString(BackupArchiveManifest(manifest)))
     }
 
     @Synchronized

@@ -23,6 +23,7 @@ import su.nnedition.kord.dao.ArtistDao
 import su.nnedition.kord.dao.MediaFileDao
 import su.nnedition.kord.audit.AuditEventRecorder
 import su.nnedition.kord.audit.AuditEventStore
+import su.nnedition.kord.audit.EventJournalArchiveService
 import su.nnedition.kord.health.HealthContributorRegistry
 import su.nnedition.kord.health.StatusAggregator
 import su.nnedition.kord.security.LocalAuthService
@@ -141,6 +142,7 @@ fun Application.configureApiRouting(
     listeningService: ListeningService? = null,
     auditEventRecorder: AuditEventRecorder? = null,
     auditEventStore: AuditEventStore? = auditEventRecorder as? AuditEventStore,
+    eventJournalArchiveService: EventJournalArchiveService? = null,
 ) {
     val audioTranscoding = transcodingService?.let(::AudioTranscodingService)
     val loginRateLimiter = LoginRateLimiter()
@@ -208,6 +210,7 @@ fun Application.configureApiRouting(
         trackLyricsService = trackLyricsService,
         auditEventRecorder = auditEventRecorder,
         auditEventStore = auditEventStore,
+        eventJournalArchiveService = eventJournalArchiveService,
     )
     routing {
         publicRoutes(api)

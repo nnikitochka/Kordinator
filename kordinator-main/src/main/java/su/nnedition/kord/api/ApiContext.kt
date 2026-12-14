@@ -8,6 +8,7 @@ import su.nnedition.kord.dao.ArtistDao
 import su.nnedition.kord.dao.MediaFileDao
 import su.nnedition.kord.audit.AuditEventRecorder
 import su.nnedition.kord.audit.AuditEventStore
+import su.nnedition.kord.audit.EventJournalArchiveService
 import su.nnedition.kord.health.HealthContributorRegistry
 import su.nnedition.kord.health.StatusAggregator
 import su.nnedition.kord.security.LocalAuthService
@@ -98,4 +99,5 @@ class ApiContext(
     val trackLyricsService: TrackLyricsService? = null,
     val auditEventRecorder: AuditEventRecorder? = null,
     val auditEventStore: AuditEventStore? = null,
+    val eventJournalArchiveService: EventJournalArchiveService? = null,
 )
