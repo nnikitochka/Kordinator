@@ -1,6 +1,5 @@
 package su.nnedition.kord.dao
 
-import su.nnedition.kord.util.LambdaUtils.ThrowingBiFunction
 import org.slf4j.LoggerFactory
 import java.nio.file.Path
 import java.sql.Connection
@@ -11,9 +10,9 @@ class DatabaseDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
     @Throws(Exception::class)
     fun exportDB(
         tempWorkingDir: Path,
-        exportFunction: ThrowingBiFunction<Path, Connection, Boolean, Exception>
+        exportFunction: (Path, Connection) -> Boolean
     ): Boolean = getJdbcHelper().getDataSource().connection.use { connection ->
-        exportFunction.apply(tempWorkingDir, connection)
+        exportFunction(tempWorkingDir, connection)
     }
 
     fun importDB(importFunction: Consumer<Connection>) {

@@ -11,11 +11,12 @@ import java.time.Instant
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Comparator
+import java.util.function.Consumer
+import java.util.function.Function
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import su.nnedition.kord.dao.DatabaseDao
 import su.nnedition.kord.util.FileUtil
-import su.nnedition.kord.util.LambdaUtils
 import su.nnedition.kord.util.LegacyHsqlMigrationUtil
 import org.apache.commons.lang3.StringUtils
 import org.slf4j.LoggerFactory
@@ -180,8 +181,12 @@ class DatabaseService(
                     .filter { path -> path.fileName.toString().startsWith(backupNamePattern) }
                     .sorted(
                         Comparator.comparing(
-                            LambdaUtils.uncheckFunction<Path, FileTime, Exception> { path ->
-                                Files.readAttributes(path, BasicFileAttributes::class.java).creationTime()
+                            Function<Path, FileTime> { path ->
+                                try {
+                                    Files.readAttributes(path, BasicFileAttributes::class.java).creationTime()
+                                } catch (failure: Exception) {
+                                    throw RuntimeException(failure)
+                                }
                             },
                             Comparator.reverseOrder(),
                         ),
@@ -235,10 +240,14 @@ class DatabaseService(
             ZipOutputStream(output).use { zipOutput ->
                 Files.list(folder).use { files ->
                     files.filter { file -> file != zipPath }.forEach(
-                        LambdaUtils.uncheckConsumer<Path, Exception> { file ->
-                            zipOutput.putNextEntry(ZipEntry(file.fileName.toString()))
-                            Files.copy(file, zipOutput)
-                            zipOutput.closeEntry()
+                        Consumer<Path> { file ->
+                            try {
+                                zipOutput.putNextEntry(ZipEntry(file.fileName.toString()))
+                                Files.copy(file, zipOutput)
+                                zipOutput.closeEntry()
+                            } catch (failure: Exception) {
+                                throw RuntimeException(failure)
+                            }
                         },
                     )
                 }

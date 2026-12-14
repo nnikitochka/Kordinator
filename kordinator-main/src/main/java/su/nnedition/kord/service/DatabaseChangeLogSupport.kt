@@ -19,18 +19,22 @@ import liquibase.diff.output.DiffOutputControl
 import liquibase.diff.output.StandardObjectChangeFilter
 import liquibase.integration.commandline.CommandLineUtils
 import liquibase.resource.FileSystemResourceAccessor
-import su.nnedition.kord.util.LambdaUtils
-import su.nnedition.kord.util.LambdaUtils.ThrowingBiFunction
 
 /** Liquibase-specific serialization of database contents to and from changelog files. */
 internal class DatabaseChangeLogSupport {
-    fun exportFunction(): ThrowingBiFunction<Path, Connection, Boolean, Exception> =
-        ThrowingBiFunction { path, connection ->
+    fun exportFunction(): (Path, Connection) -> Boolean =
+        { path, connection ->
             generateChangeLog(path, connection, "data", "kordinator-data", DiffOutputControl(false, false, false, null))
         }
 
     fun importFunction(): Function<Path, Consumer<Connection>> = Function { path ->
-        LambdaUtils.uncheckConsumer<Connection, Exception> { connection -> runLiquibaseUpdate(connection, path) }
+        Consumer { connection ->
+            try {
+                runLiquibaseUpdate(connection, path)
+            } catch (failure: Exception) {
+                throw RuntimeException(failure)
+            }
+        }
     }
 
     private fun runLiquibaseUpdate(connection: Connection, path: Path) {
@@ -38,9 +42,13 @@ internal class DatabaseChangeLogSupport {
         truncateAll(database)
         Files.list(path).use { files ->
             files.sorted().forEach(
-                LambdaUtils.uncheckConsumer<Path, Exception> { file ->
-                    Liquibase(path.relativize(file).toString(), FileSystemResourceAccessor(path.toFile()), database)
-                        .update(Contexts())
+                Consumer<Path> { file ->
+                    try {
+                        Liquibase(path.relativize(file).toString(), FileSystemResourceAccessor(path.toFile()), database)
+                            .update(Contexts())
+                    } catch (failure: Exception) {
+                        throw RuntimeException(failure)
+                    }
                 },
             )
         }
