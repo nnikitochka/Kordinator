@@ -1,4 +1,4 @@
-package su.nnedition.kord.service
+package su.nnedition.kord.service.transcoding
 
 import su.nnedition.kord.dao.TranscodingDao
 import su.nnedition.kord.domain.MediaFile
@@ -7,6 +7,8 @@ import su.nnedition.kord.domain.Transcoding
 import su.nnedition.kord.domain.VideoTranscodingSettings
 import su.nnedition.kord.service.media.MediaFolderService
 import org.slf4j.LoggerFactory
+import su.nnedition.kord.service.PlayerService
+import su.nnedition.kord.service.SettingsService
 import java.awt.Dimension
 import java.io.IOException
 import java.io.InputStream

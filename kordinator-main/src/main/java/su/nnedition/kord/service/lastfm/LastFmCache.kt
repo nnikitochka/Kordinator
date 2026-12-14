@@ -1,9 +1,10 @@
-package su.nnedition.kord.service
+package su.nnedition.kord.service.lastfm
 
 import de.umass.lastfm.cache.Cache
 import su.nnedition.kord.util.FileUtil
 import org.apache.commons.io.IOUtils
 import java.io.ByteArrayInputStream
+import java.io.IOException
 import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.Path
@@ -80,7 +81,7 @@ class LastFmCache(private val cacheDir: Path, private val ttl: Long) : Cache() {
         if (!Files.exists(cacheDir)) {
             try {
                 Files.createDirectories(cacheDir)
-            } catch (_: java.io.IOException) {
+            } catch (_: IOException) {
                 // The subsequent write will be ignored if the directory cannot be created.
             }
         }

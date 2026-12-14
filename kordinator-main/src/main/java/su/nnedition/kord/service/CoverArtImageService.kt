@@ -22,6 +22,7 @@ import org.apache.commons.codec.digest.DigestUtils
 import org.apache.commons.lang3.tuple.Pair
 import org.jaudiotagger.tag.images.Artwork
 import org.slf4j.LoggerFactory
+import su.nnedition.kord.service.transcoding.TranscodingService
 import java.awt.Graphics2D
 import java.awt.RenderingHints
 import java.awt.image.BufferedImage

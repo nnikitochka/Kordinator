@@ -5,7 +5,7 @@ import su.nnedition.kord.dao.DatabaseDao
 import su.nnedition.kord.dao.MediaFileDao
 import su.nnedition.kord.service.CaptionService
 import su.nnedition.kord.service.DatabaseService
-import su.nnedition.kord.service.LastFmService
+import su.nnedition.kord.service.lastfm.LastFmService
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.ServerInfoService

@@ -19,7 +19,7 @@ import su.nnedition.kord.domain.Transcoding
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.service.PlayerService
-import su.nnedition.kord.service.TranscodingService
+import su.nnedition.kord.service.transcoding.TranscodingService
 import org.mockito.Mockito
 import su.nnedition.kord.api.configureApiRouting
 import kotlin.test.Test

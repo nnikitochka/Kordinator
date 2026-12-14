@@ -1,6 +1,7 @@
 package su.nnedition.kord.service
 
 import su.nnedition.kord.domain.MediaFile
+import su.nnedition.kord.service.transcoding.TranscodingService
 import su.nnedition.kord.util.StringUtil
 import java.io.InputStream
 import java.util.Locale

@@ -3,6 +3,7 @@ package su.nnedition.kord.service
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
+import su.nnedition.kord.service.lastfm.LastFmMetadataClient
 
 class LastFmMetadataClientTest {
     private val client = LastFmMetadataClient()

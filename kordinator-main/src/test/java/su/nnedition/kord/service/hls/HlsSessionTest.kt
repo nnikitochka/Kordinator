@@ -2,7 +2,7 @@ package su.nnedition.kord.service.hls
 
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.io.TranscodeInputStream
-import su.nnedition.kord.service.TranscodingService
+import su.nnedition.kord.service.transcoding.TranscodingService
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir

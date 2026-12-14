@@ -34,7 +34,7 @@ import su.nnedition.kord.service.CaptionService
 import su.nnedition.kord.service.DatabaseService
 import su.nnedition.kord.service.GeneralSettingsAdministrationService
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
-import su.nnedition.kord.service.LastFmService
+import su.nnedition.kord.service.lastfm.LastFmService
 import su.nnedition.kord.service.lyrics.TrackLyricsService
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
@@ -56,13 +56,13 @@ import su.nnedition.kord.service.UserRatingService
 import su.nnedition.kord.service.ScrobbleService
 import su.nnedition.kord.service.CatalogShareService
 import su.nnedition.kord.service.TrackNoteService
-import su.nnedition.kord.service.ListeningService
+import su.nnedition.kord.service.listening.ListeningService
 import su.nnedition.kord.service.VideoBookmarkService
 import su.nnedition.kord.service.VideoPlaybackSessionService
 import su.nnedition.kord.service.StatusService
 import su.nnedition.kord.service.TagEditService
 import su.nnedition.kord.service.TaskSchedulingService
-import su.nnedition.kord.service.TranscodingService
+import su.nnedition.kord.service.transcoding.TranscodingService
 import su.nnedition.kord.api.module.admin.library.adminLibraryRoutes
 import su.nnedition.kord.api.module.admin.audit.adminEventJournalRoutes
 import su.nnedition.kord.api.module.admin.library.libraryScanRoutes

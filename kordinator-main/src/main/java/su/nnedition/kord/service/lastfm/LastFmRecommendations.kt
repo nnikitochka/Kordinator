@@ -1,13 +1,15 @@
-package su.nnedition.kord.service
+package su.nnedition.kord.service.lastfm
 
 import de.umass.lastfm.Artist as LastFmArtist
 import de.umass.lastfm.Track
+import org.apache.commons.lang.StringUtils
 import su.nnedition.kord.dao.ArtistDao
 import su.nnedition.kord.dao.MediaFileDao
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.service.media.MediaFileService
 import org.slf4j.LoggerFactory
+import su.nnedition.kord.domain.Artist
 import java.util.Collections
 
 /** Resolves Last.fm recommendations to items available in the local library. */
@@ -52,12 +54,12 @@ internal class LastFmRecommendations(
     }
 
     fun getSimilarArtists(
-        artist: su.nnedition.kord.domain.Artist,
+        artist: Artist,
         count: Int,
         includeNotPresent: Boolean,
         musicFolders: List<MusicFolder>
-    ): List<su.nnedition.kord.domain.Artist> {
-        val result = ArrayList<su.nnedition.kord.domain.Artist>()
+    ): List<Artist> {
+        val result = ArrayList<Artist>()
         try {
             val similarArtists = LastFmArtist.getSimilar(canonicalArtistName(artist.name), LAST_FM_API_KEY)
             for (lastFmArtist in similarArtists) {
@@ -70,7 +72,7 @@ internal class LastFmRecommendations(
             if (includeNotPresent) {
                 for (lastFmArtist in similarArtists) {
                     if (artistDao.getArtist(lastFmArtist.name!!) == null) {
-                        result.add(su.nnedition.kord.domain.Artist(id = -1, name = lastFmArtist.name))
+                        result.add(Artist(id = -1, name = lastFmArtist.name))
                         if (result.size == count) return result
                     }
                 }
@@ -82,7 +84,7 @@ internal class LastFmRecommendations(
     }
 
     fun getSimilarSongs(
-        artist: su.nnedition.kord.domain.Artist,
+        artist: Artist,
         count: Int,
         musicFolders: List<MusicFolder>
     ): List<MediaFile> {
@@ -108,7 +110,7 @@ internal class LastFmRecommendations(
 
     fun getTopSongs(artistName: String?, count: Int, musicFolders: List<MusicFolder>): List<MediaFile> {
         try {
-            if (org.apache.commons.lang.StringUtils.isBlank(artistName) || count <= 0) return emptyList()
+            if (StringUtils.isBlank(artistName) || count <= 0) return emptyList()
             val result = ArrayList<MediaFile>()
             for (topTrack: Track in LastFmArtist.getTopTracks(artistName, LAST_FM_API_KEY)) {
                 val song = mediaFileDao.getSongByArtistAndTitle(artistName, topTrack.name, musicFolders)

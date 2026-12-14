@@ -17,7 +17,7 @@ import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.service.GeneralSettingsAdministrationService
 import su.nnedition.kord.service.SettingsService
-import su.nnedition.kord.service.TranscodingService
+import su.nnedition.kord.service.transcoding.TranscodingService
 import su.nnedition.kord.service.MusicFolderAdministrationService
 import org.mockito.Mockito
 import su.nnedition.kord.api.configureApiRouting

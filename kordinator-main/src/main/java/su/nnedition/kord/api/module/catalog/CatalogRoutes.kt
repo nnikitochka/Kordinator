@@ -13,7 +13,6 @@ import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.authDispatcher
-import su.nnedition.kord.api.error.respondError
 import su.nnedition.kord.api.error.respondForbidden
 import su.nnedition.kord.api.module.library.libraryRoutes
 import su.nnedition.kord.api.module.track.tag.trackTagRoutes
@@ -25,8 +24,8 @@ import su.nnedition.kord.api.support.catalogLibraryScope
 import su.nnedition.kord.api.support.apiJson
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.toVideoResponse
-import su.nnedition.kord.service.MetadataIssueService
-import su.nnedition.kord.service.MetadataIssueType
+import su.nnedition.kord.service.issue.MetadataIssueService
+import su.nnedition.kord.service.issue.MetadataIssueType
 
 fun Route.catalogRoutes(
     context: ApiContext,

@@ -6,7 +6,7 @@ import su.nnedition.kord.domain.VideoTranscodingSettings
 import su.nnedition.kord.io.InputStreamReaderThread
 import su.nnedition.kord.io.TranscodeInputStream
 import su.nnedition.kord.service.SettingsService
-import su.nnedition.kord.service.TranscodingService
+import su.nnedition.kord.service.transcoding.TranscodingService
 import su.nnedition.kord.util.FileUtil
 import su.nnedition.kord.util.Util
 import org.apache.commons.lang3.StringUtils

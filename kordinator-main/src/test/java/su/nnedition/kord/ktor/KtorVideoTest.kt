@@ -18,11 +18,10 @@ import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.service.media.MediaFileService
-import su.nnedition.kord.service.KtorCoreMediaCatalogService
 import su.nnedition.kord.service.VideoPlaybackSessionService
 import su.nnedition.kord.service.VideoBookmarkService
 import su.nnedition.kord.service.UserAvatarService
-import su.nnedition.kord.service.TranscodingService
+import su.nnedition.kord.service.transcoding.TranscodingService
 import org.mockito.Mockito
 import java.nio.file.Path
 import java.nio.file.Files

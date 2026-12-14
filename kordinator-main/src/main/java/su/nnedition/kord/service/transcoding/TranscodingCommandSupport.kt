@@ -1,7 +1,8 @@
-package su.nnedition.kord.service
+package su.nnedition.kord.service.transcoding
 
 import su.nnedition.kord.util.StringUtil
 import org.apache.commons.lang3.StringUtils
+import su.nnedition.kord.service.SettingsService
 import java.awt.Dimension
 import java.util.stream.Collectors
 import java.util.stream.IntStream

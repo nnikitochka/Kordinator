@@ -1,8 +1,10 @@
-package su.nnedition.kord.service
+package su.nnedition.kord.service.lastfm
 
 import su.nnedition.kord.dao.ArtistDao
 import su.nnedition.kord.dao.MediaFileDao
+import su.nnedition.kord.domain.Album
 import su.nnedition.kord.domain.AlbumNotes
+import su.nnedition.kord.domain.Artist
 import su.nnedition.kord.domain.ArtistBio
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
@@ -31,15 +33,15 @@ class LastFmService(
     ): List<MediaFile> = recommendations().getSimilarArtists(mediaFile, count, includeNotPresent, musicFolders)
 
     fun getSimilarArtists(
-        artist: su.nnedition.kord.domain.Artist?,
+        artist: Artist?,
         count: Int,
         includeNotPresent: Boolean,
         musicFolders: List<MusicFolder>
-    ): List<su.nnedition.kord.domain.Artist> =
+    ): List<Artist> =
         recommendations().getSimilarArtists(artist!!, count, includeNotPresent, musicFolders)
 
     fun getSimilarSongs(
-        artist: su.nnedition.kord.domain.Artist?,
+        artist: Artist?,
         count: Int,
         musicFolders: List<MusicFolder>
     ): List<MediaFile> = recommendations().getSimilarSongs(artist!!, count, musicFolders)
@@ -49,7 +51,7 @@ class LastFmService(
 
     fun getArtistBio(mediaFile: MediaFile?, locale: Locale?): ArtistBio? = metadata().getArtistBio(mediaFile!!, locale!!)
 
-    fun getArtistBio(artist: su.nnedition.kord.domain.Artist?, locale: Locale?): ArtistBio? =
+    fun getArtistBio(artist: Artist?, locale: Locale?): ArtistBio? =
         metadata().getArtistBio(artist!!, locale!!)
 
     fun getTopSongs(artist: MediaFile?, count: Int, musicFolders: List<MusicFolder>): List<MediaFile> =
@@ -60,7 +62,7 @@ class LastFmService(
 
     fun getAlbumNotes(mediaFile: MediaFile?): AlbumNotes? = metadata().getAlbumNotes(mediaFile!!)
 
-    fun getAlbumNotes(album: su.nnedition.kord.domain.Album?): AlbumNotes? = metadata().getAlbumNotes(album!!)
+    fun getAlbumNotes(album: Album?): AlbumNotes? = metadata().getAlbumNotes(album!!)
 
     fun setMediaFileDao(mediaFileDao: MediaFileDao) {
         mediaFiles = mediaFileDao

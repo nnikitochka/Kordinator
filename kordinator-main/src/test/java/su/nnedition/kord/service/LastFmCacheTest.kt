@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import su.nnedition.kord.service.lastfm.LastFmCache
 import java.io.ByteArrayInputStream
 import java.nio.file.Files
 import java.nio.file.Path

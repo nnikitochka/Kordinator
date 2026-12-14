@@ -1,5 +1,6 @@
-package su.nnedition.kord.service
+package su.nnedition.kord.service.listening
 
+import su.nnedition.kord.service.KtorCoreMediaCatalogService
 import java.sql.Connection
 import java.sql.SQLException
 import java.sql.Timestamp

@@ -3,12 +3,11 @@ package su.nnedition.kord.runtime
 import su.nnedition.kord.dao.PlayerDao
 import su.nnedition.kord.dao.PlayerDaoPlayQueueFactory
 import su.nnedition.kord.dao.TranscodingDao
-import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.PlayerService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.StatusService
-import su.nnedition.kord.service.TranscodingService
+import su.nnedition.kord.service.transcoding.TranscodingService
 
 /** Lazily assembles playback components under the shared runtime lock. */
 internal class RuntimePlaybackComposition(private val context: RuntimeCompositionContext) : RuntimePlaybackComponents {

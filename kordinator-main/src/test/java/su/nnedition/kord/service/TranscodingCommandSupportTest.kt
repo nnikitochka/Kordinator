@@ -2,6 +2,7 @@ package su.nnedition.kord.service
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import su.nnedition.kord.service.transcoding.TranscodingService
 
 class TranscodingCommandSupportTest {
     @Test

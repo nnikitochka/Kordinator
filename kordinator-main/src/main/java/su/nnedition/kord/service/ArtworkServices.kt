@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 import de.umass.lastfm.Album as LastFmAlbum
 import de.umass.lastfm.ImageSize
 import su.nnedition.kord.domain.CoverArt
+import su.nnedition.kord.service.lastfm.LAST_FM_API_KEY
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
 import java.io.ByteArrayInputStream

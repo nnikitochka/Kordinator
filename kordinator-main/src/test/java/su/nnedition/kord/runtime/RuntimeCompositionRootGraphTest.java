@@ -3,6 +3,7 @@ package su.nnedition.kord.runtime;
 import su.nnedition.kord.dao.*;
 import su.nnedition.kord.service.*;
 import su.nnedition.kord.monitor.MetricsManager;
+import su.nnedition.kord.service.lastfm.LastFmService;
 import su.nnedition.kord.service.media.MediaFileService;
 import su.nnedition.kord.service.media.MediaFolderService;
 import su.nnedition.kord.service.media.MediaScannerService;
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import su.nnedition.kord.service.transcoding.TranscodingService;
 
 import javax.cache.CacheManager;
 import java.nio.file.Path;

@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.mockito.Mockito.*
+import su.nnedition.kord.service.transcoding.TranscodingService
 import java.io.ByteArrayInputStream
 import java.nio.file.Files
 import java.nio.file.Path
@@ -91,7 +92,12 @@ class AudioTranscodingServiceTest {
         `when`(folders.getMusicFolderById(1)).thenReturn(MusicFolder(1, root, "Music", MusicFolder.Type.MEDIA, true, Instant.now()))
         val settings = mock(SettingsService::class.java)
         `when`(settings.getDownsamplingCommand()).thenReturn("/usr/bin/ffmpeg -v error -i %s -b:a %bk -f mp3 -")
-        val service = AudioTranscodingService(TranscodingService(dao, settings, folders) { mock(PlayerService::class.java) })
+        val service = AudioTranscodingService(
+            TranscodingService(
+                dao,
+                settings,
+                folders
+            ) { mock(PlayerService::class.java) })
         val profile = Transcoding(1, "WAV", "wav", "wav", "", null, null, true)
         `when`(dao.allTranscodings).thenReturn(listOf(profile))
         for ((index, command) in listOf(

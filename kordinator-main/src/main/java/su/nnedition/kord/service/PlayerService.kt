@@ -3,6 +3,7 @@ package su.nnedition.kord.service
 import su.nnedition.kord.dao.PlayerDao
 import su.nnedition.kord.domain.Player
 import su.nnedition.kord.domain.Transcoding
+import su.nnedition.kord.service.transcoding.TranscodingService
 import java.util.ArrayList
 
 /** Provides services for maintaining the set of players. */

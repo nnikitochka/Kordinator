@@ -1,4 +1,4 @@
-package su.nnedition.kord.service
+package su.nnedition.kord.service.transcoding
 
 import com.google.common.io.MoreFiles
 import su.nnedition.kord.domain.MediaFile
@@ -8,6 +8,7 @@ import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.util.Util
 import org.apache.commons.lang3.StringUtils
 import org.slf4j.LoggerFactory
+import su.nnedition.kord.service.SettingsService
 import java.io.IOException
 import java.io.InputStream
 import java.nio.file.Files

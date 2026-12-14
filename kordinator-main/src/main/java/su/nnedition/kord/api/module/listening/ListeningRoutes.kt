@@ -13,9 +13,9 @@ import su.nnedition.kord.api.support.catalogLibraryScope
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.security.LocalUserPrincipal
-import su.nnedition.kord.service.ListeningConflict
-import su.nnedition.kord.service.ListeningIntervalEvent
-import su.nnedition.kord.service.ListeningService
+import su.nnedition.kord.service.listening.ListeningConflict
+import su.nnedition.kord.service.listening.ListeningIntervalEvent
+import su.nnedition.kord.service.listening.ListeningService
 import java.util.UUID
 
 fun Route.listeningRoutes(service: ListeningService?, dispatcher: CoroutineDispatcher) {

@@ -25,6 +25,7 @@ import su.nnedition.kord.service.FavoriteService
 import su.nnedition.kord.service.media.MediaFileService
 import org.junit.jupiter.api.io.TempDir
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.service.transcoding.TranscodingService
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.nio.file.Files
@@ -92,13 +93,13 @@ class KtorScanTest {
                 }
                 val favoriteService = FavoriteService(dataSource, mediaCatalogService)
                 val mapper = jacksonObjectMapper()
-                val transcoding = org.mockito.Mockito.mock(su.nnedition.kord.service.TranscodingService::class.java)
+                val transcoding = org.mockito.Mockito.mock(TranscodingService::class.java)
                 val profile = su.nnedition.kord.domain.Transcoding(1, "test audio", "mp3", "opus", "ffmpeg -i %s -f opus -", null, null, true)
                 org.mockito.Mockito.`when`(transcoding.allTranscodings).thenReturn(listOf(profile))
                 val starts = mutableListOf<Double>()
                 val closedTranscodes = java.util.concurrent.atomic.AtomicInteger()
                 org.mockito.Mockito.`when`(transcoding.openTranscodedInputStream(anyTranscodingParameters())).thenAnswer { invocation ->
-                    val parameters = invocation.getArgument<su.nnedition.kord.service.TranscodingService.Parameters>(0)
+                    val parameters = invocation.getArgument<TranscodingService.Parameters>(0)
                     assertEquals(128, parameters.maxBitRate)
                     assertEquals(profile, parameters.transcoding)
                     starts.add(parameters.audioStartSeconds!!)
@@ -395,9 +396,9 @@ class KtorScanTest {
             runtime.close()
         }
     }
-    private fun anyTranscodingParameters(): su.nnedition.kord.service.TranscodingService.Parameters =
-        org.mockito.ArgumentMatchers.any(su.nnedition.kord.service.TranscodingService.Parameters::class.java)
-            ?: su.nnedition.kord.service.TranscodingService.Parameters(su.nnedition.kord.domain.MediaFile(), null)
+    private fun anyTranscodingParameters(): TranscodingService.Parameters =
+        org.mockito.ArgumentMatchers.any(TranscodingService.Parameters::class.java)
+            ?: TranscodingService.Parameters(su.nnedition.kord.domain.MediaFile(), null)
 
     private suspend fun assertAlbumartJpegServed(
         client: io.ktor.client.HttpClient,
@@ -428,7 +429,7 @@ class KtorScanTest {
         scanService: LibraryScanService,
         mediaCatalogService: su.nnedition.kord.service.KtorCoreMediaCatalogService,
         mediaFiles: MediaFileService,
-        transcoding: su.nnedition.kord.service.TranscodingService,
+        transcoding: TranscodingService,
     ) {
         if (!Files.isExecutable(Path.of("/usr/bin/tail"))) return
         val opened = kotlinx.coroutines.CompletableDeferred<su.nnedition.kord.io.TranscodeInputStream>()

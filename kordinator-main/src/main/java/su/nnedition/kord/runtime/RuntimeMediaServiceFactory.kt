@@ -11,7 +11,7 @@ import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.PlaylistService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.TagEditService
-import su.nnedition.kord.service.TranscodingService
+import su.nnedition.kord.service.transcoding.TranscodingService
 import su.nnedition.kord.service.metadata.DefaultMetaDataParser
 import su.nnedition.kord.service.metadata.FFmpegParser
 import su.nnedition.kord.service.metadata.JaudiotaggerParser

@@ -6,6 +6,7 @@ import su.nnedition.kord.domain.CoverArt;
 import su.nnedition.kord.domain.MediaFile;
 import su.nnedition.kord.service.media.MediaFileService;
 import su.nnedition.kord.service.metadata.JaudiotaggerParser;
+import su.nnedition.kord.service.transcoding.TranscodingService;
 import su.nnedition.kord.util.HomeRule;
 import org.jaudiotagger.tag.images.Artwork;
 import org.junit.ClassRule;

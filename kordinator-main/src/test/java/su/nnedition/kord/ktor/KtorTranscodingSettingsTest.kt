@@ -14,7 +14,7 @@ import io.ktor.server.testing.testApplication
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.service.SettingsService
-import su.nnedition.kord.service.TranscodingService
+import su.nnedition.kord.service.transcoding.TranscodingService
 import org.mockito.Mockito
 import su.nnedition.kord.api.configureApiRouting
 import java.nio.file.Files

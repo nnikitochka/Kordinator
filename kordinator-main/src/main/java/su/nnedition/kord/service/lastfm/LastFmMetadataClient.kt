@@ -1,12 +1,15 @@
-package su.nnedition.kord.service
+package su.nnedition.kord.service.lastfm
 
 import de.umass.lastfm.Album as LastFmAlbum
 import de.umass.lastfm.Artist as LastFmArtist
 import de.umass.lastfm.ImageSize
+import org.apache.commons.lang.StringUtils
 import su.nnedition.kord.domain.AlbumNotes
 import su.nnedition.kord.domain.ArtistBio
 import su.nnedition.kord.domain.MediaFile
 import org.slf4j.LoggerFactory
+import su.nnedition.kord.domain.Album
+import su.nnedition.kord.domain.Artist
 import java.util.Locale
 import java.util.regex.Pattern
 
@@ -15,13 +18,13 @@ internal class LastFmMetadataClient {
     fun getArtistBio(mediaFile: MediaFile, locale: Locale): ArtistBio? =
         getArtistBio(canonicalArtistName(mediaFile.lastFmArtistName()), locale)
 
-    fun getArtistBio(artist: su.nnedition.kord.domain.Artist, locale: Locale): ArtistBio? =
+    fun getArtistBio(artist: Artist, locale: Locale): ArtistBio? =
         getArtistBio(canonicalArtistName(artist.name), locale)
 
     fun getAlbumNotes(mediaFile: MediaFile): AlbumNotes? =
         getAlbumNotes(canonicalArtistName(mediaFile.lastFmArtistName()), mediaFile.albumName)
 
-    fun getAlbumNotes(album: su.nnedition.kord.domain.Album): AlbumNotes? =
+    fun getAlbumNotes(album: Album): AlbumNotes? =
         getAlbumNotes(canonicalArtistName(album.artist), album.name)
 
     fun canonicalArtistName(artistName: String?): String? {
@@ -79,10 +82,10 @@ internal class LastFmMetadataClient {
     }
 
     internal fun processWikiText(text: String?): String? {
-        val processed = org.apache.commons.lang.StringUtils.trimToNull(
-            org.apache.commons.lang.StringUtils.replace(
-                org.apache.commons.lang.StringUtils.replace(
-                    org.apache.commons.lang.StringUtils.replace(text, "User-contributed text.*", ""),
+        val processed = StringUtils.trimToNull(
+            StringUtils.replace(
+                StringUtils.replace(
+                    StringUtils.replace(text, "User-contributed text.*", ""),
                     "<a ", "<a target='_blank' "
                 ),
                 "\n", " "

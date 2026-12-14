@@ -1,4 +1,4 @@
-package su.nnedition.kord.service
+package su.nnedition.kord.service.lastfm
 
 import su.nnedition.kord.domain.MediaFile
 

@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.service.hls.HlsSession
 import su.nnedition.kord.service.media.MediaFileService
+import su.nnedition.kord.service.transcoding.TranscodingService
 import java.io.InputStream
 import java.time.Duration
 import java.time.Instant

@@ -1,4 +1,4 @@
-package su.nnedition.kord.service
+package su.nnedition.kord.service.transcoding
 
 import su.nnedition.kord.dao.TranscodingDao
 import su.nnedition.kord.domain.MediaFile
@@ -9,6 +9,7 @@ import su.nnedition.kord.domain.VideoTranscodingSettings
 import su.nnedition.kord.util.StringUtil
 import org.slf4j.LoggerFactory
 import org.apache.commons.lang3.StringUtils
+import su.nnedition.kord.service.SettingsService
 
 /** Applies player settings and enabled profiles to transcoding decisions and response metadata. */
 internal class TranscodingPolicy(

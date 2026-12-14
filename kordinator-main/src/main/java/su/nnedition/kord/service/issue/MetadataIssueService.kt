@@ -1,4 +1,4 @@
-package su.nnedition.kord.service
+package su.nnedition.kord.service.issue
 
 import org.jaudiotagger.audio.AudioFileIO
 import org.jaudiotagger.tag.FieldKey
@@ -9,6 +9,7 @@ import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.model.ReleaseDate
 import su.nnedition.kord.service.media.MediaFolderService
 import java.nio.file.Files
+import java.nio.file.Path
 
 /** Finds metadata problems from source tags, without counting scanner fallbacks as explicit tags. */
 class MetadataIssueService(
@@ -76,7 +77,7 @@ class MetadataIssueService(
         )
     }
 
-    private fun hasAnyCover(directory: java.nio.file.Path, tag: Tag): Boolean {
+    private fun hasAnyCover(directory: Path, tag: Tag): Boolean {
         if (tag.artworkList.isNotEmpty()) return true
         return runCatching {
             Files.list(directory).use { paths ->

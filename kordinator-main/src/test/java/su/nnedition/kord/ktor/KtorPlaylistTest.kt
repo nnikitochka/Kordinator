@@ -32,7 +32,7 @@ import su.nnedition.kord.service.ScrobbleService
 import su.nnedition.kord.service.StatusService
 import su.nnedition.kord.service.AudioScrobblerService
 import su.nnedition.kord.service.SearchService
-import su.nnedition.kord.service.LastFmService
+import su.nnedition.kord.service.lastfm.LastFmService
 import su.nnedition.kord.domain.RandomSearchCriteria
 import org.mockito.Mockito
 import org.junit.jupiter.api.io.TempDir

@@ -6,7 +6,7 @@ import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.PlayerService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.StatusService
-import su.nnedition.kord.service.TranscodingService
+import su.nnedition.kord.service.transcoding.TranscodingService
 import java.util.function.Supplier
 
 /** Creates the playback and transcoding services used by the runtime graph. */

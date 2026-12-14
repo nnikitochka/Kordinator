@@ -23,7 +23,7 @@ import su.nnedition.kord.service.FavoriteService
 import su.nnedition.kord.service.TrackBookmarkService
 import su.nnedition.kord.service.VideoBookmarkService
 import su.nnedition.kord.service.TrackNoteService
-import su.nnedition.kord.service.ListeningService
+import su.nnedition.kord.service.listening.ListeningService
 import su.nnedition.kord.service.CatalogShareService
 import su.nnedition.kord.service.UserAvatarService
 import su.nnedition.kord.service.SettingsService

@@ -15,7 +15,31 @@ import javax.sql.DataSource
 import javax.imageio.ImageIO
 import org.slf4j.LoggerFactory
 
-data class UserAvatar(val bytes: ByteArray, val width: Int, val height: Int)
+data class UserAvatar(
+    val bytes: ByteArray,
+    val width: Int,
+    val height: Int,
+) {
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (javaClass != other?.javaClass) return false
+
+        other as UserAvatar
+
+        if (width != other.width) return false
+        if (height != other.height) return false
+        if (!bytes.contentEquals(other.bytes)) return false
+
+        return true
+    }
+
+    override fun hashCode(): Int {
+        var result = width
+        result = 31 * result + height
+        result = 31 * result + bytes.contentHashCode()
+        return result
+    }
+}
 
 /** Stores each local account's bounded, normalized avatar outside the legacy settings database. */
 class UserAvatarService(private val directory: Path) {
@@ -194,7 +218,11 @@ class UserAvatarService(private val directory: Path) {
         }
     }
 
-    private data class LegacyAvatar(val username: String, val name: String, val mimeType: String)
+    private data class LegacyAvatar(
+        val username: String,
+        val name: String,
+        val mimeType: String,
+    )
 
     private companion object {
         val LOG = LoggerFactory.getLogger(UserAvatarService::class.java)
