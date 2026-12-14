@@ -1,7 +1,7 @@
 package su.nnedition.kord.security
 
 /** Paths that remain available after retiring the legacy servlet API surface. */
-object KordinatorApiRoutePolicy {
+object ApiRoutePolicy {
     @JvmStatic
     fun isSupported(path: String): Boolean {
         val applicationPath = path.removePrefix(INTERNAL_SERVLET_PREFIX)
