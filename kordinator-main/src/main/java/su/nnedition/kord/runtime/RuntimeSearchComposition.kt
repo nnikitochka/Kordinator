@@ -1,6 +1,7 @@
 package su.nnedition.kord.runtime
 
 import su.nnedition.kord.service.CoverArtService
+import su.nnedition.kord.audit.AuditEventRecorder
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.media.MediaScannerService
@@ -31,6 +32,18 @@ internal class RuntimeSearchComposition(private val context: RuntimeCompositionC
         mediaFileService: MediaFileService,
         mediaFolderService: MediaFolderService,
         coverArtService: CoverArtService,
+    ): MediaScannerService = createMediaScannerServiceWithAuditRecorder(
+        playlistService, settingsService, indexManager, mediaFileService, mediaFolderService, coverArtService, null,
+    )
+
+    override fun createMediaScannerServiceWithAuditRecorder(
+        playlistService: PlaylistService,
+        settingsService: SettingsService,
+        indexManager: IndexManager,
+        mediaFileService: MediaFileService,
+        mediaFolderService: MediaFolderService,
+        coverArtService: CoverArtService,
+        auditEventRecorder: AuditEventRecorder?,
     ): MediaScannerService = synchronized(context.lock) {
         if (mediaScannerService == null) {
             if (context.persistenceGraph == null) {
@@ -42,7 +55,7 @@ internal class RuntimeSearchComposition(private val context: RuntimeCompositionC
             mediaScannerService = RuntimeScannerFactory.createMediaScannerService(
                     playlistService, settingsService, indexManager, mediaFileService, mediaFolderService,
                     coverArtService, daos.mediaFileDao, daos.artistDao, daos.albumDao,
-                    context.root.createTaskSchedulingService(), scannerParallelism)
+                    context.root.createTaskSchedulingService(), scannerParallelism, auditEventRecorder)
             mediaScannerService!!.init()
         }
         return@synchronized mediaScannerService!!

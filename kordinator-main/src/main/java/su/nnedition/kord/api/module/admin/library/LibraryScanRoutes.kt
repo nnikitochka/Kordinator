@@ -20,6 +20,7 @@ import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.scanDispatcher
 import su.nnedition.kord.api.support.respondJson
+import su.nnedition.kord.api.support.recordAdminChange
 import su.nnedition.kord.api.support.toResponse
 
 fun Route.libraryScanRoutes(
@@ -71,6 +72,14 @@ fun Route.libraryScanRoutes(
                 call.respondJson(ApiError("invalid_request", "A single file field is required"), HttpStatusCode.BadRequest)
             } else {
                 withContext(Dispatchers.IO) { context.authService?.transferStatistics?.record(actor.id, TransferKind.UPLOAD, result.sizeBytes) }
+                context.recordAdminChange(
+                    actor,
+                    "library",
+                    "file_uploaded",
+                    "library",
+                    libraryId.toString(),
+                    details = mapOf("relativePath" to result.relativePath, "sizeBytes" to result.sizeBytes.toString()),
+                )
                 call.respondJson(
                     UploadedLibraryFileResponse(libraryId, result.relativePath, result.sizeBytes),
                     HttpStatusCode.Created,
@@ -118,7 +127,27 @@ fun Route.libraryScanRoutes(
             call.respondJson(ApiError("scan_unavailable", failure.message ?: "Unable to start scan"), status)
             return@post
         }
-        context.scanScope.launch { withContext(scanDispatcher) { context.libraryScanService.run(scan.id) } }
+        context.recordAdminChange(actor, "scan", "started", "library", libraryId.toString(), details = mapOf("scanId" to scan.id), operationId = scan.id)
+        context.scanScope.launch {
+            withContext(scanDispatcher) { context.libraryScanService.run(scan.id) }
+            val finalScan = withContext(scanDispatcher) { context.libraryScanService.latestScan(libraryId) }
+            if (finalScan != null && finalScan.id == scan.id && finalScan.state in setOf("COMPLETED", "FAILED", "CANCELLED")) {
+                context.recordAdminChange(
+                    actor,
+                    "scan",
+                    finalScan.state.lowercase(),
+                    "library",
+                    libraryId.toString(),
+                    details = mapOf("scanId" to scan.id, "tracksScanned" to finalScan.tracksScanned.toString(), "errorCount" to finalScan.errorCount.toString()),
+                    result = when (finalScan.state) {
+                        "COMPLETED" -> su.nnedition.kord.audit.AuditResult.SUCCESS
+                        "CANCELLED" -> su.nnedition.kord.audit.AuditResult.CANCELLED
+                        else -> su.nnedition.kord.audit.AuditResult.FAILURE
+                    },
+                    operationId = scan.id,
+                )
+            }
+        }
         call.respondJson(scan.toResponse(), HttpStatusCode.Accepted)
     }
     get("/admin/libraries/{id}/scan") {

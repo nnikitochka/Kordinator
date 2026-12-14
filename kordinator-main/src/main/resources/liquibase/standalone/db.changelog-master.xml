@@ -639,4 +639,19 @@
         </createTable>
         <addForeignKeyConstraint baseTableName="local_user_transfer_statistics" baseColumnNames="user_id" constraintName="fk_local_user_transfer_stats" referencedTableName="local_user" referencedColumnNames="id" onDelete="CASCADE"/>
     </changeSet>
+    <changeSet id="standalone-event-journal-1" author="kordinator">
+        <createTable tableName="event_journal">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="occurred_at" type="TIMESTAMP"><constraints nullable="false"/></column>
+            <column name="category" type="VARCHAR(128)"><constraints nullable="false"/></column>
+            <column name="action" type="VARCHAR(128)"><constraints nullable="false"/></column>
+            <column name="initiator_type" type="VARCHAR(16)"><constraints nullable="false"/></column>
+            <column name="initiator_id" type="VARCHAR(255)"/><column name="initiator_name" type="VARCHAR(512)"/>
+            <column name="target_type" type="VARCHAR(128)"/><column name="target_id" type="VARCHAR(255)"/><column name="target_name" type="VARCHAR(512)"/>
+            <column name="result" type="VARCHAR(16)"><constraints nullable="false"/></column>
+            <column name="summary" type="VARCHAR(2000)"/><column name="details_json" type="VARCHAR(4000)"/><column name="operation_id" type="VARCHAR(255)"/>
+        </createTable>
+        <createIndex tableName="event_journal" indexName="idx_event_journal_time_id"><column name="occurred_at"/><column name="id"/></createIndex>
+        <createIndex tableName="event_journal" indexName="idx_event_journal_category_time"><column name="category"/><column name="occurred_at"/></createIndex>
+    </changeSet>
 </databaseChangeLog>

@@ -96,6 +96,29 @@ open class TagEditService(
         this.mediaFileService = mediaFileService
     }
 
+    /** Read actual stored tags without applying filename/artist fallbacks for journal before/after values. */
+    open fun readTagSnapshot(mediaFileId: Int): Map<String, Any?>? {
+        return try {
+        val file = mediaFileService.getMediaFile(mediaFileId) ?: return null
+        val folder = mediaFolderService.getMusicFolderById(file.folderId) ?: return null
+        val parser = metaDataParserFactory.getParser(file.getFullPath(folder.path)) ?: return null
+        val metadata = parser.getRawMetaData(file.getFullPath(folder.path))
+        mapOf(
+            "year" to metadata.year,
+            "releaseDate" to metadata.releaseDate?.toString(),
+            "albumArtist" to metadata.albumArtist,
+            "artist" to metadata.artist,
+            "album" to metadata.albumName,
+            "title" to metadata.title,
+            "track" to metadata.trackNumber,
+            "genre" to metadata.genre,
+        )
+        } catch (failure: Exception) {
+            LOG.debug("Could not read raw tags for audit snapshot of {}", mediaFileId, failure)
+            null
+        }
+    }
+
     open fun setMetaDataParserFactory(metaDataParserFactory: MetaDataParserFactory) {
         this.metaDataParserFactory = metaDataParserFactory
     }

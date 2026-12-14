@@ -1,6 +1,10 @@
 package su.nnedition.kord.service.media
 
 import su.nnedition.kord.dao.AlbumDao
+import su.nnedition.kord.audit.AuditEvent
+import su.nnedition.kord.audit.AuditEventRecorder
+import su.nnedition.kord.audit.AuditResult
+import su.nnedition.kord.audit.InitiatorType
 import su.nnedition.kord.dao.ArtistDao
 import su.nnedition.kord.dao.MediaFileDao
 import su.nnedition.kord.domain.MediaLibraryStatistics
@@ -18,10 +22,11 @@ import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ForkJoinPool
+import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
 
 /** Coordinates scheduled and asynchronous scans of the media library. */
-class MediaScannerService(
+class MediaScannerService @JvmOverloads constructor(
     playlistService: PlaylistService,
     settingsService: SettingsService,
     private val indexManager: IndexManager,
@@ -32,7 +37,8 @@ class MediaScannerService(
     artistDao: ArtistDao,
     albumDao: AlbumDao,
     private val taskService: TaskSchedulingService,
-    private val scannerParallelism: Int
+    private val scannerParallelism: Int,
+    private val auditEventRecorder: AuditEventRecorder? = null,
 ) {
     private var settings = settingsService
     private var playlists = playlistService
@@ -86,13 +92,27 @@ class MediaScannerService(
     fun scanLibrary() {
         if (isScanning) return
         scanning = true
+        val operationId = UUID.randomUUID().toString()
+        runCatching {
+            auditEventRecorder?.record(
+                AuditEvent(
+                    category = "scan",
+                    action = "automatic_started",
+                    initiatorType = InitiatorType.AUTOMATIC,
+                    targetType = "library",
+                    result = AuditResult.SUCCESS,
+                    summary = "Automatic media library scan started",
+                    operationId = operationId,
+                )
+            )
+        }.onFailure { log.warn("Could not record automatic media scan start", it) }
         val pool = ForkJoinPool(scannerParallelism, MEDIA_SCANNER_THREAD_FACTORY, null, true)
-        CompletableFuture.runAsync({ doScanLibrary(pool) }, pool)
+        CompletableFuture.runAsync({ doScanLibrary(pool, operationId) }, pool)
             .whenComplete { _, _ -> pool.shutdown() }
             .whenComplete { _, _ -> scanning = false }
     }
 
-    private fun doScanLibrary(pool: ForkJoinPool) {
+    private fun doScanLibrary(pool: ForkJoinPool, operationId: String) {
         log.info("Starting to scan media library.")
         val statistics = MediaLibraryStatistics()
         log.debug("New last scan date is {}", statistics.getScanDate())
@@ -133,6 +153,20 @@ class MediaScannerService(
             mediaFiles.setMemoryCacheEnabled(true)
             indexManager.stopIndexing(statistics, successful)
             log.info("Media library scan took {}s", ChronoUnit.SECONDS.between(statistics.getScanDate(), Instant.now()))
+            runCatching {
+                auditEventRecorder?.record(
+                    AuditEvent(
+                        category = "scan",
+                        action = if (successful) "automatic_completed" else "automatic_failed",
+                        initiatorType = InitiatorType.AUTOMATIC,
+                        targetType = "library",
+                        result = if (successful) AuditResult.SUCCESS else AuditResult.FAILURE,
+                        summary = "Automatic media library scan ${if (successful) "completed" else "failed"}",
+                        details = mapOf("entriesScanned" to scanCounter.get().toString()),
+                        operationId = operationId,
+                    )
+                )
+            }.onFailure { log.warn("Could not record automatic media scan outcome", it) }
         }
     }
 

@@ -31,6 +31,8 @@ import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.support.MAX_PASSWORD_LENGTH
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
+import su.nnedition.kord.api.support.recordAdminChange
+import su.nnedition.kord.api.support.adminAuditEvent
 import su.nnedition.kord.api.support.toUserSettingsResponse
 import su.nnedition.kord.service.settings.LocalUserSettingsAccountMissingException
 
@@ -241,13 +243,15 @@ fun Route.userProfileRoutes(
         }
         val changed = try {
             withContext(authDispatcher) {
-                authService.changePassword(user.id, request.currentPassword, request.newPassword)
+                authService.changePassword(user.id, request.currentPassword, request.newPassword, context.adminAuditEvent(user, "user", "password_changed", "user", user.id.toString()))
             }
         } catch (_: IllegalArgumentException) {
             call.respondJson(ApiError("invalid_password", "New password does not meet the requirements"), HttpStatusCode.BadRequest)
             return@put
         }
-        if (changed) call.respond(HttpStatusCode.NoContent) else {
+        if (changed) {
+            call.respond(HttpStatusCode.NoContent)
+        } else {
             call.respondJson(ApiError("invalid_password", "Current password is invalid"), HttpStatusCode.BadRequest)
         }
     }

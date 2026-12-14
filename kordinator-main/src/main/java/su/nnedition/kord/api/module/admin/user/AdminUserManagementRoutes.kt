@@ -14,6 +14,8 @@ import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
+import su.nnedition.kord.api.support.recordAdminChange
+import su.nnedition.kord.api.support.adminAuditEvent
 
 fun Route.adminUserManagementRoutes(
     context: ApiContext,
@@ -33,8 +35,12 @@ fun Route.adminUserManagementRoutes(
         }
         val request = call.receiveJsonRequest<RenameUserRequest>("Expected username") ?: return@put
         try {
+            val previousName = withContext(authDispatcher) { authService.users().firstOrNull { it.id == targetId }?.username }
             val renamed = withContext(authDispatcher) { authService.renameUser(targetId, request.username) }
-            if (renamed) call.respond(HttpStatusCode.NoContent) else {
+            if (renamed) {
+                if (previousName != null && previousName != request.username) context.recordAdminChange(actor, "user", "renamed", "user", targetId.toString(), request.username)
+                call.respond(HttpStatusCode.NoContent)
+            } else {
                 call.respondJson(ApiError("user_not_found", "User does not exist"), HttpStatusCode.NotFound)
             }
         } catch (_: IllegalArgumentException) {
@@ -76,8 +82,10 @@ fun Route.adminUserManagementRoutes(
             return@delete
         }
         try {
-            val deleted = withContext(authDispatcher) { authService.deleteUser(targetId) }
-            if (deleted) call.respond(HttpStatusCode.NoContent) else {
+            val deleted = withContext(authDispatcher) { authService.deleteUser(targetId, context.adminAuditEvent(actor, "user", "deleted", "user", targetId.toString())) }
+            if (deleted) {
+                call.respond(HttpStatusCode.NoContent)
+            } else {
                 call.respondJson(ApiError("user_not_found", "User does not exist"), HttpStatusCode.NotFound)
             }
         } catch (_: LastEnabledAdministratorException) {
@@ -110,8 +118,10 @@ fun Route.adminUserManagementRoutes(
         }
         val request = call.receiveJsonRequest<SetUserRoleRequest>("Expected role") ?: return@put
         try {
-            val updated = withContext(authDispatcher) { authService.setUserRole(targetId, request.role) }
-            if (updated) call.respond(HttpStatusCode.NoContent) else {
+            val updated = withContext(authDispatcher) { authService.setUserRole(targetId, request.role, context.adminAuditEvent(actor, "user", "role_changed", "user", targetId.toString(), details = mapOf("role" to request.role))) }
+            if (updated) {
+                call.respond(HttpStatusCode.NoContent)
+            } else {
                 call.respondJson(ApiError("user_not_found", "User does not exist"), HttpStatusCode.NotFound)
             }
         } catch (_: IllegalArgumentException) {
@@ -145,8 +155,10 @@ fun Route.adminUserManagementRoutes(
             return@put
         }
         val request = call.receiveJsonRequest<SetUserEnabledRequest>("Expected enabled") ?: return@put
-        val changed = withContext(authDispatcher) { authService.setUserEnabled(targetId, request.enabled) }
-        if (changed) call.respond(HttpStatusCode.NoContent) else {
+        val changed = withContext(authDispatcher) { authService.setUserEnabled(targetId, request.enabled, context.adminAuditEvent(actor, "user", "enabled_changed", "user", targetId.toString(), details = mapOf("enabled" to request.enabled.toString()))) }
+        if (changed) {
+            call.respond(HttpStatusCode.NoContent)
+        } else {
             call.respondJson(ApiError("user_not_found", "User does not exist"), HttpStatusCode.NotFound)
         }
     }
@@ -164,8 +176,10 @@ fun Route.adminUserManagementRoutes(
         }
         val request = call.receiveJsonRequest<ResetUserPasswordRequest>("Expected password") ?: return@put
         try {
-            val reset = withContext(authDispatcher) { authService.resetPassword(targetId, request.password) }
-            if (reset) call.respond(HttpStatusCode.NoContent) else {
+            val reset = withContext(authDispatcher) { authService.resetPassword(targetId, request.password, context.adminAuditEvent(actor, "user", "password_reset", "user", targetId.toString())) }
+            if (reset) {
+                call.respond(HttpStatusCode.NoContent)
+            } else {
                 call.respondJson(ApiError("user_not_found", "User does not exist"), HttpStatusCode.NotFound)
             }
         } catch (_: IllegalArgumentException) {
@@ -190,8 +204,13 @@ fun Route.adminUserManagementRoutes(
         }
         val request = call.receiveJsonRequest<SetUserEmailRequest>("Expected email or null") ?: return@put
         try {
+            val previousEmail = withContext(authDispatcher) { authService.users().firstOrNull { it.id == targetId }?.email }
+            val normalizedEmail = request.email?.trim()?.lowercase()
             val updated = withContext(authDispatcher) { authService.setUserEmail(targetId, request.email) }
-            if (updated) call.respond(HttpStatusCode.NoContent) else {
+            if (updated) {
+                if (previousEmail != normalizedEmail) context.recordAdminChange(actor, "user", "email_changed", "user", targetId.toString())
+                call.respond(HttpStatusCode.NoContent)
+            } else {
                 call.respondJson(ApiError("user_not_found", "User does not exist"), HttpStatusCode.NotFound)
             }
         } catch (_: IllegalArgumentException) {

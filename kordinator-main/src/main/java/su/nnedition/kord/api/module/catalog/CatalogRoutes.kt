@@ -43,7 +43,7 @@ fun Route.catalogRoutes(
         )
     }
     if (context.tagEditService != null && context.mediaFileService != null && context.mediaFolderService != null) {
-        trackTagRoutes(context.tagEditService, context.mediaFileService, context.mediaFolderService)
+        trackTagRoutes(context.tagEditService, context.mediaFileService, context.mediaFolderService, context)
     }
     get("/admin/metadata-issues") {
         val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)

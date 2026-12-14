@@ -4,6 +4,7 @@ import su.nnedition.kord.dao.AlbumDao
 import su.nnedition.kord.dao.ArtistDao
 import su.nnedition.kord.dao.MediaFileDao
 import su.nnedition.kord.service.CoverArtService
+import su.nnedition.kord.audit.AuditEventRecorder
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.media.MediaScannerService
@@ -27,8 +28,9 @@ object RuntimeScannerFactory {
         albumDao: AlbumDao,
         taskSchedulingService: TaskSchedulingService,
         scannerParallelism: Int,
+        auditEventRecorder: AuditEventRecorder? = null,
     ) = MediaScannerService(
         playlistService, settingsService, indexManager, mediaFileService, mediaFolderService,
-        coverArtService, mediaFileDao, artistDao, albumDao, taskSchedulingService, scannerParallelism,
+        coverArtService, mediaFileDao, artistDao, albumDao, taskSchedulingService, scannerParallelism, auditEventRecorder,
     )
 }

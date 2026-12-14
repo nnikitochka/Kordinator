@@ -12,6 +12,8 @@ import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
+import su.nnedition.kord.audit.AuditEvent
+import su.nnedition.kord.audit.AuditEventRecorder
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.CallerContext
 import su.nnedition.kord.security.LocalAuthService
@@ -88,6 +90,8 @@ class KtorTrackTagTest {
             Mockito.`when`(mediaFiles.getMediaFile(42)).thenReturn(file)
             var capturedData: TrackTagUpdate? = null
             var capturedCaller: CallerContext? = null
+            var snapshotReads = 0
+            val rawBeforeAfter = mutableListOf<AuditEvent>()
             val tags = object : TagEditService(
                 Mockito.mock(su.nnedition.kord.service.metadata.MetaDataParserFactory::class.java),
                 mediaFiles,
@@ -98,6 +102,15 @@ class KtorTrackTagTest {
                     capturedCaller = callerContext
                     return "UPDATED"
                 }
+
+                override fun readTagSnapshot(mediaFileId: Int): Map<String, Any?> {
+                    snapshotReads++
+                    return mapOf("artist" to if (snapshotReads == 1) "Raw artist before" else "Raw artist after")
+                }
+            }
+            val recorder = object : AuditEventRecorder {
+                override fun record(event: AuditEvent) { rawBeforeAfter += event }
+                override fun record(connection: java.sql.Connection, event: AuditEvent) { rawBeforeAfter += event }
             }
 
             testApplication {
@@ -107,6 +120,7 @@ class KtorTrackTagTest {
                         mediaFileService = mediaFiles,
                         mediaFolderService = folders,
                         tagEditService = tags,
+                        auditEventRecorder = recorder,
                     )
                 }
 
@@ -131,6 +145,8 @@ class KtorTrackTagTest {
                 assertEquals(true, capturedCaller?.hasFolderAccess(1))
                 assertEquals(true, capturedData?.updateReleaseDate)
                 assertEquals("2024", capturedData?.releaseDate)
+                assertEquals("Raw artist before", rawBeforeAfter.single().details["artist.before"])
+                assertEquals("Raw artist after", rawBeforeAfter.single().details["artist.after"])
                 for ((body, expectedDate, changesDate) in listOf(
                     Triple("""{"title":"Only a title"}""", null, false),
                     Triple("""{"releaseDate":"2026.02.27"}""", "2026-02-27", true),

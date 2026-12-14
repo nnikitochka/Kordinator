@@ -23,6 +23,8 @@ import su.nnedition.kord.api.module.admin.settings.UpdateDatabaseSettingsRequest
 import su.nnedition.kord.api.support.importDatabaseUpload
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
+import su.nnedition.kord.api.support.recordAdminChange
+import su.nnedition.kord.audit.AuditResult
 import su.nnedition.kord.api.support.updateDatabaseSettings
 
 fun Route.databaseRoutes(
@@ -63,6 +65,7 @@ fun Route.databaseRoutes(
         val request = call.receiveJsonRequest<UpdateDatabaseSettingsRequest>("Expected a JSON database settings object") ?: return@put
         try {
             updateDatabaseSettings(settings, request)
+            context.recordAdminChange(actor, "database", "settings_updated", "database", details = mapOf("restartRequired" to "true"))
             call.respondJson(mapOf("saved" to true, "restartRequired" to true), HttpStatusCode.OK)
         } catch (failure: IllegalArgumentException) {
             call.respondJson(ApiError("invalid_request", failure.message ?: "Invalid database settings"), HttpStatusCode.BadRequest)
@@ -82,8 +85,10 @@ fun Route.databaseRoutes(
         }
         try {
             withContext(Dispatchers.IO) { db.backup() }
+            context.recordAdminChange(actor, "database", "backup", "database")
             call.respondJson(db.backupStatus)
         } catch (_: Exception) {
+            context.recordAdminChange(actor, "database", "backup", "database", result = AuditResult.FAILURE)
             call.respondJson(ApiError("backup_failed", "Database backup failed; check server logs"), HttpStatusCode.InternalServerError)
         }
     }
@@ -111,9 +116,11 @@ fun Route.databaseRoutes(
             null
         }
         if (file == null || !Files.isRegularFile(file)) {
+            context.recordAdminChange(actor, "database", "export", "database", result = AuditResult.FAILURE)
             call.respondJson(ApiError("export_failed", "Database export failed; check server logs"), HttpStatusCode.InternalServerError)
             return@post
         }
+        context.recordAdminChange(actor, "database", "export", "database")
         try {
             call.response.headers.append(
                 HttpHeaders.ContentDisposition,
@@ -140,7 +147,16 @@ fun Route.databaseRoutes(
             ?: return@post call.respondJson(ApiError("unavailable", "Database operations are not configured"), HttpStatusCode.ServiceUnavailable)
         try {
             importDatabaseUpload(call, db)
-            call.respondJson(db.importStatus, HttpStatusCode.Accepted)
+            val status = db.importStatus
+            context.recordAdminChange(
+                actor,
+                "database",
+                "import",
+                "database",
+                details = mapOf("outcome" to if (status.failed) "failed" else "completed"),
+                result = if (status.failed) AuditResult.FAILURE else AuditResult.SUCCESS,
+            )
+            call.respondJson(status, HttpStatusCode.Accepted)
         } catch (failure: IllegalArgumentException) {
             call.respondJson(ApiError("invalid_import", failure.message ?: "Invalid database import"), HttpStatusCode.BadRequest)
         } catch (failure: org.xml.sax.SAXException) {
@@ -148,6 +164,7 @@ fun Route.databaseRoutes(
         } catch (failure: java.util.zip.ZipException) {
             call.respondJson(ApiError("invalid_import", "Invalid database import archive"), HttpStatusCode.BadRequest)
         } catch (_: Exception) {
+            context.recordAdminChange(actor, "database", "import", "database", result = AuditResult.FAILURE)
             call.respondJson(ApiError("import_failed", "Database import failed; check server logs"), HttpStatusCode.InternalServerError)
         }
     }

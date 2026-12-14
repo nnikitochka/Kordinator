@@ -3,6 +3,8 @@ package su.nnedition.kord
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.audit.JdbcAuditEventStore
+import su.nnedition.kord.dao.JdbcHelper
 import su.nnedition.kord.runtime.LifecycleRegistry
 import su.nnedition.kord.runtime.RuntimeCompositionRoot
 import su.nnedition.kord.runtime.RuntimeConfigurationLoader
@@ -56,7 +58,8 @@ object Kordinator {
             lifecycle.shutdown()
             throw failure
         }
-        val authService = LocalAuthService(database.dataSource)
+        val auditEventStore = JdbcAuditEventStore(JdbcHelper(database.dataSource))
+        val authService = LocalAuthService(database.dataSource, auditEventRecorder = auditEventStore)
         val libraryScanService: LibraryScanService
         if (configuration.getBooleanProperty("kordinator.create-admin", false)) {
             try {
@@ -155,13 +158,14 @@ object Kordinator {
         )
         val corePlaylistService = runtime.createPlaylistService(settingsService, mediaFileService, coverArtService, playlistStorage)
         val generalSettingsService = runtime.createGeneralSettingsAdministrationService(settingsService, corePlaylistService)
-        val mediaScannerService = runtime.createMediaScannerService(
+        val mediaScannerService = runtime.createMediaScannerServiceWithAuditRecorder(
             corePlaylistService,
             settingsService,
             searchIndex,
             mediaFileService,
             mediaFolderService,
             coverArtService,
+            auditEventStore,
         )
         val musicFolderAdministrationService = runtime.createMusicFolderAdministrationService(
             settingsService,
@@ -224,6 +228,8 @@ object Kordinator {
                 videoBookmarkService,
                 trackLyricsService = trackLyricsService,
                 listeningService = listeningService,
+                auditEventRecorder = auditEventStore,
+                auditEventStore = auditEventStore,
             )
         }
         lifecycle.registerShutdown("ktor-server") { server.stop(1_000, 5_000) }

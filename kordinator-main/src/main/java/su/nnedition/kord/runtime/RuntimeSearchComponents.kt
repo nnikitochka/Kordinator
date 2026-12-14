@@ -1,6 +1,7 @@
 package su.nnedition.kord.runtime
 
 import su.nnedition.kord.service.CoverArtService
+import su.nnedition.kord.audit.AuditEventRecorder
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.media.MediaScannerService
@@ -22,6 +23,16 @@ interface RuntimeSearchComponents {
         mediaFileService: MediaFileService,
         mediaFolderService: MediaFolderService,
         coverArtService: CoverArtService,
+    ): MediaScannerService
+
+    fun createMediaScannerServiceWithAuditRecorder(
+        playlistService: PlaylistService,
+        settingsService: SettingsService,
+        indexManager: IndexManager,
+        mediaFileService: MediaFileService,
+        mediaFolderService: MediaFolderService,
+        coverArtService: CoverArtService,
+        auditEventRecorder: AuditEventRecorder?,
     ): MediaScannerService
 
     fun createAnalyzerFactory(): AnalyzerFactory

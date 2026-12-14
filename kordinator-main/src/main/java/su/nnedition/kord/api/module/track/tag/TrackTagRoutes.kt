@@ -22,11 +22,14 @@ import su.nnedition.kord.service.TrackTagUpdate
 import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
+import su.nnedition.kord.api.support.recordAdminChange
+import su.nnedition.kord.api.ApiContext
 
 fun Route.trackTagRoutes(
     tags: TagEditService,
     mediaFiles: MediaFileService,
     mediaFolders: MediaFolderService,
+    apiContext: ApiContext,
 ) {
     val json = KordinatorJson.api
 
@@ -71,6 +74,7 @@ fun Route.trackTagRoutes(
             mediaFolders.getAllMusicFolders(false, false).mapNotNull { it.id }.toSet()
         }
         val context = CallerContext(user.username, setOf(User.Role.ADMIN), folderIds, true)
+        val beforeValues = withContext(Dispatchers.IO) { tags.readTagSnapshot(id) } ?: tagValues(file)
         val result = withContext(Dispatchers.IO) {
             tags.setTags(
                 TrackTagUpdate(
@@ -82,11 +86,55 @@ fun Route.trackTagRoutes(
             )
         }
         if (result == "UPDATED" || result == "SKIPPED") {
+            if (result == "UPDATED") {
+                val afterMetadata = withContext(Dispatchers.IO) { mediaFiles.getMediaFile(id) }
+                val afterValues = withContext(Dispatchers.IO) { tags.readTagSnapshot(id) }
+                    ?: afterMetadata?.let(::tagValues)
+                val details = afterValues?.let { tagValueChanges(body.keys, beforeValues, it) }.orEmpty()
+                apiContext.recordAdminChange(
+                    user, "metadata", "tags_updated", "track", id.toString(), file.name,
+                    details = details,
+                )
+            }
             call.respondJson(EditTrackTagsResponse(result))
         } else {
+            if (!result.startsWith("Tag editing of ")) {
+                apiContext.recordAdminChange(
+                    user, "metadata", "tags_update_failed", "track", id.toString(), file.name,
+                    details = mapOf("reason" to "write_failed"),
+                    result = su.nnedition.kord.audit.AuditResult.FAILURE,
+                )
+            }
             call.respondJson(ApiError("tag_edit_failed", result), HttpStatusCode.UnprocessableEntity)
         }
     }
 
     put("/tracks/{id}/tags") { update(call) }
 }
+
+private fun tagValues(file: su.nnedition.kord.domain.MediaFile): Map<String, Any?> = mapOf(
+    "year" to file.year,
+    "releaseDate" to file.releaseDate?.toString(),
+    "albumArtist" to file.albumArtist,
+    "artist" to file.artist,
+    "album" to file.albumName,
+    "title" to file.title,
+    "track" to file.trackNumber,
+    "genre" to file.genre,
+)
+
+private fun tagValueChanges(fields: Set<String>, before: Map<String, Any?>, after: Map<String, Any?>): Map<String, String> {
+    val requestedFields = fields.intersect(before.keys)
+    return buildMap {
+        requestedFields.sorted().forEach { field ->
+            val oldValue = before[field]
+            val newValue = after[field]
+            if (oldValue != newValue) {
+                put("$field.before", auditTagValue(oldValue))
+                put("$field.after", auditTagValue(newValue))
+            }
+        }
+    }
+}
+
+private fun auditTagValue(value: Any?): String = value?.toString()?.take(512) ?: "<absent>"

@@ -22,6 +22,7 @@ import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.scanDispatcher
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
+import su.nnedition.kord.api.support.recordAdminChange
 import su.nnedition.kord.api.support.toLibraryResponse
 
 fun Route.adminLibraryRoutes(
@@ -111,6 +112,7 @@ fun Route.adminLibraryRoutes(
             return@put
         }
         val oldPath = folder.path
+        val oldName = folder.name
         folder.name = normalizedName
         if (updatedPath != null) folder.path = updatedPath
         try {
@@ -140,9 +142,26 @@ fun Route.adminLibraryRoutes(
                     ), HttpStatusCode.Conflict)
                 return@put
             }
+            val scanId = requireNotNull(scan).id
             requireNotNull(context.scanScope).launch {
-                withContext(scanDispatcher) { requireNotNull(context.libraryScanService).run(requireNotNull(scan).id) }
+                withContext(scanDispatcher) { requireNotNull(context.libraryScanService).run(scanId) }
+                val finalScan = withContext(scanDispatcher) { requireNotNull(context.libraryScanService).latestScan(libraryId.toLong()) }
+                if (finalScan != null && finalScan.id == scanId && finalScan.state in setOf("COMPLETED", "FAILED", "CANCELLED")) {
+                    context.recordAdminChange(
+                        actor, "scan", finalScan.state.lowercase(), "library", libraryId.toString(),
+                        details = mapOf("scanId" to scanId, "tracksScanned" to finalScan.tracksScanned.toString(), "errorCount" to finalScan.errorCount.toString()),
+                        operationId = scanId,
+                        result = when (finalScan.state) {
+                            "COMPLETED" -> su.nnedition.kord.audit.AuditResult.SUCCESS
+                            "CANCELLED" -> su.nnedition.kord.audit.AuditResult.CANCELLED
+                            else -> su.nnedition.kord.audit.AuditResult.FAILURE
+                        },
+                    )
+                }
             }
+        }
+        if (oldName != normalizedName || pathChanged) {
+            context.recordAdminChange(actor, "library", "updated", "library", libraryId.toString(), normalizedName, details = mapOf("pathChanged" to pathChanged.toString()))
         }
         call.respondJson(folder.toLibraryResponse(scan?.id), if (pathChanged) HttpStatusCode.Accepted else HttpStatusCode.OK)
     }
@@ -177,6 +196,7 @@ fun Route.adminLibraryRoutes(
         }
         withContext(authDispatcher) { folderService.deleteMusicFolder(libraryId) }
         withContext(authDispatcher) { auth.removeLibraryAccess(libraryId.toLong()) }
+        context.recordAdminChange(actor, "library", "deleted", "library", libraryId.toString())
         call.respond(HttpStatusCode.NoContent)
     }
     post("/admin/libraries") {
@@ -217,6 +237,7 @@ fun Route.adminLibraryRoutes(
             withContext(authDispatcher) {
                 folderService.createMusicFolder(folder)
             }
+            context.recordAdminChange(actor, "library", "created", "library", folder.id?.toString(), normalizedName, details = emptyMap())
             call.respondJson(folder.toLibraryResponse(), HttpStatusCode.Created)
         } catch (failure: IllegalArgumentException) {
             val overlap = failure.message?.contains("overlap", ignoreCase = true) == true

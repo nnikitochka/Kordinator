@@ -5,6 +5,7 @@ import jakarta.mail.Session
 import jakarta.mail.internet.InternetAddress
 import jakarta.mail.internet.MimeMessage
 import su.nnedition.kord.service.SettingsService
+import su.nnedition.kord.audit.AuditEvent
 import org.slf4j.LoggerFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -44,6 +45,9 @@ class PasswordRecoveryService(
     }
 
     fun reset(token: String, newPassword: String): Boolean = auth.resetPasswordWithRecoveryToken(token, newPassword)
+
+    fun reset(token: String, newPassword: String, auditEvent: AuditEvent?): Boolean =
+        auth.resetPasswordWithRecoveryToken(token, newPassword, auditEvent)
 
     override fun close() {
         emailScope.cancel()

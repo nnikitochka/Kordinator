@@ -13,6 +13,7 @@ import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
+import su.nnedition.kord.api.support.recordAdminChange
 
 fun Route.adminUserRoutes(
     context: ApiContext,
@@ -62,6 +63,7 @@ fun Route.adminUserRoutes(
             val id = withContext(authDispatcher) {
                 authService.createUser(request.username, request.password, request.role, request.email)
             }
+            context.recordAdminChange(actor, "user", "created", "user", id.toString(), request.username, "Created user account", mapOf("role" to request.role))
             call.respondJson(
                 AdminUserResponse(id, request.username, request.role, true, request.email?.trim()?.lowercase()),
                 HttpStatusCode.Created,

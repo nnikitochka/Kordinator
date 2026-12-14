@@ -6,6 +6,8 @@ import javax.cache.CacheManager
 import kotlinx.coroutines.CoroutineScope
 import su.nnedition.kord.dao.ArtistDao
 import su.nnedition.kord.dao.MediaFileDao
+import su.nnedition.kord.audit.AuditEventRecorder
+import su.nnedition.kord.audit.AuditEventStore
 import su.nnedition.kord.health.HealthContributorRegistry
 import su.nnedition.kord.health.StatusAggregator
 import su.nnedition.kord.security.LocalAuthService
@@ -94,4 +96,6 @@ class ApiContext(
     val recoveryRateLimiter: LoginRateLimiter,
     val scanScope: CoroutineScope?,
     val trackLyricsService: TrackLyricsService? = null,
+    val auditEventRecorder: AuditEventRecorder? = null,
+    val auditEventStore: AuditEventStore? = null,
 )

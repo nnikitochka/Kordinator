@@ -14,6 +14,10 @@ import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.support.MAX_PASSWORD_LENGTH
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
+import su.nnedition.kord.api.support.recordAnonymousUserAction
+import su.nnedition.kord.audit.AuditEvent
+import su.nnedition.kord.audit.AuditResult
+import su.nnedition.kord.audit.InitiatorType
 
 fun Route.authRoutes(
     context: ApiContext
@@ -28,7 +32,8 @@ fun Route.authRoutes(
         call.response.headers.append(HttpHeaders.CacheControl, "no-store")
         val request = call.receiveJsonRequest<LoginRequest>("Expected username and password", catchOtherExceptions = false) ?: return@post
         try {
-            withContext(authDispatcher) { authService.createInitialAdmin(request.username, request.password) }
+            val id = withContext(authDispatcher) { authService.createInitialAdmin(request.username, request.password) }
+            context.recordAnonymousUserAction("account_created", id.toString(), request.username)
             call.respond(HttpStatusCode.Created)
         } catch (_: IllegalArgumentException) {
             call.respondJson(
@@ -83,12 +88,19 @@ fun Route.authRoutes(
         }
         val request = call.receiveJsonRequest<CompletePasswordRecoveryRequest>("Expected a recovery token and new password", catchOtherExceptions = false) ?: return@post
         val changed = try {
-            withContext(authDispatcher) { service.reset(request.token, request.newPassword) }
+            withContext(authDispatcher) {
+                service.reset(request.token, request.newPassword, AuditEvent(
+                    category = "user", action = "password_recovered", initiatorType = InitiatorType.USER,
+                    targetType = "user", result = AuditResult.SUCCESS,
+                ))
+            }
         } catch (_: IllegalArgumentException) {
             call.respondJson(ApiError("invalid_password", "Password must contain 12 to 1024 characters"), HttpStatusCode.BadRequest)
             return@post
         }
-        if (changed) call.respond(HttpStatusCode.NoContent) else {
+        if (changed) {
+            call.respond(HttpStatusCode.NoContent)
+        } else {
             call.respondJson(ApiError("invalid_recovery_token", "Recovery token is invalid or expired"), HttpStatusCode.BadRequest)
         }
     }

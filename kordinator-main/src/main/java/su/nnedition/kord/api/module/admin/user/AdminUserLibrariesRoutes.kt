@@ -13,6 +13,7 @@ import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
+import su.nnedition.kord.api.support.recordAdminChange
 
 fun Route.adminUserLibrariesRoutes(
     context: ApiContext,
@@ -55,10 +56,16 @@ fun Route.adminUserLibrariesRoutes(
             call.respondJson(ApiError("invalid_library", "One or more libraries do not exist"), HttpStatusCode.BadRequest)
             return@put
         }
+        val previousLibraries = withContext(authDispatcher) { authService.allowedLibraries(targetId) }
         val updated = withContext(authDispatcher) {
             authService.setAllowedLibraries(targetId, request.libraryIds)
         }
-        if (updated) call.respond(HttpStatusCode.NoContent) else {
+        if (updated) {
+            if (previousLibraries != null && previousLibraries != request.libraryIds) {
+                context.recordAdminChange(actor, "access", "user_libraries_changed", "user", targetId.toString(), details = mapOf("libraryIds" to request.libraryIds.sorted().joinToString(",")))
+            }
+            call.respond(HttpStatusCode.NoContent)
+        } else {
             call.respondJson(ApiError("user_not_found", "User does not exist"), HttpStatusCode.NotFound)
         }
     }

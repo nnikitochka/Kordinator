@@ -16,6 +16,7 @@ import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
+import su.nnedition.kord.api.support.recordAdminChange
 
 fun Route.artworkRoutes(
     context: ApiContext,
@@ -53,11 +54,18 @@ fun Route.artworkRoutes(
                     "Directory ID must be a positive number"
                 ), HttpStatusCode.BadRequest)
         val selection = call.receiveJsonRequest<ArtworkSelectionRequest>("Artwork selection is required") ?: return@put
-        try {
-            val bytes = withContext(Dispatchers.IO) {
+        val bytes = try {
+            withContext(Dispatchers.IO) {
                 searchService.downloadSelectedArtwork(selection.artist, selection.album, selection.imageUrl)
             }
+        } catch (failure: IllegalArgumentException) {
+            return@put call.respondJson(ApiError("invalid_artwork", failure.message ?: "Artwork selection is invalid"), HttpStatusCode.BadRequest)
+        } catch (_: Exception) {
+            return@put call.respondJson(ApiError("artwork_download_failed", "Artwork could not be downloaded"), HttpStatusCode.BadGateway)
+        }
+        try {
             val stored = withContext(Dispatchers.IO) { managementService.setDirectoryArtwork(id, bytes) }
+            context.recordAdminChange(actor, "artwork", "directory_updated", "directory", id.toString(), details = mapOf("contentType" to stored.contentType, "sizeBytes" to stored.sizeBytes.toString()))
             call.respondJson(
                 DirectoryArtworkResponse(
                     id,
@@ -68,6 +76,9 @@ fun Route.artworkRoutes(
             )
         } catch (failure: IllegalArgumentException) {
             call.respondJson(ApiError("invalid_artwork", failure.message ?: "Artwork selection is invalid"), HttpStatusCode.BadRequest)
+        } catch (_: Exception) {
+            context.recordAdminChange(actor, "artwork", "directory_update_failed", "directory", id.toString(), result = su.nnedition.kord.audit.AuditResult.FAILURE, details = mapOf("reason" to "write_failed"))
+            call.respondJson(ApiError("artwork_write_failed", "Artwork could not be stored"), HttpStatusCode.UnprocessableEntity)
         }
     }
     put("/tracks/{id}/artwork/embed") {
@@ -85,13 +96,16 @@ fun Route.artworkRoutes(
         val bytes = withContext(Dispatchers.IO) { call.receiveChannel().toInputStream().use { it.readNBytes(20 * 1024 * 1024 + 1) } }
         if (bytes.size > 20 * 1024 * 1024) return@put call.respondJson(ApiError("artwork_too_large", "Artwork must not exceed 20 MiB"), HttpStatusCode.PayloadTooLarge)
         try {
-            call.respondJson(withContext(Dispatchers.IO) { managementService.setTrackEmbeddedArtwork(id, bytes) })
+            val result = withContext(Dispatchers.IO) { managementService.setTrackEmbeddedArtwork(id, bytes) }
+            context.recordAdminChange(actor, "artwork", "track_embedded", "track", id.toString())
+            call.respondJson(result)
         } catch (failure: IllegalArgumentException) {
             val missingTrack = failure.message == "Audio track does not exist" || failure.message == "Library does not exist"
             call.respondJson(ApiError(if (missingTrack) "not_found" else "invalid_artwork", failure.message ?: "Artwork is invalid"),
                 if (missingTrack) HttpStatusCode.NotFound else HttpStatusCode.BadRequest)
-        } catch (failure: Exception) {
-            call.respondJson(ApiError("artwork_embed_failed", failure.message ?: "Artwork could not be embedded"), HttpStatusCode.UnprocessableEntity)
+        } catch (_: Exception) {
+            context.recordAdminChange(actor, "artwork", "track_embed_failed", "track", id.toString(), result = su.nnedition.kord.audit.AuditResult.FAILURE, details = mapOf("reason" to "write_failed"))
+            call.respondJson(ApiError("artwork_embed_failed", "Artwork could not be embedded"), HttpStatusCode.UnprocessableEntity)
         }
     }
     put("/library/directories/{id}/artwork") {
@@ -118,6 +132,7 @@ fun Route.artworkRoutes(
         }
         try {
             val stored = withContext(Dispatchers.IO) { service.setDirectoryArtwork(id, bytes) }
+            context.recordAdminChange(actor, "artwork", "directory_updated", "directory", id.toString(), details = mapOf("contentType" to stored.contentType, "sizeBytes" to stored.sizeBytes.toString()))
             call.respondJson(
                 DirectoryArtworkResponse(
                     id,
@@ -135,6 +150,9 @@ fun Route.artworkRoutes(
                 ),
                 if (missingDirectory) HttpStatusCode.NotFound else HttpStatusCode.BadRequest,
             )
+        } catch (_: Exception) {
+            context.recordAdminChange(actor, "artwork", "directory_update_failed", "directory", id.toString(), result = su.nnedition.kord.audit.AuditResult.FAILURE, details = mapOf("reason" to "write_failed"))
+            call.respondJson(ApiError("artwork_write_failed", "Artwork could not be stored"), HttpStatusCode.UnprocessableEntity)
         }
     }
 }

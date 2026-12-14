@@ -16,6 +16,7 @@ import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
+import su.nnedition.kord.api.support.recordAdminChange
 import su.nnedition.kord.api.support.saveTranscodingSettings
 import su.nnedition.kord.api.support.toCommand
 import su.nnedition.kord.api.support.toMusicFolderSettingsResponse
@@ -56,6 +57,7 @@ fun Route.adminSettingsRoutes(
         try {
             validateGeneralSettings(command, service)
             withContext(Dispatchers.IO) { service.save(command) }
+            context.recordAdminChange(actor, "settings", "general_updated", "server")
             call.respond(HttpStatusCode.NoContent)
         } catch (failure: IllegalArgumentException) {
             call.respondJson(ApiError("invalid_request", failure.message ?: "Invalid general settings"), HttpStatusCode.BadRequest)
@@ -104,6 +106,7 @@ fun Route.adminSettingsRoutes(
         val request = call.receiveJsonRequest<UpdateTranscodingSettingsRequest>("Expected a JSON transcoding settings object") ?: return@put
         try {
             saveTranscodingSettings(service, settings, request)
+            context.recordAdminChange(actor, "settings", "transcoding_updated", "server")
             call.respond(HttpStatusCode.NoContent)
         } catch (failure: IllegalArgumentException) {
             call.respondJson(
@@ -139,6 +142,7 @@ fun Route.adminSettingsRoutes(
         val request = call.receiveJsonRequest<UpdateAdvancedSettingsRequest>("Expected a JSON advanced settings object") ?: return@put
         try {
             updateAdvancedSettings(settings, request)
+            context.recordAdminChange(actor, "settings", "advanced_updated", "server")
             call.respond(HttpStatusCode.NoContent)
         } catch (failure: IllegalArgumentException) {
             call.respondJson(
@@ -177,6 +181,7 @@ fun Route.adminSettingsRoutes(
         val request = call.receiveJsonRequest<UpdateMusicFolderSettingsRequest>("Expected a JSON music folder settings object") ?: return@put
         try {
             service.save(request.toCommand(service.settings))
+            context.recordAdminChange(actor, "settings", "music_folders_updated", "server")
             call.respond(HttpStatusCode.NoContent)
         } catch (failure: IllegalArgumentException) {
             call.respondJson(ApiError("invalid_request", failure.message ?: "Invalid library settings"), HttpStatusCode.BadRequest)
@@ -195,6 +200,7 @@ fun Route.adminSettingsRoutes(
                 "Library settings are not configured"
             ), HttpStatusCode.ServiceUnavailable)
         service.expunge()
+        context.recordAdminChange(actor, "settings", "music_folders_expunged", "server")
         call.respond(HttpStatusCode.NoContent)
     }
 }

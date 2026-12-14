@@ -21,6 +21,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.dao.ArtistDao
 import su.nnedition.kord.dao.MediaFileDao
+import su.nnedition.kord.audit.AuditEventRecorder
+import su.nnedition.kord.audit.AuditEventStore
 import su.nnedition.kord.health.HealthContributorRegistry
 import su.nnedition.kord.health.StatusAggregator
 import su.nnedition.kord.security.LocalAuthService
@@ -61,6 +63,7 @@ import su.nnedition.kord.service.TagEditService
 import su.nnedition.kord.service.TaskSchedulingService
 import su.nnedition.kord.service.TranscodingService
 import su.nnedition.kord.api.module.admin.library.adminLibraryRoutes
+import su.nnedition.kord.api.module.admin.audit.adminEventJournalRoutes
 import su.nnedition.kord.api.module.admin.library.libraryScanRoutes
 import su.nnedition.kord.api.module.admin.player.adminPlayerRoutes
 import su.nnedition.kord.api.module.admin.database.databaseRoutes
@@ -136,6 +139,8 @@ fun Application.configureApiRouting(
     videoBookmarkService: VideoBookmarkService? = null,
     trackLyricsService: TrackLyricsService? = null,
     listeningService: ListeningService? = null,
+    auditEventRecorder: AuditEventRecorder? = null,
+    auditEventStore: AuditEventStore? = auditEventRecorder as? AuditEventStore,
 ) {
     val audioTranscoding = transcodingService?.let(::AudioTranscodingService)
     val loginRateLimiter = LoginRateLimiter()
@@ -201,6 +206,8 @@ fun Application.configureApiRouting(
         recoveryRateLimiter = recoveryRateLimiter,
         scanScope = scanScope,
         trackLyricsService = trackLyricsService,
+        auditEventRecorder = auditEventRecorder,
+        auditEventStore = auditEventStore,
     )
     routing {
         publicRoutes(api)
@@ -225,6 +232,7 @@ fun Application.configureApiRouting(
                     userPlaybackRoutes(api)
                     favoriteRoutes(api)
                     adminStatusRoutes(api)
+                    adminEventJournalRoutes(api)
                     adminSettingsRoutes(api)
                     adminPlayerRoutes(api)
                     databaseRoutes(api)

@@ -1,6 +1,8 @@
 package su.nnedition.kord.security
 
 import su.nnedition.kord.service.UserTransferStatisticsService
+import su.nnedition.kord.audit.AuditEvent
+import su.nnedition.kord.audit.AuditEventRecorder
 import org.bouncycastle.crypto.generators.Argon2BytesGenerator
 import org.bouncycastle.crypto.params.Argon2Parameters
 import java.security.MessageDigest
@@ -24,10 +26,11 @@ data class PasswordRecoveryDelivery(val username: String, val email: String, val
 class LastEnabledAdministratorException : IllegalStateException("At least one enabled administrator must remain")
 
 /** Owns local password authentication and opaque, revocable bearer sessions. */
-class LocalAuthService(
+class LocalAuthService @JvmOverloads constructor(
     private val dataSource: DataSource,
     private val clock: Clock = Clock.systemUTC(),
     private val sessionDuration: Duration = Duration.ofDays(30),
+    private val auditEventRecorder: AuditEventRecorder? = null,
 ) {
     val transferStatistics = UserTransferStatisticsService(dataSource)
 
@@ -120,19 +123,23 @@ class LocalAuthService(
     }
 
     fun changePassword(userId: Long, currentPassword: String, newPassword: String): Boolean {
+        return changePassword(userId, currentPassword, newPassword, null)
+    }
+
+    fun changePassword(userId: Long, currentPassword: String, newPassword: String, auditEvent: AuditEvent?): Boolean {
         require(newPassword.length in MIN_PASSWORD_LENGTH..MAX_PASSWORD_LENGTH) {
             "Password must contain between $MIN_PASSWORD_LENGTH and $MAX_PASSWORD_LENGTH characters"
         }
         dataSource.connection.use { connection ->
             connection.autoCommit = false
             try {
-                val storedHash = connection.prepareStatement(
-                    "SELECT password_hash FROM local_user WHERE id = ? AND enabled = TRUE",
+                val account = connection.prepareStatement(
+                    "SELECT username, password_hash FROM local_user WHERE id = ? AND enabled = TRUE",
                 ).use { statement ->
                     statement.setLong(1, userId)
-                    statement.executeQuery().use { rows -> if (rows.next()) rows.getString(1) else null }
+                    statement.executeQuery().use { rows -> if (rows.next()) rows.getString("username") to rows.getString("password_hash") else null }
                 }
-                if (storedHash == null || !verifyPassword(currentPassword, storedHash)) {
+                if (account == null || !verifyPassword(currentPassword, account.second)) {
                     connection.rollback()
                     return false
                 }
@@ -150,6 +157,7 @@ class LocalAuthService(
                     statement.setLong(1, userId)
                     statement.executeUpdate()
                 }
+                appendUserAudit(connection, auditEvent, userId, account.first)
                 connection.commit()
                 return true
             } catch (failure: Throwable) {
@@ -160,13 +168,19 @@ class LocalAuthService(
     }
 
     /** Resets a user's password administratively and revokes every existing session. */
-    fun resetPassword(userId: Long, newPassword: String): Boolean {
+    fun resetPassword(userId: Long, newPassword: String): Boolean = resetPassword(userId, newPassword, null)
+
+    fun resetPassword(userId: Long, newPassword: String, auditEvent: AuditEvent?): Boolean {
         require(newPassword.length in MIN_PASSWORD_LENGTH..MAX_PASSWORD_LENGTH) {
             "Password must contain between $MIN_PASSWORD_LENGTH and $MAX_PASSWORD_LENGTH characters"
         }
         dataSource.connection.use { connection ->
             connection.autoCommit = false
             try {
+                val username = connection.prepareStatement("SELECT username FROM local_user WHERE id = ?").use { statement ->
+                    statement.setLong(1, userId)
+                    statement.executeQuery().use { rows -> if (rows.next()) rows.getString(1) else null }
+                } ?: run { connection.rollback(); return false }
                 val updated = connection.prepareStatement(
                     "UPDATE local_user SET password_hash = ? WHERE id = ?",
                 ).use { statement ->
@@ -186,6 +200,7 @@ class LocalAuthService(
                     statement.setLong(1, userId)
                     statement.executeUpdate()
                 }
+                appendUserAudit(connection, auditEvent, userId, username)
                 connection.commit()
                 return true
             } catch (failure: Throwable) {
@@ -270,6 +285,10 @@ class LocalAuthService(
 
     /** Consumes a recovery token and changes the password and sessions in one transaction. */
     fun resetPasswordWithRecoveryToken(token: String, newPassword: String): Boolean {
+        return resetPasswordWithRecoveryToken(token, newPassword, null)
+    }
+
+    fun resetPasswordWithRecoveryToken(token: String, newPassword: String, auditEvent: AuditEvent?): Boolean {
         require(newPassword.length in MIN_PASSWORD_LENGTH..MAX_PASSWORD_LENGTH) {
             "Password must contain between $MIN_PASSWORD_LENGTH and $MAX_PASSWORD_LENGTH characters"
         }
@@ -288,6 +307,10 @@ class LocalAuthService(
                     connection.rollback()
                     return false
                 }
+                val username = connection.prepareStatement("SELECT username FROM local_user WHERE id = ?").use { statement ->
+                    statement.setLong(1, userId)
+                    statement.executeQuery().use { rows -> if (rows.next()) rows.getString(1) else null }
+                }
                 connection.prepareStatement("UPDATE local_user SET password_hash = ? WHERE id = ? AND enabled = TRUE").use { statement ->
                     statement.setString(1, hashPassword(newPassword))
                     statement.setLong(2, userId)
@@ -304,6 +327,7 @@ class LocalAuthService(
                     statement.setLong(1, userId)
                     statement.executeUpdate()
                 }
+                appendUserAudit(connection, auditEvent, userId, username)
                 connection.commit()
                 return true
             } catch (failure: Throwable) {
@@ -316,9 +340,17 @@ class LocalAuthService(
     }
 
     fun setUserEnabled(userId: Long, enabled: Boolean): Boolean {
+        return setUserEnabled(userId, enabled, null)
+    }
+
+    fun setUserEnabled(userId: Long, enabled: Boolean, auditEvent: AuditEvent?): Boolean {
         dataSource.connection.use { connection ->
             connection.autoCommit = false
             try {
+                val account = connection.prepareStatement("SELECT username, enabled FROM local_user WHERE id = ? FOR UPDATE").use { statement ->
+                    statement.setLong(1, userId)
+                    statement.executeQuery().use { rows -> if (rows.next()) rows.getString("username") to rows.getBoolean("enabled") else null }
+                } ?: run { connection.rollback(); return false }
                 val updated = connection.prepareStatement("UPDATE local_user SET enabled = ? WHERE id = ?").use { statement ->
                     statement.setBoolean(1, enabled)
                     statement.setLong(2, userId)
@@ -337,6 +369,9 @@ class LocalAuthService(
                         statement.setLong(1, userId)
                         statement.executeUpdate()
                     }
+                }
+                if (account.second != enabled) {
+                    appendUserAudit(connection, auditEvent?.let { it.copy(details = it.details + mapOf("previousEnabled" to account.second.toString())) }, userId, account.first)
                 }
                 connection.commit()
                 return true
@@ -386,23 +421,27 @@ class LocalAuthService(
 
     /** Deletes an account and all account-owned rows covered by database cascades. */
     fun deleteUser(userId: Long): Boolean {
+        return deleteUser(userId, null)
+    }
+
+    fun deleteUser(userId: Long, auditEvent: AuditEvent?): Boolean {
         dataSource.connection.use { connection ->
             val previousAutoCommit = connection.autoCommit
             val previousIsolation = connection.transactionIsolation
             connection.transactionIsolation = java.sql.Connection.TRANSACTION_SERIALIZABLE
             connection.autoCommit = false
             try {
-                val user = connection.prepareStatement("SELECT role, enabled FROM local_user WHERE id = ?").use { statement ->
+                val user = connection.prepareStatement("SELECT username, role, enabled FROM local_user WHERE id = ?").use { statement ->
                     statement.setLong(1, userId)
                     statement.executeQuery().use { rows ->
-                        if (rows.next()) rows.getString("role") to rows.getBoolean("enabled") else null
+                        if (rows.next()) Triple(rows.getString("username"), rows.getString("role"), rows.getBoolean("enabled")) else null
                     }
                 }
                 if (user == null) {
                     connection.rollback()
                     return false
                 }
-                if (user.first == "ADMIN" && user.second) {
+                if (user.second == "ADMIN" && user.third) {
                     val otherEnabledAdmins = connection.prepareStatement(
                         "SELECT COUNT(*) FROM local_user WHERE role = 'ADMIN' AND enabled = TRUE AND id <> ?",
                     ).use { statement ->
@@ -415,6 +454,7 @@ class LocalAuthService(
                     statement.setLong(1, userId)
                     check(statement.executeUpdate() == 1) { "Account disappeared during deletion" }
                 }
+                appendUserAudit(connection, auditEvent, userId, user.first)
                 connection.commit()
                 return true
             } catch (failure: Throwable) {
@@ -429,6 +469,10 @@ class LocalAuthService(
 
     /** Updates a role and revokes sessions so the new authorization applies immediately. */
     fun setUserRole(userId: Long, role: String): Boolean {
+        return setUserRole(userId, role, null)
+    }
+
+    fun setUserRole(userId: Long, role: String, auditEvent: AuditEvent?): Boolean {
         require(role in ALLOWED_ROLES) { "Unsupported account role" }
         dataSource.connection.use { connection ->
             val previousAutoCommit = connection.autoCommit
@@ -437,18 +481,18 @@ class LocalAuthService(
             connection.autoCommit = false
             try {
                 val user = connection.prepareStatement(
-                    "SELECT role, enabled FROM local_user WHERE id = ?",
+                    "SELECT username, role, enabled FROM local_user WHERE id = ?",
                 ).use { statement ->
                     statement.setLong(1, userId)
                     statement.executeQuery().use { rows ->
-                        if (rows.next()) rows.getString("role") to rows.getBoolean("enabled") else null
+                        if (rows.next()) Triple(rows.getString("username"), rows.getString("role"), rows.getBoolean("enabled")) else null
                     }
                 }
                 if (user == null) {
                     connection.rollback()
                     return false
                 }
-                if (user.first == "ADMIN" && user.second && role != "ADMIN") {
+                if (user.second == "ADMIN" && user.third && role != "ADMIN") {
                     val otherEnabledAdmins = connection.prepareStatement(
                         "SELECT COUNT(*) FROM local_user WHERE role = 'ADMIN' AND enabled = TRUE AND id <> ?",
                     ).use { statement ->
@@ -457,7 +501,7 @@ class LocalAuthService(
                     }
                     if (otherEnabledAdmins == 0L) throw LastEnabledAdministratorException()
                 }
-                if (user.first != role) {
+                if (user.second != role) {
                     connection.prepareStatement("UPDATE local_user SET role = ? WHERE id = ?").use { statement ->
                         statement.setString(1, role)
                         statement.setLong(2, userId)
@@ -467,6 +511,7 @@ class LocalAuthService(
                         statement.setLong(1, userId)
                         statement.executeUpdate()
                     }
+                    appendUserAudit(connection, auditEvent?.let { it.copy(details = it.details + mapOf("previousRole" to user.second)) }, userId, user.first)
                 }
                 connection.commit()
                 return true
@@ -616,6 +661,18 @@ class LocalAuthService(
                 statement.executeUpdate()
             }
         }
+    }
+
+    private fun appendUserAudit(connection: java.sql.Connection, event: AuditEvent?, userId: Long, username: String?) {
+        if (event == null || auditEventRecorder == null) return
+        auditEventRecorder.record(
+            connection,
+            event.copy(
+                targetType = event.targetType ?: "user",
+                targetId = userId.toString(),
+                targetName = username,
+            ),
+        )
     }
 
     private fun hashPassword(password: String): String {
