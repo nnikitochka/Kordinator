@@ -1,6 +1,7 @@
 package su.nnedition.kord.service
 
 import su.nnedition.kord.model.ReleaseDate
+import su.nnedition.kord.domain.ArtistNames
 
 import su.nnedition.kord.service.library.scan.CatalogAlbum
 import su.nnedition.kord.service.library.scan.CatalogArtist
@@ -55,7 +56,8 @@ class KtorCoreMediaCatalogService(
         val pattern = query?.trim()?.takeIf(String::isNotEmpty)?.lowercase()?.let { "%$it%" }
         val sql = "SELECT $TRACK_COLUMNS FROM media_file WHERE present AND type IN ('MUSIC', 'AUDIOBOOK') " +
             "AND (? IS NULL OR folder_id = ?) AND (? IS NULL OR LOWER(COALESCE(title, '')) LIKE ? " +
-            "OR LOWER(COALESCE(artist, '')) LIKE ? OR LOWER(COALESCE(album, '')) LIKE ?) " +
+            "OR LOWER(COALESCE(artist, '')) LIKE ? OR LOWER(COALESCE(album, '')) LIKE ? " +
+            "OR LOWER(COALESCE(CAST(artist_names AS VARCHAR), '')) LIKE ?) " +
             "AND (? IS NULL OR genre = ?)" +
             libraryScope(accessibleLibraryIds) + " " +
             "ORDER BY LOWER(COALESCE(artist, '')), LOWER(COALESCE(album, '')), LOWER(COALESCE(title, '')), id " +
@@ -68,9 +70,10 @@ class KtorCoreMediaCatalogService(
                 statement.setString(4, pattern)
                 statement.setString(5, pattern)
                 statement.setString(6, pattern)
-                statement.setString(7, genre)
+                statement.setString(7, pattern)
                 statement.setString(8, genre)
-                val nextParameter = bindLibraryScope(statement, 9, accessibleLibraryIds)
+                statement.setString(9, genre)
+                val nextParameter = bindLibraryScope(statement, 10, accessibleLibraryIds)
                 statement.setInt(nextParameter, safeLimit)
                 statement.setInt(nextParameter + 1, safeOffset)
                 statement.executeQuery().use { result -> buildList { while (result.next()) add(result.toCoreTrack()) } }
@@ -89,7 +92,8 @@ class KtorCoreMediaCatalogService(
         val pattern = query?.trim()?.takeIf(String::isNotEmpty)?.lowercase()?.let { "%$it%" }
         val sql = "SELECT COUNT(*) FROM media_file WHERE present AND type IN ('MUSIC', 'AUDIOBOOK') " +
             "AND (? IS NULL OR folder_id = ?) AND (? IS NULL OR LOWER(COALESCE(title, '')) LIKE ? " +
-            "OR LOWER(COALESCE(artist, '')) LIKE ? OR LOWER(COALESCE(album, '')) LIKE ?) " +
+            "OR LOWER(COALESCE(artist, '')) LIKE ? OR LOWER(COALESCE(album, '')) LIKE ? " +
+            "OR LOWER(COALESCE(CAST(artist_names AS VARCHAR), '')) LIKE ?) " +
             "AND (? IS NULL OR genre = ?)" +
             libraryScope(accessibleLibraryIds)
         return coreDataSource.connection.use { connection ->
@@ -100,9 +104,10 @@ class KtorCoreMediaCatalogService(
                 statement.setString(4, pattern)
                 statement.setString(5, pattern)
                 statement.setString(6, pattern)
-                statement.setString(7, genre)
+                statement.setString(7, pattern)
                 statement.setString(8, genre)
-                bindLibraryScope(statement, 9, accessibleLibraryIds)
+                statement.setString(9, genre)
+                bindLibraryScope(statement, 10, accessibleLibraryIds)
                 statement.executeQuery().use { rows -> rows.next(); rows.getLong(1) }
             }
         }
@@ -172,10 +177,21 @@ class KtorCoreMediaCatalogService(
 
     fun tracksForArtist(libraryId: Long, artist: String, accessibleLibraryIds: Set<Long>? = null): List<CatalogTrack> = tracksForCatalogEntry(
         libraryId,
-        "COALESCE(NULLIF(TRIM(album_artist), ''), TRIM(artist)) = ?",
+        "1 = 1",
         artist,
         accessibleLibraryIds,
-    )
+        matchAll = true,
+    ).filter { track ->
+        track.artists.any { it.equals(artist, ignoreCase = true) }
+    }
+
+    fun tracksForAlbumOwner(libraryId: Long, artist: String, accessibleLibraryIds: Set<Long>? = null): List<CatalogTrack> =
+        tracksForCatalogEntry(
+            libraryId,
+            "COALESCE(NULLIF(TRIM(album_artist), ''), TRIM(artist)) = ?",
+            artist,
+            accessibleLibraryIds,
+        )
 
     fun album(libraryId: Long, name: String, accessibleLibraryIds: Set<Long>? = null): CatalogAlbum? {
         val tracks = tracksForAlbum(libraryId, name, accessibleLibraryIds)
@@ -194,13 +210,14 @@ class KtorCoreMediaCatalogService(
     }
 
     fun artist(libraryId: Long, name: String, accessibleLibraryIds: Set<Long>? = null): CatalogArtist? {
-        val tracks = tracksForArtist(libraryId, name, accessibleLibraryIds)
-        if (tracks.isEmpty()) return null
+        val performerTracks = tracksForArtist(libraryId, name, accessibleLibraryIds)
+        val ownedTracks = tracksForAlbumOwner(libraryId, name, accessibleLibraryIds)
+        if (performerTracks.isEmpty() && ownedTracks.isEmpty()) return null
         return CatalogArtist(
             libraryId,
             name,
-            tracks.mapNotNull { it.album?.takeIf(String::isNotBlank) }.distinct().size.toLong(),
-            tracks.size.toLong(),
+            ownedTracks.mapNotNull { it.album?.takeIf(String::isNotBlank) }.distinct().size.toLong(),
+            performerTracks.size.toLong(),
         )
     }
 
@@ -374,55 +391,51 @@ class KtorCoreMediaCatalogService(
         prefix: String? = null,
     ): List<CatalogArtist> {
         val folderId = libraryId?.toCoreFolderId()
-        val artistExpression = "COALESCE(NULLIF(TRIM(album_artist), ''), TRIM(artist))"
-        val prefixPattern = prefix?.trim()?.takeIf(String::isNotEmpty)?.let(::artistSearchPattern)
-        val sql = "SELECT folder_id, $artistExpression AS artist_name, " +
-            "COUNT(DISTINCT NULLIF(TRIM(album), '')) AS album_count, COUNT(*) AS track_count " +
-            "FROM media_file WHERE present AND type IN ('MUSIC', 'AUDIOBOOK') AND (? IS NULL OR folder_id = ?) " +
-            "AND $artistExpression IS NOT NULL AND (? IS NULL OR LOWER($artistExpression) LIKE ? ESCAPE '!')" +
-            libraryScope(accessibleLibraryIds) + " " +
-            "GROUP BY folder_id, $artistExpression " +
-            "ORDER BY LOWER(artist_name), artist_name, folder_id LIMIT ? OFFSET ?"
-        return coreDataSource.connection.use { connection ->
+        val matching = catalogArtists(folderId, accessibleLibraryIds).filter {
+            prefix.isNullOrBlank() || it.name.contains(prefix.trim(), ignoreCase = true)
+        }
+        return matching.sortedWith(compareBy<CatalogArtist> { it.name.lowercase() }.thenBy { it.name }.thenBy { it.libraryId })
+            .drop(offset.coerceAtLeast(0)).take(limit.coerceIn(1, 100))
+    }
+
+    fun countArtists(libraryId: Long?, accessibleLibraryIds: Set<Long>? = null, prefix: String? = null): Long {
+        val folderId = libraryId?.toCoreFolderId()
+        return catalogArtists(folderId, accessibleLibraryIds).count {
+            prefix.isNullOrBlank() || it.name.contains(prefix.trim(), ignoreCase = true)
+        }.toLong()
+    }
+
+    private fun catalogArtists(folderId: Int?, accessibleLibraryIds: Set<Long>?): List<CatalogArtist> {
+        val sql = "SELECT folder_id, artist, album_artist, album, artist_names FROM media_file " +
+            "WHERE present AND type IN ('MUSIC', 'AUDIOBOOK') AND (? IS NULL OR folder_id = ?)" +
+            libraryScope(accessibleLibraryIds)
+        data class Aggregate(val albums: MutableSet<String> = linkedSetOf(), var tracks: Long = 0)
+        val aggregates = linkedMapOf<Pair<Int, String>, Aggregate>()
+        coreDataSource.connection.use { connection ->
             connection.prepareStatement(sql).use { statement ->
                 statement.setObject(1, folderId)
                 statement.setObject(2, folderId)
-                statement.setString(3, prefixPattern)
-                statement.setString(4, prefixPattern)
-                val nextParameter = bindLibraryScope(statement, 5, accessibleLibraryIds)
-                statement.setInt(nextParameter, limit.coerceIn(1, 100))
-                statement.setInt(nextParameter + 1, offset.coerceAtLeast(0))
+                bindLibraryScope(statement, 3, accessibleLibraryIds)
                 statement.executeQuery().use { rows ->
-                    buildList {
-                        while (rows.next()) add(
-                            CatalogArtist(
-                                rows.getLong("folder_id"), rows.getString("artist_name"),
-                                rows.getLong("album_count"), rows.getLong("track_count"),
-                            ),
-                        )
+                    while (rows.next()) {
+                        val albumOwner = rows.getString("album_artist")?.trim()?.takeIf(String::isNotEmpty)
+                        val names = ArtistNames.decode(rows.getString("artist_names"), rows.getString("artist"))
+                        names.forEach { rawName ->
+                            val name = rawName.trim().takeIf(String::isNotEmpty) ?: return@forEach
+                            val aggregate = aggregates.getOrPut(rows.getInt("folder_id") to name) { Aggregate() }
+                            aggregate.tracks++
+                        }
+                        val albumOwnerName = albumOwner ?: rows.getString("artist")?.trim()?.takeIf(String::isNotEmpty)
+                        val albumName = rows.getString("album")?.trim()?.takeIf(String::isNotEmpty)
+                        if (albumOwnerName != null && albumName != null) {
+                            aggregates.getOrPut(rows.getInt("folder_id") to albumOwnerName) { Aggregate() }.albums.add(albumName)
+                        }
                     }
                 }
             }
         }
-    }
-
-    fun countArtists(libraryId: Long?, accessibleLibraryIds: Set<Long>? = null, prefix: String? = null): Long {
-        val artistExpression = "COALESCE(NULLIF(TRIM(album_artist), ''), TRIM(artist))"
-        val folderId = libraryId?.toCoreFolderId()
-        val prefixPattern = prefix?.trim()?.takeIf(String::isNotEmpty)?.let(::artistSearchPattern)
-        val sql = "SELECT COUNT(*) FROM (SELECT folder_id, $artistExpression AS catalog_entry FROM media_file " +
-            "WHERE present AND type IN ('MUSIC', 'AUDIOBOOK') AND (? IS NULL OR folder_id = ?) " +
-            "AND $artistExpression IS NOT NULL AND (? IS NULL OR LOWER($artistExpression) LIKE ? ESCAPE '!')" +
-            libraryScope(accessibleLibraryIds) + " GROUP BY folder_id, $artistExpression) catalog_entries"
-        return coreDataSource.connection.use { connection ->
-            connection.prepareStatement(sql).use { statement ->
-                statement.setObject(1, folderId)
-                statement.setObject(2, folderId)
-                statement.setString(3, prefixPattern)
-                statement.setString(4, prefixPattern)
-                bindLibraryScope(statement, 5, accessibleLibraryIds)
-                statement.executeQuery().use { rows -> rows.next(); rows.getLong(1) }
-            }
+        return aggregates.map { (key, value) ->
+            CatalogArtist(key.first.toLong(), key.second, value.albums.size.toLong(), value.tracks)
         }
     }
 
@@ -455,6 +468,7 @@ class KtorCoreMediaCatalogService(
         predicate: String,
         value: String,
         accessibleLibraryIds: Set<Long>?,
+        matchAll: Boolean = false,
     ): List<CatalogTrack> {
         val sql = "SELECT $TRACK_COLUMNS FROM media_file WHERE folder_id = ? AND present " +
             "AND type IN ('MUSIC', 'AUDIOBOOK') AND $predicate" + libraryScope(accessibleLibraryIds) + " " +
@@ -462,8 +476,8 @@ class KtorCoreMediaCatalogService(
         val rows = coreDataSource.connection.use { connection ->
             connection.prepareStatement(sql).use { statement ->
                 statement.setLong(1, libraryId)
-                statement.setString(2, value)
-                bindLibraryScope(statement, 3, accessibleLibraryIds)
+                if (!matchAll) statement.setString(2, value)
+                bindLibraryScope(statement, if (matchAll) 2 else 3, accessibleLibraryIds)
                 statement.executeQuery().use { result -> buildList { while (result.next()) add(result.toCoreTrack()) } }
             }
         }
@@ -487,10 +501,11 @@ class KtorCoreMediaCatalogService(
         val modifiedAt: java.time.Instant?,
         val releaseDate: ReleaseDate?,
         val accentColor: String?,
+        val artists: List<String>,
     ) {
         fun toCatalogTrack(id: Long) = CatalogTrack(
             id, libraryId.toLong(), relativePath, title, artist, album, albumArtist, discNumber, trackNumber,
-            year, genre, durationSeconds, sizeBytes, modifiedAt, releaseDate, accentColor,
+            year, genre, durationSeconds, sizeBytes, modifiedAt, releaseDate, accentColor, artists,
         )
     }
 
@@ -503,6 +518,7 @@ class KtorCoreMediaCatalogService(
         ReleaseDate.parse(getString("release_date"))
             ?: ReleaseDate.fromYear(getObject("year")?.let { getInt("year") }),
         getString("accent_color"),
+        ArtistNames.decode(getString("artist_names"), getString("artist")),
     )
 
     private fun Long.toCoreFolderId(): Int {
@@ -528,7 +544,7 @@ class KtorCoreMediaCatalogService(
         )
         const val ALBUM_PAGE_SIZE = 100
         const val TRACK_COLUMNS = "id, folder_id, path, title, artist, album, album_artist, disc_number, " +
-            "track_number, year, genre, duration, file_size, changed, release_date, " +
+            "track_number, year, genre, duration, file_size, changed, release_date, artist_names, " +
             "(SELECT ca.accent_color FROM cover_art ca WHERE ca.entity_id = media_file.id " +
             "AND ca.entity_type = 'MEDIA_FILE') AS accent_color"
     }

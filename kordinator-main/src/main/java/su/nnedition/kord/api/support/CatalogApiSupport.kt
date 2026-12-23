@@ -78,7 +78,7 @@ internal fun ShareRecord.toResponse(token: String?, tracks: List<TrackResponse>)
 )
 internal fun CatalogTrack.toCatalogTrackResponse() = TrackResponse(
     id, libraryId, relativePath, title, artist, album, albumArtist, durationSeconds, sizeBytes, modifiedAt?.toString(),
-    discNumber, trackNumber, year, genre, releaseDate?.toString(), accentColor,
+    discNumber, trackNumber, year, genre, releaseDate?.toString(), accentColor, artists,
 )
 
 internal fun CatalogAlbum.toResponse() = AlbumSummaryResponse(
@@ -91,7 +91,7 @@ internal fun CatalogArtist.toResponse() = ArtistSummaryResponse(
 
 internal fun CatalogTrack.toResponse() = TrackResponse(
     id, libraryId, relativePath, title, artist, album, albumArtist, durationSeconds, sizeBytes, modifiedAt?.toString(),
-    discNumber, trackNumber, year, genre, releaseDate?.toString(), accentColor,
+    discNumber, trackNumber, year, genre, releaseDate?.toString(), accentColor, artists,
 )
 
 internal fun MediaFile.toVideoResponse() = VideoResponse(
@@ -168,8 +168,11 @@ internal suspend fun respondCatalogEntityArtwork(
         return
     }
     val tracks = withContext(scanDispatcher) {
-        if (artist) catalog.tracksForArtist(selector.first, selector.second, call.catalogLibraryScope())
-        else catalog.tracksForAlbum(selector.first, selector.second, call.catalogLibraryScope())
+        if (artist) {
+            catalog.tracksForArtist(selector.first, selector.second, call.catalogLibraryScope()).ifEmpty {
+                catalog.tracksForAlbumOwner(selector.first, selector.second, call.catalogLibraryScope())
+            }
+        } else catalog.tracksForAlbum(selector.first, selector.second, call.catalogLibraryScope())
     }
     val track = tracks.firstOrNull()
     if (track == null) {

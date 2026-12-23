@@ -69,8 +69,13 @@ fun Route.metadataRoutes(
             call.respondJson(ApiError("invalid_request", "Artist ID is invalid"), HttpStatusCode.BadRequest)
             return@get
         }
-        val tracks = withContext(scanDispatcher) {
+        val trackPerformers = withContext(scanDispatcher) {
             catalog.tracksForArtist(artist.first, artist.second, call.catalogLibraryScope())
+        }
+        val tracks = trackPerformers.ifEmpty {
+            withContext(scanDispatcher) {
+                catalog.tracksForAlbumOwner(artist.first, artist.second, call.catalogLibraryScope())
+            }
         }
         val firstTrack = tracks.firstOrNull() ?: return@get call.respond(HttpStatusCode.NotFound)
         val mediaFile = withContext(Dispatchers.IO) { files.getMediaFile(firstTrack.relativePath, firstTrack.libraryId.toInt()) }

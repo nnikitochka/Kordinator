@@ -20,4 +20,5 @@ data class TrackResponse(
     val genre: String? = null,
     val releaseDate: String? = null,
     val accentColor: String? = null,
+    val artists: List<String> = listOfNotNull(artist),
 )

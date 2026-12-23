@@ -111,11 +111,14 @@ fun Route.artistRoutes(
         val tracks = withContext(scanDispatcher) {
             service.tracksForArtist(selector.first, selector.second, accessibleLibraries)
         }
-        if (tracks.isEmpty()) {
+        val ownedTracks = withContext(scanDispatcher) {
+            service.tracksForAlbumOwner(selector.first, selector.second, accessibleLibraries)
+        }
+        if (tracks.isEmpty() && ownedTracks.isEmpty()) {
             call.respond(HttpStatusCode.NotFound)
             return@get
         }
-        val albums = tracks.asSequence()
+        val albums = ownedTracks.asSequence()
             .mapNotNull { track -> track.album?.takeIf(String::isNotBlank)?.let { it to track } }
             .groupBy({ it.first }, { it.second })
             .map { (name, albumTracks) ->

@@ -170,7 +170,13 @@ fun Route.searchRoutes(
             call.respondJson(ApiError("invalid_request", "count must be between 0 and 500"), HttpStatusCode.BadRequest)
             return@get
         }
-        if (withContext(scanDispatcher) { catalog.tracksForArtist(artist.first, artist.second, scope) }.isEmpty()) {
+        val performerTracks = withContext(scanDispatcher) { catalog.tracksForArtist(artist.first, artist.second, scope) }
+        val ownedTracks = if (performerTracks.isEmpty()) {
+            withContext(scanDispatcher) { catalog.tracksForAlbumOwner(artist.first, artist.second, scope) }
+        } else {
+            emptyList()
+        }
+        if (performerTracks.isEmpty() && ownedTracks.isEmpty()) {
             call.respond(HttpStatusCode.NotFound)
             return@get
         }
