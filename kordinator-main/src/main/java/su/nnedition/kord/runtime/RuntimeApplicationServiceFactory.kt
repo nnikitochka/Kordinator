@@ -1,5 +1,6 @@
 package su.nnedition.kord.runtime
 
+import javax.sql.DataSource
 import su.nnedition.kord.dao.ArtistDao
 import su.nnedition.kord.dao.DatabaseDao
 import su.nnedition.kord.dao.MediaFileDao
@@ -26,8 +27,8 @@ object RuntimeApplicationServiceFactory {
 
     @JvmStatic
     fun createDatabaseService(settingsService: SettingsService, databaseDao: DatabaseDao,
-                              taskSchedulingService: TaskSchedulingService) =
-        DatabaseService(settingsService, databaseDao, taskSchedulingService)
+                              taskSchedulingService: TaskSchedulingService, accountSource: DataSource?) =
+        DatabaseService(settingsService, databaseDao, taskSchedulingService, accountSource)
 
     @JvmStatic
     fun createLastFmService(mediaFileDao: MediaFileDao, mediaFileService: MediaFileService,

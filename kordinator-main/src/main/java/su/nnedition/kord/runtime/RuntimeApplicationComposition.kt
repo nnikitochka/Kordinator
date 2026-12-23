@@ -1,5 +1,6 @@
 package su.nnedition.kord.runtime
 
+import javax.sql.DataSource
 import su.nnedition.kord.dao.ArtistDao
 import su.nnedition.kord.dao.DatabaseDao
 import su.nnedition.kord.dao.MediaFileDao
@@ -60,10 +61,11 @@ internal class RuntimeApplicationComposition(private val context: RuntimeComposi
         settingsService: SettingsService,
         databaseDao: DatabaseDao,
         taskSchedulingService: TaskSchedulingService,
+        accountSource: DataSource?,
     ): DatabaseService = synchronized(context.lock) {
         if (databaseService == null) {
             databaseService = RuntimeApplicationServiceFactory.createDatabaseService(
-                    settingsService, databaseDao, taskSchedulingService)
+                    settingsService, databaseDao, taskSchedulingService, accountSource)
             databaseService!!.init()
         }
         return@synchronized databaseService!!

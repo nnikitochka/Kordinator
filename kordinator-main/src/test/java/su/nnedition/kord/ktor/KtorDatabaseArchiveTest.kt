@@ -1,0 +1,235 @@
+package su.nnedition.kord.ktor
+
+import com.zaxxer.hikari.HikariConfig
+import com.zaxxer.hikari.HikariDataSource
+import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.forms.MultiPartFormDataContent
+import io.ktor.client.request.forms.formData
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsBytes
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.Headers
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.testing.testApplication
+import java.io.ByteArrayInputStream
+import java.nio.file.Files
+import java.nio.file.Path
+import java.sql.SQLException
+import java.util.zip.ZipInputStream
+import org.junit.jupiter.api.io.TempDir
+import org.mockito.Mockito.mock
+import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.dao.DatabaseDao
+import su.nnedition.kord.dao.JdbcHelper
+import su.nnedition.kord.runtime.KordinatorDatabase
+import su.nnedition.kord.security.LocalAuthService
+import su.nnedition.kord.service.DatabaseService
+import su.nnedition.kord.service.FavoriteService
+import su.nnedition.kord.service.KtorCoreMediaCatalogService
+import su.nnedition.kord.service.SavedPlayQueueService
+import su.nnedition.kord.service.SettingsService
+import su.nnedition.kord.service.TaskSchedulingService
+import su.nnedition.kord.service.UserPlaylistService
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class KtorDatabaseArchiveTest {
+    @TempDir
+    lateinit var home: Path
+
+    @Test
+    fun currentArchiveRestoresAccountsAndCatalogAndOldArchiveDoesNotReplaceAccounts() {
+        val previousHome = System.getProperty("kordinator.home")
+        System.setProperty("kordinator.home", home.toString())
+        try {
+            verifyArchive()
+        } finally {
+            if (previousHome == null) System.clearProperty("kordinator.home") else System.setProperty("kordinator.home", previousHome)
+        }
+    }
+
+    private fun verifyArchive() {
+        val sourceMusic = Files.createDirectory(home.resolve("source-music"))
+        val targetMusic = Files.createDirectory(home.resolve("target-music"))
+        KtorRuntimeFixture(home.resolve("source"), sourceMusic, "export_${home.fileName}").use { source ->
+            KtorRuntimeFixture(home.resolve("target"), targetMusic, "restore_${home.fileName}").use { target ->
+                KordinatorDatabase.migrate(source.coreDataSource)
+                KordinatorDatabase.migrate(target.coreDataSource)
+
+                val sourceAuth = LocalAuthService(source.coreDataSource)
+                sourceAuth.createInitialAdmin("export-admin", ADMIN_PASSWORD)
+                val listener = sourceAuth.createUser("listener", LISTENER_PASSWORD, email = "listener@example.com")
+                val library = source.mediaFolderService.getAllMusicFolders(true, true, true).single()
+                val libraryId = requireNotNull(library.id).toLong()
+                assertTrue(sourceAuth.setAllowedLibraries(listener, setOf(libraryId)))
+                mockCoreCatalog(source, library, "song.mp3", "NULL", 1, artist = "Автор", album = "Альбом")
+                val sourceCatalog = KtorCoreMediaCatalogService(source.coreDataSource, source.coreDataSource)
+                val trackId = sourceCatalog.tracks(libraryId = libraryId, query = null, limit = 10, offset = 0).single().id
+                val playlist = UserPlaylistService(source.coreDataSource, sourceCatalog)
+                    .create(listener, "Плейлист", listOf(trackId, trackId))
+                assertTrue(FavoriteService(source.coreDataSource, sourceCatalog).set(listener, trackId, true))
+                SavedPlayQueueService(source.coreDataSource, sourceCatalog)
+                    .save(listener, listOf(trackId, trackId), trackId, 1200)
+                val adminToken = assertNotNull(sourceAuth.login("export-admin", ADMIN_PASSWORD)).token
+                val listenerToken = assertNotNull(sourceAuth.login("listener", LISTENER_PASSWORD)).token
+                assertNotNull(sourceAuth.createPasswordRecovery("listener@example.com"))
+
+                val archive = singleSlotPool(source).use { pool ->
+                    val database = DatabaseService(
+                        mock(SettingsService::class.java), DatabaseDao(JdbcHelper(pool)),
+                        mock(TaskSchedulingService::class.java), pool,
+                    )
+                    export(sourceAuth, database, adminToken)
+                }
+                val entries = readEntries(archive)
+                assertEquals(11, entries.size)
+                val accounts = entries.getValue(ACCOUNTS_FILE)
+                assertFalse(accounts.contains("USER_SESSION", ignoreCase = true))
+                assertFalse(accounts.contains("PASSWORD_RECOVERY_TOKEN", ignoreCase = true))
+                assertFalse(accounts.contains(listenerToken))
+
+                val targetAuth = LocalAuthService(target.coreDataSource)
+                targetAuth.createInitialAdmin("target-admin", ADMIN_PASSWORD)
+                val targetToken = assertNotNull(targetAuth.login("target-admin", ADMIN_PASSWORD)).token
+                val db = databaseService(target)
+                verifyFailedRestore(db, targetAuth, targetToken, entries)
+                val incomplete = Files.createDirectory(home.resolve("incomplete-upload"))
+                entries.filterKeys { it != ACCOUNTS_FILE }.forEach { (name, value) ->
+                    Files.writeString(incomplete.resolve(name), value)
+                }
+                assertFailsWith<IllegalArgumentException> { db.importDB(incomplete) }
+                assertNotNull(targetAuth.authenticate(targetToken))
+
+                testApplication {
+                    application { configureApiRouting(authService = targetAuth, databaseService = db) }
+                    val imported = client.post("/api/v1/admin/database/import") {
+                        bearerAuth(targetToken)
+                        setBody(MultiPartFormDataContent(formData {
+                            append("file", archive, Headers.build {
+                                append(HttpHeaders.ContentDisposition, "form-data; name=\"file\"; filename=\"export.zip\"")
+                            })
+                        }))
+                    }
+                    assertEquals(HttpStatusCode.Accepted, imported.status, imported.bodyAsText())
+                    assertTrue(imported.bodyAsText().contains("Import complete"))
+                }
+                assertNull(targetAuth.authenticate(targetToken))
+                assertNull(targetAuth.authenticate(listenerToken))
+                target.coreDataSource.connection.use { connection ->
+                    connection.createStatement().use { statement ->
+                        statement.executeQuery("select count(*) from password_recovery_token").use { rows ->
+                            assertTrue(rows.next())
+                            assertEquals(0, rows.getInt(1))
+                        }
+                    }
+                }
+                assertNotNull(targetAuth.login("export-admin", ADMIN_PASSWORD))
+                val restored = assertNotNull(targetAuth.login("listener", LISTENER_PASSWORD))
+                assertEquals(listener, assertNotNull(targetAuth.authenticate(restored.token)).id)
+                assertEquals(setOf(libraryId), targetAuth.allowedLibraries(listener))
+
+                val targetCatalog = KtorCoreMediaCatalogService(target.coreDataSource, target.coreDataSource)
+                assertEquals("NULL", targetCatalog.track(trackId)?.title)
+                val targetPlaylists = UserPlaylistService(target.coreDataSource, targetCatalog)
+                assertEquals("Плейлист", targetPlaylists.get(listener, playlist.id)?.name)
+                assertEquals(listOf(trackId, trackId), targetPlaylists.runtimeTrackIds(playlist.id))
+                assertEquals(listOf(trackId), FavoriteService(target.coreDataSource, targetCatalog).list(listener, 10, 0).map { it.id })
+                val queue = SavedPlayQueueService(target.coreDataSource, targetCatalog).get(listener)
+                assertEquals(listOf(trackId, trackId), queue.trackIds)
+                assertEquals(trackId, queue.currentTrackId)
+                assertEquals(1200L, queue.positionMillis)
+                assertTrue(targetAuth.createUser("new-user", LISTENER_PASSWORD) > listener)
+
+                val oldArchive = Files.createDirectory(home.resolve("legacy-upload"))
+                entries.filterKeys { it != ACCOUNTS_FILE }.forEach { (name, value) ->
+                    Files.writeString(oldArchive.resolve(if (name == CATALOG_FILE) "0.xml" else name), value)
+                }
+                db.importDB(oldArchive)
+                assertEquals("Import complete", db.importStatus.message)
+                assertNotNull(targetAuth.authenticate(restored.token))
+                assertEquals(setOf(libraryId), targetAuth.allowedLibraries(listener))
+                assertEquals(listOf(trackId, trackId), targetPlaylists.runtimeTrackIds(playlist.id))
+                assertEquals(queue, SavedPlayQueueService(target.coreDataSource, targetCatalog).get(listener))
+            }
+        }
+    }
+
+    private fun verifyFailedRestore(
+        database: DatabaseService,
+        targetAuth: LocalAuthService,
+        targetToken: String,
+        entries: Map<String, String>,
+    ) {
+        val broken = Files.createDirectory(home.resolve("broken-upload"))
+        entries.forEach { (name, value) -> Files.writeString(broken.resolve(name), value) }
+        val invalidRow = """
+            <changeSet id="bad-queue-entry" author="test">
+                <insert tableName="user_play_queue_track">
+                    <column name="user_id" valueNumeric="999999"/>
+                    <column name="position" valueNumeric="0"/>
+                    <column name="track_id" valueNumeric="1"/>
+                </insert>
+            </changeSet>
+        """.trimIndent()
+        Files.writeString(broken.resolve(ACCOUNTS_FILE), entries.getValue(ACCOUNTS_FILE)
+            .replace("</databaseChangeLog>", "$invalidRow\n</databaseChangeLog>"))
+        val exception = assertFailsWith<SQLException> { database.importDB(broken) }
+        assertTrue(exception.sqlState.startsWith("23"), "${exception.sqlState}: ${exception.message}")
+        assertTrue(database.importStatus.failed)
+        assertTrue(Files.exists(broken))
+        assertEquals("target-admin", assertNotNull(targetAuth.authenticate(targetToken)).username)
+    }
+
+    private fun export(auth: LocalAuthService, database: DatabaseService, adminToken: String): ByteArray {
+        var result = ByteArray(0)
+        testApplication {
+            application { configureApiRouting(authService = auth, databaseService = database) }
+            val exported = client.post("/api/v1/admin/database/export") { bearerAuth(adminToken) }
+            assertEquals(HttpStatusCode.OK, exported.status, if (exported.status != HttpStatusCode.OK) exported.bodyAsText() else null)
+            assertEquals("no-store", exported.headers[HttpHeaders.CacheControl])
+            assertEquals("catalog-and-accounts", exported.headers["X-Kordinator-Database-Scope"])
+            result = exported.bodyAsBytes()
+        }
+        return result
+    }
+
+    private fun readEntries(archive: ByteArray): Map<String, String> =
+        ZipInputStream(ByteArrayInputStream(archive)).use { zip ->
+            buildMap {
+                while (true) {
+                    val entry = zip.nextEntry ?: break
+                    put(entry.name, zip.readBytes().toString(Charsets.UTF_8))
+                }
+            }
+        }
+
+    private fun singleSlotPool(runtime: KtorRuntimeFixture): HikariDataSource =
+        HikariDataSource(HikariConfig().apply {
+            jdbcUrl = runtime.coreDataSource.connection.use { it.metaData.url }
+            username = "sa"
+            password = ""
+            maximumPoolSize = 1
+            connectionTimeout = 1_000
+        })
+
+    private fun databaseService(runtime: KtorRuntimeFixture) = DatabaseService(
+        mock(SettingsService::class.java),
+        runtime.runtime.createPersistenceGraph().daos.databaseDao,
+        mock(TaskSchedulingService::class.java),
+        runtime.coreDataSource,
+    )
+
+    private companion object {
+        const val ACCOUNTS_FILE = "kordinator-accounts-v2.xml"
+        const val CATALOG_FILE = "kordinator-catalog-v2.xml"
+        const val ADMIN_PASSWORD = "Strong admin password for a test"
+        const val LISTENER_PASSWORD = "Strong listener password for a test"
+    }
+}

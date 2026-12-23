@@ -112,7 +112,9 @@ object Kordinator {
         val healthStatusAggregator = runtime.createStatusAggregator()
         val pathWatcherService = runtime.createPathWatcherService()
         val taskSchedulingService = runtime.createTaskSchedulingService()
-        val databaseService = runtime.createDatabaseService(settingsService, legacyGraph.databaseDao, taskSchedulingService)
+        val databaseService = runtime.createDatabaseService(
+            settingsService, legacyGraph.databaseDao, taskSchedulingService, database.dataSource,
+        )
             .also { it.setEventJournalArchiveService(auditEventStore) }
         val cacheManager = runtime.createCacheManager()
         val meterRegistry = runtime.createMeterRegistry()

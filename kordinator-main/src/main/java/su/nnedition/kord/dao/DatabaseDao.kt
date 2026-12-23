@@ -1,12 +1,14 @@
 package su.nnedition.kord.dao
 
-import org.slf4j.LoggerFactory
 import java.nio.file.Path
 import java.sql.Connection
 import java.util.function.Consumer
+import javax.sql.DataSource
 
 /** Provides a short-lived connection to database export and import operations. */
 class DatabaseDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
+    internal fun usesDataSource(source: DataSource): Boolean = getJdbcHelper().getDataSource() === source
+
     @Throws(Exception::class)
     fun exportDB(
         tempWorkingDir: Path,
@@ -15,15 +17,6 @@ class DatabaseDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
         exportFunction(tempWorkingDir, connection)
     }
 
-    fun importDB(importFunction: Consumer<Connection>) {
-        try {
-            getJdbcHelper().getDataSource().connection.use(importFunction::accept)
-        } catch (e: Exception) {
-            LOG.info("DB Import failed!", e)
-        }
-    }
-
-    private companion object {
-        private val LOG = LoggerFactory.getLogger(DatabaseDao::class.java)
-    }
+    fun importDB(importFunction: Consumer<Connection>) =
+        getJdbcHelper().getDataSource().connection.use(importFunction::accept)
 }

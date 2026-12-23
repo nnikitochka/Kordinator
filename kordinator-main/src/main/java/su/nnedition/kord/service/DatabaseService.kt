@@ -15,6 +15,8 @@ import java.util.function.Consumer
 import java.util.function.Function
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import java.util.zip.ZipFile
+import javax.sql.DataSource
 import su.nnedition.kord.dao.DatabaseDao
 import su.nnedition.kord.util.FileUtil
 import su.nnedition.kord.util.LegacyHsqlMigrationUtil
@@ -28,12 +30,16 @@ import su.nnedition.kord.audit.EventJournalArchiveEntry
 import su.nnedition.kord.audit.InitiatorType
 import su.nnedition.kord.serialization.KordinatorJson
 
-class DatabaseService(
+class DatabaseService @JvmOverloads constructor(
     private val settingsService: SettingsService,
     private val databaseDao: DatabaseDao,
     private val taskService: TaskSchedulingService,
+    accountSource: DataSource? = null,
 ) {
-    private val changeLogs = DatabaseChangeLogSupport()
+    private val changeLogs = DatabaseChangeLogSupport(
+        accountSource,
+        accountSource != null && databaseDao.usesDataSource(accountSource),
+    )
     @Volatile private var eventJournalArchiveService: EventJournalArchiveService? = null
 
     fun setEventJournalArchiveService(service: EventJournalArchiveService) {
@@ -203,26 +209,28 @@ class DatabaseService(
     fun backuppable(): Boolean = settingsService.getDatabaseJNDIName() == null &&
         StringUtils.startsWith(settingsService.getDatabaseUrl(), "jdbc:hsqldb:file:")
 
-    private val exportFunction = changeLogs.exportFunction()
-
-    private val importFunction = changeLogs.importFunction()
-
     @Synchronized
     fun exportDB(): Path? {
         exportStatus = OperationStatus(exportStatus.version + 1, true, false, STARTED)
-        val folder = getChangeLogFolder()
+        var cleanupPath: Path? = null
         var zipPath: Path? = null
         try {
-            databaseDao.exportDB(folder, exportFunction)
+            val folder = getChangeLogFolder()
+            cleanupPath = folder
+            databaseDao.exportDB(folder, changeLogs::export)
             exportStatus = OperationStatus(exportStatus.version, true, false, "Local DB extraction complete, compressing...")
             zipPath = zip(folder)
             exportStatus = OperationStatus(exportStatus.version, false, false, "Export complete")
         } catch (failure: Exception) {
             LOG.info("DB Export failed!", failure)
             exportStatus = OperationStatus(exportStatus.version, false, true, "Export failed; check logs")
-            cleanup(folder)
+            cleanupPath?.let(::cleanup)
         }
         return zipPath
+    }
+
+    internal fun exportScope(path: Path): String? = ZipFile(path.toFile()).use { archive ->
+        if (archive.getEntry(DatabaseChangeLogSupport.ACCOUNTS_FILE) != null) "catalog-and-accounts" else "catalog-only"
     }
 
     fun cleanup(path: Path) {
@@ -265,7 +273,7 @@ class DatabaseService(
             } else {
                 backup()
                 importStatus = OperationStatus(importStatus.version, true, false, "Importing XML")
-                databaseDao.importDB(importFunction.apply(path))
+                databaseDao.importDB(changeLogs.importer(path))
                 importStatus = OperationStatus(importStatus.version, true, false, "Import complete. Cleaning up...")
                 cleanup(path)
             }
@@ -275,7 +283,7 @@ class DatabaseService(
                 false,
                 if (importStatus.message == "Import complete. Cleaning up...") "Import complete" else importStatus.message,
             )
-        } catch (failure: RuntimeException) {
+        } catch (failure: Exception) {
             importStatus = OperationStatus(importStatus.version, false, true, "Import failed; check logs")
             throw failure
         }
@@ -295,7 +303,9 @@ class DatabaseService(
 
         private fun getChangeLogFolder(): Path {
             val timestamp = LocalDateTime.now().format(DATE_TIME_FORMATTER)
-            return SettingsService.getKordinatorHome().resolve("backups").resolve("kordinator.exportDB.$timestamp")
+            val parent = Files.createDirectories(SettingsService.getKordinatorHome().resolve("backups"))
+            // Экспорт содержит хэши паролей. Закрытая временная папка создаётся атомарно.
+            return Files.createTempDirectory(parent, "kordinator.exportDB.$timestamp.")
         }
     }
 }

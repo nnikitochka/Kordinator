@@ -212,8 +212,8 @@ class RuntimeCompositionRootGraphTest {
                 runtimeRoot.createPlayerDaoPlayQueueFactory();
         assertSame(playQueueFactory, runtimeRoot.createPlayerDaoPlayQueueFactory());
 
-        DatabaseService databaseService = runtimeRoot.createDatabaseService(settingsService, databaseDao, scheduler);
-        assertSame(databaseService, runtimeRoot.createDatabaseService(settingsService, databaseDao, scheduler));
+        DatabaseService databaseService = runtimeRoot.createDatabaseService(settingsService, databaseDao, scheduler, null);
+        assertSame(databaseService, runtimeRoot.createDatabaseService(settingsService, databaseDao, scheduler, null));
         su.nnedition.kord.health.HealthContributorRegistry healthContributors =
                 runtimeRoot.createHealthContributorRegistry(dataSource);
         assertSame(healthContributors, runtimeRoot.createHealthContributorRegistry(dataSource));

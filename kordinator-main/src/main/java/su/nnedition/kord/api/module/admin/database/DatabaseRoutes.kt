@@ -122,6 +122,8 @@ fun Route.databaseRoutes(
         }
         context.recordAdminChange(actor, "database", "export", "database")
         try {
+            call.response.headers.append(HttpHeaders.CacheControl, "no-store")
+            db.exportScope(file)?.let { scope -> call.response.headers.append("X-Kordinator-Database-Scope", scope) }
             call.response.headers.append(
                 HttpHeaders.ContentDisposition,
                 io.ktor.http.ContentDisposition.Attachment.withParameter(
@@ -131,10 +133,18 @@ fun Route.databaseRoutes(
             )
             call.respondOutputStream(ContentType.Application.Zip, contentLength = Files.size(file)) {
                 val output = this
-                withContext(Dispatchers.IO) { Files.newInputStream(file).use { it.copyTo(output) } }
+                try {
+                    withContext(Dispatchers.IO) { Files.newInputStream(file).use { it.copyTo(output) } }
+                } finally {
+                    // Движок может записать тело после выхода из обработчика маршрута.
+                    withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) { db.cleanup(file) }
+                }
             }
-        } finally {
-            withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) { db.cleanup(file) }
+        } catch (failure: Exception) {
+            withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) {
+                if (Files.exists(file)) db.cleanup(file)
+            }
+            throw failure
         }
     }
     post("/admin/database/import") {
