@@ -10,7 +10,6 @@ import su.nnedition.kord.service.GeneralSettingsAdministrationService
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.media.MediaScannerService
 import su.nnedition.kord.service.MusicFolderAdministrationService
-import su.nnedition.kord.service.PlaylistService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.settings.LocalUserSettingsStore
 import su.nnedition.kord.service.search.IndexManager
@@ -22,10 +21,7 @@ interface RuntimeSettingsComponents {
     fun createSettingsService(): SettingsService
     fun createSettingsService(userSettingsStore: LocalUserSettingsStore): SettingsService
 
-    fun createGeneralSettingsAdministrationService(
-        settingsService: SettingsService,
-        playlistService: PlaylistService,
-    ): GeneralSettingsAdministrationService
+    fun createGeneralSettingsAdministrationService(settingsService: SettingsService): GeneralSettingsAdministrationService
 
     fun createMusicFolderAdministrationService(
         settingsService: SettingsService,
@@ -35,7 +31,6 @@ interface RuntimeSettingsComponents {
         albumDao: AlbumDao,
         mediaFileDao: MediaFileDao,
         indexManager: IndexManager,
-        playlistService: PlaylistService,
         coverArtService: CoverArtService,
     ): MusicFolderAdministrationService
 

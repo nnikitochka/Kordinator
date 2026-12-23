@@ -7,7 +7,6 @@ import java.util.Locale
 /** Reads and applies general server settings. */
 class GeneralSettingsAdministrationService(
     private val settingsService: SettingsService,
-    private val playlistService: PlaylistService,
 ) {
     val availableLocales: Array<Locale>
         get() = settingsService.getAvailableLocales()

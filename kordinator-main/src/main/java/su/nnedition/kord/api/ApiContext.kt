@@ -23,6 +23,7 @@ import su.nnedition.kord.service.lyrics.TrackLyricsService
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.MusicFolderAdministrationService
+import su.nnedition.kord.service.LibraryAdministrationService
 import su.nnedition.kord.service.PathWatcherService
 import su.nnedition.kord.service.PlayerService
 import su.nnedition.kord.service.SearchService
@@ -98,4 +99,8 @@ class ApiContext(
     val auditEventRecorder: AuditEventRecorder? = null,
     val auditEventStore: AuditEventStore? = null,
     val eventJournalArchiveService: EventJournalArchiveService? = null,
-)
+) {
+    internal val libraryAdministration = mediaFolderService?.let {
+        LibraryAdministrationService(it, authService, libraryScanService.takeIf { scanScope != null })
+    }
+}

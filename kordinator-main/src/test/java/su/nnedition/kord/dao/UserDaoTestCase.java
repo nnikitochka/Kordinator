@@ -32,11 +32,11 @@ public class UserDaoTestCase extends DaoTestCase {
     public void testCreateUser() {
         User user = new User("sindre", "sindre@activeobjects.no", 1000L, 2000L, 3000L, Set.of(Role.ADMIN, Role.COMMENT, Role.COVERART, Role.PLAYLIST, Role.STREAM, Role.SETTINGS));
         UserCredential uc = new UserCredential("sindre", "sindre", "secret", "noop", App.KORDINATOR);
-        daos().getUserDao().createUser(user, uc);
+        legacyUserDao().createUser(user, uc);
 
-        User newUser = daos().getUserDao().getAllUsers().get(0);
+        User newUser = legacyUserDao().getAllUsers().get(0);
         assertThat(newUser).isEqualToComparingFieldByField(user);
-        assertThat(daos().getUserDao().getCredentials("sindre", App.KORDINATOR).get(0)).isEqualToComparingFieldByField(uc);
+        assertThat(legacyUserDao().getCredentials("sindre", App.KORDINATOR).get(0)).isEqualToComparingFieldByField(uc);
     }
 
     @Test
@@ -52,7 +52,7 @@ public class UserDaoTestCase extends DaoTestCase {
         UserCredential uc = new UserCredential("muff1nman5", "muff1nman5", "secret", "noop", App.KORDINATOR);
 
         assertThatExceptionOfType(RuntimeException.class).isThrownBy(() -> createTestUser(user, uc));
-        assertThat(daos().getUserDao().getUserByName("muff1nman5", true)).isNull();
+        assertThat(legacyUserDao().getUserByName("muff1nman5", true)).isNull();
 
         User user2 = new User("muff1nman6", "noemail");
         UserCredential uc2 = new UserCredential("muff1nman6", "muff1nman6", "secret", "noop", App.KORDINATOR) {
@@ -63,11 +63,11 @@ public class UserDaoTestCase extends DaoTestCase {
         };
 
         assertThatExceptionOfType(RuntimeException.class).isThrownBy(() -> createTestUser(user2, uc2));
-        assertThat(daos().getUserDao().getUserByName("muff1nman6", true)).isNull();
+        assertThat(legacyUserDao().getUserByName("muff1nman6", true)).isNull();
     }
 
     private void createTestUser(User user, UserCredential uc) {
-        inNewTransaction(() -> daos().getUserDao().createUser(user, uc));
+        inNewTransaction(() -> legacyUserDao().createUser(user, uc));
     }
 
     @Test
@@ -75,7 +75,7 @@ public class UserDaoTestCase extends DaoTestCase {
         User user = new User("sindre", null);
         user.setRoles(Set.of(Role.ADMIN, Role.COMMENT, Role.COVERART, Role.PLAYLIST, Role.STREAM, Role.SETTINGS));
         UserCredential uc = new UserCredential("sindre", "sindre", "secret", "noop", App.KORDINATOR);
-        daos().getUserDao().createUser(user, uc);
+        legacyUserDao().createUser(user, uc);
 
         user.setEmail("sindre@foo.bar");
         user.setBytesStreamed(1);
@@ -83,10 +83,10 @@ public class UserDaoTestCase extends DaoTestCase {
         user.setBytesUploaded(3);
         user.setRoles(Set.of(Role.DOWNLOAD, Role.UPLOAD));
 
-        daos().getUserDao().updateUser(user);
+        legacyUserDao().updateUser(user);
 
-        assertThat(daos().getUserDao().getAllUsers().get(0)).isEqualToComparingFieldByField(user);
-        assertThat(daos().getUserDao().getCredentials("sindre", App.KORDINATOR).get(0)).isEqualToComparingFieldByField(uc);
+        assertThat(legacyUserDao().getAllUsers().get(0)).isEqualToComparingFieldByField(user);
+        assertThat(legacyUserDao().getCredentials("sindre", App.KORDINATOR).get(0)).isEqualToComparingFieldByField(uc);
     }
 
     @Test
@@ -94,55 +94,55 @@ public class UserDaoTestCase extends DaoTestCase {
         User user = new User("sindre", null);
         user.setRoles(Set.of(Role.ADMIN, Role.COMMENT, Role.COVERART));
         UserCredential uc = new UserCredential("sindre", "sindre", "secret", "noop", App.KORDINATOR);
-        daos().getUserDao().createUser(user, uc);
+        legacyUserDao().createUser(user, uc);
 
         UserCredential newCreds = new UserCredential(uc);
         newCreds.setCredential("foo");
 
-        daos().getUserDao().updateCredential(uc, newCreds);
+        legacyUserDao().updateCredential(uc, newCreds);
 
-        assertThat(daos().getUserDao().getAllUsers().get(0)).isEqualToComparingFieldByField(user);
-        assertThat(daos().getUserDao().getCredentials("sindre", App.KORDINATOR).get(0)).isEqualToComparingFieldByField(newCreds);
+        assertThat(legacyUserDao().getAllUsers().get(0)).isEqualToComparingFieldByField(user);
+        assertThat(legacyUserDao().getCredentials("sindre", App.KORDINATOR).get(0)).isEqualToComparingFieldByField(newCreds);
     }
 
     @Test
     public void testGetUserByName() {
         User user = new User("sindre", null);
-        daos().getUserDao().createUser(user, new UserCredential("sindre", "sindre", "secret", "noop", App.KORDINATOR));
+        legacyUserDao().createUser(user, new UserCredential("sindre", "sindre", "secret", "noop", App.KORDINATOR));
 
-        assertThat(daos().getUserDao().getUserByName("sindre", true)).isEqualToComparingFieldByField(user);
+        assertThat(legacyUserDao().getUserByName("sindre", true)).isEqualToComparingFieldByField(user);
 
-        assertNull("Error in getUserByName().", daos().getUserDao().getUserByName("sindre2", true));
-        // assertNull("Error in getUserByName().", daos().getUserDao().getUserByName("Sindre ", true)); // depends on the collation of the DB
-        assertNull("Error in getUserByName().", daos().getUserDao().getUserByName("bente", true));
-        assertNull("Error in getUserByName().", daos().getUserDao().getUserByName("", true));
-        assertNull("Error in getUserByName().", daos().getUserDao().getUserByName(null, true));
+        assertNull("Error in getUserByName().", legacyUserDao().getUserByName("sindre2", true));
+        // assertNull("Error in getUserByName().", legacyUserDao().getUserByName("Sindre ", true)); // depends on the collation of the DB
+        assertNull("Error in getUserByName().", legacyUserDao().getUserByName("bente", true));
+        assertNull("Error in getUserByName().", legacyUserDao().getUserByName("", true));
+        assertNull("Error in getUserByName().", legacyUserDao().getUserByName(null, true));
     }
 
     @Test
     public void testDeleteUser() {
-        assertEquals("Wrong number of users.", 0, daos().getUserDao().getAllUsers().size());
+        assertEquals("Wrong number of users.", 0, legacyUserDao().getAllUsers().size());
 
-        daos().getUserDao().createUser(new User("sindre", null), new UserCredential("sindre", "sindre", "secret", "noop", App.KORDINATOR));
-        assertEquals("Wrong number of users.", 1, daos().getUserDao().getAllUsers().size());
+        legacyUserDao().createUser(new User("sindre", null), new UserCredential("sindre", "sindre", "secret", "noop", App.KORDINATOR));
+        assertEquals("Wrong number of users.", 1, legacyUserDao().getAllUsers().size());
 
-        daos().getUserDao().createUser(new User("bente", null), new UserCredential("bente", "bente", "secret", "noop", App.KORDINATOR));
-        assertEquals("Wrong number of users.", 2, daos().getUserDao().getAllUsers().size());
+        legacyUserDao().createUser(new User("bente", null), new UserCredential("bente", "bente", "secret", "noop", App.KORDINATOR));
+        assertEquals("Wrong number of users.", 2, legacyUserDao().getAllUsers().size());
 
-        daos().getUserDao().deleteUser("sindre");
-        assertEquals("Wrong number of users.", 1, daos().getUserDao().getAllUsers().size());
+        legacyUserDao().deleteUser("sindre");
+        assertEquals("Wrong number of users.", 1, legacyUserDao().getAllUsers().size());
 
-        daos().getUserDao().deleteUser("bente");
-        assertEquals("Wrong number of users.", 0, daos().getUserDao().getAllUsers().size());
+        legacyUserDao().deleteUser("bente");
+        assertEquals("Wrong number of users.", 0, legacyUserDao().getAllUsers().size());
     }
 
     @Test
     public void testGetRolesForUser() {
         User user = new User("sindre", null);
         user.setRoles(Set.of(Role.ADMIN, Role.COMMENT, Role.STREAM, Role.SETTINGS));
-        daos().getUserDao().createUser(user, new UserCredential("sindre", "sindre", "secret", "noop", App.KORDINATOR));
+        legacyUserDao().createUser(user, new UserCredential("sindre", "sindre", "secret", "noop", App.KORDINATOR));
 
-        Set<Role> roles = daos().getUserDao().getUserByName("sindre", true).getRoles();
+        Set<Role> roles = legacyUserDao().getUserByName("sindre", true).getRoles();
         assertThat(roles).containsOnly(Role.ADMIN, Role.COMMENT, Role.STREAM, Role.SETTINGS);
     }
 

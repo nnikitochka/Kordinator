@@ -10,6 +10,7 @@ import su.nnedition.kord.domain.MediaLibraryStatistics
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.search.IndexManager
+import su.nnedition.kord.service.library.scan.LibraryScan
 import org.slf4j.LoggerFactory
 
 /** Library administration operations shared by REST clients. */
@@ -21,7 +22,6 @@ class MusicFolderAdministrationService(
     private val albumDao: AlbumDao,
     private val mediaFileDao: MediaFileDao,
     private val indexManager: IndexManager,
-    private val playlistService: PlaylistService,
     private val coverArtService: CoverArtService,
 ) {
     val settings: MusicFolderSettingsCommand
@@ -70,8 +70,6 @@ class MusicFolderAdministrationService(
         coverArtService.expunge()
         LOG.debug("Deleting non-present media folders...")
         mediaFolderService.expunge()
-        LOG.debug("Refreshing playlist stats...")
-        playlistService.refreshPlaylistsStats()
         LOG.debug("Database cleanup complete.")
     }
 
@@ -88,31 +86,41 @@ class MusicFolderAdministrationService(
             )
         }.sortedWith(compareBy<MusicFolderInfo> { it.type }.thenBy { it.id })
 
-    fun save(command: MusicFolderSettingsCommand) {
-        for (musicFolderInfo in command.musicFolders!!) {
-            if (musicFolderInfo.delete) {
-                mediaFolderService.deleteMusicFolder(musicFolderInfo.id)
-            } else {
-                val musicFolder = musicFolderInfo.toMusicFolder()
-                if (musicFolder != null) mediaFolderService.updateMusicFolder(musicFolder)
+    fun save(
+        command: MusicFolderSettingsCommand,
+        libraries: LibraryAdministrationService?,
+        onQueued: (LibraryScan) -> Unit,
+    ) {
+        val queued = mutableListOf<LibraryScan>()
+        try {
+            val (deleted, updated) = command.musicFolders.orEmpty().partition { it.delete }
+            val newFolder = command.newMusicFolder?.toMusicFolder()
+            if (deleted.isNotEmpty() || updated.isNotEmpty() || newFolder != null) {
+                requireNotNull(libraries) { "Music folder storage is not configured" }.applySnapshot(
+                    updated.mapNotNull(MusicFolderInfo::toMusicFolder),
+                    deleted.map { requireNotNull(it.id) },
+                    newFolder,
+                    queued::add,
+                )
             }
-        }
-        val newMusicFolder = command.newMusicFolder!!.toMusicFolder()
-        if (newMusicFolder != null) mediaFolderService.createMusicFolder(newMusicFolder)
 
-        settingsService.setIndexCreationInterval(command.interval!!.toInt())
-        settingsService.setIndexCreationHour(command.hour!!.toInt())
-        settingsService.setFastCacheEnabled(command.isFastCache)
-        settingsService.setOrganizeByFolderStructure(command.isOrganizeByFolderStructure)
-        settingsService.setUploadsFolder(command.uploadsFolder)
-        settingsService.setExcludePatternString(command.excludePatternString)
-        settingsService.setIgnoreSymLinks(command.ignoreSymLinks)
-        settingsService.setFullScan(command.fullScan)
-        settingsService.setClearFullScanSettingAfterScan(
-            if (command.fullScan != true) command.fullScan else command.clearFullScanSettingAfterScan,
-        )
-        settingsService.save()
-        mediaScannerService.schedule()
+            settingsService.setIndexCreationInterval(requireNotNull(command.interval).toInt())
+            settingsService.setIndexCreationHour(requireNotNull(command.hour).toInt())
+            settingsService.setFastCacheEnabled(command.isFastCache)
+            settingsService.setOrganizeByFolderStructure(command.isOrganizeByFolderStructure)
+            settingsService.setUploadsFolder(command.uploadsFolder)
+            settingsService.setExcludePatternString(command.excludePatternString)
+            settingsService.setIgnoreSymLinks(command.ignoreSymLinks)
+            settingsService.setFullScan(command.fullScan)
+            settingsService.setClearFullScanSettingAfterScan(
+                if (command.fullScan != true) command.fullScan else command.clearFullScanSettingAfterScan,
+            )
+            settingsService.save()
+            mediaScannerService.schedule()
+        } finally {
+            // Даже если следующая операция пакета завершилась ошибкой, принятые задания не должны остаться в QUEUED.
+            queued.forEach(onQueued)
+        }
     }
 
     companion object {

@@ -9,9 +9,7 @@ data class DaoGraph(
     val databaseDao: DatabaseDao,
     val mediaFileDao: MediaFileDao,
     val musicFolderDao: MusicFolderDao,
-    val playQueueDao: PlayQueueDao,
     val transcodingDao: TranscodingDao,
-    val userDao: UserDao,
 )
 
 /** Builds the DAO layer on a shared JDBC helper. */
@@ -24,9 +22,7 @@ class DaoFactory {
             databaseDao = DatabaseDao(jdbcHelper),
             mediaFileDao = MediaFileDao(jdbcHelper),
             musicFolderDao = MusicFolderDao(jdbcHelper).apply { register() },
-            playQueueDao = PlayQueueDao(jdbcHelper).apply { register() },
             transcodingDao = TranscodingDao(jdbcHelper).apply { register() },
-            userDao = UserDao(jdbcHelper),
         )
     }
 }

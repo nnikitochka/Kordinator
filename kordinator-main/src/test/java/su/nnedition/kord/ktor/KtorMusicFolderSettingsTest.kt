@@ -1,5 +1,17 @@
 package su.nnedition.kord.ktor
 
+import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import kotlinx.coroutines.delay
+import org.junit.jupiter.api.io.TempDir
+import su.nnedition.kord.api.module.admin.settings.UpdateMusicFolderEntry
+import su.nnedition.kord.api.module.admin.settings.UpdateMusicFolderSettingsRequest
+import su.nnedition.kord.domain.MusicFolder
+import su.nnedition.kord.service.library.scan.LibraryScanService
+import su.nnedition.kord.service.media.MediaLibraryScanRun
+import su.nnedition.kord.service.media.MediaScannerService
+import java.nio.file.Files
+import java.nio.file.Path
+import java.time.Instant
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import io.ktor.client.request.bearerAuth
@@ -73,6 +85,86 @@ class KtorMusicFolderSettingsTest {
                 assertEquals(HttpStatusCode.Forbidden, client.post("/api/v1/admin/settings/music-folders/expunge") { bearerAuth(listenerToken) }.status)
                 assertEquals(HttpStatusCode.NoContent, client.post("/api/v1/admin/settings/music-folders/expunge") { bearerAuth(adminToken) }.status)
                 Mockito.verify(service).expunge()
+            }
+        }
+    }
+
+    @Test
+    fun snapshotUsesSharedPathScanAndGrantCleanup(@TempDir home: Path) {
+        val current = Files.createDirectory(home.resolve("music"))
+        val oldSecond = Files.createDirectory(home.resolve("second"))
+        val replacement = Files.createDirectory(home.resolve("replacement"))
+        KtorRuntimeFixture(home.resolve("runtime"), current, "folder_operations_${home.fileName}").useWithSettingsHome { fixture ->
+            val runtime = fixture.runtime
+            val dataSource = fixture.coreDataSource
+            KordinatorDatabase.migrate(dataSource)
+            val auth = LocalAuthService(dataSource)
+            auth.createInitialAdmin("admin", "an administrator password")
+            val userId = auth.createUser("listener", "a listener password")
+            val token = auth.login("admin", "an administrator password")!!.token
+            val folders = fixture.mediaFolderService
+            val first = folders.getAllMusicFolders().single()
+            val second = MusicFolder(oldSecond, "Second", MusicFolder.Type.MEDIA, true, Instant.now())
+            folders.createMusicFolder(second)
+            val firstId = first.id!!
+            val secondId = second.id!!
+            assertTrue(auth.setAllowedLibraries(userId, setOf(firstId.toLong(), secondId.toLong())))
+            val settings = runtime.createSettingsService().apply { setIndexCreationInterval(-1) }
+            val real = createRealMediaServices(fixture)
+            val scanner = Mockito.mock(MediaScannerService::class.java)
+            Mockito.`when`(scanner.startOrJoinScan(automatic = false)).thenAnswer {
+                MediaLibraryScanRun(folders.getAllMusicFolders()).apply { completion.complete(Unit) }
+            }
+            val daos = runtime.createPersistenceGraph().daos
+            val administration = runtime.createMusicFolderAdministrationService(
+                settings, scanner, folders, daos.artistDao, daos.albumDao, daos.mediaFileDao,
+                runtime.createIndexManager(), runtime.createCoverArtService(daos.coverArtDao),
+            )
+            val scans = LibraryScanService(dataSource, folders, real.mediaFileService, scanner)
+            val mapper = jacksonObjectMapper()
+            fun snapshot(firstEntry: UpdateMusicFolderEntry, secondEntry: UpdateMusicFolderEntry) =
+                UpdateMusicFolderSettingsRequest(
+                    -1, 3, false, false, "Uploads", "", true, false, false, listOf(firstEntry, secondEntry),
+                )
+            val pending = scans.enqueue(secondId.toLong())
+
+            testApplication {
+                application {
+                    configureApiRouting(
+                        authService = auth, mediaFolderService = folders,
+                        libraryScanService = scans, musicFolderAdministrationService = administration,
+                    )
+                }
+                val rejected = client.put("/api/v1/admin/settings/music-folders") {
+                    bearerAuth(token)
+                    contentType(ContentType.Application.Json)
+                    setBody(mapper.writeValueAsString(snapshot(
+                        UpdateMusicFolderEntry(firstId, "Renamed", current.toString()),
+                        UpdateMusicFolderEntry(secondId, second.name, replacement.toString()),
+                    )))
+                }
+                assertEquals(HttpStatusCode.BadRequest, rejected.status)
+                assertEquals(first.name, folders.getMusicFolderById(firstId)?.name)
+                assertEquals(oldSecond, folders.getMusicFolderById(secondId)?.path)
+                scans.run(pending.id)
+
+                val updated = client.put("/api/v1/admin/settings/music-folders") {
+                    bearerAuth(token)
+                    contentType(ContentType.Application.Json)
+                    setBody(mapper.writeValueAsString(snapshot(
+                        UpdateMusicFolderEntry(firstId, "Moved", replacement.toString()),
+                        UpdateMusicFolderEntry(secondId, second.name, oldSecond.toString(), delete = true),
+                    )))
+                }
+                assertEquals(HttpStatusCode.NoContent, updated.status, updated.bodyAsText())
+                assertEquals(replacement, folders.getMusicFolderById(firstId)?.path)
+                assertEquals(null, folders.getMusicFolderById(secondId, true, true))
+                assertEquals(setOf(firstId.toLong()), auth.allowedLibraries(userId))
+                for (attempt in 0 until 100) {
+                    if (scans.latestScan(firstId.toLong())?.state == "COMPLETED") break
+                    delay(20)
+                }
+                assertEquals("COMPLETED", scans.latestScan(firstId.toLong())?.state)
             }
         }
     }

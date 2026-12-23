@@ -124,7 +124,6 @@ class KtorScanTest {
 
                 val started = client.post("/api/v1/admin/libraries/$libraryId/scan") { bearerAuth(token) }
                 assertEquals(202, started.status.value)
-                org.mockito.Mockito.verify(coreCatalog.mediaScannerService).scanLibrary()
                 val scanId = mapper.readTree(started.bodyAsText()).get("id").asText()
 
                 var state = "QUEUED"
@@ -135,6 +134,7 @@ class KtorScanTest {
                     delay(25)
                 }
                 assertEquals("COMPLETED", state, "scan $scanId should complete")
+                org.mockito.Mockito.verify(coreCatalog.mediaScannerService).startOrJoinScan(automatic = false)
 
                 assertEquals(HttpStatusCode.NotFound, client.get("/api/v1/tracks/$coreTrackId") {
                     bearerAuth(listenerToken)

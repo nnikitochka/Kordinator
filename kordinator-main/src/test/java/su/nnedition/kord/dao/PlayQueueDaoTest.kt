@@ -15,7 +15,7 @@ class PlayQueueDaoTest : DaoTestCase() {
 
     @Test
     fun `saved queue replacement preserves current track metadata`() {
-        val dao = daos().playQueueDao
+        val dao = PlayQueueDao(getJdbcHelper()).apply { register() }
         val changed = Instant.now()
         val queue = SavedPlayQueue(null, USERNAME, emptyList(), 17, 250L, changed, "desktop")
 

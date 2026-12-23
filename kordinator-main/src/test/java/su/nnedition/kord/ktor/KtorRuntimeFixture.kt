@@ -2,15 +2,16 @@ package su.nnedition.kord.ktor
 
 import su.nnedition.kord.runtime.RuntimeCompositionRoot
 import su.nnedition.kord.runtime.RuntimeConfiguration
+import su.nnedition.kord.domain.CoverArtSource
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.media.MediaScannerService
+import su.nnedition.kord.service.media.MediaLibraryScanRun
+import su.nnedition.kord.service.ConfigurationPropertiesService
 import su.nnedition.kord.service.CoverArtService
-import su.nnedition.kord.service.PlaylistService
-import su.nnedition.kord.service.PlaylistRuntimeStorage
-import su.nnedition.kord.service.UserPlaylistService
+import su.nnedition.kord.service.SettingsService
 import java.nio.file.Path
 import java.nio.file.Paths
 import java.time.Instant
@@ -63,6 +64,27 @@ internal class KtorRuntimeFixture(
     }
 }
 
+/** Runtime helpers still use the legacy system-property home for settings and Lucene. */
+internal fun <T> KtorRuntimeFixture.useWithSettingsHome(block: (KtorRuntimeFixture) -> T): T {
+    val home = runtime.configuration.kordinatorHome
+    val previousHome = System.setProperty("kordinator.home", home.toString())
+    return try {
+        use {
+            ConfigurationPropertiesService.reset()
+            val properties = runtime.createConfigurationPropertiesService()
+            val settings = runtime.createSettingsService()
+            // These fixtures exercise multiple preference values in one runtime, without restarting it.
+            settings.setPropertyLookup { key ->
+                properties.getProperty(key)?.toString() ?: runtime.configuration.getProperty(key)
+            }
+            block(it)
+        }
+    } finally {
+        if (previousHome == null) System.clearProperty("kordinator.home")
+        else System.setProperty("kordinator.home", previousHome)
+    }
+}
+
 internal data class CoreCatalogFixture(
     val mediaFileService: MediaFileService,
     val mediaScannerService: MediaScannerService,
@@ -93,9 +115,7 @@ internal fun createRealMediaServices(
         coverArt,
     )
     val index = root.createIndexManager()
-    val playlistStorage = PlaylistRuntimeStorage(Mockito.mock(UserPlaylistService::class.java), daos.mediaFileDao)
-    val playlists: PlaylistService = root.createPlaylistService(settings, mediaFiles, coverArt, playlistStorage)
-    val scanner = root.createMediaScannerService(playlists, settings, index, mediaFiles, folders, coverArt)
+    val scanner = root.createMediaScannerService(settings, index, mediaFiles, folders, coverArt)
     return RealMediaServices(mediaFiles, scanner)
 }
 
@@ -113,26 +133,6 @@ internal fun mockCoreCatalog(
     genre: String? = null,
 ): CoreCatalogFixture {
     val folderId = requireNotNull(folder.id)
-    val root = MediaFile().apply {
-        path = ""
-        this.folderId = folderId
-        mediaType = MediaFile.MediaType.DIRECTORY
-        this.title = "Music"
-        present = true
-    }
-    val audio = MediaFile().apply {
-        path = relativePath
-        this.folderId = folderId
-        mediaType = MediaFile.MediaType.MUSIC
-        this.title = title
-        this.artist = artist
-        albumName = album
-        this.albumArtist = albumArtist
-        this.genre = genre
-        fileSize = sizeBytes
-        changed = Instant.now()
-        present = true
-    }
     val now = Instant.now()
     val persistedFile = MediaFile().apply {
         path = relativePath
@@ -154,7 +154,15 @@ internal fun mockCoreCatalog(
         present = true
     }
     runtime.runtime.createPersistenceGraph().daos.mediaFileDao.createOrUpdateMediaFile(persistedFile) { }
-    Mockito.`when`(mediaFiles.getMediaFile(Paths.get(""), folder, true)).thenReturn(root)
-    Mockito.`when`(mediaFiles.getChildrenOf(root, true, true, true, true)).thenReturn(listOf(audio))
+    val settings = Mockito.mock(SettingsService::class.java)
+    Mockito.`when`(settings.getCoverArtSource()).thenReturn(CoverArtSource.FILE_TAG)
+    Mockito.`when`(settings.getCoverArtFileTypesSet()).thenReturn(setOf("cover.png", "albumart.jpg"))
+    Mockito.`when`(mediaFiles.settingsService).thenReturn(settings)
+    Mockito.`when`(scanner.startOrJoinScan(automatic = false)).thenAnswer {
+        MediaLibraryScanRun(listOf(folder)).apply {
+            trackVisited(folderId, Paths.get(relativePath))
+            completion.complete(Unit)
+        }
+    }
     return CoreCatalogFixture(mediaFiles, scanner)
 }

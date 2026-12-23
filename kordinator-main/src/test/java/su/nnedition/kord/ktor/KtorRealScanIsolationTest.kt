@@ -146,6 +146,7 @@ class KtorRealScanIsolationTest {
                         delay(50)
                     }
                     assertEquals("COMPLETED", state)
+                    assertEquals(1L, scanService.latestScan(firstLibrary.id!!.toLong())?.tracksScanned)
                     assertTrue(realServices.mediaScannerService.scanCount > 0)
 
                     runtime.coreDataSource.connection.use { connection ->

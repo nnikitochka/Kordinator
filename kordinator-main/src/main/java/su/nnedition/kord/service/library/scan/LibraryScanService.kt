@@ -1,9 +1,10 @@
 package su.nnedition.kord.service.library.scan
 
-import su.nnedition.kord.domain.MediaFile
+import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.media.MediaScannerService
+import su.nnedition.kord.service.media.selectCoverArt
 import su.nnedition.kord.service.metadata.JaudiotaggerParser
 import org.slf4j.LoggerFactory
 import java.nio.file.Files
@@ -11,16 +12,20 @@ import java.nio.file.Path
 import java.nio.file.Paths
 import java.io.ByteArrayInputStream
 import java.io.InputStream
+import java.io.IOException
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.LinkOption
+import java.sql.Connection
 import java.sql.ResultSet
 import javax.imageio.ImageIO
 import java.sql.Timestamp
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import javax.sql.DataSource
 
-/** Coordinates the core media scan and projects its catalog entries into the Ktor API store. */
+/** Хранит задания сканирования для API и делегирует работу единственному исполнителю. */
 class LibraryScanService(
     private val dataSource: DataSource,
     private val mediaFolderService: MediaFolderService,
@@ -41,14 +46,7 @@ class LibraryScanService(
         val id = UUID.randomUUID().toString()
         val now = Instant.now()
         dataSource.connection.use { connection ->
-            connection.prepareStatement(
-                "SELECT 1 FROM library_scan_job WHERE library_id = ? AND state IN ('QUEUED', 'RUNNING')",
-            ).use { statement ->
-                statement.setLong(1, libraryId)
-                statement.executeQuery().use {
-                    if (it.next()) throw IllegalArgumentException("Library scan is already running")
-                }
-            }
+            require(!connection.hasActiveJob(libraryId)) { "Library scan is already running" }
             connection.prepareStatement(
                 "INSERT INTO library_scan_job (id, library_id, state, tracks_scanned, error_count, started_at) " +
                     "VALUES (?, ?, 'QUEUED', 0, 0, ?)",
@@ -60,6 +58,20 @@ class LibraryScanService(
             }
         }
         return LibraryScan(id, libraryId, "QUEUED", 0, 0, now, null)
+    }
+
+    /** Синхронизация с постановкой задания и снимком путей при начале глобального сканирования. */
+    @Synchronized
+    internal fun <T> withMutationLock(action: () -> T): T = synchronized(mediaScannerService, action)
+
+    internal fun hasActiveScan(libraryId: Int): Boolean = mediaScannerService.isScanning(libraryId) ||
+        dataSource.connection.use { it.hasActiveJob(libraryId.toLong()) }
+
+    private fun Connection.hasActiveJob(libraryId: Long): Boolean = prepareStatement(
+        "SELECT 1 FROM library_scan_job WHERE library_id = ? AND state IN ('QUEUED', 'RUNNING')",
+    ).use { statement ->
+        statement.setLong(1, libraryId)
+        statement.executeQuery().use { it.next() }
     }
 
     private fun recoverInterruptedScans() {
@@ -74,57 +86,60 @@ class LibraryScanService(
         }
     }
 
-    fun run(scanId: String) {
-        val scan = findScan(scanId) ?: return
-        val root = findLibraryRoot(scan.libraryId) ?: run {
-            finish(scanId, "FAILED", scan.tracksScanned, scan.errorCount + 1)
-            return
-        }
-        updateState(scanId, "RUNNING")
-        var count = 0L
-        var errors = 0L
+    fun run(scanId: String): LibraryScan? {
+        if (!claim(scanId)) return null
+        val scan = findScan(scanId) ?: return null
+        val folderId = scan.libraryId.toInt()
+        var progress = 0L to 0L
+        var state = "COMPLETED"
+        var interrupted = false
 
         try {
-            runCoreScan()
-            val musicFolder = requireNotNull(mediaFolderService.getMusicFolderById(scan.libraryId.toInt(), true, true))
-            val rootPath = root.toRealPath()
-            val rootFile = mediaFileService.getMediaFile(Paths.get(""), musicFolder, true)
-                ?: throw IllegalStateException("Music folder root is unavailable after scanning")
-            val pending = ArrayDeque<MediaFile>()
-            pending.add(rootFile)
-            while (pending.isNotEmpty()) {
-                val parent = pending.removeLast()
-                mediaFileService.getChildrenOf(parent, true, true, true, true).forEach { mediaFile ->
-                    if (mediaFile.isDirectory) {
-                        pending.add(mediaFile)
-                    } else if (mediaFile.isAudio) {
-                        val relativePath = Paths.get(mediaFile.path).normalize()
-                        val file = rootPath.resolve(relativePath).normalize()
-                        if (!file.startsWith(rootPath) || Files.isSymbolicLink(file) || !Files.isRegularFile(file)) {
-                            errors++
-                        } else {
-                            count++
+            val folder = requireNotNull(findLibrary(scan.libraryId)) { "Library does not exist" }
+            check(folder.isEnabled() && Files.isDirectory(folder.path)) { "Library root is unavailable" }
+
+            val deadline = System.nanoTime() + CORE_SCAN_TIMEOUT_NANOS
+            var coreScan = mediaScannerService.startOrJoinScan(automatic = false)
+            if (!coreScan.includes(folder)) {
+                // Уже начатый проход мог не увидеть новую библиотеку или её новый путь.
+                coreScan.completion.handle { _, _ -> Unit }.get(remainingNanos(deadline), TimeUnit.NANOSECONDS)
+                coreScan = mediaScannerService.startOrJoinScan(automatic = false)
+                check(coreScan.includes(folder)) { "Library is not included in the media scan" }
+            }
+
+            try {
+                while (true) {
+                    try {
+                        coreScan.completion.get(minOf(remainingNanos(deadline), PROGRESS_INTERVAL_NANOS), TimeUnit.NANOSECONDS)
+                        break
+                    } catch (_: TimeoutException) {
+                        val current = coreScan.progress(folderId)
+                        if (current != progress) {
+                            updateProgress(scanId, current.first, current.second)
+                            progress = current
                         }
-                        updateProgress(scanId, count, errors)
                     }
                 }
+            } finally {
+                progress = coreScan.progress(folderId)
             }
-            finish(scanId, "COMPLETED", count, errors)
-        } catch (failure: Throwable) {
+            check(findLibrary(scan.libraryId)?.path == folder.path) { "Library changed while scanning" }
+        } catch (failure: Exception) {
             LOG.error("Music scan {} failed", scanId, failure)
-            finish(scanId, "FAILED", count, errors + 1)
+            interrupted = failure is InterruptedException
+            state = "FAILED"
+        }
+
+        try {
+            finish(scanId, state, progress.first, progress.second + if (state == "FAILED") 1 else 0)
+            return findScan(scanId)
+        } finally {
+            if (interrupted) Thread.currentThread().interrupt()
         }
     }
 
-    private fun runCoreScan() {
-        if (!mediaScannerService.isScanning) {
-            mediaScannerService.scanLibrary()
-        }
-        val deadline = System.nanoTime() + CORE_SCAN_TIMEOUT_NANOS
-        while (mediaScannerService.isScanning) {
-            check(System.nanoTime() < deadline) { "Media library scan did not finish before timeout" }
-            Thread.sleep(CORE_SCAN_POLL_MILLIS)
-        }
+    private fun remainingNanos(deadline: Long): Long = (deadline - System.nanoTime()).also {
+        check(it > 0) { "Media library scan did not finish before timeout" }
     }
 
     fun latestScan(libraryId: Long): LibraryScan? = dataSource.connection.use { connection ->
@@ -214,37 +229,59 @@ class LibraryScanService(
 
     fun artwork(libraryId: Long, relativePath: String): CatalogArtwork? {
         val track = streamFile(libraryId, relativePath) ?: return null
-        val directory = track.path.parent
-        for (candidateName in COVER_FILE_NAMES) {
-            val candidate = directory.resolve(candidateName)
-            if (!Files.isRegularFile(candidate) || Files.isSymbolicLink(candidate)) continue
-            if (Files.size(candidate) > MAX_ARTWORK_BYTES) continue
-            val bytes = Files.readAllBytes(candidate)
-            val contentType = imageContentType(bytes) ?: continue
-            return CatalogArtwork(bytes, contentType)
-        }
+        val settings = mediaFileService.settingsService
+        val cover = selectCoverArt(
+            settings.getCoverArtSource(),
+            settings.getCoverArtFileTypesSet(),
+            files = {
+                try {
+                    Files.list(track.path.parent).use { it.toList() }
+                } catch (_: IOException) {
+                    emptyList()
+                }
+            },
+            tagCandidates = { sequenceOf(track.path) },
+            fromFile = ::readCoverFile,
+            fromTag = { file ->
+                try {
+                    JaudiotaggerParser.getArtwork(file)?.binaryData?.let(::validateArtwork)
+                } catch (failure: Exception) {
+                    LOG.debug("Could not read embedded cover art for {}", relativePath, failure)
+                    null
+                }
+            },
+        )
+        return cover ?: DEFAULT_COVER_BYTES?.let { CatalogArtwork(it.copyOf(), "image/jpeg") }
+    }
 
-        val embedded = try {
-            JaudiotaggerParser.getArtwork(track.path)?.binaryData
-        } catch (failure: Exception) {
-            LOG.debug("Could not read embedded cover art for {}", relativePath, failure)
-            null
+    private fun readCoverFile(file: Path): CatalogArtwork? = try {
+        if (Files.size(file) > MAX_ARTWORK_BYTES) null else {
+            Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS).use { input ->
+                validateArtwork(input.readNBytes(MAX_ARTWORK_BYTES.toInt() + 1))
+            }
         }
-        if (embedded != null && embedded.isNotEmpty() && embedded.size <= MAX_ARTWORK_BYTES) {
-            imageContentType(embedded)?.let { return CatalogArtwork(embedded, it) }
-        }
-        return DEFAULT_COVER_BYTES?.let { CatalogArtwork(it.copyOf(), "image/jpeg") }
+    } catch (_: IOException) {
+        null
+    }
+
+    private fun validateArtwork(bytes: ByteArray): CatalogArtwork? {
+        if (bytes.isEmpty() || bytes.size > MAX_ARTWORK_BYTES) return null
+        return imageContentType(bytes)?.let { CatalogArtwork(bytes, it) }
     }
 
     private fun imageContentType(bytes: ByteArray): String? = try {
         ImageIO.createImageInputStream(ByteArrayInputStream(bytes)).use { imageInput ->
             val reader = ImageIO.getImageReaders(imageInput).asSequence().firstOrNull() ?: return null
-            when (reader.formatName.lowercase()) {
-                "jpg", "jpeg" -> "image/jpeg"
-                "png" -> "image/png"
-                "gif" -> "image/gif"
-                "bmp" -> "image/bmp"
-                else -> null
+            try {
+                when (reader.formatName.lowercase()) {
+                    "jpg", "jpeg" -> "image/jpeg"
+                    "png" -> "image/png"
+                    "gif" -> "image/gif"
+                    "bmp" -> "image/bmp"
+                    else -> null
+                }
+            } finally {
+                reader.dispose()
             }
         }
     } catch (_: Exception) {
@@ -261,10 +298,10 @@ class LibraryScanService(
         }
     }
 
-    private fun findLibraryRoot(libraryId: Long): Path? = libraryId
+    private fun findLibrary(libraryId: Long): MusicFolder? = libraryId
         .takeIf { it in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong() }
         ?.toInt()
-        ?.let { mediaFolderService.getMusicFolderById(it, true, true)?.path }
+        ?.let { mediaFolderService.getMusicFolderById(it, true, true) }
 
     private fun updateProgress(scanId: String, count: Long, errors: Long) {
         dataSource.connection.use { connection ->
@@ -279,14 +316,13 @@ class LibraryScanService(
         }
     }
 
-    private fun updateState(scanId: String, state: String) {
-        dataSource.connection.use { connection ->
-            connection.prepareStatement("UPDATE library_scan_job SET state = ?, started_at = ? WHERE id = ?").use { statement ->
-                statement.setString(1, state)
-                statement.setTimestamp(2, Timestamp.from(Instant.now()))
-                statement.setString(3, scanId)
-                statement.executeUpdate()
-            }
+    private fun claim(scanId: String): Boolean = dataSource.connection.use { connection ->
+        connection.prepareStatement(
+            "UPDATE library_scan_job SET state = 'RUNNING', started_at = ? WHERE id = ? AND state = 'QUEUED'",
+        ).use { statement ->
+            statement.setTimestamp(1, Timestamp.from(Instant.now()))
+            statement.setString(2, scanId)
+            statement.executeUpdate() == 1
         }
     }
 
@@ -314,14 +350,8 @@ class LibraryScanService(
         const val MAX_UPLOAD_BYTES = 2L * 1024 * 1024 * 1024
         val LOG = LoggerFactory.getLogger(LibraryScanService::class.java)!!
         const val CORE_SCAN_TIMEOUT_NANOS = 21_600_000_000_000L
-        const val CORE_SCAN_POLL_MILLIS = 100L
+        val PROGRESS_INTERVAL_NANOS = TimeUnit.MILLISECONDS.toNanos(250)
         val MIME_TYPES = mapOf("mp3" to "audio/mpeg", "flac" to "audio/flac", "ogg" to "audio/ogg", "opus" to "audio/ogg", "m4a" to "audio/mp4")
-        val COVER_FILE_NAMES = listOf(
-            "cover.jpg", "cover.jpeg", "cover.png",
-            "folder.jpg", "folder.jpeg", "folder.png",
-            "front.jpg", "front.jpeg", "front.png",
-            "albumart.jpg", "albumart.jpeg", "albumart.png",
-        )
         const val MAX_ARTWORK_BYTES = 20L * 1024 * 1024
         val DEFAULT_COVER_BYTES: ByteArray? by lazy {
             LibraryScanService::class.java

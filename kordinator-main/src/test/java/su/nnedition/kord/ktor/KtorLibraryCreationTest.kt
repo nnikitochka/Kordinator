@@ -114,7 +114,7 @@ class KtorLibraryCreationTest {
                         delay(25)
                     }
                     assertEquals("COMPLETED", state)
-                    Mockito.verify(mediaScanner).scanLibrary()
+                    Mockito.verify(mediaScanner).startOrJoinScan(automatic = false)
 
                     val catalog = client.get("/api/v1/tracks?libraryId=$libraryId") { bearerAuth(token) }
                     assertEquals(HttpStatusCode.OK, catalog.status)

@@ -11,7 +11,6 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.utils.io.jvm.javaio.toInputStream
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.library.scan.UploadedLibraryFile
@@ -20,6 +19,7 @@ import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.scanDispatcher
 import su.nnedition.kord.api.support.respondJson
+import su.nnedition.kord.api.support.launchLibraryScan
 import su.nnedition.kord.api.support.recordAdminChange
 import su.nnedition.kord.api.support.toResponse
 
@@ -128,26 +128,7 @@ fun Route.libraryScanRoutes(
             return@post
         }
         context.recordAdminChange(actor, "scan", "started", "library", libraryId.toString(), details = mapOf("scanId" to scan.id), operationId = scan.id)
-        context.scanScope.launch {
-            withContext(scanDispatcher) { context.libraryScanService.run(scan.id) }
-            val finalScan = withContext(scanDispatcher) { context.libraryScanService.latestScan(libraryId) }
-            if (finalScan != null && finalScan.id == scan.id && finalScan.state in setOf("COMPLETED", "FAILED", "CANCELLED")) {
-                context.recordAdminChange(
-                    actor,
-                    "scan",
-                    finalScan.state.lowercase(),
-                    "library",
-                    libraryId.toString(),
-                    details = mapOf("scanId" to scan.id, "tracksScanned" to finalScan.tracksScanned.toString(), "errorCount" to finalScan.errorCount.toString()),
-                    result = when (finalScan.state) {
-                        "COMPLETED" -> su.nnedition.kord.audit.AuditResult.SUCCESS
-                        "CANCELLED" -> su.nnedition.kord.audit.AuditResult.CANCELLED
-                        else -> su.nnedition.kord.audit.AuditResult.FAILURE
-                    },
-                    operationId = scan.id,
-                )
-            }
-        }
+        context.launchLibraryScan(actor, scan)
         call.respondJson(scan.toResponse(), HttpStatusCode.Accepted)
     }
     get("/admin/libraries/{id}/scan") {

@@ -16,7 +16,6 @@ import su.nnedition.kord.service.library.scan.LibraryScanService
 import su.nnedition.kord.service.ArtworkSearchService
 import su.nnedition.kord.service.FileArtworkManagementService
 import su.nnedition.kord.service.UserPlaylistService
-import su.nnedition.kord.service.PlaylistRuntimeStorage
 import su.nnedition.kord.service.SavedPlayQueueService
 import su.nnedition.kord.service.VideoPlaybackSessionService
 import su.nnedition.kord.service.FavoriteService
@@ -96,7 +95,6 @@ object Kordinator {
             LyricsSearchService(runtime.createAnalyzerFactory(), runtime.createIndexManager()),
         )
         val playlistService = UserPlaylistService(database.dataSource, mediaCatalogService)
-        val playlistStorage = PlaylistRuntimeStorage(playlistService, legacyGraph.mediaFileDao)
         val favoriteService = FavoriteService(database.dataSource, mediaCatalogService)
         val playQueueService = SavedPlayQueueService(database.dataSource, mediaCatalogService)
         val bookmarkService = TrackBookmarkService(database.dataSource, mediaCatalogService)
@@ -162,10 +160,8 @@ object Kordinator {
             settingsService,
             runtime.createMetaDataParserFactory(),
         )
-        val corePlaylistService = runtime.createPlaylistService(settingsService, mediaFileService, coverArtService, playlistStorage)
-        val generalSettingsService = runtime.createGeneralSettingsAdministrationService(settingsService, corePlaylistService)
+        val generalSettingsService = runtime.createGeneralSettingsAdministrationService(settingsService)
         val mediaScannerService = runtime.createMediaScannerServiceWithAuditRecorder(
-            corePlaylistService,
             settingsService,
             searchIndex,
             mediaFileService,
@@ -181,7 +177,6 @@ object Kordinator {
             legacyGraph.albumDao,
             legacyGraph.mediaFileDao,
             searchIndex,
-            corePlaylistService,
             coverArtService,
         )
         libraryScanService = LibraryScanService(

@@ -5,7 +5,6 @@ import su.nnedition.kord.audit.AuditEventRecorder
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.media.MediaScannerService
-import su.nnedition.kord.service.PlaylistService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.search.AnalyzerFactory
 import su.nnedition.kord.service.search.DocumentFactory
@@ -26,18 +25,16 @@ internal class RuntimeSearchComposition(private val context: RuntimeCompositionC
     private var searchService: SearchServiceImpl? = null
 
     override fun createMediaScannerService(
-        playlistService: PlaylistService,
         settingsService: SettingsService,
         indexManager: IndexManager,
         mediaFileService: MediaFileService,
         mediaFolderService: MediaFolderService,
         coverArtService: CoverArtService,
     ): MediaScannerService = createMediaScannerServiceWithAuditRecorder(
-        playlistService, settingsService, indexManager, mediaFileService, mediaFolderService, coverArtService, null,
+        settingsService, indexManager, mediaFileService, mediaFolderService, coverArtService, null,
     )
 
     override fun createMediaScannerServiceWithAuditRecorder(
-        playlistService: PlaylistService,
         settingsService: SettingsService,
         indexManager: IndexManager,
         mediaFileService: MediaFileService,
@@ -53,7 +50,7 @@ internal class RuntimeSearchComposition(private val context: RuntimeCompositionC
                     Runtime.getRuntime().availableProcessors() + 1)
             val daos = context.persistenceGraph!!.daos
             mediaScannerService = RuntimeScannerFactory.createMediaScannerService(
-                    playlistService, settingsService, indexManager, mediaFileService, mediaFolderService,
+                    settingsService, indexManager, mediaFileService, mediaFolderService,
                     coverArtService, daos.mediaFileDao, daos.artistDao, daos.albumDao,
                     context.root.createTaskSchedulingService(), scannerParallelism, auditEventRecorder)
             mediaScannerService!!.init()

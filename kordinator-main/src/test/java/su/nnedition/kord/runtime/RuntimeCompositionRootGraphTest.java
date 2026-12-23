@@ -51,7 +51,7 @@ class RuntimeCompositionRootGraphTest {
         RuntimeConfiguration runtimeConfig = new RuntimeConfiguration(java.util.Map.of(
                 RuntimeConfiguration.HEALTH_STATUS_ORDER_KEY, "DOWN, UP",
                 "MediaScannerParallelism", "2",
-                "IndexCreationInterval", "5"));
+                "IndexCreationInterval", "-1"));
         RuntimeCompositionRoot runtimeRoot = new RuntimeCompositionRoot(runtimeConfig, lifecycleRegistry);
 
         JDBCDataSource dataSource = new JDBCDataSource();
@@ -67,8 +67,6 @@ class RuntimeCompositionRootGraphTest {
         assertNotNull(jdbcHelper);
 
         DaoGraph daoGraph = persistence.getDaos();
-        UserDao userDao = daoGraph.getUserDao();
-        PlayQueueDao playQueueDao = daoGraph.getPlayQueueDao();
         AlbumDao albumDao = daoGraph.getAlbumDao();
         ArtistDao artistDao = daoGraph.getArtistDao();
         CoverArtDao coverArtDao = daoGraph.getCoverArtDao();
@@ -85,8 +83,6 @@ class RuntimeCompositionRootGraphTest {
         assertSame(indexManager, runtimeRoot.createIndexManager());
         su.nnedition.kord.service.search.QueryFactory queryFactory = runtimeRoot.createQueryFactory();
         assertSame(queryFactory, runtimeRoot.createQueryFactory());
-        assertNotNull(userDao);
-        assertNotNull(playQueueDao);
         assertNotNull(albumDao);
         assertNotNull(artistDao);
         assertNotNull(coverArtDao);
@@ -107,7 +103,8 @@ class RuntimeCompositionRootGraphTest {
 
         SettingsService settingsService = runtimeRoot.createSettingsService();
         assertSame(settingsService, runtimeRoot.createSettingsService());
-        assertEquals(5, settingsService.getIndexCreationInterval());
+        // This composition-only fixture intentionally does not migrate the database.
+        assertEquals(-1, settingsService.getIndexCreationInterval());
         assertNotNull(settingsService);
         VersionService versionService = runtimeRoot.createVersionService();
         assertSame(versionService, runtimeRoot.createVersionService());
@@ -192,22 +189,20 @@ class RuntimeCompositionRootGraphTest {
                 coverArtService, transcodingService, settingsService, playlistService, artistDao, albumDao);
         assertSame(coverArtImageService, runtimeRoot.createCoverArtImageService(mediaFileService,
                 coverArtService, transcodingService, settingsService, playlistService, artistDao, albumDao));
-        settingsService.setIndexCreationInterval(-1);
         MediaScannerService mediaScannerService = runtimeRoot.createMediaScannerService(
-                playlistService, settingsService, indexManager, mediaFileService, mediaFolderService, coverArtService);
+                settingsService, indexManager, mediaFileService, mediaFolderService, coverArtService);
         assertSame(mediaScannerService, runtimeRoot.createMediaScannerService(
-                playlistService, settingsService, indexManager, mediaFileService, mediaFolderService, coverArtService));
+                settingsService, indexManager, mediaFileService, mediaFolderService, coverArtService));
         GeneralSettingsAdministrationService generalSettingsAdministrationService =
-                runtimeRoot.createGeneralSettingsAdministrationService(settingsService, playlistService);
-        assertSame(generalSettingsAdministrationService, runtimeRoot.createGeneralSettingsAdministrationService(
-                settingsService, playlistService));
+                runtimeRoot.createGeneralSettingsAdministrationService(settingsService);
+        assertSame(generalSettingsAdministrationService, runtimeRoot.createGeneralSettingsAdministrationService(settingsService));
         MusicFolderAdministrationService musicFolderAdministrationService =
                 runtimeRoot.createMusicFolderAdministrationService(settingsService, mediaScannerService,
-                        mediaFolderService, artistDao, albumDao, mediaFileDao, indexManager, playlistService,
+                        mediaFolderService, artistDao, albumDao, mediaFileDao, indexManager,
                         coverArtService);
         assertSame(musicFolderAdministrationService, runtimeRoot.createMusicFolderAdministrationService(
                 settingsService, mediaScannerService, mediaFolderService, artistDao, albumDao, mediaFileDao,
-                indexManager, playlistService, coverArtService));
+                indexManager, coverArtService));
         su.nnedition.kord.dao.PlayerDaoPlayQueueFactory playQueueFactory =
                 runtimeRoot.createPlayerDaoPlayQueueFactory();
         assertSame(playQueueFactory, runtimeRoot.createPlayerDaoPlayQueueFactory());

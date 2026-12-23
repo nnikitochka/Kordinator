@@ -70,7 +70,7 @@ class MediaFileDaoTest : DaoTestCase() {
         assertEquals(1, daos().mediaFileDao.getGenres(false).single { it.name == "DAO test genre" }.getSongCount())
 
         val user = User(username, null)
-        daos().userDao.createUser(user, UserCredential(username, username, "secret", "noop", UserCredential.App.KORDINATOR))
+        legacyUserDao().createUser(user, UserCredential(username, username, "secret", "noop", UserCredential.App.KORDINATOR))
         val criteria = RandomSearchCriteria(
             10, "DAO test genre", 2024, 2024, listOf(folder), null, null, null, null, null, null,
             true, false, null

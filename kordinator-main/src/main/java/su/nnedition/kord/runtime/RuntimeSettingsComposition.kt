@@ -10,7 +10,6 @@ import su.nnedition.kord.service.GeneralSettingsAdministrationService
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.media.MediaScannerService
 import su.nnedition.kord.service.MusicFolderAdministrationService
-import su.nnedition.kord.service.PlaylistService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.search.IndexManager
 import su.nnedition.kord.service.settings.LocalUserSettingsStore
@@ -49,11 +48,10 @@ internal class RuntimeSettingsComposition(private val context: RuntimeCompositio
 
     override fun createGeneralSettingsAdministrationService(
         settingsService: SettingsService,
-        playlistService: PlaylistService,
     ): GeneralSettingsAdministrationService = synchronized(context.lock) {
         if (generalSettingsAdministrationService == null) {
             generalSettingsAdministrationService = RuntimeSettingsServiceFactory.createGeneralSettingsAdministrationService(
-                    settingsService, playlistService)
+                    settingsService)
         }
         return@synchronized generalSettingsAdministrationService!!
     }
@@ -66,13 +64,12 @@ internal class RuntimeSettingsComposition(private val context: RuntimeCompositio
         albumDao: AlbumDao,
         mediaFileDao: MediaFileDao,
         indexManager: IndexManager,
-        playlistService: PlaylistService,
         coverArtService: CoverArtService,
     ): MusicFolderAdministrationService = synchronized(context.lock) {
         if (musicFolderAdministrationService == null) {
             musicFolderAdministrationService = RuntimeSettingsServiceFactory.createMusicFolderAdministrationService(
                     settingsService, mediaScannerService, mediaFolderService, artistDao, albumDao, mediaFileDao,
-                    indexManager, playlistService, coverArtService)
+                    indexManager, coverArtService)
         }
         return@synchronized musicFolderAdministrationService!!
     }

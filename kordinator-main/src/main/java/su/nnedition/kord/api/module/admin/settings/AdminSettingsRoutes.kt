@@ -15,6 +15,7 @@ import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.support.receiveJsonRequest
+import su.nnedition.kord.api.support.launchLibraryScan
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.recordAdminChange
 import su.nnedition.kord.api.support.saveTranscodingSettings
@@ -180,7 +181,11 @@ fun Route.adminSettingsRoutes(
             ), HttpStatusCode.ServiceUnavailable)
         val request = call.receiveJsonRequest<UpdateMusicFolderSettingsRequest>("Expected a JSON music folder settings object") ?: return@put
         try {
-            service.save(request.toCommand(service.settings))
+            withContext(Dispatchers.IO) {
+                service.save(request.toCommand(service.settings), context.libraryAdministration) { scan ->
+                    context.launchLibraryScan(actor, scan)
+                }
+            }
             context.recordAdminChange(actor, "settings", "music_folders_updated", "server")
             call.respond(HttpStatusCode.NoContent)
         } catch (failure: IllegalArgumentException) {

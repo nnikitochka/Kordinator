@@ -8,8 +8,8 @@ import su.nnedition.kord.audit.InitiatorType
 import su.nnedition.kord.dao.ArtistDao
 import su.nnedition.kord.dao.MediaFileDao
 import su.nnedition.kord.domain.MediaLibraryStatistics
+import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.service.CoverArtService
-import su.nnedition.kord.service.PlaylistService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.TaskSchedulingService
 import su.nnedition.kord.service.search.IndexManager
@@ -27,7 +27,6 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /** Coordinates scheduled and asynchronous scans of the media library. */
 class MediaScannerService @JvmOverloads constructor(
-    playlistService: PlaylistService,
     settingsService: SettingsService,
     private val indexManager: IndexManager,
     mediaFileService: MediaFileService,
@@ -41,12 +40,11 @@ class MediaScannerService @JvmOverloads constructor(
     private val auditEventRecorder: AuditEventRecorder? = null,
 ) {
     private var settings = settingsService
-    private var playlists = playlistService
     private var mediaFiles = mediaFileService
     private var mediaFilesDao = mediaFileDao
     private var artistsDao = artistDao
     private var albumsDao = albumDao
-    @Volatile private var scanning = false
+    @Volatile private var activeScan: MediaLibraryScanRun? = null
     private val scanCounter = AtomicInteger(0)
     val scanCount: Int get() = scanCounter.get()
 
@@ -86,51 +84,96 @@ class MediaScannerService @JvmOverloads constructor(
 
     fun neverScanned(): Boolean = indexManager.getStatistics() == null
 
-    val isScanning: Boolean get() = scanning
+    val isScanning: Boolean get() = activeScan != null
+
+    internal fun isScanning(folderId: Int): Boolean = activeScan?.includes(folderId) == true
+
+    fun scanLibrary() {
+        try {
+            startOrJoinScan(automatic = true)
+        } catch (failure: Exception) {
+            // Ошибка снимка папок при первом автозапуске не должна останавливать приложение.
+            log.error("Failed to start the automatic media library scan.", failure)
+            val operationId = UUID.randomUUID().toString()
+            recordAutomaticScan(operationId, "started", AuditResult.SUCCESS)
+            recordAutomaticScan(operationId, "failed", AuditResult.FAILURE, entriesScanned = 0)
+        }
+    }
 
     @Synchronized
-    fun scanLibrary() {
-        if (isScanning) return
-        scanning = true
+    internal fun startOrJoinScan(automatic: Boolean): MediaLibraryScanRun {
+        activeScan?.let { return it }
+
+        // Снимок нужен, чтобы запрос к новому пути не принял результат старого прохода.
+        val folders = mediaFolderService.getAllMusicFolders().map { folder ->
+            MusicFolder(folder.id, folder.path, folder.name, folder.type, folder.isEnabled(), folder.changed)
+        }
+        val scan = MediaLibraryScanRun(folders)
+        val pool = ForkJoinPool(scannerParallelism, MEDIA_SCANNER_THREAD_FACTORY, null, true)
         val operationId = UUID.randomUUID().toString()
+        activeScan = scan
+        CompletableFuture.runAsync({
+            if (automatic) recordAutomaticScan(operationId, "started", AuditResult.SUCCESS)
+            doScanLibrary(pool, folders, scan)
+        }, pool).whenComplete { _, failure ->
+            pool.shutdown()
+            if (automatic) {
+                if (failure == null) recordAutomaticScan(operationId, "completed", AuditResult.SUCCESS)
+                else recordAutomaticScan(operationId, "failed", AuditResult.FAILURE)
+            }
+            synchronized(this) {
+                activeScan = null
+                if (failure == null) scan.completion.complete(Unit)
+                else scan.completion.completeExceptionally(failure)
+            }
+        }
+        return scan
+    }
+
+    private fun recordAutomaticScan(
+        operationId: String,
+        action: String,
+        result: AuditResult,
+        entriesScanned: Int = scanCounter.get(),
+    ) {
         runCatching {
             auditEventRecorder?.record(
                 AuditEvent(
                     category = "scan",
-                    action = "automatic_started",
+                    action = "automatic_$action",
                     initiatorType = InitiatorType.AUTOMATIC,
                     targetType = "library",
-                    result = AuditResult.SUCCESS,
-                    summary = "Automatic media library scan started",
+                    result = result,
+                    summary = "Automatic media library scan $action",
+                    details = if (action == "started") emptyMap() else mapOf("entriesScanned" to entriesScanned.toString()),
                     operationId = operationId,
                 )
             )
-        }.onFailure { log.warn("Could not record automatic media scan start", it) }
-        val pool = ForkJoinPool(scannerParallelism, MEDIA_SCANNER_THREAD_FACTORY, null, true)
-        CompletableFuture.runAsync({ doScanLibrary(pool, operationId) }, pool)
-            .whenComplete { _, _ -> pool.shutdown() }
-            .whenComplete { _, _ -> scanning = false }
+        }.onFailure { log.warn("Could not record automatic media scan outcome", it) }
     }
 
-    private fun doScanLibrary(pool: ForkJoinPool, operationId: String) {
+    private fun doScanLibrary(pool: ForkJoinPool, folders: List<MusicFolder>, scan: MediaLibraryScanRun) {
         log.info("Starting to scan media library.")
         val statistics = MediaLibraryStatistics()
         log.debug("New last scan date is {}", statistics.getScanDate())
-        var successful = false
+        var failure: Throwable? = null
         try {
-        scanCounter.set(0)
+            scanCounter.set(0)
             mediaFiles.setMemoryCacheEnabled(false)
             indexManager.startIndexing(rebuildLyrics = true)
 
             val state = MediaLibraryScanState(statistics)
-            val folders = mediaFolderService.getAllMusicFolders()
-            val foldersById = folders.associateBy { it.id!! }
+            val foldersById = folders.associateBy { requireNotNull(it.id) }
             val worker = MediaLibraryScanWorker(
                 mediaFiles, indexManager, settings, coverArtService, albumsDao, artistsDao, scanCounter
             )
             folders.parallelStream().forEach { folder ->
-                val root = mediaFiles.getMediaFile(Paths.get(""), folder, false)!!
-                worker.scan(root, folder, state)
+                val root = requireNotNull(mediaFiles.getMediaFile(Paths.get(""), folder, false)) {
+                    "Music folder root is unavailable"
+                }
+                worker.scan(root, folder, state) { file ->
+                    scan.trackVisited(requireNotNull(folder.id), file.relativePath)
+                }
             }
 
             log.info("Scanned media library with {} entries.", scanCounter.get())
@@ -139,35 +182,28 @@ class MediaScannerService @JvmOverloads constructor(
 
             MediaLibraryScanPersistence(albumsDao, artistsDao, mediaFilesDao, indexManager, coverArtService)
                 .persist(state, foldersById, pool)
-            successful = true
 
             if (settings.getClearFullScanSettingAfterScan()) {
                 settings.setClearFullScanSettingAfterScan(null as Boolean?)
                 settings.setFullScan(null)
                 settings.save()
             }
-            log.info("Completed media library scan.")
-        } catch (failure: Throwable) {
-            log.error("Failed to scan media library.", failure)
+        } catch (error: Throwable) {
+            failure = error
         } finally {
             mediaFiles.setMemoryCacheEnabled(true)
-            indexManager.stopIndexing(statistics, successful)
+            try {
+                indexManager.stopIndexing(statistics, failure == null)
+            } catch (error: Throwable) {
+                failure?.addSuppressed(error) ?: run { failure = error }
+            }
             log.info("Media library scan took {}s", ChronoUnit.SECONDS.between(statistics.getScanDate(), Instant.now()))
-            runCatching {
-                auditEventRecorder?.record(
-                    AuditEvent(
-                        category = "scan",
-                        action = if (successful) "automatic_completed" else "automatic_failed",
-                        initiatorType = InitiatorType.AUTOMATIC,
-                        targetType = "library",
-                        result = if (successful) AuditResult.SUCCESS else AuditResult.FAILURE,
-                        summary = "Automatic media library scan ${if (successful) "completed" else "failed"}",
-                        details = mapOf("entriesScanned" to scanCounter.get().toString()),
-                        operationId = operationId,
-                    )
-                )
-            }.onFailure { log.warn("Could not record automatic media scan outcome", it) }
         }
+        failure?.let {
+            log.error("Failed to scan media library.", it)
+            throw it
+        }
+        log.info("Completed media library scan.")
     }
 
     fun setSettingsService(settingsService: SettingsService) {
@@ -188,10 +224,6 @@ class MediaScannerService @JvmOverloads constructor(
 
     fun setAlbumDao(albumDao: AlbumDao) {
         albumsDao = albumDao
-    }
-
-    fun setPlaylistService(playlistService: PlaylistService) {
-        playlists = playlistService
     }
 
     companion object {

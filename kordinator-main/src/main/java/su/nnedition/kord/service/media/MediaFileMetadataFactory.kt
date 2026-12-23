@@ -3,7 +3,6 @@ package su.nnedition.kord.service.media
 import com.google.common.io.MoreFiles
 import su.nnedition.kord.domain.CoverArt
 import su.nnedition.kord.domain.CoverArt.EntityType
-import su.nnedition.kord.domain.CoverArtSource
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.service.metadata.JaudiotaggerParser
@@ -178,31 +177,14 @@ internal class MediaFileMetadataFactory(
         return (name.startsWith(".") && !name.startsWith("..")) || name.startsWith("@eaDir") || name == "Thumbs.db"
     }
 
-    private fun findCoverArt(candidates: Collection<Path>): Path? {
-        return when (service.settingsService.getCoverArtSource()) {
-            CoverArtSource.TAG_FILE -> findTagCover(candidates) ?: findFileCover(candidates)
-            CoverArtSource.FILE -> findFileCover(candidates)
-            CoverArtSource.TAG -> findTagCover(candidates)
-            else -> findFileCover(candidates) ?: findTagCover(candidates)
-        }
-    }
-
-    private fun findFileCover(candidates: Collection<Path>): Path? {
-        for (mask in service.settingsService.getCoverArtFileTypesSet()) {
-            val candidate = candidates.parallelStream().filter { path ->
-                val name = path.fileName.toString().lowercase(Locale.getDefault())
-                name.endsWith(mask) && !name.startsWith(".") && Files.isRegularFile(path)
-            }.findAny().orElse(null)
-            if (candidate != null) return candidate
-        }
-        return null
-    }
-
-    private fun findTagCover(candidates: Collection<Path>): Path? = candidates.stream()
-        .filter(service.parser::isApplicable)
-        .filter(JaudiotaggerParser::isImageAvailable)
-        .findFirst()
-        .orElse(null)
+    private fun findCoverArt(candidates: Collection<Path>): Path? = selectCoverArt(
+        service.settingsService.getCoverArtSource(),
+        service.settingsService.getCoverArtFileTypesSet(),
+        files = { candidates },
+        tagCandidates = { candidates.asSequence().filter(service.parser::isApplicable) },
+        fromFile = { it },
+        fromTag = { it.takeIf(JaudiotaggerParser::isImageAvailable) },
+    )
 
     private companion object {
         val log = LoggerFactory.getLogger(MediaFileMetadataFactory::class.java)

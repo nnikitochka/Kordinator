@@ -11,16 +11,16 @@ import io.ktor.server.routing.put
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Instant
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.security.LocalUserPrincipal
-import su.nnedition.kord.service.library.scan.LibraryScan
+import su.nnedition.kord.service.LibraryAdministrationService.UpdateException
+import su.nnedition.kord.service.LibraryAdministrationService.UpdateFailure
 import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.authDispatcher
-import su.nnedition.kord.api.scanDispatcher
 import su.nnedition.kord.api.support.receiveJsonRequest
+import su.nnedition.kord.api.support.launchLibraryScan
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.recordAdminChange
 import su.nnedition.kord.api.support.toLibraryResponse
@@ -28,7 +28,6 @@ import su.nnedition.kord.api.support.toLibraryResponse
 fun Route.adminLibraryRoutes(
     context: ApiContext,
 ) {
-    val authService = requireNotNull(context.authService)
 
     get("/admin/libraries") {
         val actor = call.principal<LocalUserPrincipal>()
@@ -73,8 +72,7 @@ fun Route.adminLibraryRoutes(
             return@put
         }
         val folders = withContext(authDispatcher) { folderService.getAllMusicFolders(true, true, true) }
-        val folder = folders.firstOrNull { it.id == libraryId }
-        if (folder == null) {
+        if (folders.none { it.id == libraryId }) {
             call.respondJson(ApiError("library_not_found", "Library does not exist"), HttpStatusCode.NotFound)
             return@put
         }
@@ -98,72 +96,41 @@ fun Route.adminLibraryRoutes(
                 return@put
             }
         }
-        val pathChanged = updatedPath != null && updatedPath != folder.path
-        if (pathChanged && (context.libraryScanService == null || context.scanScope == null)) {
-            call.respondJson(ApiError("unavailable", "Library scanning is required to change a library path"), HttpStatusCode.ServiceUnavailable)
+        val update = try {
+            withContext(authDispatcher) {
+                requireNotNull(context.libraryAdministration).renameOrMove(libraryId, normalizedName, updatedPath)
+            }
+        } catch (failure: UpdateException) {
+            val (code, status) = when (failure.failure) {
+                UpdateFailure.NOT_FOUND -> "library_not_found" to HttpStatusCode.NotFound
+                UpdateFailure.SCAN_REQUIRED -> "unavailable" to HttpStatusCode.ServiceUnavailable
+                UpdateFailure.SCAN_IN_PROGRESS -> "scan_in_progress" to HttpStatusCode.Conflict
+                UpdateFailure.SCAN_UNAVAILABLE -> "scan_unavailable" to HttpStatusCode.Conflict
+            }
+            call.respondJson(ApiError(code, requireNotNull(failure.message)), status)
             return@put
-        }
-        if (pathChanged && context.libraryScanService?.latestScan(libraryId.toLong())?.state in setOf("QUEUED", "RUNNING")) {
-            call.respondJson(
-                ApiError(
-                    "scan_in_progress",
-                    "Cannot change the library path while a scan is running"
-                ), HttpStatusCode.Conflict)
-            return@put
-        }
-        val oldPath = folder.path
-        val oldName = folder.name
-        folder.name = normalizedName
-        if (updatedPath != null) folder.path = updatedPath
-        try {
-            withContext(authDispatcher) { folderService.updateMusicFolder(folder) }
         } catch (failure: IllegalArgumentException) {
             val overlap = failure.message?.contains("overlap", ignoreCase = true) == true
             call.respondJson(
                 ApiError(
                     if (overlap) "library_exists" else "invalid_library",
-                    failure.message ?: "Library update is invalid"
+                    failure.message ?: "Library update is invalid",
                 ),
                 if (overlap) HttpStatusCode.Conflict else HttpStatusCode.BadRequest,
             )
             return@put
         }
-        var scan: LibraryScan? = null
-        if (pathChanged) {
-            try {
-                scan = withContext(scanDispatcher) { requireNotNull(context.libraryScanService).enqueue(libraryId.toLong()) }
-            } catch (failure: IllegalArgumentException) {
-                folder.path = oldPath
-                withContext(authDispatcher) { folderService.updateMusicFolder(folder) }
-                call.respondJson(
-                    ApiError(
-                        "scan_unavailable",
-                        failure.message ?: "Unable to start library scan"
-                    ), HttpStatusCode.Conflict)
-                return@put
-            }
-            val scanId = requireNotNull(scan).id
-            requireNotNull(context.scanScope).launch {
-                withContext(scanDispatcher) { requireNotNull(context.libraryScanService).run(scanId) }
-                val finalScan = withContext(scanDispatcher) { requireNotNull(context.libraryScanService).latestScan(libraryId.toLong()) }
-                if (finalScan != null && finalScan.id == scanId && finalScan.state in setOf("COMPLETED", "FAILED", "CANCELLED")) {
-                    context.recordAdminChange(
-                        actor, "scan", finalScan.state.lowercase(), "library", libraryId.toString(),
-                        details = mapOf("scanId" to scanId, "tracksScanned" to finalScan.tracksScanned.toString(), "errorCount" to finalScan.errorCount.toString()),
-                        operationId = scanId,
-                        result = when (finalScan.state) {
-                            "COMPLETED" -> su.nnedition.kord.audit.AuditResult.SUCCESS
-                            "CANCELLED" -> su.nnedition.kord.audit.AuditResult.CANCELLED
-                            else -> su.nnedition.kord.audit.AuditResult.FAILURE
-                        },
-                    )
-                }
-            }
+        update.scan?.let { context.launchLibraryScan(actor, it) }
+        if (update.nameChanged || update.pathChanged) {
+            context.recordAdminChange(
+                actor, "library", "updated", "library", libraryId.toString(), normalizedName,
+                details = mapOf("pathChanged" to update.pathChanged.toString()),
+            )
         }
-        if (oldName != normalizedName || pathChanged) {
-            context.recordAdminChange(actor, "library", "updated", "library", libraryId.toString(), normalizedName, details = mapOf("pathChanged" to pathChanged.toString()))
-        }
-        call.respondJson(folder.toLibraryResponse(scan?.id), if (pathChanged) HttpStatusCode.Accepted else HttpStatusCode.OK)
+        call.respondJson(
+            update.folder.toLibraryResponse(update.scan?.id),
+            if (update.pathChanged) HttpStatusCode.Accepted else HttpStatusCode.OK,
+        )
     }
     delete("/admin/libraries/{id}") {
         val actor = call.principal<LocalUserPrincipal>()
@@ -172,13 +139,8 @@ fun Route.adminLibraryRoutes(
             call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
             return@delete
         }
-        val auth = authService
-        if (auth == null) {
-            call.respondJson(ApiError("unavailable", "Account storage is not configured"), HttpStatusCode.ServiceUnavailable)
-            return@delete
-        }
-        val folderService = context.mediaFolderService
-        if (folderService == null) {
+        val libraries = context.libraryAdministration
+        if (libraries == null) {
             call.respondJson(ApiError("unavailable", "Music folder storage is not configured"), HttpStatusCode.ServiceUnavailable)
             return@delete
         }
@@ -187,15 +149,11 @@ fun Route.adminLibraryRoutes(
             call.respondJson(ApiError("invalid_request", "Library ID must be a non-negative number"), HttpStatusCode.BadRequest)
             return@delete
         }
-        val exists = withContext(authDispatcher) {
-            folderService.getAllMusicFolders(true, true, true).any { it.id == libraryId }
-        }
-        if (!exists) {
+        val deleted = withContext(authDispatcher) { libraries.delete(libraryId) }
+        if (!deleted) {
             call.respondJson(ApiError("library_not_found", "Library does not exist"), HttpStatusCode.NotFound)
             return@delete
         }
-        withContext(authDispatcher) { folderService.deleteMusicFolder(libraryId) }
-        withContext(authDispatcher) { auth.removeLibraryAccess(libraryId.toLong()) }
         context.recordAdminChange(actor, "library", "deleted", "library", libraryId.toString())
         call.respond(HttpStatusCode.NoContent)
     }
@@ -235,7 +193,7 @@ fun Route.adminLibraryRoutes(
         val folder = MusicFolder(null, path, normalizedName, MusicFolder.Type.MEDIA, true, Instant.now())
         try {
             withContext(authDispatcher) {
-                folderService.createMusicFolder(folder)
+                requireNotNull(context.libraryAdministration).create(folder)
             }
             context.recordAdminChange(actor, "library", "created", "library", folder.id?.toString(), normalizedName, details = emptyMap())
             call.respondJson(folder.toLibraryResponse(), HttpStatusCode.Created)

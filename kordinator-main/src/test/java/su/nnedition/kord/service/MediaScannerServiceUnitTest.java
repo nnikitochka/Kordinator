@@ -30,7 +30,6 @@ public class MediaScannerServiceUnitTest {
     @Before
     public void setUp() {
         mediaScannerService = new MediaScannerService(
-                mock(PlaylistService.class),
                 mock(SettingsService.class),
                 indexManager,
                 mock(MediaFileService.class),

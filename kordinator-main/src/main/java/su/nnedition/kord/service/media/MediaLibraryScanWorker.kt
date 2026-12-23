@@ -23,7 +23,12 @@ internal class MediaLibraryScanWorker(
 ) {
     private val entities = MediaLibraryScanEntities(settingsService, mediaFileService, coverArtService, albumDao, artistDao)
 
-    fun scan(file: MediaFile, musicFolder: MusicFolder, state: MediaLibraryScanState) {
+    fun scan(
+        file: MediaFile,
+        musicFolder: MusicFolder,
+        state: MediaLibraryScanState,
+        trackVisited: (MediaFile) -> Unit,
+    ) {
         if (scanCount.incrementAndGet() % 250 == 0) {
             log.info("Scanned media library with {} entries.", scanCount.get())
         }
@@ -36,10 +41,11 @@ internal class MediaLibraryScanWorker(
         indexManager.index(file, musicFolder)
         if (file.isDirectory) {
             mediaFileService.getChildrenOf(file, true, true, false, false).parallelStream()
-                .forEach { child -> scan(child, musicFolder, state) }
+                .forEach { child -> scan(child, musicFolder, state, trackVisited) }
         } else {
             if (musicFolder.type == MusicFolder.Type.MEDIA) entities.updateAlbumAndArtist(file, musicFolder, state)
             state.statistics.incrementSongs(1)
+            if (file.isAudio) trackVisited(file)
         }
         entities.updateGenres(file, state.genres)
         state.encountered.computeIfAbsent(file.folderId!!) { ConcurrentHashMap.newKeySet() }.add(file.path!!)

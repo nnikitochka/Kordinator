@@ -24,10 +24,6 @@ class PlaylistService(
     fun getFilesInPlaylist(id: Int, includeNotPresent: Boolean): List<MediaFile> =
         playlistStorage.files(id, includeNotPresent)
 
-    fun refreshPlaylistsStats() {
-        // Track counts and durations are derived from the ordered track rows at read time.
-    }
-
     fun getExportPlaylistExtension(): String {
         val format = settingsService.getPlaylistExportFormat()
         val provider = SpecificPlaylistFactory.getInstance().findProviderById(format)
