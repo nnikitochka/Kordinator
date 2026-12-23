@@ -35,7 +35,8 @@ open class JaudiotaggerParser(
                 metadata.trackNumber = parseIntegerPattern(tagField(tag, FieldKey.TRACK), TRACK_NUMBER_PATTERN)
                 metadata.musicBrainzReleaseId = tagField(tag, FieldKey.MUSICBRAINZ_RELEASEID)
                 metadata.musicBrainzRecordingId = tagField(tag, FieldKey.MUSICBRAINZ_TRACK_ID)
-                metadata.artist = tagField(tag, FieldKey.ARTIST)
+                metadata.artists = tagValues(tag, FieldKey.ARTIST)
+                metadata.artist = metadata.artists.firstOrNull()
                 metadata.albumArtist = tagField(tag, FieldKey.ALBUM_ARTIST)
             }
             audio.audioHeader?.let { header ->
@@ -78,6 +79,13 @@ open class JaudiotaggerParser(
             StringUtils.replace(StringUtils.trimToNull(tag.getFirst(field)), "\u0000", " ")
         } catch (_: Exception) {
             null
+        }
+
+        private fun tagValues(tag: Tag, field: FieldKey): List<String> = try {
+            tag.getAll(field).mapNotNull { StringUtils.replace(StringUtils.trimToNull(it), "\u0000", " ") }
+                .distinct()
+        } catch (_: Exception) {
+            listOfNotNull(tagField(tag, field))
         }
 
         @JvmStatic

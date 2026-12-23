@@ -3,6 +3,7 @@ package su.nnedition.kord.dao
 import su.nnedition.kord.model.ReleaseDate
 
 import su.nnedition.kord.domain.MediaFile
+import su.nnedition.kord.domain.ArtistNames
 import java.time.Instant
 import java.util.function.Consumer
 
@@ -19,7 +20,8 @@ class MediaFileDaoMutation(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
                 "height" to "h", "parent_path" to "pp", "play_count" to "pc", "last_played" to "lp",
                 "comment" to "comment", "changed" to "changed", "last_scanned" to "ls",
                 "children_last_updated" to "clu", "present" to "pres", "version" to "ver",
-                "mb_release_id" to "mbrelid", "mb_recording_id" to "mbrecid", "release_date" to "releaseDate"
+                "mb_release_id" to "mbrelid", "mb_recording_id" to "mbrecid", "release_date" to "releaseDate",
+                "artist_names" to "artistNames"
             )
             val assignments = buildList {
                 if (hasId) {
@@ -60,7 +62,8 @@ class MediaFileDaoMutation(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
                 "pres" to file.isPresent,
                 "ver" to MediaFileDao.VERSION,
                 "mbrelid" to file.musicBrainzReleaseId,
-                "mbrecid" to file.musicBrainzRecordingId
+                "mbrecid" to file.musicBrainzRecordingId,
+                "artistNames" to ArtistNames.encode(file.artists.ifEmpty { listOfNotNull(file.artist) }),
             )
             val changed = namedUpdate("update media_file set ${assignments.joinToString(",")} where $where", args)
             if (changed == 0) {
@@ -75,7 +78,8 @@ class MediaFileDaoMutation(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
                         file.parentPath, file.playCount, file.lastPlayed, file.comment, file.created, file.changed,
                         file.lastScanned, file.childrenLastUpdated, file.isPresent, MediaFileDao.VERSION,
                         file.musicBrainzReleaseId, file.musicBrainzRecordingId,
-                        (file.releaseDate ?: ReleaseDate.fromYear(file.year))?.toString()
+                        (file.releaseDate ?: ReleaseDate.fromYear(file.year))?.toString(),
+                        ArtistNames.encode(file.artists.ifEmpty { listOfNotNull(file.artist) })
                     )
                 )
             }

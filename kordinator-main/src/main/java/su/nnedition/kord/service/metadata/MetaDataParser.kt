@@ -19,6 +19,7 @@ abstract class MetaDataParser {
         metadata.albumName = metadata.albumName ?: guessAlbum(file, artist)
         val title = metadata.title ?: guessTitle(file)
         metadata.artist = artist
+        if (metadata.artists.isEmpty() && artist != null) metadata.artists = listOf(artist)
         metadata.title = removeTrackNumberFromTitle(title, metadata.trackNumber)
         return metadata
     }

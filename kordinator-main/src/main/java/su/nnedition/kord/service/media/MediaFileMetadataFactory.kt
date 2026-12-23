@@ -123,6 +123,7 @@ internal class MediaFileMetadataFactory(
 
     private fun applyMetadata(mediaFile: MediaFile, metadata: MetaData) {
         mediaFile.artist = metadata.artist
+        mediaFile.artists = metadata.artists.ifEmpty { listOfNotNull(metadata.artist) }
         mediaFile.albumArtist = metadata.albumArtist
         mediaFile.albumName = metadata.albumName
         mediaFile.title = metadata.title

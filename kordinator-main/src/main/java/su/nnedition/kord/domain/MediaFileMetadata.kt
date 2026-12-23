@@ -9,6 +9,8 @@ open class MediaFileMetadata {
     open var title: String? = null
     open var albumName: String? = null
     open var artist: String? = null
+    /** All individual track artist values; `artist` remains the legacy primary value. */
+    open var artists: List<String> = emptyList()
     open var albumArtist: String? = null
     open var discNumber: Int? = null
     open var trackNumber: Int? = null

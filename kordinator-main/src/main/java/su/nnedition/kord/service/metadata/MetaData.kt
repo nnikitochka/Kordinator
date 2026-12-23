@@ -10,6 +10,8 @@ class MetaData {
     var trackNumber: Int? = null
     var title: String? = null
     var artist: String? = null
+    /** Individual ARTIST tag values, kept separate from the legacy primary artist field. */
+    var artists: List<String> = emptyList()
     var albumArtist: String? = null
     var albumName: String? = null
     var genre: String? = null

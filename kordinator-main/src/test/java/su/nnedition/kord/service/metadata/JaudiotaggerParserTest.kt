@@ -78,4 +78,28 @@ class JaudiotaggerParserTest {
         assertNull(raw.albumArtist)
         assertEquals("Solo Artist", parser.getMetaData(copy).albumArtist)
     }
+
+    @Test
+    fun readsRepeatedArtistValuesFromMp3FlacAndOggWithoutSplittingNames() {
+        val sources = listOf(
+            "src/test/resources/MEDIAS/Music/_DIR_ Ravel/_DIR_ Ravel - Complete Piano Works/01 - Gaspard de la Nuit - i. Ondine.mp3",
+            "src/test/resources/MEDIAS/Music3/TestAlbum/01 - Aria.flac",
+            "src/test/resources/MEDIAS/Music/_DIR_ Ravel/_DIR_ Ravel - Chamber Music With Voice/01 - Sonata Violin & Cello I. Allegro.ogg",
+        )
+        val parser = JaudiotaggerParser(mock(MediaFolderService::class.java))
+
+        sources.forEachIndexed { index, source ->
+            val copy = Files.copy(Path.of(source), directory.resolve("multi-artist-$index.${source.substringAfterLast('.')}") )
+            val audio = AudioFileIO.read(copy.toFile())
+            val tag = audio.tagOrCreateAndSetDefault
+            tag.deleteField(FieldKey.ARTIST)
+            tag.addField(FieldKey.ARTIST, "First Artist")
+            tag.addField(FieldKey.ARTIST, "Guest; with punctuation")
+            audio.commit()
+
+            val metadata = parser.getRawMetaData(copy)
+            assertEquals(listOf("First Artist", "Guest; with punctuation"), metadata.artists, source)
+            assertEquals("First Artist", metadata.artist, source)
+        }
+    }
 }
