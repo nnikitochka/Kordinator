@@ -49,13 +49,14 @@ open class TagEditService(
             val track = if (data.fields?.contains("track") != false) data.track else file.trackNumber
             val changesDate = data.updateReleaseDate || data.year != null
             val artist = if (data.fields?.contains("artist") != false) data.artist.trimToNull() else file.artist
+            val changesArtist = artist != file.artist
             val album = if (data.fields?.contains("album") != false) data.album.trimToNull() else file.albumName
             val title = if (data.fields?.contains("title") != false) data.title.trimToNull() else file.title
             val genre = if (data.fields?.contains("genre") != false) data.genre.trimToNull() else file.genre
             val changesAlbumArtist = data.fields?.contains("albumArtist") == true
             val albumArtist = data.albumArtist.trimToNull()
 
-            if (!changesDate && StringUtils.equals(artist, file.artist) &&
+            if (!changesDate && !changesArtist &&
                 StringUtils.equals(album, file.albumName) &&
                 StringUtils.equals(title, file.title) &&
                 StringUtils.equals(genre, file.genre) &&
@@ -67,6 +68,7 @@ open class TagEditService(
 
             val newMetaData: MetaData = parser.getMetaData(filePath)
             newMetaData.artist = artist
+            newMetaData.updateArtist = changesArtist
             newMetaData.albumName = album
             newMetaData.title = title
             newMetaData.year = date?.year

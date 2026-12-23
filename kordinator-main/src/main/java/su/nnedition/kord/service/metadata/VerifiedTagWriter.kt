@@ -8,7 +8,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 
-/** Commits tags to a sibling copy and verifies YEAR before replacing the original. */
+/** Правит временную копию и проверяет YEAR и сохранность ARTIST перед заменой оригинала. */
 internal object VerifiedTagWriter {
     fun write(path: Path, metadata: MetaData) {
         val target = path.toRealPath()
@@ -18,7 +18,8 @@ internal object VerifiedTagWriter {
             val audio = AudioFileIO.read(temporary.toFile())
             val tag = audio.tagOrCreateAndSetDefault
             val originalDates = tag.getAll(FieldKey.YEAR).toList()
-            tag.setField(FieldKey.ARTIST, metadata.artist.orEmpty())
+            val originalArtists = if (metadata.updateArtist) null else tag.getAll(FieldKey.ARTIST).toList()
+            if (metadata.updateArtist) tag.setField(FieldKey.ARTIST, metadata.artist.orEmpty())
             tag.setField(FieldKey.ALBUM, metadata.albumName.orEmpty())
             tag.setField(FieldKey.TITLE, metadata.title.orEmpty())
             tag.setField(FieldKey.GENRE, metadata.genre.orEmpty())
@@ -36,7 +37,13 @@ internal object VerifiedTagWriter {
                 metadata.releaseDate?.let { tag.setField(FieldKey.YEAR, it.toString()) } ?: tag.deleteField(FieldKey.YEAR)
             }
             audio.commit()
-            val actual = AudioFileIO.read(temporary.toFile()).tag?.getAll(FieldKey.YEAR).orEmpty()
+            val writtenTag = AudioFileIO.read(temporary.toFile()).tag
+            if (originalArtists != null) {
+                check(writtenTag?.getAll(FieldKey.ARTIST).orEmpty() == originalArtists) {
+                    "Tag editing would change the existing ARTIST tags"
+                }
+            }
+            val actual = writtenTag?.getAll(FieldKey.YEAR).orEmpty()
             if (metadata.updateReleaseDate) {
                 val expected = metadata.releaseDate
                 check(if (expected == null) actual.all(String::isBlank)

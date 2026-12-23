@@ -12,6 +12,8 @@ class MetaData {
     var artist: String? = null
     /** Individual ARTIST tag values, kept separate from the legacy primary artist field. */
     var artists: List<String> = emptyList()
+    /** Когда исполнитель не редактируется, нужно сохранить все исходные поля ARTIST. */
+    var updateArtist: Boolean = true
     var albumArtist: String? = null
     var albumName: String? = null
     var genre: String? = null

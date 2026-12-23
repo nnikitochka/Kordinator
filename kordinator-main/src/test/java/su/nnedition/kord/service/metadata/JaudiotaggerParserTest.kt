@@ -3,6 +3,10 @@ package su.nnedition.kord.service.metadata
 import su.nnedition.kord.model.ReleaseDate
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
+import su.nnedition.kord.security.CallerContext
+import su.nnedition.kord.service.TagEditService
+import su.nnedition.kord.service.TrackTagUpdate
+import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
@@ -80,16 +84,22 @@ class JaudiotaggerParserTest {
     }
 
     @Test
-    fun readsRepeatedArtistValuesFromMp3FlacAndOggWithoutSplittingNames() {
+    fun preservesRepeatedArtistValuesWhenEditingTitleInMp3FlacAndOgg() {
         val sources = listOf(
             "src/test/resources/MEDIAS/Music/_DIR_ Ravel/_DIR_ Ravel - Complete Piano Works/01 - Gaspard de la Nuit - i. Ondine.mp3",
             "src/test/resources/MEDIAS/Music3/TestAlbum/01 - Aria.flac",
             "src/test/resources/MEDIAS/Music/_DIR_ Ravel/_DIR_ Ravel - Chamber Music With Voice/01 - Sonata Violin & Cello I. Allegro.ogg",
         )
-        val parser = JaudiotaggerParser(mock(MediaFolderService::class.java))
+        val folders = mock(MediaFolderService::class.java)
+        val folder = MusicFolder(7, directory, "Test", MusicFolder.Type.MEDIA, true, null)
+        `when`(folders.getMusicFolderById(7)).thenReturn(folder)
+        val files = mock(MediaFileService::class.java)
+        val parser = JaudiotaggerParser(folders)
+        val editor = TagEditService(MetaDataParserFactory(mutableListOf(parser)), files, folders)
+        val caller = CallerContext("editor", emptySet(), setOf(7), true)
 
         sources.forEachIndexed { index, source ->
-            val copy = Files.copy(Path.of(source), directory.resolve("multi-artist-$index.${source.substringAfterLast('.')}") )
+            val copy = Files.copy(Path.of(source), directory.resolve("multi-artist-$index.${source.substringAfterLast('.')}"))
             val audio = AudioFileIO.read(copy.toFile())
             val tag = audio.tagOrCreateAndSetDefault
             tag.deleteField(FieldKey.ARTIST)
@@ -100,6 +110,25 @@ class JaudiotaggerParserTest {
             val metadata = parser.getRawMetaData(copy)
             assertEquals(listOf("First Artist", "Guest; with punctuation"), metadata.artists, source)
             assertEquals("First Artist", metadata.artist, source)
+
+            val file = MediaFile().apply {
+                id = index
+                folderId = 7
+                path = copy.fileName.toString()
+                artist = metadata.artist
+                albumName = metadata.albumName
+                title = metadata.title
+                genre = metadata.genre
+                trackNumber = metadata.trackNumber
+                mediaType = MediaFile.MediaType.MUSIC
+            }
+            `when`(files.getMediaFile(index)).thenReturn(file)
+            `when`(files.getParentOf(file)).thenReturn(MediaFile())
+            val update = TrackTagUpdate(index, null, null, null, "New title", null, null, fields = setOf("title"))
+            assertEquals("UPDATED", editor.setTags(update, caller), source)
+            val edited = parser.getRawMetaData(copy)
+            assertEquals("New title", edited.title, source)
+            assertEquals(metadata.artists, edited.artists, source)
         }
     }
 }
