@@ -64,7 +64,7 @@ class DocumentFactory {
 
     fun createAlbumDocument(mediaFile: MediaFile, musicFolder: MusicFolder): Document = Document().apply {
         fieldId.accept(this, mediaFile.id!!)
-        fieldWords.accept(this, FieldNames.ARTIST, mediaFile.artist)
+        fieldWords.accept(this, FieldNames.ARTIST, mediaFile.albumArtist ?: mediaFile.artist)
         fieldWords.accept(this, FieldNames.ALBUM, mediaFile.albumName)
         fieldFolderPath.accept(this, musicFolder.path.toString())
     }
@@ -92,7 +92,8 @@ class DocumentFactory {
         fieldId.accept(this, mediaFile.id!!)
         fieldMediaType.accept(this, mediaFile.mediaType!!.name)
         fieldWords.accept(this, FieldNames.TITLE, mediaFile.title)
-        fieldWords.accept(this, FieldNames.ARTIST, mediaFile.artist)
+        (mediaFile.artists.ifEmpty { listOfNotNull(mediaFile.artist) })
+            .forEach { artist -> fieldWords.accept(this, FieldNames.ARTIST, artist) }
         fieldGenre.accept(this, mediaFile.genre)
         fieldYear.accept(this, FieldNames.YEAR, mediaFile.year)
         fieldFolderPath.accept(this, musicFolder.path.toString())
