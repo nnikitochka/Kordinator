@@ -13,9 +13,10 @@ import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.TrackBookmark
 import su.nnedition.kord.service.TrackBookmarkService
 import su.nnedition.kord.api.error.ApiError
-import su.nnedition.kord.api.module.track.TrackResponse
 import su.nnedition.kord.api.support.receiveJsonRequest
+import su.nnedition.kord.api.support.catalogLibraryScope
 import su.nnedition.kord.api.support.respondJson
+import su.nnedition.kord.api.support.toResponse
 
 /** Bearer-scoped resume positions and comments for the Ktor API. */
 fun Route.bookmarkRoutes(
@@ -28,7 +29,7 @@ fun Route.bookmarkRoutes(
             ApiError("unavailable", "Bookmark storage is not configured"), HttpStatusCode.ServiceUnavailable,
         )
         val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        val items = withContext(databaseDispatcher) { bookmarkService.list(user.id, user.libraryScope()) }
+        val items = withContext(databaseDispatcher) { bookmarkService.list(user.id, user.catalogLibraryScope()) }
         call.respondJson(BookmarkPage(items.map(TrackBookmark::toResponse), items.size))
     }
 
@@ -46,7 +47,7 @@ fun Route.bookmarkRoutes(
         val request = call.receiveJsonRequest<SetBookmarkRequest>("Expected non-negative positionMillis and optional comment") ?: return@put
         val saved = try {
             withContext(databaseDispatcher) {
-                bookmarkService.set(user.id, trackId, request.positionMillis, request.comment, user.libraryScope())
+                bookmarkService.set(user.id, trackId, request.positionMillis, request.comment, user.catalogLibraryScope())
             }
         } catch (failure: IllegalArgumentException) {
             return@put call.respondJson(
@@ -72,14 +73,8 @@ fun Route.bookmarkRoutes(
     }
 }
 
-private fun LocalUserPrincipal.libraryScope() = if (role == "ADMIN") null else allowedLibraryIds
-
 private fun TrackBookmark.toResponse() = BookmarkResponse(
-    track = TrackResponse(
-        track.id, track.libraryId, track.relativePath, track.title, track.artist, track.album, track.albumArtist,
-        track.durationSeconds, track.sizeBytes, track.modifiedAt?.toString(),
-        track.discNumber, track.trackNumber, track.year, track.genre, track.releaseDate?.toString(), track.accentColor,
-    ),
+    track = track.toResponse(),
     positionMillis = positionMillis,
     comment = comment,
     createdAt = createdAt.toString(),

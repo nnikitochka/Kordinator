@@ -19,7 +19,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.withContext
-import su.nnedition.kord.dao.ArtistDao
 import su.nnedition.kord.dao.MediaFileDao
 import su.nnedition.kord.audit.AuditEventRecorder
 import su.nnedition.kord.audit.AuditEventStore
@@ -112,7 +111,6 @@ fun Application.configureApiRouting(
     genreSeparators: String = ";",
     topSongsService: LastFmService? = null,
     mediaFileService: MediaFileService? = null,
-    artistDao: ArtistDao? = null,
     mediaFileDao: MediaFileDao? = null,
     captionService: CaptionService? = null,
     shareService: CatalogShareService? = null,
@@ -176,7 +174,6 @@ fun Application.configureApiRouting(
         genreSeparators = genreSeparators,
         topSongsService = topSongsService,
         mediaFileService = mediaFileService,
-        artistDao = artistDao,
         mediaFileDao = mediaFileDao,
         captionService = captionService,
         shareService = shareService,

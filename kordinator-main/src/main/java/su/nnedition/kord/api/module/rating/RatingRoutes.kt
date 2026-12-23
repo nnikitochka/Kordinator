@@ -12,7 +12,9 @@ import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
 import su.nnedition.kord.service.UserRatingService
 import su.nnedition.kord.api.error.ApiError
+import su.nnedition.kord.api.support.decodeKordinatorCatalogId
 import su.nnedition.kord.api.support.receiveJsonRequest
+import su.nnedition.kord.api.support.catalogLibraryScope
 import su.nnedition.kord.api.support.respondJson
 
 fun Route.ratingRoutes(
@@ -32,7 +34,7 @@ fun Route.ratingRoutes(
         if (trackId == null || trackId < 0) {
             return@get call.respondJson(ApiError("invalid_request", "Track ID must be a non-negative number"), HttpStatusCode.BadRequest)
         }
-        if (withContext(databaseDispatcher) { catalog.track(trackId, user.libraryScope()) } == null) {
+        if (withContext(databaseDispatcher) { catalog.track(trackId, user.catalogLibraryScope()) } == null) {
             return@get call.respond(HttpStatusCode.NotFound)
         }
         val rating = withContext(accountDispatcher) { ratingService.get(user.id, trackId) }
@@ -51,7 +53,7 @@ fun Route.ratingRoutes(
         val request = call.receiveJsonRequest<SetTrackRatingRequest>("Expected rating from 0 to 5") ?: return@put
         val saved = try {
             withContext(databaseDispatcher) {
-                ratingService.set(user.id, trackId, request.rating, user.libraryScope())
+                ratingService.set(user.id, trackId, request.rating, user.catalogLibraryScope())
             }
         } catch (failure: IllegalArgumentException) {
             return@put call.respondJson(ApiError("invalid_request", failure.message ?: "Rating is invalid"), HttpStatusCode.BadRequest)
@@ -65,9 +67,9 @@ fun Route.ratingRoutes(
         val catalog = mediaCatalog
             ?: return@get call.respondJson(ApiError("unavailable", "Track catalog is not configured"), HttpStatusCode.ServiceUnavailable)
         val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        val selector = call.parameters["id"]?.decodeCatalogId()
+        val selector = call.parameters["id"]?.decodeKordinatorCatalogId()
             ?: return@get call.respondJson(ApiError("invalid_request", "Album ID is invalid"), HttpStatusCode.BadRequest)
-        val scope = user.libraryScope()
+        val scope = user.catalogLibraryScope()
         if (withContext(databaseDispatcher) { catalog.album(selector.first, selector.second, scope) } == null) {
             return@get call.respond(HttpStatusCode.NotFound)
         }
@@ -79,28 +81,16 @@ fun Route.ratingRoutes(
         val ratingService = service
             ?: return@put call.respondJson(ApiError("unavailable", "Rating storage is not configured"), HttpStatusCode.ServiceUnavailable)
         val user = call.principal<LocalUserPrincipal>() ?: return@put call.respond(HttpStatusCode.Unauthorized)
-        val selector = call.parameters["id"]?.decodeCatalogId()
+        val selector = call.parameters["id"]?.decodeKordinatorCatalogId()
             ?: return@put call.respondJson(ApiError("invalid_request", "Album ID is invalid"), HttpStatusCode.BadRequest)
         val request = call.receiveJsonRequest<SetTrackRatingRequest>("Expected rating from 0 to 5") ?: return@put
         val saved = try {
             withContext(databaseDispatcher) {
-                ratingService.setAlbum(user.id, selector.first, selector.second, request.rating, user.libraryScope())
+                ratingService.setAlbum(user.id, selector.first, selector.second, request.rating, user.catalogLibraryScope())
             }
         } catch (failure: IllegalArgumentException) {
             return@put call.respondJson(ApiError("invalid_request", failure.message ?: "Rating is invalid"), HttpStatusCode.BadRequest)
         }
         if (saved) call.respond(HttpStatusCode.NoContent) else call.respond(HttpStatusCode.NotFound)
     }
-}
-
-private fun LocalUserPrincipal.libraryScope() = if (role == "ADMIN") null else allowedLibraryIds
-
-private fun String.decodeCatalogId(): Pair<Long, String>? = try {
-    val separator = indexOf('.')
-    if (separator < 1 || separator == lastIndex) return null
-    val libraryId = substring(0, separator).toLongOrNull()?.takeIf { it >= 0 } ?: return null
-    val name = java.util.Base64.getUrlDecoder().decode(substring(separator + 1)).toString(Charsets.UTF_8)
-    if (name.isBlank()) null else libraryId to name
-} catch (_: IllegalArgumentException) {
-    null
 }

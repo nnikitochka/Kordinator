@@ -18,7 +18,6 @@ import su.nnedition.kord.api.scanDispatcher
 import su.nnedition.kord.api.support.catalogLibraryScope
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
-import su.nnedition.kord.api.support.toCatalogTrackResponse
 import su.nnedition.kord.api.support.toResponse
 
 fun Route.shareRoutes(
@@ -58,7 +57,7 @@ fun Route.shareRoutes(
                 service.create(actor.id, request.trackIds, request.description, expiresAt, actor.catalogLibraryScope())
             }
             val tracks = withContext(scanDispatcher) { catalog.tracksByCoreIds(share.trackIds, actor.catalogLibraryScope()) }
-            call.respondJson(share.toResponse(share.token, tracks.map { it.toCatalogTrackResponse() }), HttpStatusCode.Created)
+            call.respondJson(share.toResponse(share.token, tracks.map { it.toResponse() }), HttpStatusCode.Created)
         } catch (failure: IllegalArgumentException) {
             call.respondJson(ApiError("invalid_share", failure.message ?: "Share request is invalid"), HttpStatusCode.BadRequest)
         }

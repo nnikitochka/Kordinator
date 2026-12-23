@@ -49,7 +49,8 @@ class MediaFileDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
         albums.getAlbumsByGenre(offset, count, genre, musicFolders)
     fun getSongsByGenre(genre: String, offset: Int, count: Int, musicFolders: List<MusicFolder>) =
         albums.getSongsByGenre(genre, offset, count, musicFolders)
-    fun getSongsByArtist(artist: String, offset: Int, count: Int) = albums.getSongsByArtist(artist, offset, count)
+    fun getSongsByArtist(artist: String, offset: Int, count: Int, musicFolders: List<MusicFolder>) =
+        albums.getSongsByArtist(artist, offset, count, musicFolders)
     fun getSongByArtistAndTitle(artist: String?, title: String?, musicFolders: List<MusicFolder>) =
         albums.getSongByArtistAndTitle(artist, title, musicFolders)
 

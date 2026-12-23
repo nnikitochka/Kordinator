@@ -76,11 +76,6 @@ internal fun ShareRecord.toResponse(token: String?, tracks: List<TrackResponse>)
     token,
     tracks,
 )
-internal fun CatalogTrack.toCatalogTrackResponse() = TrackResponse(
-    id, libraryId, relativePath, title, artist, album, albumArtist, durationSeconds, sizeBytes, modifiedAt?.toString(),
-    discNumber, trackNumber, year, genre, releaseDate?.toString(), accentColor, artists,
-)
-
 internal fun CatalogAlbum.toResponse() = AlbumSummaryResponse(
     kordinatorCatalogId(libraryId, name), libraryId, name, artist, year, genre, trackCount, durationSeconds, releaseDate?.toString(),
 )

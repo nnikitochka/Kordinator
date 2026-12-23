@@ -14,7 +14,7 @@ import su.nnedition.kord.api.module.share.PublicShareTrackResponse
 import su.nnedition.kord.api.scanDispatcher
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.respondPublicShareTrack
-import su.nnedition.kord.api.support.toCatalogTrackResponse
+import su.nnedition.kord.api.support.toResponse
 
 fun Route.publicRoutes(
     context: ApiContext,
@@ -37,7 +37,7 @@ fun Route.publicRoutes(
         if (tracks.size != share.trackIds.size) return@get call.respond(HttpStatusCode.NotFound)
         call.respondJson(PublicShareResponse(share.description, share.expiresAt?.toString(), tracks.map {
                     PublicShareTrackResponse(
-                        it.toCatalogTrackResponse(),
+                        it.toResponse(),
                         "/api/v1/public/shares/$token/tracks/${it.id}/stream"
                     )
         }))

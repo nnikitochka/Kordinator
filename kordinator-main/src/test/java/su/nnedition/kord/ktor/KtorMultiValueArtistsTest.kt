@@ -7,12 +7,18 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.server.testing.testApplication
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import org.mockito.Mockito
 import su.nnedition.kord.api.configureApiRouting
 import su.nnedition.kord.api.support.kordinatorCatalogId
 import su.nnedition.kord.domain.MediaFile
+import su.nnedition.kord.domain.MusicFolder
+import su.nnedition.kord.model.ReleaseDate
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
+import su.nnedition.kord.service.FavoriteService
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
+import su.nnedition.kord.service.TrackBookmarkService
+import su.nnedition.kord.service.lastfm.LastFmService
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Instant
@@ -40,7 +46,13 @@ class KtorMultiValueArtistsTest {
             assertEquals(listOf("Lead", "Guest; with punctuation"), restored.artists)
 
             val catalog = KtorCoreMediaCatalogService(dataSource, dataSource)
-            val summaries = catalog.artists(libraryId.toLong(), 100, 0).associateBy { it.name }
+            val (items, total) = catalog.artistPage(libraryId.toLong(), 100, 0)
+            val summaries = items.associateBy { it.name }
+            assertEquals(3L, total)
+            val (partial, partialTotal) = catalog.artistPage(libraryId.toLong(), 1, 1)
+            assertEquals(items.drop(1).take(1), partial)
+            assertEquals(total, partialTotal)
+            assertEquals(emptyList(), catalog.artistPage(libraryId.toLong(), 100, 0, emptySet()).first)
             assertEquals(1L, summaries.getValue("Guest; with punctuation").trackCount)
             assertEquals(0L, summaries.getValue("Guest; with punctuation").albumCount)
             assertEquals(0L, summaries.getValue("Album Owner").trackCount)
@@ -53,8 +65,45 @@ class KtorMultiValueArtistsTest {
             val auth = LocalAuthService(dataSource)
             auth.createInitialAdmin("admin", "a strong password for tests")
             val token = auth.login("admin", "a strong password for tests")!!.token
+            val admin = requireNotNull(auth.authenticate(token))
+            val favorites = FavoriteService(dataSource, catalog)
+            val bookmarks = TrackBookmarkService(dataSource, catalog)
+            val firstId = requireNotNull(first.id).toLong()
+            val albumName = requireNotNull(first.albumName)
+            assertTrue(favorites.set(admin.id, firstId, true))
+            assertTrue(favorites.setAlbum(admin.id, libraryId.toLong(), albumName, true))
+            assertTrue(bookmarks.set(admin.id, firstId, 200, null))
+
+            val restrictedId = auth.createUser("restricted", "a strong password for tests")
+            assertTrue(auth.setAllowedLibraries(restrictedId, setOf(libraryId.toLong())))
+            val restrictedToken = auth.login("restricted", "a strong password for tests")!!.token
+
+            val hiddenLibrary = MusicFolder(
+                Files.createDirectory(home.resolve("hidden")), "Hidden", MusicFolder.Type.MEDIA, true, Instant.now(),
+            )
+            runtime.mediaFolderService.createMusicFolder(hiddenLibrary)
+            val hiddenLibraryId = requireNotNull(hiddenLibrary.id)
+            val hidden = track(hiddenLibraryId, "1.mp3", "Guest; with punctuation", listOf("Guest; with punctuation"))
+            dao.createOrUpdateMediaFile(hidden) { }
+            val hiddenId = requireNotNull(hidden.id).toLong()
+
+            val recommendations = Mockito.mock(LastFmService::class.java)
+            Mockito.`when`(recommendations.getSimilarTrackIds(
+                Mockito.anyString(), Mockito.anyList(), Mockito.anyInt(), Mockito.anyList(),
+            )).thenAnswer { call ->
+                assertEquals("Guest; with punctuation", call.getArgument<String>(0))
+                assertEquals(listOf(firstId), call.getArgument<List<Long>>(1))
+                assertEquals(listOf(libraryId), call.getArgument<List<MusicFolder>>(3).map { it.id })
+                listOf(hiddenId, firstId)
+            }
             testApplication {
-                application { configureApiRouting(authService = auth, mediaCatalogService = catalog) }
+                application {
+                    configureApiRouting(
+                        authService = auth, mediaCatalogService = catalog, favoriteService = favorites,
+                        bookmarkService = bookmarks, topSongsService = recommendations,
+                        mediaFolderService = runtime.mediaFolderService,
+                    )
+                }
                 val mapper = jacksonObjectMapper()
                 val guestId = kordinatorCatalogId(libraryId.toLong(), "Guest; with punctuation")
                 val details = client.get("/api/v1/artists/$guestId") { bearerAuth(token) }
@@ -71,6 +120,28 @@ class KtorMultiValueArtistsTest {
                 val ownerJson = mapper.readTree(owner.bodyAsText())
                 assertTrue(ownerJson["tracks"].isEmpty)
                 assertEquals(listOf("Owned Album"), ownerJson["albums"].map { it["name"].asText() })
+
+                val favoriteTracks = client.get("/api/v1/favorites/tracks") { bearerAuth(token) }
+                assertEquals(200, favoriteTracks.status.value, favoriteTracks.bodyAsText())
+                assertEquals(json["tracks"][0], mapper.readTree(favoriteTracks.bodyAsText())["items"][0])
+                val bookmarkList = client.get("/api/v1/me/bookmarks") { bearerAuth(token) }
+                assertEquals(200, bookmarkList.status.value, bookmarkList.bodyAsText())
+                assertEquals(json["tracks"][0], mapper.readTree(bookmarkList.bodyAsText())["items"][0]["track"])
+                val favoriteAlbums = client.get("/api/v1/favorites/albums") { bearerAuth(token) }
+                assertEquals(200, favoriteAlbums.status.value, favoriteAlbums.bodyAsText())
+                assertEquals("2025-06-12", mapper.readTree(favoriteAlbums.bodyAsText())["items"][0]["releaseDate"].asText())
+
+                val similar = client.get("/api/v1/artists/$guestId/similar-tracks?count=2") { bearerAuth(restrictedToken) }
+                assertEquals(200, similar.status.value, similar.bodyAsText())
+                assertEquals(listOf(firstId), mapper.readTree(similar.bodyAsText())["items"].map { it["id"].asLong() })
+                val hiddenArtist = kordinatorCatalogId(hiddenLibraryId.toLong(), "Guest; with punctuation")
+                assertEquals(404, client.get("/api/v1/artists/$hiddenArtist/similar-tracks") {
+                    bearerAuth(restrictedToken)
+                }.status.value)
+                assertTrue(auth.setAllowedLibraries(restrictedId, emptySet()))
+                assertEquals(404, client.get("/api/v1/artists/$guestId/similar-tracks") {
+                    bearerAuth(restrictedToken)
+                }.status.value)
             }
         }
     }
@@ -86,7 +157,9 @@ class KtorMultiValueArtistsTest {
             this.artists = artists
             albumArtist = "Album Owner"
             albumName = "Owned Album"
-            duration = 1.0
+            year = 2025
+            releaseDate = ReleaseDate(2025, 6, 12)
+            duration = 180.0
             fileSize = 1
             parentPath = "Owned Album"
             created = now

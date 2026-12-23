@@ -10,7 +10,7 @@ import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.scanDispatcher
 import su.nnedition.kord.api.support.catalogLibraryScope
 import su.nnedition.kord.api.support.respondJson
-import su.nnedition.kord.api.support.toCatalogTrackResponse
+import su.nnedition.kord.api.support.toResponse
 
 fun Route.trackRoutes(
     context: ApiContext
@@ -39,7 +39,7 @@ fun Route.trackRoutes(
             context.mediaCatalogService.tracks(libraryId, query, limit, offset, accessibleLibraries, genre) to
                     context.mediaCatalogService.countTracks(libraryId, query, accessibleLibraries, genre)
         }
-        val tracks = requestedTracks.map { it.toCatalogTrackResponse() }
+        val tracks = requestedTracks.map { it.toResponse() }
         call.respondJson(TrackPage(tracks, tracks.size, total, limit.coerceIn(1, 200), offset.coerceAtLeast(0)))
     }
     get("/tracks/{id}") {
@@ -59,6 +59,6 @@ fun Route.trackRoutes(
             call.respond(HttpStatusCode.NotFound)
             return@get
         }
-        call.respondJson(track.toCatalogTrackResponse())
+        call.respondJson(track.toResponse())
     }
 }

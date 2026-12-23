@@ -13,12 +13,11 @@ import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.library.scan.CatalogArtist
 import su.nnedition.kord.service.FavoriteService
 import su.nnedition.kord.api.error.ApiError
-import su.nnedition.kord.api.module.artist.ArtistSummaryResponse
-import su.nnedition.kord.api.module.favorite.catalogId
-import su.nnedition.kord.api.module.favorite.libraryScope
 import su.nnedition.kord.api.module.favorite.parsePage
 import su.nnedition.kord.api.module.favorite.updateCatalogFavorite
+import su.nnedition.kord.api.support.catalogLibraryScope
 import su.nnedition.kord.api.support.respondJson
+import su.nnedition.kord.api.support.toResponse
 
 fun Route.favoriteArtistRoutes(
     favoriteService: FavoriteService?,
@@ -36,10 +35,10 @@ fun Route.favoriteArtistRoutes(
                 HttpStatusCode.BadRequest,
             )
 
-        val favorites = withContext(dispatcher) { favoriteService.artists(user.id, user.libraryScope()) }
+        val favorites = withContext(dispatcher) { favoriteService.artists(user.id, user.catalogLibraryScope()) }
         val pageItems = favorites.drop(page.second).take(page.first)
         call.respondJson(
-            FavoriteArtistPage(pageItems.map(CatalogArtist::toSummaryResponse), favorites.size, favorites.size.toLong(), page.first, page.second),
+            FavoriteArtistPage(pageItems.map(CatalogArtist::toResponse), favorites.size, favorites.size.toLong(), page.first, page.second),
         )
     }
 
@@ -50,7 +49,3 @@ fun Route.favoriteArtistRoutes(
         call.updateCatalogFavorite(favoriteService, dispatcher, favorite = false, artist = true)
     }
 }
-
-private fun CatalogArtist.toSummaryResponse() = ArtistSummaryResponse(
-    catalogId(libraryId, name), libraryId, name, albumCount, trackCount,
-)

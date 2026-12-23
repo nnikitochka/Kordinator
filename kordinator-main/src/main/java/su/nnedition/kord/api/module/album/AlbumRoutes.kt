@@ -15,7 +15,7 @@ import su.nnedition.kord.api.support.decodeKordinatorCatalogId
 import su.nnedition.kord.api.support.kordinatorCatalogId
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.toResponse
-import su.nnedition.kord.model.ReleaseDate
+import su.nnedition.kord.service.library.scan.summarizeAlbum
 import java.time.LocalDate
 import java.time.ZoneOffset
 
@@ -100,17 +100,17 @@ fun Route.albumRoutes(
             call.respond(HttpStatusCode.NotFound)
             return@get
         }
-        val date = ReleaseDate.mostCommon(tracks.map { it.releaseDate })
+        val album = summarizeAlbum(selector.first, selector.second, tracks)
         call.respondJson(
             AlbumDetailsResponse(
-                kordinatorCatalogId(selector.first, selector.second), selector.second,
-                tracks.first().albumArtist ?: tracks.first().artist,
-                date?.year,
-                tracks.firstNotNullOfOrNull { it.genre },
+                kordinatorCatalogId(album.libraryId, album.name), album.name,
+                album.artist,
+                album.year,
+                album.genre,
                 tracks.size,
-                tracks.sumOf { it.durationSeconds.toLong() },
+                album.durationSeconds,
                 tracks.map { it.toResponse() },
-                date?.toString(),
+                album.releaseDate?.toString(),
             )
         )
     }

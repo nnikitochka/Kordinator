@@ -96,10 +96,21 @@ class MediaFileDaoAlbumQueries(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper)
         )
     }
 
-    fun getSongsByArtist(artist: String, offset: Int, count: Int): List<MediaFile> = query(
-        "select ${MediaFileDaoSql.QUERY_COLUMNS} from media_file where type in (?,?) and artist=? and present order by id limit ? offset ?",
-        rowMapper, MediaFile.MediaType.MUSIC.name, MediaFile.MediaType.AUDIOBOOK.name, artist, count, offset
-    )
+    fun getSongsByArtist(artist: String, offset: Int, count: Int, musicFolders: List<MusicFolder>): List<MediaFile> {
+        if (musicFolders.isEmpty()) return emptyList()
+        return namedQuery(
+            "select ${MediaFileDaoSql.QUERY_COLUMNS} from media_file where type in (:types) and artist = :artist " +
+                "and present and folder_id in (:folders) order by id limit :count offset :offset",
+            rowMapper,
+            mapOf(
+                "types" to listOf(MediaFile.MediaType.MUSIC.name, MediaFile.MediaType.AUDIOBOOK.name),
+                "artist" to artist,
+                "folders" to MusicFolder.toIdList(musicFolders),
+                "count" to count,
+                "offset" to offset,
+            ),
+        )
+    }
 
     fun getSongByArtistAndTitle(artist: String?, title: String?, musicFolders: List<MusicFolder>): MediaFile? {
         if (musicFolders.isEmpty() || StringUtils.isBlank(title) || StringUtils.isBlank(artist)) return null

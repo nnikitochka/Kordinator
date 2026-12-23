@@ -14,10 +14,10 @@ import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.FavoriteService
 import su.nnedition.kord.service.library.scan.CatalogTrack
 import su.nnedition.kord.api.error.ApiError
-import su.nnedition.kord.api.module.favorite.libraryScope
 import su.nnedition.kord.api.module.favorite.parsePage
-import su.nnedition.kord.api.module.track.TrackResponse
+import su.nnedition.kord.api.support.catalogLibraryScope
 import su.nnedition.kord.api.support.respondJson
+import su.nnedition.kord.api.support.toResponse
 
 fun Route.favoriteTrackRoutes(
     favoriteService: FavoriteService?,
@@ -36,10 +36,10 @@ fun Route.favoriteTrackRoutes(
             HttpStatusCode.BadRequest,
         )
 
-        val scope = user.libraryScope()
+        val scope = user.catalogLibraryScope()
         val tracks = withContext(dispatcher) { favoriteService.list(user.id, page.first, page.second, scope) }
         val total = withContext(dispatcher) { favoriteService.count(user.id, scope) }
-        call.respondJson(FavoriteTrackPage(tracks.map(CatalogTrack::toTrackResponse), tracks.size, total, page.first, page.second))
+        call.respondJson(FavoriteTrackPage(tracks.map(CatalogTrack::toResponse), tracks.size, total, page.first, page.second))
     }
 
     put("/tracks/{id}/favorite") {
@@ -63,11 +63,6 @@ private suspend fun ApplicationCall.updateTrackFavorite(
     if (id == null || id < 0) {
         return respondJson(ApiError("invalid_request", "Track ID must be a non-negative number"), HttpStatusCode.BadRequest)
     }
-    val updated = withContext(dispatcher) { favoriteService.set(user.id, id, favorite, user.libraryScope()) }
+    val updated = withContext(dispatcher) { favoriteService.set(user.id, id, favorite, user.catalogLibraryScope()) }
     if (updated) respond(HttpStatusCode.NoContent) else respond(HttpStatusCode.NotFound)
 }
-
-private fun CatalogTrack.toTrackResponse() = TrackResponse(
-    id, libraryId, relativePath, title, artist, album, albumArtist, durationSeconds, sizeBytes, modifiedAt?.toString(),
-    discNumber, trackNumber, year, genre, releaseDate?.toString(), accentColor,
-)

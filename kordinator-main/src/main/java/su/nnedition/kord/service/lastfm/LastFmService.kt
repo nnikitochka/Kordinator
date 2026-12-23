@@ -40,11 +40,12 @@ class LastFmService(
     ): List<Artist> =
         recommendations().getSimilarArtists(artist!!, count, includeNotPresent, musicFolders)
 
-    fun getSimilarSongs(
-        artist: Artist?,
+    fun getSimilarTrackIds(
+        artistName: String,
+        seedTrackIds: List<Long>,
         count: Int,
-        musicFolders: List<MusicFolder>
-    ): List<MediaFile> = recommendations().getSimilarSongs(artist!!, count, musicFolders)
+        musicFolders: List<MusicFolder>,
+    ): List<Long> = recommendations().getSimilarTrackIds(artistName, seedTrackIds, count, musicFolders)
 
     fun getSimilarSongs(mediaFile: MediaFile?, count: Int, musicFolders: List<MusicFolder>): List<MediaFile> =
         recommendations().getSimilarSongs(mediaFile!!, count, musicFolders)

@@ -13,12 +13,11 @@ import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.library.scan.CatalogAlbum
 import su.nnedition.kord.service.FavoriteService
 import su.nnedition.kord.api.error.ApiError
-import su.nnedition.kord.api.module.album.AlbumSummaryResponse
-import su.nnedition.kord.api.module.favorite.catalogId
-import su.nnedition.kord.api.module.favorite.libraryScope
 import su.nnedition.kord.api.module.favorite.parsePage
 import su.nnedition.kord.api.module.favorite.updateCatalogFavorite
+import su.nnedition.kord.api.support.catalogLibraryScope
 import su.nnedition.kord.api.support.respondJson
+import su.nnedition.kord.api.support.toResponse
 
 fun Route.favoriteAlbumRoutes(
     favoriteService: FavoriteService?,
@@ -34,10 +33,10 @@ fun Route.favoriteAlbumRoutes(
                 ApiError("invalid_request", "Limit must be between 1 and 100 and offset non-negative"),
                 HttpStatusCode.BadRequest,
             )
-        val favorites = withContext(dispatcher) { favoriteService.albums(user.id, user.libraryScope()) }
+        val favorites = withContext(dispatcher) { favoriteService.albums(user.id, user.catalogLibraryScope()) }
         val pageItems = favorites.drop(page.second).take(page.first)
         call.respondJson(
-            FavoriteAlbumPage(pageItems.map(CatalogAlbum::toSummaryResponse), favorites.size, favorites.size.toLong(), page.first, page.second),
+            FavoriteAlbumPage(pageItems.map(CatalogAlbum::toResponse), favorites.size, favorites.size.toLong(), page.first, page.second),
         )
     }
 
@@ -48,7 +47,3 @@ fun Route.favoriteAlbumRoutes(
         call.updateCatalogFavorite(favoriteService, dispatcher, favorite = false, artist = false)
     }
 }
-
-internal fun CatalogAlbum.toSummaryResponse() = AlbumSummaryResponse(
-    catalogId(libraryId, name), libraryId, name, artist, year, genre, trackCount, durationSeconds,
-)

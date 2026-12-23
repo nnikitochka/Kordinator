@@ -204,7 +204,6 @@ object Kordinator {
                 settingsService.getGenreSeparators(),
                 topSongsService,
                 mediaFileService,
-                legacyGraph.artistDao,
                 legacyGraph.mediaFileDao,
                 captionService,
                 shareService,

@@ -58,10 +58,17 @@ internal class LastFmRecommendations(
         count: Int,
         includeNotPresent: Boolean,
         musicFolders: List<MusicFolder>
+    ): List<Artist> = getSimilarArtists(artist.name, count, includeNotPresent, musicFolders)
+
+    private fun getSimilarArtists(
+        artistName: String?,
+        count: Int,
+        includeNotPresent: Boolean,
+        musicFolders: List<MusicFolder>,
     ): List<Artist> {
         val result = ArrayList<Artist>()
         try {
-            val similarArtists = LastFmArtist.getSimilar(canonicalArtistName(artist.name), LAST_FM_API_KEY)
+            val similarArtists = LastFmArtist.getSimilar(canonicalArtistName(artistName), LAST_FM_API_KEY)
             for (lastFmArtist in similarArtists) {
                 val similarArtist = artistDao.getArtist(lastFmArtist.name, musicFolders)
                 if (similarArtist != null) {
@@ -78,22 +85,27 @@ internal class LastFmRecommendations(
                 }
             }
         } catch (failure: Throwable) {
-            log.warn("Failed to find similar artists for {}", artist.name, failure)
+            log.warn("Failed to find similar artists for {}", artistName, failure)
         }
         return result
     }
 
-    fun getSimilarSongs(
-        artist: Artist,
+    fun getSimilarTrackIds(
+        artistName: String,
+        seedTrackIds: List<Long>,
         count: Int,
-        musicFolders: List<MusicFolder>
-    ): List<MediaFile> {
-        val similarSongs = ArrayList(mediaFileDao.getSongsByArtist(artist.name!!, 0, 1000))
-        for (similarArtist in getSimilarArtists(artist, 100, false, musicFolders)) {
-            similarSongs.addAll(mediaFileDao.getSongsByArtist(similarArtist.name!!, 0, 1000))
+        musicFolders: List<MusicFolder>,
+    ): List<Long> {
+        if (count <= 0 || musicFolders.isEmpty()) return emptyList()
+
+        // В каталоге есть гостевые исполнители, которых старый ArtistDao не хранит.
+        val trackIds = seedTrackIds.toMutableSet()
+        val similarArtists = getSimilarArtists(artistName, 100, false, musicFolders).mapNotNull { it.name }
+        for (name in (listOf(artistName) + similarArtists).distinct()) {
+            mediaFileDao.getSongsByArtist(name, 0, 1000, musicFolders)
+                .mapNotNullTo(trackIds) { it.id?.toLong() }
         }
-        Collections.shuffle(similarSongs)
-        return similarSongs.subList(0, minOf(count, similarSongs.size))
+        return trackIds.shuffled().take(count)
     }
 
     fun getSimilarSongs(mediaFile: MediaFile, count: Int, musicFolders: List<MusicFolder>): List<MediaFile> {

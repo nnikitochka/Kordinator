@@ -6,6 +6,7 @@ import su.nnedition.kord.domain.ArtistNames
 import su.nnedition.kord.service.library.scan.CatalogAlbum
 import su.nnedition.kord.service.library.scan.CatalogArtist
 import su.nnedition.kord.service.library.scan.CatalogTrack
+import su.nnedition.kord.service.library.scan.summarizeAlbum
 import java.time.LocalDate
 import javax.sql.DataSource
 import org.apache.commons.lang3.StringUtils
@@ -196,17 +197,7 @@ class KtorCoreMediaCatalogService(
     fun album(libraryId: Long, name: String, accessibleLibraryIds: Set<Long>? = null): CatalogAlbum? {
         val tracks = tracksForAlbum(libraryId, name, accessibleLibraryIds)
         if (tracks.isEmpty()) return null
-        val date = ReleaseDate.mostCommon(tracks.map { it.releaseDate })
-        return CatalogAlbum(
-            libraryId,
-            name,
-            tracks.first().albumArtist ?: tracks.first().artist,
-            date?.year,
-            tracks.firstNotNullOfOrNull { it.genre },
-            tracks.size.toLong(),
-            tracks.sumOf { it.durationSeconds.toLong() },
-            date,
-        )
+        return summarizeAlbum(libraryId, name, tracks)
     }
 
     fun artist(libraryId: Long, name: String, accessibleLibraryIds: Set<Long>? = null): CatalogArtist? {
@@ -383,26 +374,21 @@ class KtorCoreMediaCatalogService(
         ).drop(offset.coerceAtLeast(0)).take(limit.coerceIn(1, 100))
     }
 
-    fun artists(
+    fun artistPage(
         libraryId: Long?,
         limit: Int,
         offset: Int,
         accessibleLibraryIds: Set<Long>? = null,
         prefix: String? = null,
-    ): List<CatalogArtist> {
+    ): Pair<List<CatalogArtist>, Long> {
         val folderId = libraryId?.toCoreFolderId()
+        val query = prefix?.trim()?.takeIf(String::isNotEmpty)
         val matching = catalogArtists(folderId, accessibleLibraryIds).filter {
-            prefix.isNullOrBlank() || it.name.contains(prefix.trim(), ignoreCase = true)
+            query == null || it.name.contains(query, ignoreCase = true)
         }
-        return matching.sortedWith(compareBy<CatalogArtist> { it.name.lowercase() }.thenBy { it.name }.thenBy { it.libraryId })
+        val items = matching.sortedWith(compareBy<CatalogArtist> { it.name.lowercase() }.thenBy { it.name }.thenBy { it.libraryId })
             .drop(offset.coerceAtLeast(0)).take(limit.coerceIn(1, 100))
-    }
-
-    fun countArtists(libraryId: Long?, accessibleLibraryIds: Set<Long>? = null, prefix: String? = null): Long {
-        val folderId = libraryId?.toCoreFolderId()
-        return catalogArtists(folderId, accessibleLibraryIds).count {
-            prefix.isNullOrBlank() || it.name.contains(prefix.trim(), ignoreCase = true)
-        }.toLong()
+        return items to matching.size.toLong()
     }
 
     private fun catalogArtists(folderId: Int?, accessibleLibraryIds: Set<Long>?): List<CatalogArtist> {
@@ -436,30 +422,6 @@ class KtorCoreMediaCatalogService(
         }
         return aggregates.map { (key, value) ->
             CatalogArtist(key.first.toLong(), key.second, value.albums.size.toLong(), value.tracks)
-        }
-    }
-
-    private fun artistSearchPattern(query: String): String =
-        "%" + query.lowercase().replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%"
-
-    private fun countCatalogEntries(
-        entryExpression: String,
-        entryCondition: String,
-        libraryId: Long?,
-        accessibleLibraryIds: Set<Long>?,
-    ): Long {
-        val folderId = libraryId?.toCoreFolderId()
-        val sql = "SELECT COUNT(*) FROM (SELECT folder_id, $entryExpression AS catalog_entry FROM media_file " +
-            "WHERE present AND type IN ('MUSIC', 'AUDIOBOOK') AND (? IS NULL OR folder_id = ?) " +
-            "AND $entryCondition" + libraryScope(accessibleLibraryIds) +
-            " GROUP BY folder_id, $entryExpression) catalog_entries"
-        return coreDataSource.connection.use { connection ->
-            connection.prepareStatement(sql).use { statement ->
-                statement.setObject(1, folderId)
-                statement.setObject(2, folderId)
-                bindLibraryScope(statement, 3, accessibleLibraryIds)
-                statement.executeQuery().use { rows -> rows.next(); rows.getLong(1) }
-            }
         }
     }
 

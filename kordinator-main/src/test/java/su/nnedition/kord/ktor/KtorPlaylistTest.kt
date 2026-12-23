@@ -135,7 +135,6 @@ class KtorPlaylistTest {
                 val scrobbleService = ScrobbleService(coreCatalog.mediaFileService, statusService, scrobblerService, Mockito.mock(su.nnedition.kord.service.ScrobblingSettingsService::class.java))
                 val randomSearch = Mockito.mock(SearchService::class.java)
                 val topSongs = Mockito.mock(LastFmService::class.java)
-                val artistDao = Mockito.mock(su.nnedition.kord.dao.ArtistDao::class.java)
                 val coreTrackId = mediaCatalogService.tracks(null, null, 10, 0, null).single().id
                 val coreFile = runtime.runtime.createPersistenceGraph().daos.mediaFileDao.getMediaFile(coreTrackId.toInt())
                     ?: error("Expected seeded track to be available in the media-file DAO")
@@ -143,14 +142,12 @@ class KtorPlaylistTest {
                 Mockito.`when`(coreCatalog.mediaFileService.getMediaFile("track.mp3", libraryId)).thenReturn(coreFile)
                 Mockito.`when`(randomSearch.getRandomSongs(Mockito.any(RandomSearchCriteria::class.java))).thenReturn(listOf(coreFile))
                 Mockito.`when`(topSongs.getTopSongs(Mockito.anyString(), Mockito.anyInt(), Mockito.anyList())).thenReturn(listOf(coreFile))
-                Mockito.`when`(topSongs.getSimilarSongs(
-                    Mockito.any(su.nnedition.kord.domain.Artist::class.java), Mockito.anyInt(), Mockito.anyList(),
-                )).thenReturn(listOf(coreFile))
+                Mockito.`when`(topSongs.getSimilarTrackIds(
+                    Mockito.anyString(), Mockito.anyList(), Mockito.anyInt(), Mockito.anyList(),
+                )).thenReturn(listOf(coreTrackId))
                 Mockito.`when`(topSongs.getSimilarSongs(
                     Mockito.any(su.nnedition.kord.domain.MediaFile::class.java), Mockito.anyInt(), Mockito.anyList(),
                 )).thenReturn(listOf(coreFile))
-                Mockito.`when`(artistDao.getArtist(Mockito.anyString(), Mockito.anyList()))
-                    .thenReturn(su.nnedition.kord.domain.Artist().apply { name = "Album Artist" })
                 configureExternalMetadata(topSongs)
                 val mapper = jacksonObjectMapper()
 
@@ -171,7 +168,6 @@ class KtorPlaylistTest {
                             randomSearchService = randomSearch,
                             topSongsService = topSongs,
                             mediaFileService = coreCatalog.mediaFileService,
-                            artistDao = artistDao,
                         )
                     }
 

@@ -13,7 +13,6 @@ import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.error.respondInvalidRequest
 import su.nnedition.kord.api.error.respondUnavailable
-import su.nnedition.kord.api.support.toCatalogTrackResponse
 import su.nnedition.kord.api.scanDispatcher
 import su.nnedition.kord.api.support.catalogLibraryScope
 import su.nnedition.kord.api.support.decodeKordinatorCatalogId
@@ -58,14 +57,14 @@ fun Route.searchRoutes(
                 call.respondUnavailable("Lyrics search is not configured")
                 return@get
             }
-            call.respondJson(SearchResponse(query, offset, result.first, result.second.map { it.toCatalogTrackResponse() }))
+            call.respondJson(SearchResponse(query, offset, result.first, result.second.map { it.toResponse() }))
             return@get
         }
         val (matches, total) = withContext(scanDispatcher) {
             context.mediaCatalogService.tracks(null, query, limit, offset, accessibleLibraries) to
                     context.mediaCatalogService.countTracks(null, query, accessibleLibraries)
         }
-        call.respondJson(SearchResponse(query, offset, total, matches.map { it.toCatalogTrackResponse() }))
+        call.respondJson(SearchResponse(query, offset, total, matches.map { it.toResponse() }))
     }
     get("/tracks/random") {
         val search = context.randomSearchService
@@ -151,8 +150,7 @@ fun Route.searchRoutes(
         val recommendations = context.topSongsService
         val folders = context.mediaFolderService
         val catalog = context.mediaCatalogService
-        val dao = context.artistDao
-        if (recommendations == null || folders == null || catalog == null || dao == null) {
+        if (recommendations == null || folders == null || catalog == null) {
             call.respondJson(ApiError.unavailable("Similar track lookup is not configured"), HttpStatusCode.ServiceUnavailable)
             return@get
         }
@@ -170,13 +168,13 @@ fun Route.searchRoutes(
             call.respondJson(ApiError("invalid_request", "count must be between 0 and 500"), HttpStatusCode.BadRequest)
             return@get
         }
-        val performerTracks = withContext(scanDispatcher) { catalog.tracksForArtist(artist.first, artist.second, scope) }
-        val ownedTracks = if (performerTracks.isEmpty()) {
-            withContext(scanDispatcher) { catalog.tracksForAlbumOwner(artist.first, artist.second, scope) }
-        } else {
-            emptyList()
+        val performerTracks = withContext(scanDispatcher) {
+            catalog.tracksForArtist(artist.first, artist.second, scope)
         }
-        if (performerTracks.isEmpty() && ownedTracks.isEmpty()) {
+        val exists = performerTracks.isNotEmpty() || withContext(scanDispatcher) {
+            catalog.tracksForAlbumOwner(artist.first, artist.second, scope).isNotEmpty()
+        }
+        if (!exists) {
             call.respond(HttpStatusCode.NotFound)
             return@get
         }
@@ -186,13 +184,11 @@ fun Route.searchRoutes(
                 id != null && (scope == null || id in scope)
             }
         }
-        val coreArtist = withContext(scanDispatcher) { dao.getArtist(artist.second, allowedFolders) }
-                ?: return@get call.respond(HttpStatusCode.NotFound)
-        val similar = withContext(scanDispatcher) {
-            recommendations.getSimilarSongs(coreArtist, count, allowedFolders)
-        }
         val tracks = withContext(scanDispatcher) {
-            catalog.tracksByCoreIds(similar.map { it.id!!.toLong() }, scope)
+            val folderIds = allowedFolders.mapNotNull { it.id?.toLong() }.toSet()
+            val seedTrackIds = performerTracks.filter { it.libraryId in folderIds }.map { it.id }
+            val similarIds = recommendations.getSimilarTrackIds(artist.second, seedTrackIds, count, allowedFolders)
+            catalog.tracksByCoreIds(similarIds, scope)
         }
         call.respondJson(SimilarTrackPage(artist.second, tracks.map { it.toResponse() }, tracks.size))
     }

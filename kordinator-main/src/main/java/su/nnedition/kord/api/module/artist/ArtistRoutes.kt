@@ -9,14 +9,13 @@ import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.error.respondInvalidRequest
 import su.nnedition.kord.api.error.respondUnavailable
-import su.nnedition.kord.api.module.album.AlbumSummaryResponse
 import su.nnedition.kord.api.scanDispatcher
 import su.nnedition.kord.api.support.catalogLibraryScope
 import su.nnedition.kord.api.support.decodeKordinatorCatalogId
 import su.nnedition.kord.api.support.kordinatorCatalogId
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.toResponse
-import su.nnedition.kord.model.ReleaseDate
+import su.nnedition.kord.service.library.scan.summarizeAlbum
 
 fun Route.artistRoutes(
     context: ApiContext
@@ -47,11 +46,8 @@ fun Route.artistRoutes(
             call.respond(HttpStatusCode.NotFound)
             return@get
         }
-        val artists = withContext(scanDispatcher) {
-            context.mediaCatalogService.artists(libraryId, limit, offset, accessibleLibraries, prefix)
-        }
-        val total = withContext(scanDispatcher) {
-            context.mediaCatalogService.countArtists(libraryId, accessibleLibraries, prefix)
+        val (artists, total) = withContext(scanDispatcher) {
+            context.mediaCatalogService.artistPage(libraryId, limit, offset, accessibleLibraries, prefix)
         }
         call.respondJson(ArtistPage(artists.map { it.toResponse() }, artists.size, total, limit, offset))
     }
@@ -121,18 +117,7 @@ fun Route.artistRoutes(
         val albums = ownedTracks.asSequence()
             .mapNotNull { track -> track.album?.takeIf(String::isNotBlank)?.let { it to track } }
             .groupBy({ it.first }, { it.second })
-            .map { (name, albumTracks) ->
-                val date = ReleaseDate.mostCommon(albumTracks.map { it.releaseDate })
-                AlbumSummaryResponse(
-                    kordinatorCatalogId(selector.first, name), selector.first, name,
-                    albumTracks.first().albumArtist ?: albumTracks.first().artist,
-                    date?.year,
-                    albumTracks.firstNotNullOfOrNull { it.genre },
-                    albumTracks.size.toLong(),
-                    albumTracks.sumOf { it.durationSeconds.toLong() },
-                    date?.toString(),
-                )
-            }
+            .map { (name, albumTracks) -> summarizeAlbum(selector.first, name, albumTracks).toResponse() }
             .sortedBy { it.name.lowercase() }
 
         call.respondJson(
