@@ -17,6 +17,12 @@ class JdbcHelper(dataSource: DataSource, transactionManager: TransactionManager)
     private val dataSource: DataSource = Objects.requireNonNull(dataSource, "dataSource")
     private val transactionManager: TransactionManager = Objects.requireNonNull(transactionManager, "transactionManager")
 
+    init {
+        require(this.dataSource === this.transactionManager.getDataSource()) {
+            "JdbcHelper and its transaction manager must own the same DataSource"
+        }
+    }
+
     constructor(dataSource: DataSource) : this(dataSource, TransactionManager(dataSource))
 
     fun getDataSource(): DataSource = dataSource

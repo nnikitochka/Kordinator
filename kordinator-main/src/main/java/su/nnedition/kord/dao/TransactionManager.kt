@@ -7,22 +7,26 @@ import java.util.Objects
 import java.util.function.Consumer
 import javax.sql.DataSource
 
-/** Независимый от фреймворка менеджер транзакций с поддержкой привязанных к потоку соединений и вложенных транзакций. */
+/**
+ * Менеджер транзакций конкретного источника данных; соединения привязаны к экземпляру менеджера и потоку.
+ * Вложенная REQUIRED присоединяется только к этому менеджеру; действия выполняются синхронно в одном потоке.
+ */
 class TransactionManager(dataSource: DataSource?) {
     private val dataSource: DataSource = Objects.requireNonNull(dataSource, "dataSource")!!
+    private val currentTransaction = ThreadLocal<TransactionState>()
 
     fun getDataSource(): DataSource = dataSource
 
     @Throws(SQLException::class)
     fun getConnection(): Connection {
-        val state = CURRENT_TRANSACTION.get()
+        val state = currentTransaction.get()
         if (state != null && !state.connection.isClosed) return state.connection
         return dataSource.connection
     }
 
     fun releaseConnection(connection: Connection?) {
         if (connection == null) return
-        val state = CURRENT_TRANSACTION.get()
+        val state = currentTransaction.get()
         if (state != null && connection === state.connection) return
         try {
             connection.close()
@@ -50,7 +54,7 @@ class TransactionManager(dataSource: DataSource?) {
     }
 
     fun <T> execute(definition: TransactionDefinition, action: TransactionCallback<T>): T {
-        val parent = CURRENT_TRANSACTION.get()
+        val parent = currentTransaction.get()
         if (parent != null && definition.propagation == PROPAGATION_REQUIRED) {
             val status = TransactionStatus(false)
             try {
@@ -76,7 +80,7 @@ class TransactionManager(dataSource: DataSource?) {
             }
 
             val state = TransactionState(connection, parent)
-            CURRENT_TRANSACTION.set(state)
+            currentTransaction.set(state)
             val status = TransactionStatus(true)
             val result = action.doInTransaction(status)
 
@@ -90,7 +94,7 @@ class TransactionManager(dataSource: DataSource?) {
             }
             throw propagate("Transaction failed", failure)
         } finally {
-            CURRENT_TRANSACTION.set(parent)
+            if (parent == null) currentTransaction.remove() else currentTransaction.set(parent)
             connection?.let { conn ->
                 try {
                     if (definition.isolationLevel != ISOLATION_DEFAULT && originalIsolation != ISOLATION_DEFAULT) {
@@ -134,7 +138,6 @@ class TransactionManager(dataSource: DataSource?) {
 
     companion object {
         private val LOG = LoggerFactory.getLogger(TransactionManager::class.java)
-        private val CURRENT_TRANSACTION = ThreadLocal<TransactionState>()
 
         const val ISOLATION_DEFAULT = -1
         const val ISOLATION_READ_COMMITTED = Connection.TRANSACTION_READ_COMMITTED
