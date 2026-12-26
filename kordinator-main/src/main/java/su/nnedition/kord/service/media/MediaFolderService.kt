@@ -1,7 +1,7 @@
 package su.nnedition.kord.service.media
 
-import su.nnedition.kord.dao.MediaFileDao
-import su.nnedition.kord.dao.MusicFolderDao
+import su.nnedition.kord.repository.media.MediaFileRepository
+import su.nnedition.kord.repository.media.MusicFolderRepository
 import su.nnedition.kord.domain.MusicFolder
 import org.apache.commons.io.FilenameUtils
 import org.apache.commons.lang3.tuple.Triple
@@ -16,8 +16,8 @@ import javax.cache.CacheManager
 
 /** Координирует доступ к музыкальным папкам, изменения иерархии и связанную с ними инвалидацию кэша. */
 class MediaFolderService @JvmOverloads constructor(
-    private val musicFolderDao: MusicFolderDao,
-    private val mediaFileDao: MediaFileDao,
+    private val musicFolderDao: MusicFolderRepository,
+    private val mediaFileDao: MediaFileRepository,
     private val cacheManager: CacheManager? = null,
 ) {
     private var cachedMusicFolders: List<MusicFolder>? = null

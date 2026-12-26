@@ -1,8 +1,8 @@
 package su.nnedition.kord.service.search
 
-import su.nnedition.kord.dao.AlbumDao
-import su.nnedition.kord.dao.ArtistDao
-import su.nnedition.kord.dao.MediaFileDao
+import su.nnedition.kord.repository.media.AlbumRepository
+import su.nnedition.kord.repository.media.ArtistRepository
+import su.nnedition.kord.repository.media.MediaFileRepository
 import su.nnedition.kord.domain.Album
 import su.nnedition.kord.domain.Artist
 import su.nnedition.kord.domain.MediaFile
@@ -34,9 +34,9 @@ import java.util.stream.Collectors
 class IndexManager @JvmOverloads constructor(
     private val analyzerFactory: AnalyzerFactory,
     private val documentFactory: DocumentFactory,
-    private val mediaFileDao: MediaFileDao,
-    private val artistDao: ArtistDao,
-    private val albumDao: AlbumDao,
+    private val mediaFileDao: MediaFileRepository,
+    private val artistDao: ArtistRepository,
+    private val albumDao: AlbumRepository,
     home: Path,
     lyricsReader: LyricsFileReader = LyricsFileReader(),
     lyricsMetadataDao: LyricsMetadataRepository? = null,

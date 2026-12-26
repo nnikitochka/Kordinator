@@ -1,6 +1,6 @@
 package su.nnedition.kord.service.media
 
-import su.nnedition.kord.dao.MediaFileDao
+import su.nnedition.kord.repository.media.MediaFileRepository
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.util.FileUtil
@@ -93,7 +93,7 @@ internal class MediaFileLookup(
             return mediaFile
         }
 
-        if (mediaFile.getVersion() >= MediaFileDao.VERSION &&
+        if (mediaFile.getVersion() >= MediaFileRepository.METADATA_VERSION &&
             !service.settingsService.getFullScan() &&
             mediaFile.changed!!.compareTo(FileUtil.lastModified(mediaFile.getFullPath(actualFolder.path))) > -1
         ) {

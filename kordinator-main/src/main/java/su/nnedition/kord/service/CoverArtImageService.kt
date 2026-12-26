@@ -7,8 +7,8 @@ import su.nnedition.kord.controller.cover.request.CoverArtRequest
 import su.nnedition.kord.controller.cover.request.MediaFileCoverArtRequest
 import su.nnedition.kord.controller.cover.request.PlaylistCoverArtRequest
 import su.nnedition.kord.controller.cover.request.VideoCoverArtRequest
-import su.nnedition.kord.dao.AlbumDao
-import su.nnedition.kord.dao.ArtistDao
+import su.nnedition.kord.repository.media.AlbumRepository
+import su.nnedition.kord.repository.media.ArtistRepository
 import su.nnedition.kord.domain.CoverArt
 import su.nnedition.kord.domain.CoverArtScheme
 import su.nnedition.kord.domain.MediaFile
@@ -48,8 +48,8 @@ class CoverArtImageService(
     private val transcodingService: TranscodingService,
     private val settingsService: SettingsService,
     @JvmField val playlistService: PlaylistService,
-    private val artistDao: ArtistDao,
-    private val albumDao: AlbumDao,
+    private val artistDao: ArtistRepository,
+    private val albumDao: AlbumRepository,
     private val jaudiotaggerParser: JaudiotaggerParser,
 ) {
     private lateinit var semaphore: Semaphore

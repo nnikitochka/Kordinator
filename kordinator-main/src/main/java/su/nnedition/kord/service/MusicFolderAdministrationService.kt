@@ -4,9 +4,9 @@ import su.nnedition.kord.service.library.LibraryAdministrationService
 import su.nnedition.kord.service.media.MediaScannerService
 import su.nnedition.kord.command.MusicFolderSettingsCommand
 import su.nnedition.kord.command.MusicFolderSettingsCommand.MusicFolderInfo
-import su.nnedition.kord.dao.AlbumDao
-import su.nnedition.kord.dao.ArtistDao
-import su.nnedition.kord.dao.MediaFileDao
+import su.nnedition.kord.repository.media.AlbumRepository
+import su.nnedition.kord.repository.media.ArtistRepository
+import su.nnedition.kord.repository.media.MediaFileRepository
 import su.nnedition.kord.domain.MediaLibraryStatistics
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.service.media.MediaFolderService
@@ -19,9 +19,9 @@ class MusicFolderAdministrationService(
     private val settingsService: SettingsService,
     private val mediaScannerService: MediaScannerService,
     private val mediaFolderService: MediaFolderService,
-    private val artistDao: ArtistDao,
-    private val albumDao: AlbumDao,
-    private val mediaFileDao: MediaFileDao,
+    private val artistDao: ArtistRepository,
+    private val albumDao: AlbumRepository,
+    private val mediaFileDao: MediaFileRepository,
     private val indexManager: IndexManager,
     private val coverArtService: CoverArtService,
 ) {

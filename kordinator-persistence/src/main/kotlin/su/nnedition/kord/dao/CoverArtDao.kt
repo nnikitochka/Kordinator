@@ -1,5 +1,7 @@
 package su.nnedition.kord.dao
 
+import su.nnedition.kord.repository.media.CoverArtRepository
+
 import su.nnedition.kord.domain.CoverArt
 import su.nnedition.kord.domain.CoverArt.EntityType
 import java.sql.ResultSet
@@ -7,7 +9,7 @@ import java.sql.Timestamp
 import java.time.Instant
 
 /** Сохраняет пути обложек, принадлежность, временные отметки и вычисленные акцентные цвета. */
-class CoverArtDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
+class CoverArtDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper), CoverArtRepository {
     private val rowMapper = CoverArtRowMapper()
 
     @Throws(Exception::class)
@@ -15,32 +17,32 @@ class CoverArtDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
         registerInserts("cover_art", null, COLUMNS.split(", "), CoverArt::class.java)
     }
 
-    fun upsert(art: CoverArt) {
+    override fun upsert(art: CoverArt) {
         inTransaction(TransactionManager.ISOLATION_READ_COMMITTED) {
             if (update(art) == 0) insert("cover_art", art)
         }
     }
 
-    fun update(art: CoverArt): Int = update(
+    override fun update(art: CoverArt): Int = update(
         "update cover_art set path=?, folder_id=?, overridden=?, updated=?, accent_color=? " +
             "where entity_id=? and entity_type=?",
         art.path, art.folderId, art.overridden, art.updated, art.accentColor, art.entityId, art.entityType!!.toString()
     )
 
-    fun get(type: EntityType?, id: Int): CoverArt? = queryOne(
+    override fun get(type: EntityType?, id: Int): CoverArt? = queryOne(
         "select * from cover_art where entity_id=? and entity_type=?", rowMapper, id, type
     )
 
     /** Возвращает сохранённые строки с отсутствующим или ещё не вычисленным акцентным цветом. */
-    fun getCoverArtWithoutAccentColor(): List<CoverArt> = query(
+    override fun getCoverArtWithoutAccentColor(): List<CoverArt> = query(
         "select * from cover_art where accent_color is null", rowMapper
     )
 
-    fun delete(type: EntityType?, id: Int) {
+    override fun delete(type: EntityType?, id: Int) {
         update("delete from cover_art where entity_id=? and entity_type=?", id, type)
     }
 
-    fun expunge() {
+    override fun expunge() {
         inTransaction(TransactionManager.ISOLATION_READ_COMMITTED) {
             update("delete from cover_art where entity_type='MEDIA_FILE' and entity_id in " +
                 "(select ca.entity_id from cover_art ca left join media_file m on ca.entity_id=m.id " +

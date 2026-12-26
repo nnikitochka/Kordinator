@@ -1,7 +1,7 @@
 package su.nnedition.kord.service.media
 
-import su.nnedition.kord.dao.AlbumDao
-import su.nnedition.kord.dao.ArtistDao
+import su.nnedition.kord.repository.media.AlbumRepository
+import su.nnedition.kord.repository.media.ArtistRepository
 import su.nnedition.kord.domain.Album
 import su.nnedition.kord.domain.Artist
 import su.nnedition.kord.domain.CoverArt
@@ -21,8 +21,8 @@ internal class MediaLibraryScanEntities(
     private val settingsService: SettingsService,
     private val mediaFileService: MediaFileService,
     private val coverArtService: CoverArtService,
-    private val albumDao: AlbumDao,
-    private val artistDao: ArtistDao
+    private val albumDao: AlbumRepository,
+    private val artistDao: ArtistRepository
 ) {
     fun updateGenres(file: MediaFile, genres: Genres) {
         val genre = file.genre ?: return

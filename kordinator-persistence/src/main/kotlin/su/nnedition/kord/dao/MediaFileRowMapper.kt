@@ -6,7 +6,7 @@ import su.nnedition.kord.domain.MediaFile
 import java.sql.ResultSet
 
 /** Преобразователь строк JDBC для полной проекции медиафайла. */
-class MediaFileRowMapper : RowMapper<MediaFile> {
+internal class MediaFileRowMapper : RowMapper<MediaFile> {
     override fun mapRow(rs: ResultSet, rowNum: Int): MediaFile = MediaFile(
         rs.getInt("id"),
         rs.getString("path"),

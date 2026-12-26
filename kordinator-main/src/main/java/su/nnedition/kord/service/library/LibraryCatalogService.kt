@@ -1,11 +1,11 @@
 package su.nnedition.kord.service.library
 
-import su.nnedition.kord.dao.MediaFileDao
+import su.nnedition.kord.repository.media.MediaFileRepository
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.service.media.MediaFolderService
 
 class LibraryCatalogService(
-    private val files: MediaFileDao,
+    private val files: MediaFileRepository,
     private val folders: MediaFolderService,
 ) {
     fun audioTrackCount(folderId: Int): Int = files.getAudioTrackCount(folderId)

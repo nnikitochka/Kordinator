@@ -1,5 +1,7 @@
 package su.nnedition.kord.dao
 
+import su.nnedition.kord.repository.media.ArtistRepository
+
 import su.nnedition.kord.domain.Artist
 import su.nnedition.kord.domain.MusicFolder
 import java.sql.ResultSet
@@ -7,14 +9,14 @@ import java.sql.Timestamp
 import java.time.Instant
 
 /** Предоставляет операции базы данных для исполнителей. */
-class ArtistDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
+class ArtistDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper), ArtistRepository {
     private val rowMapper = ArtistRowMapper()
 
-    fun getArtist(artistName: String): Artist? = queryOne(
+    override fun getArtist(artistName: String): Artist? = queryOne(
         "select $QUERY_COLUMNS from artist where name=?", rowMapper, artistName
     )
 
-    fun getArtist(artistName: String, musicFolders: List<MusicFolder>): Artist? {
+    override fun getArtist(artistName: String, musicFolders: List<MusicFolder>): Artist? {
         if (musicFolders.isEmpty()) return null
         return namedQueryOne(
             "select $QUERY_COLUMNS from artist where name = :name and folder_id in (:folders)",
@@ -23,11 +25,11 @@ class ArtistDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
         )
     }
 
-    fun getArtist(id: Int): Artist? = queryOne(
+    override fun getArtist(id: Int): Artist? = queryOne(
         "select $QUERY_COLUMNS from artist where id=?", rowMapper, id
     )
 
-    fun createOrUpdateArtist(artist: Artist) {
+    override fun createOrUpdateArtist(artist: Artist) {
         inTransaction(TransactionManager.ISOLATION_READ_COMMITTED) {
             val updated = update(
                 "update artist set album_count=?, last_scanned=?, present=?, folder_id=? where name=?",
@@ -43,7 +45,7 @@ class ArtistDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
         }
     }
 
-    fun getAlphabetialArtists(offset: Int, count: Int, musicFolders: List<MusicFolder>): List<Artist> {
+    override fun getAlphabetialArtists(offset: Int, count: Int, musicFolders: List<MusicFolder>): List<Artist> {
         if (musicFolders.isEmpty()) return emptyList()
         return namedQuery(
             "select $QUERY_COLUMNS from artist where present and folder_id in (:folders) " +
@@ -53,7 +55,7 @@ class ArtistDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
         )
     }
 
-    fun getStarredArtists(
+    override fun getStarredArtists(
         offset: Int,
         count: Int,
         username: String,
@@ -70,30 +72,30 @@ class ArtistDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
         )
     }
 
-    fun markPresent(artistName: String, lastScanned: Instant) {
+    override fun markPresent(artistName: String, lastScanned: Instant) {
         update("update artist set present=?, last_scanned = ? where name=?", true, lastScanned, artistName)
     }
 
-    fun markNonPresent(lastScanned: Instant) {
+    override fun markNonPresent(lastScanned: Instant) {
         update("update artist set present=false where last_scanned < ? and present", lastScanned)
     }
 
-    fun getExpungeCandidates(): List<Int> = queryForInts("select id from artist where not present")
+    override fun getExpungeCandidates(): List<Int> = queryForInts("select id from artist where not present")
 
-    fun expunge() {
+    override fun expunge() {
         update("delete from artist where not present")
     }
 
-    fun starArtist(artistId: Int, username: String) {
+    override fun starArtist(artistId: Int, username: String) {
         unstarArtist(artistId, username)
         update("insert into starred_artist(artist_id, username, created) values (?,?,?)", artistId, username, Instant.now())
     }
 
-    fun unstarArtist(artistId: Int, username: String) {
+    override fun unstarArtist(artistId: Int, username: String) {
         update("delete from starred_artist where artist_id=? and username=?", artistId, username)
     }
 
-    fun getArtistStarredDate(artistId: Int, username: String): Instant? = queryForInstant(
+    override fun getArtistStarredDate(artistId: Int, username: String): Instant? = queryForInstant(
         "select created from starred_artist where artist_id=? and username=?", null, artistId, username
     )
 

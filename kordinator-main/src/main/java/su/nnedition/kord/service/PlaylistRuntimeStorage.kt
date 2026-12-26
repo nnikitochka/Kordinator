@@ -1,14 +1,14 @@
 package su.nnedition.kord.service
 
 import su.nnedition.kord.domain.playlist.UserPlaylist
-import su.nnedition.kord.dao.MediaFileDao
+import su.nnedition.kord.repository.media.MediaFileRepository
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.Playlist
 
 /** Проекция для совместимости с базовой средой выполнения; записи плейлистов и упорядоченные треки находятся в хранилище Kordinator. */
 open class PlaylistRuntimeStorage(
     private val playlists: UserPlaylistService,
-    private val mediaFiles: MediaFileDao,
+    private val mediaFiles: MediaFileRepository,
 ) {
     open fun get(id: Int): Playlist? = project(id.toLong())
 

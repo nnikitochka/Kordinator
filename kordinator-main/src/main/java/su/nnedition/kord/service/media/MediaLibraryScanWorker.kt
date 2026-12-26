@@ -2,8 +2,8 @@ package su.nnedition.kord.service.media
 
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
-import su.nnedition.kord.dao.AlbumDao
-import su.nnedition.kord.dao.ArtistDao
+import su.nnedition.kord.repository.media.AlbumRepository
+import su.nnedition.kord.repository.media.ArtistRepository
 import su.nnedition.kord.service.CoverArtService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.search.IndexManager
@@ -17,8 +17,8 @@ internal class MediaLibraryScanWorker(
     private val indexManager: IndexManager,
     private val settingsService: SettingsService,
     coverArtService: CoverArtService,
-    albumDao: AlbumDao,
-    artistDao: ArtistDao,
+    albumDao: AlbumRepository,
+    artistDao: ArtistRepository,
     private val scanCount: AtomicInteger
 ) {
     private val entities = MediaLibraryScanEntities(settingsService, mediaFileService, coverArtService, albumDao, artistDao)

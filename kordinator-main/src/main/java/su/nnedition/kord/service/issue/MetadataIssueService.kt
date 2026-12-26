@@ -6,7 +6,7 @@ import org.jaudiotagger.tag.Tag
 import su.nnedition.kord.domain.metadata.MetadataIssueType
 import su.nnedition.kord.domain.metadata.MetadataIssuePage
 import su.nnedition.kord.domain.metadata.MetadataIssue
-import su.nnedition.kord.dao.MediaFileDao
+import su.nnedition.kord.repository.media.MediaFileRepository
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.model.ReleaseDate
@@ -16,7 +16,7 @@ import java.nio.file.Path
 
 /** Выявляет проблемы с метаданными по исходным тегам, не считая подстановки сканера явно заданными тегами. */
 class MetadataIssueService(
-    private val mediaFileDao: MediaFileDao,
+    private val mediaFileDao: MediaFileRepository,
     private val mediaFolderService: MediaFolderService,
 ) {
     fun findIssues(libraryId: Int?, type: MetadataIssueType?, limit: Int, offset: Int): MetadataIssuePage {

@@ -6,7 +6,7 @@ import su.nnedition.kord.domain.RandomSearchCriteria
 import java.time.Instant
 
 /** Запросы пользовательского избранного и случайных песен. */
-class MediaFileDaoUserQueries(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
+internal class MediaFileDaoUserQueries(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
     private val rowMapper = MediaFileRowMapper()
 
     fun getStarredAlbums(offset: Int, count: Int, username: String, musicFolders: List<MusicFolder>): List<MediaFile> =

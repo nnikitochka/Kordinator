@@ -8,7 +8,7 @@ import java.time.Instant
 import java.util.function.Consumer
 
 /** Записывает метаданные медиафайлов и применяет изменения состояния их наличия по результатам сканирования. */
-class MediaFileDaoMutation(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
+internal class MediaFileDaoMutation(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
     fun createOrUpdateMediaFile(file: MediaFile, preInsertionCallback: Consumer<MediaFile>) {
         inTransaction(TransactionManager.ISOLATION_READ_COMMITTED) {
             val hasId = file.id != null

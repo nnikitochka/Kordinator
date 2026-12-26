@@ -1,5 +1,7 @@
 package su.nnedition.kord.dao
 
+import su.nnedition.kord.repository.media.MusicFolderRepository
+
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
 import org.apache.commons.lang3.EnumUtils
@@ -11,31 +13,31 @@ import java.sql.ResultSet
 import java.sql.SQLException
 
 /** Предоставляет операции базы данных для музыкальных папок. */
-open class MusicFolderDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
+open class MusicFolderDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper), MusicFolderRepository {
     @Throws(Exception::class)
     open fun register() {
         registerInserts("music_folder", "id", INSERT_COLUMNS.split(", "), MusicFolder::class.java)
     }
 
     /** Возвращает все неудалённые музыкальные папки. */
-    open fun getAllMusicFolders(): List<MusicFolder> = query(
+    override fun getAllMusicFolders(): List<MusicFolder> = query(
         "select $QUERY_COLUMNS from music_folder where id >= 0",
         MUSICFOLDER_ROW_MAPPER,
     )
 
-    open fun getDeletedMusicFolders(): List<MusicFolder> = query(
+    override fun getDeletedMusicFolders(): List<MusicFolder> = query(
         "select $QUERY_COLUMNS from music_folder where id < 0",
         MUSICFOLDER_ROW_MAPPER,
     )
 
     /** Возвращает папку по пути [path] или null, если папки с таким путём нет. */
-    open fun getMusicFolderForPath(path: String): MusicFolder? = queryOne(
+    override fun getMusicFolderForPath(path: String): MusicFolder? = queryOne(
         "select $QUERY_COLUMNS from music_folder where path = ?",
         MUSICFOLDER_ROW_MAPPER,
         path,
     )
 
-    open fun createMusicFolder(musicFolder: MusicFolder) {
+    override fun createMusicFolder(musicFolder: MusicFolder) {
         inTransaction(TransactionManager.ISOLATION_READ_COMMITTED) {
             if (getMusicFolderForPath(musicFolder.path.toString()) == null) {
                 val id = insert("music_folder", musicFolder)
@@ -49,20 +51,20 @@ open class MusicFolderDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
         }
     }
 
-    open fun deleteMusicFolder(id: Int?) {
+    override fun deleteMusicFolder(id: Int?) {
         update("delete from music_folder where id=?", id)
         LOG.info("Deleted music folder with ID {}", id)
     }
 
-    open fun expungeMusicFolders() {
+    override fun expungeMusicFolders() {
         update("delete from music_folder where id < 0")
     }
 
-    open fun updateMusicFolderId(oldId: Int?, newId: Int?) {
+    override fun updateMusicFolderId(oldId: Int?, newId: Int?) {
         update("update music_folder set id=? where id=?", newId, oldId)
     }
 
-    open fun reassignChildren(from: MusicFolder, to: MusicFolder) {
+    override fun reassignChildren(from: MusicFolder, to: MusicFolder) {
         inTransaction(TransactionManager.ISOLATION_READ_COMMITTED) {
             if (to.path.nameCount > from.path.nameCount) {
                 reassignAncestorToDescendant(from, to)
@@ -73,7 +75,7 @@ open class MusicFolderDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
         }
     }
 
-    open fun updateMusicFolder(musicFolder: MusicFolder) {
+    override fun updateMusicFolder(musicFolder: MusicFolder) {
         update(
             "update music_folder set path=?, name=?, type=?, enabled=?, changed=? where id=?",
             musicFolder.path.toString(),
@@ -85,14 +87,14 @@ open class MusicFolderDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
         )
     }
 
-    open fun getMusicFoldersForUser(username: String): List<MusicFolder> = query(
+    override fun getMusicFoldersForUser(username: String): List<MusicFolder> = query(
         "select ${prefix(QUERY_COLUMNS, "music_folder")} from music_folder, music_folder_user " +
             "where music_folder.id = music_folder_user.music_folder_id and music_folder.id >= 0 and music_folder_user.username = ?",
         MUSICFOLDER_ROW_MAPPER,
         username,
     )
 
-    open fun setMusicFoldersForUser(username: String, musicFolderIds: Collection<Int>) {
+    override fun setMusicFoldersForUser(username: String, musicFolderIds: Collection<Int>) {
         inTransaction(TransactionManager.ISOLATION_READ_COMMITTED) {
             update("delete from music_folder_user where username = ?", username)
             for (musicFolderId in musicFolderIds) {

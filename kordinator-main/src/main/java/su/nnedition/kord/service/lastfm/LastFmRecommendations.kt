@@ -3,8 +3,8 @@ package su.nnedition.kord.service.lastfm
 import de.umass.lastfm.Artist as LastFmArtist
 import de.umass.lastfm.Track
 import org.apache.commons.lang.StringUtils
-import su.nnedition.kord.dao.ArtistDao
-import su.nnedition.kord.dao.MediaFileDao
+import su.nnedition.kord.repository.media.ArtistRepository
+import su.nnedition.kord.repository.media.MediaFileRepository
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.service.media.MediaFileService
@@ -14,9 +14,9 @@ import java.util.Collections
 
 /** Сопоставляет рекомендации Last.fm с доступными элементами локальной библиотеки. */
 internal class LastFmRecommendations(
-    private val mediaFileDao: MediaFileDao,
+    private val mediaFileDao: MediaFileRepository,
     private val mediaFileService: MediaFileService,
-    private val artistDao: ArtistDao
+    private val artistDao: ArtistRepository
 ) {
     fun getSimilarArtists(
         mediaFile: MediaFile?,
@@ -98,7 +98,7 @@ internal class LastFmRecommendations(
     ): List<Long> {
         if (count <= 0 || musicFolders.isEmpty()) return emptyList()
 
-        // В каталоге есть гостевые исполнители, которых старый ArtistDao не хранит.
+        // В каталоге есть гостевые исполнители, которых старый ArtistRepository не хранит.
         val trackIds = seedTrackIds.toMutableSet()
         val similarArtists = getSimilarArtists(artistName, 100, false, musicFolders).mapNotNull { it.name }
         for (name in (listOf(artistName) + similarArtists).distinct()) {

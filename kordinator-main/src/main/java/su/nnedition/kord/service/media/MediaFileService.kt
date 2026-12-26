@@ -1,7 +1,7 @@
 package su.nnedition.kord.service.media
 
-import su.nnedition.kord.dao.AlbumDao
-import su.nnedition.kord.dao.MediaFileDao
+import su.nnedition.kord.repository.media.AlbumRepository
+import su.nnedition.kord.repository.media.MediaFileRepository
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.domain.RandomSearchCriteria
@@ -18,9 +18,9 @@ import javax.cache.CacheManager
 /** Фасад для поиска медиафайлов, работы с иерархией, метаданными и каталогом. */
 class MediaFileService @JvmOverloads constructor(
     internal var settingsService: SettingsService,
-    internal var mediaFileDao: MediaFileDao,
+    internal var mediaFileDao: MediaFileRepository,
     internal val mediaFolderService: MediaFolderService,
-    internal var albumDao: AlbumDao,
+    internal var albumDao: AlbumRepository,
     internal var parser: JaudiotaggerParser,
     internal var metaDataParserFactory: MetaDataParserFactory,
     internal val coverArtService: CoverArtService,
@@ -123,7 +123,7 @@ class MediaFileService @JvmOverloads constructor(
         this.settingsService = settingsService
     }
 
-    fun setMediaFileDao(mediaFileDao: MediaFileDao) {
+    fun setMediaFileDao(mediaFileDao: MediaFileRepository) {
         this.mediaFileDao = mediaFileDao
     }
 
@@ -137,7 +137,7 @@ class MediaFileService @JvmOverloads constructor(
 
     fun incrementPlayCount(file: MediaFile) = catalog.incrementPlayCount(file)
 
-    fun setAlbumDao(albumDao: AlbumDao) {
+    fun setAlbumDao(albumDao: AlbumRepository) {
         this.albumDao = albumDao
     }
 

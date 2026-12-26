@@ -4,7 +4,7 @@ import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
 
 /** Операции поиска медиафайлов только для чтения, используемые публичным фасадом DAO. */
-class MediaFileDaoRead(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
+internal class MediaFileDaoRead(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
     private val rowMapper = MediaFileRowMapper()
     private val musicFileInfoRowMapper = MusicFileInfoRowMapper()
 

@@ -4,7 +4,7 @@ import su.nnedition.kord.domain.Album
 import java.time.Instant
 
 /** Сохраняет метаданные альбомов, состояние сканера и пользовательские отметки избранного. */
-class AlbumDaoMutation(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
+internal class AlbumDaoMutation(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
     fun createOrUpdateAlbum(album: Album) {
         inTransaction(TransactionManager.ISOLATION_READ_COMMITTED) {
             val updated = update(

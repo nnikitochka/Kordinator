@@ -1,7 +1,7 @@
 package su.nnedition.kord.service.lastfm
 
-import su.nnedition.kord.dao.ArtistDao
-import su.nnedition.kord.dao.MediaFileDao
+import su.nnedition.kord.repository.media.ArtistRepository
+import su.nnedition.kord.repository.media.MediaFileRepository
 import su.nnedition.kord.domain.Album
 import su.nnedition.kord.domain.AlbumNotes
 import su.nnedition.kord.domain.Artist
@@ -13,9 +13,9 @@ import java.util.Locale
 
 /** Предоставляет рекомендации и метаданные исполнителей и альбомов через Last.fm. */
 class LastFmService(
-    mediaFileDao: MediaFileDao,
+    mediaFileDao: MediaFileRepository,
     mediaFileService: MediaFileService,
-    artistDao: ArtistDao
+    artistDao: ArtistRepository
 ) {
     private var mediaFiles = mediaFileDao
     private var mediaFileService = mediaFileService
@@ -65,7 +65,7 @@ class LastFmService(
 
     fun getAlbumNotes(album: Album?): AlbumNotes? = metadata().getAlbumNotes(album!!)
 
-    fun setMediaFileDao(mediaFileDao: MediaFileDao) {
+    fun setMediaFileDao(mediaFileDao: MediaFileRepository) {
         mediaFiles = mediaFileDao
     }
 
@@ -73,7 +73,7 @@ class LastFmService(
         this.mediaFileService = mediaFileService
     }
 
-    fun setArtistDao(artistDao: ArtistDao) {
+    fun setArtistDao(artistDao: ArtistRepository) {
         artists = artistDao
     }
 

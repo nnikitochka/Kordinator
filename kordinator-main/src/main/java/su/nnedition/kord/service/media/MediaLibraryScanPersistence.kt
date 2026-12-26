@@ -1,8 +1,8 @@
 package su.nnedition.kord.service.media
 
-import su.nnedition.kord.dao.AlbumDao
-import su.nnedition.kord.dao.ArtistDao
-import su.nnedition.kord.dao.MediaFileDao
+import su.nnedition.kord.repository.media.AlbumRepository
+import su.nnedition.kord.repository.media.ArtistRepository
+import su.nnedition.kord.repository.media.MediaFileRepository
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.service.CoverArtService
 import su.nnedition.kord.service.search.IndexManager
@@ -12,9 +12,9 @@ import java.util.concurrent.ForkJoinPool
 
 /** Сохраняет сводные результаты сканирования после завершения обхода каталогов. */
 internal class MediaLibraryScanPersistence(
-    private val albumDao: AlbumDao,
-    private val artistDao: ArtistDao,
-    private val mediaFileDao: MediaFileDao,
+    private val albumDao: AlbumRepository,
+    private val artistDao: ArtistRepository,
+    private val mediaFileDao: MediaFileRepository,
     private val indexManager: IndexManager,
     private val coverArtService: CoverArtService
 ) {

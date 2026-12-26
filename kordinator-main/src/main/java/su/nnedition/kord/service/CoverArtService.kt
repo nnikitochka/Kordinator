@@ -2,7 +2,7 @@ package su.nnedition.kord.service
 
 import de.androidpit.colorthief.ColorThief
 import su.nnedition.kord.cache.CacheHelper
-import su.nnedition.kord.dao.CoverArtDao
+import su.nnedition.kord.repository.media.CoverArtRepository
 import su.nnedition.kord.domain.Album
 import su.nnedition.kord.domain.Artist
 import su.nnedition.kord.domain.CoverArt
@@ -22,16 +22,16 @@ import javax.cache.CacheManager
 import javax.imageio.ImageIO
 
 open class CoverArtService {
-    private val coverArtDao: CoverArtDao
+    private val coverArtDao: CoverArtRepository
     private val mediaFolderService: MediaFolderService
     private val jaudiotaggerParser: JaudiotaggerParser
     private val coverArtCache: Cache<String, CoverArt>?
 
-    constructor(coverArtDao: CoverArtDao, mediaFolderService: MediaFolderService, jaudiotaggerParser: JaudiotaggerParser) :
+    constructor(coverArtDao: CoverArtRepository, mediaFolderService: MediaFolderService, jaudiotaggerParser: JaudiotaggerParser) :
         this(coverArtDao, mediaFolderService, jaudiotaggerParser, null)
 
     constructor(
-        coverArtDao: CoverArtDao,
+        coverArtDao: CoverArtRepository,
         mediaFolderService: MediaFolderService,
         jaudiotaggerParser: JaudiotaggerParser,
         cacheManager: CacheManager?

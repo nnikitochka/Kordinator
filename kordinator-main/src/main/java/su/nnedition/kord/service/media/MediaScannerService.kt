@@ -1,12 +1,12 @@
 package su.nnedition.kord.service.media
 
-import su.nnedition.kord.dao.AlbumDao
+import su.nnedition.kord.repository.media.AlbumRepository
 import su.nnedition.kord.audit.AuditEvent
 import su.nnedition.kord.audit.AuditEventRecorder
 import su.nnedition.kord.audit.AuditResult
 import su.nnedition.kord.audit.InitiatorType
-import su.nnedition.kord.dao.ArtistDao
-import su.nnedition.kord.dao.MediaFileDao
+import su.nnedition.kord.repository.media.ArtistRepository
+import su.nnedition.kord.repository.media.MediaFileRepository
 import su.nnedition.kord.domain.MediaLibraryStatistics
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.service.CoverArtService
@@ -31,9 +31,9 @@ class MediaScannerService @JvmOverloads constructor(
     mediaFileService: MediaFileService,
     private val mediaFolderService: MediaFolderService,
     private val coverArtService: CoverArtService,
-    mediaFileDao: MediaFileDao,
-    artistDao: ArtistDao,
-    albumDao: AlbumDao,
+    mediaFileDao: MediaFileRepository,
+    artistDao: ArtistRepository,
+    albumDao: AlbumRepository,
     private val taskService: TaskSchedulingService,
     private val scannerParallelism: Int,
     private val auditEventRecorder: AuditEventRecorder? = null,
@@ -210,15 +210,15 @@ class MediaScannerService @JvmOverloads constructor(
         mediaFiles = mediaFileService
     }
 
-    fun setMediaFileDao(mediaFileDao: MediaFileDao) {
+    fun setMediaFileDao(mediaFileDao: MediaFileRepository) {
         mediaFilesDao = mediaFileDao
     }
 
-    fun setArtistDao(artistDao: ArtistDao) {
+    fun setArtistDao(artistDao: ArtistRepository) {
         artistsDao = artistDao
     }
 
-    fun setAlbumDao(albumDao: AlbumDao) {
+    fun setAlbumDao(albumDao: AlbumRepository) {
         albumsDao = albumDao
     }
 

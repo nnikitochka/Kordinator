@@ -4,7 +4,7 @@ import su.nnedition.kord.domain.Album
 import java.sql.ResultSet
 
 /** Преобразует строки таблицы альбомов без зависимости от Spring JDBC. */
-class AlbumRowMapper : RowMapper<Album> {
+internal class AlbumRowMapper : RowMapper<Album> {
     override fun mapRow(rs: ResultSet, rowNum: Int): Album = Album(
         rs.getInt("id"),
         rs.getString("path"),
