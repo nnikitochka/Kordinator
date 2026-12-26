@@ -1,6 +1,5 @@
 package su.nnedition.kord.util
 
-import su.nnedition.kord.runtime.RuntimeConfiguration
 import org.apache.commons.io.FileUtils
 import org.apache.commons.lang3.StringUtils
 import org.slf4j.LoggerFactory
@@ -16,7 +15,6 @@ import java.sql.SQLException
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Properties
-import java.util.function.Function
 
 object LegacyHsqlMigrationUtil {
     private val log = LoggerFactory.getLogger(LegacyHsqlMigrationUtil::class.java)
@@ -131,10 +129,8 @@ object LegacyHsqlMigrationUtil {
 
     /** Создаёт резервную копию существующей файловой базы данных и обновляет её, когда этого требует версия HSQLDB. */
     @JvmStatic
-    fun upgradeFileHsqlDbIfNeeded(getProperty: Function<String, String?>) {
-        val jdbcUrl = getProperty.apply(RuntimeConfiguration.DATABASE_URL_KEY)
+    fun upgradeFileHsqlDbIfNeeded(jdbcUrl: String?, jndi: String?, credentials: () -> Pair<String?, String?>) {
         val dbPath = StringUtils.substringBetween(jdbcUrl, "jdbc:hsqldb:file:", ";")
-        val jndi = getProperty.apply(RuntimeConfiguration.DATABASE_JNDI_NAME_KEY)
 
         if (jndi == null && dbPath != null && isHsqlDbBackupNeeded(dbPath, jdbcUrl!!)) {
             try {
@@ -143,8 +139,7 @@ object LegacyHsqlMigrationUtil {
                 throw RuntimeException("Failed to backup HSQLDB database before upgrade", exception)
             }
             try {
-                val user = getProperty.apply(RuntimeConfiguration.DATABASE_USERNAME_KEY)
-                val password = getProperty.apply(RuntimeConfiguration.DATABASE_PASSWORD_KEY)
+                val (user, password) = credentials()
                 performHsqlDbUpgrade(jdbcUrl, user!!, password!!)
                 log.info("HSQLDB database version is now {}", getHsqlDbVersion(dbPath))
             } catch (exception: Exception) {

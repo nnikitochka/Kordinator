@@ -12,7 +12,13 @@ object RuntimeDataSourceFactory {
     private const val LEGACY_HIKARI_PREFIX = "spring.datasource.hikari."
 
     fun create(configuration: RuntimeConfiguration): DataSource {
-        LegacyHsqlMigrationUtil.upgradeFileHsqlDbIfNeeded(configuration::getProperty)
+        LegacyHsqlMigrationUtil.upgradeFileHsqlDbIfNeeded(
+            configuration.getProperty(RuntimeConfiguration.DATABASE_URL_KEY),
+            configuration.getProperty(RuntimeConfiguration.DATABASE_JNDI_NAME_KEY),
+        ) {
+            configuration.getProperty(RuntimeConfiguration.DATABASE_USERNAME_KEY) to
+                configuration.getProperty(RuntimeConfiguration.DATABASE_PASSWORD_KEY)
+        }
 
         configuration.databaseJndiName?.takeIf(String::isNotBlank)?.let { name ->
             val context = InitialContext()

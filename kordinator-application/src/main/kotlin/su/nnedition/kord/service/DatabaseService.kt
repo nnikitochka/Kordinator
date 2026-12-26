@@ -16,7 +16,6 @@ import su.nnedition.kord.audit.InitiatorType
 import su.nnedition.kord.repository.database.DatabaseRepository
 import su.nnedition.kord.service.database.DatabaseBackupFiles
 import su.nnedition.kord.service.database.DatabaseExportArchive
-import su.nnedition.kord.util.LegacyHsqlMigrationUtil
 
 class DatabaseService(
     private val settingsService: SettingsService,
@@ -101,10 +100,10 @@ class DatabaseService(
                 try {
                     val dbPath = StringUtils.substringBetween(settingsService.getDatabaseUrl(), "jdbc:hsqldb:file:", ";")
                     val backupLocation = eventJournalArchiveService?.withArchiveSnapshot { archives ->
-                        val destination = LegacyHsqlMigrationUtil.performHsqlDbBackup(dbPath)
+                        val destination = databaseDao.backupHsql(dbPath)
                         DatabaseBackupFiles.copyEventJournalArchives(destination, archives)
                         destination
-                    } ?: LegacyHsqlMigrationUtil.performHsqlDbBackup(dbPath)
+                    } ?: databaseDao.backupHsql(dbPath)
                     LOG.info("Backed up DB to location: {}", backupLocation)
                     backupStatus = OperationStatus(backupStatus.version, true, false, "location: $backupLocation")
                     DatabaseBackupFiles.deleteObsoleteBackups(backupLocation, settingsService.getDbBackupRetentionCount())
@@ -167,7 +166,7 @@ class DatabaseService(
         return zipPath
     }
 
-    internal fun exportScope(path: Path): String? = DatabaseExportArchive.scope(path)
+    fun exportScope(path: Path): String? = DatabaseExportArchive.scope(path)
 
     fun cleanup(path: Path) = DatabaseExportArchive.cleanup(path)
 
