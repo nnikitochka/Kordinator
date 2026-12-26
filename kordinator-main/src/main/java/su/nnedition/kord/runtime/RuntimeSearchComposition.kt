@@ -73,7 +73,7 @@ internal class RuntimeSearchComposition(private val context: RuntimeCompositionC
             val daos = context.persistence.requireGraph("IndexManager").daos
             indexManager = RuntimeSearchServiceFactory.createIndexManager(
                     createAnalyzerFactory(), createDocumentFactory(), daos.mediaFileDao,
-                    daos.artistDao, daos.albumDao, daos.lyricsMetadataDao)
+                    daos.artistDao, daos.albumDao, context.configuration.kordinatorHome, daos.lyricsMetadataDao)
         }
         return@synchronized indexManager!!
     }

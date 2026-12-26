@@ -14,7 +14,6 @@ import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.TaskSchedulingService
 import su.nnedition.kord.service.search.IndexManager
 import org.slf4j.LoggerFactory
-import java.io.IOException
 import java.nio.file.Paths
 import java.time.Duration
 import java.time.Instant
@@ -51,11 +50,6 @@ class MediaScannerService @JvmOverloads constructor(
     fun init() {
         indexManager.initializeIndexDirectory()
         schedule()
-    }
-
-    @Throws(IOException::class)
-    fun initNoSchedule() {
-        indexManager.deleteOldIndexFiles()
     }
 
     @Synchronized
@@ -157,10 +151,12 @@ class MediaScannerService @JvmOverloads constructor(
         val statistics = MediaLibraryStatistics()
         log.debug("New last scan date is {}", statistics.getScanDate())
         var failure: Throwable? = null
+        var indexingStarted = false
         try {
             scanCounter.set(0)
             mediaFiles.setMemoryCacheEnabled(false)
             indexManager.startIndexing(rebuildLyrics = true)
+            indexingStarted = true
 
             val state = MediaLibraryScanState(statistics)
             val foldersById = folders.associateBy { requireNotNull(it.id) }
@@ -193,7 +189,7 @@ class MediaScannerService @JvmOverloads constructor(
         } finally {
             mediaFiles.setMemoryCacheEnabled(true)
             try {
-                indexManager.stopIndexing(statistics, failure == null)
+                if (indexingStarted) indexManager.stopIndexing(statistics, failure == null)
             } catch (error: Throwable) {
                 failure?.addSuppressed(error) ?: run { failure = error }
             }

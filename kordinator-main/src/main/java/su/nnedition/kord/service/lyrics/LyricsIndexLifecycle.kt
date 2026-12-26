@@ -27,10 +27,6 @@ class LyricsIndexLifecycle(
         }
     }
 
-    fun writerUnavailable() {
-        failed.set(true)
-    }
-
     fun index(mediaFile: MediaFile, folder: MusicFolder, writer: IndexWriter?) {
         if (!rebuilding.get() || !mediaFile.isAudio) return
         try {

@@ -11,6 +11,7 @@ import su.nnedition.kord.service.search.QueryFactory
 import su.nnedition.kord.service.search.SearchServiceImpl
 import su.nnedition.kord.service.search.SearchServiceUtilities
 import su.nnedition.kord.dao.lyrics.LyricsMetadataDao
+import java.nio.file.Path
 
 /** Создаёт компоненты поисковой индексации, запросов и вспомогательных операций. */
 object RuntimeSearchServiceFactory {
@@ -28,8 +29,9 @@ object RuntimeSearchServiceFactory {
         mediaFileDao: MediaFileDao,
         artistDao: ArtistDao,
         albumDao: AlbumDao,
+        home: Path,
         lyricsMetadataDao: LyricsMetadataDao? = null,
-    ) = IndexManager(analyzerFactory, documentFactory, mediaFileDao, artistDao, albumDao,
+    ) = IndexManager(analyzerFactory, documentFactory, mediaFileDao, artistDao, albumDao, home,
         lyricsMetadataDao = lyricsMetadataDao)
 
     @JvmStatic

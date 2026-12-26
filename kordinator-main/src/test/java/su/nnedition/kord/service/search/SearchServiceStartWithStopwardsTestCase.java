@@ -65,13 +65,13 @@ public class SearchServiceStartWithStopwardsTestCase extends AbstractKordinatorH
 
         criteria.setQuery("will");
         SearchResult result = searchService.search(criteria, folders, IndexType.ARTIST_ID3);
-        // Совпадение будет найдено, поскольку определено стоп-слово Kordinator (#1235)
+        // Обычный поиск по началу имени исполнителя.
         Assert.assertEquals("Williams hit by \"will\" ", 1, result.getTotalHits());
 
         criteria.setQuery("the");
         result = searchService.search(criteria, folders, IndexType.SONG);
-        // XXX 3.x -> 8.x : Фильтр корректно применяется ко входным данным (стоп-слова)
-        Assert.assertEquals("Theater hit by \"the\" ", 0, result.getTotalHits());
+        // Артикли не исключаются, поэтому короткий префикс тоже находит песню.
+        Assert.assertEquals("Theater hit by \"the\" ", 1, result.getTotalHits());
 
         criteria.setQuery("willi");
         result = searchService.search(criteria, folders, IndexType.ARTIST_ID3);

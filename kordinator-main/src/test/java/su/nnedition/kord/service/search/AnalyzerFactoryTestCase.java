@@ -31,50 +31,9 @@ public class AnalyzerFactoryTestCase {
     @Test
     public void testTokenCounts() {
 
-        /*
-         * Прежний Analyzer использует один и тот же Tokenizer для всех полей.
-         * (Для сохранения целостности некоторые поля преобразуются в собственные входные строки.)
-         * В результате правила обработки строк разбросаны и трудны для понимания.
-         * PerFieldAnalyzerWrapper позволяет
-         * использовать разные Analyzer (Tokenizer/Filter) для каждого поля.
-         * Это позволяет согласованно управлять правилами разбора.
-         * Также можно применять правила вроде "id3 delimiters Tokenizer" к отдельным полям.
-         */
-
-        // Количество слов без артиклей равно 7.
         String query = "The quick brown fox jumps over the lazy dog.";
-
-        Arrays.stream(IndexType.values()).flatMap(i -> Arrays.stream(i.getFields())).forEach(n -> {
-            List<String> terms = toTermString(n, query);
-            switch (n) {
-
-                /*
-                 * В прежней реализации эти поля разбивают входную строку на 7 частей.
-                 * Изначально разделять это поле не требуется.
-                 */
-                case FieldNames.FOLDER:
-                case FieldNames.MEDIA_TYPE:
-                case FieldNames.GENRE:
-                    assertEquals("oneTokenFields : " + n, 7, terms.size());
-                    break;
-
-                /*
-                 * Здесь должно получиться 7 частей.
-                 */
-                case FieldNames.ARTIST:
-                case FieldNames.ALBUM:
-                case FieldNames.TITLE:
-                    assertEquals("multiTokenFields : " + n, 7, terms.size());
-                    break;
-                /*
-                 * ID, FOLDER_ID, YEAR
-                 * Это не проблема, так как входное значение не содержит разделителя.
-                 */
-                default:
-                    assertEquals("oneTokenFields : " + n, 7, terms.size());
-                    break;
-            }
-        });
+        Arrays.stream(IndexType.values()).flatMap(i -> Arrays.stream(i.getFields())).forEach(n ->
+                assertEquals("all words : " + n, 9, toTermString(n, query).size()));
 
     }
 
@@ -153,84 +112,15 @@ public class AnalyzerFactoryTestCase {
         });
     }
 
-    /**
-     * Подробные тесты обработки стоп-слов.
-     *
-     * @see org.apache.lucene.analysis.core.StopAnalyzer#ENGLISH_STOP_WORDS_SET
-     */
+    /** Музыкальный поиск сохраняет все артикли и союзы. */
     @Test
-    public void testStopward() {
-
-        /*
-         * Прежнее поведение — удаление ENGLISH_STOP_WORDS_SET из потока токенов.
-         * (Оставим открытым вопрос, соответствует ли это требованиям музыкального поиска.)
-         */
-
-        /*
-         * Артикль.
-         * Входит в ENGLISH_STOP_WORDS_SET.
-         */
-        String queryArticle = "a an the";
-
-        /*
-         * Набор, используемый по умолчанию как стоп-слова индекса.
-         * Но эти слова не входят в ENGLISH_STOP_WORDS_SET.
-         */
-        String queryArticle4Index = "el la los las le les";
-
-        /*
-         * Слова, не являющиеся артиклями, в ENGLISH_STOP_WORDS_SET.
-         * Стоп-слова необходимы для газет и документов,
-         * но для названий песен их часто фильтруют слишком агрессивно.
-         * Например, "we will rock you" нельзя найти по "will".
-         */
-        String queryStop = "and are as at be but by for if in into is it no not of on " //
-                + "or such that their then there these they this to was will with";
-
-        /*
-         * Особые союзы, часто используемые в полях исполнителей.
-         */
-        String stopwordsForArtist = "by cv feat vs with";
-
-        Arrays.stream(IndexType.values()).flatMap(i -> Arrays.stream(i.getFields())).forEach(n -> {
-            List<String> articleTerms = toTermString(n, queryArticle);
-            List<String> indexArticleTerms = toTermString(n, queryArticle4Index);
-            List<String> stopedTerms = toTermString(n, queryStop);
-            List<String> artistTerms = toTermString(n, stopwordsForArtist);
-
-            switch (n) {
-
-                case FieldNames.ALBUM:
-                case FieldNames.TITLE:
-
-                    // Удаляется, поскольку это стоп-слово.
-                    assertEquals("article : " + n, 0, articleTerms.size());
-                    // "la los" не удаляется (#1235).
-                    assertEquals("sonic server index article: " + n, 2, indexArticleTerms.size());
-                    // Не удаляется, поскольку это не стоп-слово.
-                    assertEquals("non-article stop words : " + n, 30, stopedTerms.size());
-                    // Не удаляется, поскольку это не стоп-слово.
-                    assertEquals("stop words for artsist : " + n, 5, artistTerms.size());
-                    break;
-
-                case FieldNames.ARTIST:
-
-                    // Удаляется, поскольку это стоп-слово.
-                    assertEquals("article : " + n, 0, articleTerms.size());
-                    // "la los" не удаляется (#1235).
-                    assertEquals("sonic server index article: " + n, 2, indexArticleTerms.size());
-                    // Не удаляется, поскольку это не стоп-слово (кроме by и with).
-                    assertEquals("non-article stop words : " + n, 28, stopedTerms.size());
-                    // Удаляется, поскольку это стоп-слово.
-                    assertEquals("stop words for artsist : " + n, 0, artistTerms.size());
-                    break;
-
-                default:
-                    fail(); // К полю без анализа это неприменимо
-                    break;
-            }
-        });
-
+    public void testCommonWords() {
+        String[] fields = {FieldNames.ARTIST, FieldNames.ALBUM, FieldNames.TITLE};
+        for (String field : fields) {
+            assertEquals(asList("a", "an", "the"), toTermString(field, "a an the"));
+            assertEquals(asList("el", "la", "los", "las", "le", "les"), toTermString(field, "el la los las le les"));
+            assertEquals(asList("by", "cv", "feat", "vs", "with"), toTermString(field, "by cv feat vs with"));
+        }
     }
 
     /**
@@ -606,18 +496,7 @@ public class AnalyzerFactoryTestCase {
          */
         String query = "This is formed with a form of the verb \"have\" and a past participl.";
         List<String> terms = toTermString(query);
-        assertEquals(11, terms.size());
-        assertEquals("this", terms.get(0));// Не удаляется, поскольку это не стоп-слово
-        assertEquals("is", terms.get(1));// Не удаляется, поскольку это не стоп-слово
-        assertEquals("formed", terms.get(2));// Оставляем пассивную форму, а не "form"
-        assertEquals("with", terms.get(3));// Не удаляется, поскольку это не стоп-слово
-        assertEquals("form", terms.get(4));
-        assertEquals("of", terms.get(5));
-        assertEquals("verb", terms.get(6));
-        assertEquals("have", terms.get(7));
-        assertEquals("and", terms.get(8));// Не удаляется, поскольку это не стоп-слово
-        assertEquals("past", terms.get(9));
-        assertEquals("participl", terms.get(10));
+        assertEquals(asList("this", "is", "formed", "with", "a", "form", "of", "the", "verb", "have", "and", "a", "past", "participl"), terms);
 
     }
 

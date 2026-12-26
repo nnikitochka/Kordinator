@@ -1,6 +1,5 @@
 package su.nnedition.kord.service.search
 
-import su.nnedition.kord.service.SettingsEnvironment
 import su.nnedition.kord.dao.AlbumDao
 import su.nnedition.kord.dao.ArtistDao
 import su.nnedition.kord.dao.MediaFileDao
@@ -13,9 +12,7 @@ import su.nnedition.kord.service.lyrics.LyricsIndexLifecycle
 import su.nnedition.kord.service.lyrics.LyricsFileReader
 import su.nnedition.kord.dao.lyrics.LyricsMetadataDao
 import su.nnedition.kord.util.Util
-import org.apache.lucene.document.Document
 import org.apache.lucene.index.DirectoryReader
-import org.apache.lucene.index.IndexCommit
 import org.apache.lucene.index.IndexWriter
 import org.apache.lucene.index.IndexWriterConfig
 import org.apache.lucene.index.Term
@@ -26,6 +23,7 @@ import org.slf4j.LoggerFactory
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.EnumMap
 import java.util.EnumSet
 import java.util.Optional
 import java.util.concurrent.ConcurrentHashMap
@@ -39,10 +37,11 @@ class IndexManager @JvmOverloads constructor(
     private val mediaFileDao: MediaFileDao,
     private val artistDao: ArtistDao,
     private val albumDao: AlbumDao,
+    home: Path,
     lyricsReader: LyricsFileReader = LyricsFileReader(),
     lyricsMetadataDao: LyricsMetadataDao? = null,
 ) {
-    private var rootIndexDirectory: Path = SettingsEnvironment.getKordinatorHome().resolve(INDEX_ROOT_DIR_NAME + INDEX_VERSION)
+    private val rootIndexDirectory: Path = home.resolve(INDEX_ROOT_DIR_NAME + INDEX_VERSION)
     private val getIndexDirectory = Function<IndexType, Path> { rootIndexDirectory.resolve(it.toString().lowercase()) }
     private val searchers = ConcurrentHashMap<IndexType, SearcherManager>()
     private val writers = ConcurrentHashMap<IndexType, IndexWriter>()
@@ -92,17 +91,25 @@ class IndexManager @JvmOverloads constructor(
     }
 
     @JvmOverloads
+    @Synchronized
     fun startIndexing(rebuildLyrics: Boolean = false) {
-        lyricsLifecycle.begin(rebuildLyrics)
-        EnumSet.allOf(IndexType::class.java).parallelStream().forEach { type ->
-            try {
-                writers[type] = createIndexWriter(type, rebuildLyrics && type == IndexType.LYRICS)
-            } catch (error: IOException) {
-                LOG.error("Failed to create search index for {}", type, error)
-                if (rebuildLyrics && type == IndexType.LYRICS) lyricsLifecycle.writerUnavailable()
+        check(writers.isEmpty()) { "Search indexing is already in progress" }
+        val opened = EnumMap<IndexType, IndexWriter>(IndexType::class.java)
+        try {
+            for (type in IndexType.entries) {
+                opened[type] = createIndexWriter(type, rebuildLyrics && type == IndexType.LYRICS)
             }
+        } catch (failure: Throwable) {
+            // Не публикуем неполный набор и не фиксируем незавершённое сканирование.
+            for (writer in opened.values) {
+                suppressCleanupFailure(failure) {
+                    writer.directory.use { writer.rollback() }
+                }
+            }
+            throw failure
         }
-        if (rebuildLyrics && writers[IndexType.LYRICS] == null) lyricsLifecycle.writerUnavailable()
+        lyricsLifecycle.begin(rebuildLyrics)
+        writers.putAll(opened)
     }
 
     @Throws(IOException::class)
@@ -110,7 +117,21 @@ class IndexManager @JvmOverloads constructor(
         val indexDirectory = getIndexDirectory.apply(indexType)
         val config = IndexWriterConfig(if (indexType == IndexType.LYRICS) analyzerFactory.getLyricsAnalyzer() else analyzerFactory.getAnalyzer())
         if (recreate) config.setOpenMode(IndexWriterConfig.OpenMode.CREATE)
-        return IndexWriter(FSDirectory.open(indexDirectory), config)
+        val directory = FSDirectory.open(indexDirectory)
+        return try {
+            IndexWriter(directory, config)
+        } catch (failure: Throwable) {
+            suppressCleanupFailure(failure) { directory.close() }
+            throw failure
+        }
+    }
+
+    private inline fun suppressCleanupFailure(failure: Throwable, cleanup: () -> Unit) {
+        try {
+            cleanup()
+        } catch (cleanupFailure: Throwable) {
+            if (cleanupFailure !== failure) failure.addSuppressed(cleanupFailure)
+        }
     }
 
     fun expunge() {
@@ -133,6 +154,7 @@ class IndexManager @JvmOverloads constructor(
 
     /** Закрывает все объекты записи и обновляет соответствующие объекты поиска после сканирования. */
     @JvmOverloads
+    @Synchronized
     fun stopIndexing(statistics: MediaLibraryStatistics, successful: Boolean = true) {
         EnumSet.allOf(IndexType::class.java).parallelStream().forEach { type ->
             if (type == IndexType.LYRICS && lyricsLifecycle.shouldRollback(successful)) rollbackLyricsIndex()
@@ -145,7 +167,7 @@ class IndexManager @JvmOverloads constructor(
     private fun rollbackLyricsIndex() {
         writers.computeIfPresent(IndexType.LYRICS) { type, writer ->
             try {
-                writer.rollback()
+                writer.directory.use { writer.rollback() }
                 searchers[type]?.maybeRefresh()
             } catch (failure: Exception) {
                 LOG.error("Failed to roll back the lyrics index", failure)
@@ -157,20 +179,22 @@ class IndexManager @JvmOverloads constructor(
     private fun stopIndexing(type: IndexType, statistics: MediaLibraryStatistics) {
         writers.computeIfPresent(type) { mapType, writer ->
             try {
-                writer.use {
-                    val userData = Util.objectToStringMap(statistics)!!
-                    it.setLiveCommitData(userData.entries)
-                    val updated = -1L != it.commit()
-                    LOG.trace("Success to create or update search index : [{}]", mapType)
-                    if (updated) {
-                        searchers.computeIfPresent(mapType) { searcherType, manager ->
-                            try {
-                                manager.maybeRefresh()
-                                LOG.trace("SearcherManager has been refreshed : [{}]", searcherType)
-                                manager
-                            } catch (error: IOException) {
-                                LOG.error("Failed to refresh SearcherManager : [{}]", searcherType, error)
-                                null
+                writer.directory.use {
+                    writer.use {
+                        val userData = Util.objectToStringMap(statistics)!!
+                        it.setLiveCommitData(userData.entries)
+                        val updated = -1L != it.commit()
+                        LOG.trace("Success to create or update search index : [{}]", mapType)
+                        if (updated) {
+                            searchers.computeIfPresent(mapType) { searcherType, manager ->
+                                try {
+                                    manager.maybeRefresh()
+                                    LOG.trace("SearcherManager has been refreshed : [{}]", searcherType)
+                                    manager
+                                } catch (error: IOException) {
+                                    LOG.error("Failed to refresh SearcherManager : [{}]", searcherType, error)
+                                    null
+                                }
                             }
                         }
                     }
@@ -267,11 +291,8 @@ class IndexManager @JvmOverloads constructor(
         }
     }
 
-    @Throws(IOException::class)
-    fun deleteOldIndexFiles() = IndexDirectoryMaintenance(rootIndexDirectory).deleteOldIndexFiles()
-
     fun initializeIndexDirectory() {
-        if (Files.exists(rootIndexDirectory)) {
+        if (Files.isDirectory(rootIndexDirectory)) {
             LOG.info("Index was found (index version {}). ", INDEX_VERSION)
         } else {
             try {
@@ -285,7 +306,8 @@ class IndexManager @JvmOverloads constructor(
 
     companion object {
         private val LOG = LoggerFactory.getLogger(IndexManager::class.java)
-        private const val INDEX_VERSION = 19
+        // Изменился словарь: индекс 19 нельзя читать новым анализатором.
+        private const val INDEX_VERSION = 20
         private const val INDEX_ROOT_DIR_NAME = "index"
     }
 }

@@ -63,7 +63,7 @@ internal class ApiRuntimeFixture(
     }
 }
 
-/** Lucene и другие прежние вспомогательные механизмы пока требуют общего домашнего каталога процесса. Файлы настроек принадлежат конкретному экземпляру runtime. */
+/** Некоторые прежние вспомогательные механизмы пока требуют общего домашнего каталога процесса. Файлы настроек и поисковые индексы принадлежат конкретному экземпляру runtime. */
 internal fun <T> ApiRuntimeFixture.useWithSettingsHome(block: (ApiRuntimeFixture) -> T): T {
     val home = runtime.configuration.kordinatorHome
     val previousHome = System.setProperty("kordinator.home", home.toString())
