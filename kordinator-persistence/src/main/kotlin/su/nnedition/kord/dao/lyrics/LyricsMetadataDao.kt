@@ -20,7 +20,7 @@ class LyricsMetadataDao(private val dataSource: DataSource) : LyricsMetadataRepo
                         statement.setLong(3, signature.sizeBytes)
                         statement.addBatch()
                     }
-                    statement.executeBatch()
+                    if (signatures.isNotEmpty()) statement.executeBatch()
                 }
                 connection.commit()
             } catch (failure: Exception) {
