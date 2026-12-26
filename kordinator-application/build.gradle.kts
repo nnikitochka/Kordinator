@@ -19,6 +19,9 @@ dependencies {
     api(project(":kordinator-repositories"))
     constraints {
         implementation("com.google.errorprone:error_prone_annotations:2.40.0")
+        // Версии из прежнего полного графа; нужны и потребителям публичных типов Chameleon.
+        api("commons-io:commons-io:2.19.0")
+        api("commons-collections:commons-collections:3.2.2")
     }
     api("org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0")
     api("javax.cache:cache-api:1.1.1")
