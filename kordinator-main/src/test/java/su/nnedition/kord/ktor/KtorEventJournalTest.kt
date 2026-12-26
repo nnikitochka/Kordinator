@@ -15,8 +15,7 @@ import su.nnedition.kord.audit.AuditEvent
 import su.nnedition.kord.dao.audit.TransactionalAuditRecorder
 import su.nnedition.kord.audit.AuditResult
 import su.nnedition.kord.audit.InitiatorType
-import su.nnedition.kord.audit.JdbcAuditEventStore
-import su.nnedition.kord.dao.JdbcHelper
+import su.nnedition.kord.dao.audit.AuditEventDao
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
 import java.time.Instant
@@ -75,7 +74,7 @@ class KtorEventJournalTest {
             auth.createUser("listener", "listener password for tests")
             val adminToken = auth.login("admin", "a strong password for tests")!!.token
             val userToken = auth.login("listener", "listener password for tests")!!.token
-            val store = JdbcAuditEventStore(JdbcHelper(dataSource))
+            val store = AuditEventDao(dataSource)
             val base = Instant.parse("2026-01-01T00:00:00Z")
             repeat(3) { index -> store.record(AuditEvent(
                 category = "settings", action = "update-$index", initiatorType = InitiatorType.USER,

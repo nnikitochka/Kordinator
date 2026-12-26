@@ -1,0 +1,33 @@
+package su.nnedition.kord.audit
+
+import java.nio.file.Path
+import su.nnedition.kord.dao.audit.AuditEventDao
+import su.nnedition.kord.dao.audit.SqliteJournalArchive
+
+/** Merge sorted pages from the live journal and its monthly archives using one cursor. */
+internal class EventJournalReader(private val journal: AuditEventDao) {
+    private val newestFirst = compareByDescending<AuditEventRecord> { it.event.occurredAt }.thenByDescending { it.id }
+
+    fun list(filter: AuditEventFilter): AuditEventPage = journal.snapshot {
+        val limit = filter.limit.coerceIn(1, 200)
+        val unavailable = mutableListOf<UnavailableArchiveRange>()
+        val candidates = mutableListOf<AuditEventRecord>()
+        for (archive in journal.archives.entries()) {
+            if (filter.from != null && filter.from >= archive.to) continue
+            if (filter.to != null && filter.to < archive.from) continue
+            try {
+                candidates += SqliteJournalArchive.query(Path.of(archive.path), filter, limit + 1)
+            } catch (_: Exception) {
+                unavailable += UnavailableArchiveRange(archive.from.toString(), archive.to.toString())
+            }
+            if (candidates.size > 2 * (limit + 1)) {
+                val top = candidates.distinctBy { it.id }.sortedWith(newestFirst).take(limit + 1)
+                candidates.clear()
+                candidates += top
+            }
+        }
+        candidates += journal.candidates(filter, limit + 1)
+        val ordered = candidates.distinctBy { it.id }.sortedWith(newestFirst)
+        AuditEventPage.fromOrdered(ordered, limit, unavailable)
+    }
+}

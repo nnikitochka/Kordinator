@@ -4,7 +4,7 @@ import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import su.nnedition.kord.dao.JdbcHelper
+import su.nnedition.kord.dao.audit.AuditEventDao
 import su.nnedition.kord.runtime.KordinatorDatabase
 import java.nio.file.Files
 import java.nio.file.Path
@@ -25,9 +25,9 @@ class EventJournalArchiveServiceTest {
         val dataSource = database()
         dataSource.use {
             KordinatorDatabase.migrate(it)
-            val hot = JdbcAuditEventStore(JdbcHelper(it))
+            val hot = AuditEventDao(it)
             val oldPath = temp.resolve("archive-one")
-            val service = EventJournalArchiveService(it, hot, temp, testClock())
+            val service = EventJournalArchiveService(hot, temp, testClock())
             service.use {
                 service.updateSettings(oldPath.toString(), 1)
                 val month = YearMonth.now(ZoneOffset.UTC).minusMonths(1)
@@ -57,13 +57,13 @@ class EventJournalArchiveServiceTest {
         val dataSource = database()
         dataSource.use {
             KordinatorDatabase.migrate(it)
-            val hot = JdbcAuditEventStore(JdbcHelper(it))
+            val hot = AuditEventDao(it)
             val archivePath = temp.resolve("broken-archive")
             Files.createDirectories(archivePath)
             val month = YearMonth.now(ZoneOffset.UTC).minusMonths(2)
             Files.writeString(archivePath.resolve("events-$month.sqlite"), "not a sqlite database")
             hot.record(event("retained", month.atDay(10).atStartOfDay(ZoneOffset.UTC).toInstant()))
-            val service = EventJournalArchiveService(it, hot, temp, testClock())
+            val service = EventJournalArchiveService(hot, temp, testClock())
             service.use {
                 service.updateSettings(archivePath.toString(), 1)
                 service.runNow("admin")

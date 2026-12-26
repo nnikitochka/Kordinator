@@ -18,9 +18,8 @@ import su.nnedition.kord.dao.catalog.CatalogQueries
 import su.nnedition.kord.service.issue.MetadataIssueService
 import su.nnedition.kord.service.library.LibraryCatalogService
 import su.nnedition.kord.api.configureApiRouting
-import su.nnedition.kord.audit.JdbcAuditEventStore
+import su.nnedition.kord.dao.audit.AuditEventDao
 import su.nnedition.kord.audit.EventJournalArchiveService
-import su.nnedition.kord.dao.JdbcHelper
 import su.nnedition.kord.runtime.LifecycleRegistry
 import su.nnedition.kord.runtime.RuntimeCompositionRoot
 import su.nnedition.kord.runtime.RuntimeConfigurationLoader
@@ -73,10 +72,10 @@ object Kordinator {
             lifecycle.shutdown()
             throw failure
         }
-        val hotAuditEventStore = JdbcAuditEventStore(JdbcHelper(database.dataSource))
-        val auditEventStore = EventJournalArchiveService(database.dataSource, hotAuditEventStore, configuration.kordinatorHome)
+        val hotAuditEventStore = AuditEventDao(database.dataSource)
+        val auditEventStore = EventJournalArchiveService(hotAuditEventStore, configuration.kordinatorHome)
         lifecycle.registerShutdown("event-journal-archive", auditEventStore)
-        val authService = LocalAuthService(LocalAuthDao(database.dataSource, auditEventStore))
+        val authService = LocalAuthService(LocalAuthDao(database.dataSource, hotAuditEventStore))
         val libraryScanService: LibraryScanService
         if (configuration.getBooleanProperty("kordinator.create-admin", false)) {
             try {
