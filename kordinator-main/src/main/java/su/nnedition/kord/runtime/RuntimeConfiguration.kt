@@ -77,6 +77,15 @@ class RuntimeConfiguration {
     val propertyNames: Set<String>
         get() = properties.keys
 
+    /** Collect driver and changelog options with canonical names taking precedence. */
+    internal fun prefixedOptions(prefix: String, legacyPrefix: String): Map<String, String> = buildMap {
+        for (candidate in listOf(legacyPrefix, prefix)) {
+            for ((key, value) in properties) {
+                if (key.startsWith(candidate)) put(key.removePrefix(candidate), value)
+            }
+        }
+    }
+
     fun asMap(): Map<String, String> = properties
 
     fun asMaskedMap(): Map<String, String> = Collections.unmodifiableMap(

@@ -7,7 +7,7 @@ import java.util.Properties
 import javax.naming.InitialContext
 import javax.sql.DataSource
 
-/** Creates JDBC connections without Spring JDBC auto-configuration. */
+/** Opens the catalog pool or resolves its configured JNDI source. */
 object RuntimeDataSourceFactory {
     private const val LEGACY_HIKARI_PREFIX = "spring.datasource.hikari."
 
@@ -28,21 +28,10 @@ object RuntimeDataSourceFactory {
             configuration.databaseDriver?.let { setProperty("driverClassName", it) }
             setProperty("username", configuration.databaseUsername)
             setProperty("password", configuration.databasePassword)
-            val hikariProperties = linkedMapOf<String, String>()
-            configuration.propertyNames.asSequence()
-                .filter { it.startsWith(LEGACY_HIKARI_PREFIX) }
-                .forEach { key ->
-                    configuration.getProperty(key)?.let { value ->
-                        hikariProperties[key.removePrefix(LEGACY_HIKARI_PREFIX)] = value
-                    }
-                }
-            configuration.propertyNames.asSequence()
-                .filter { it.startsWith(RuntimeConfiguration.DATABASE_HIKARI_PREFIX) }
-                .forEach { key ->
-                    configuration.getProperty(key)?.let { value ->
-                        hikariProperties[key.removePrefix(RuntimeConfiguration.DATABASE_HIKARI_PREFIX)] = value
-                    }
-                }
+            val hikariProperties = configuration.prefixedOptions(
+                RuntimeConfiguration.DATABASE_HIKARI_PREFIX,
+                LEGACY_HIKARI_PREFIX,
+            )
             hikariProperties.forEach { (key, value) ->
                 setProperty(key.toHikariPropertyName(), value)
             }
