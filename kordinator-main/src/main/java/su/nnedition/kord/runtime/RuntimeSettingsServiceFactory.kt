@@ -12,7 +12,7 @@ import su.nnedition.kord.service.media.MediaScannerService
 import su.nnedition.kord.service.MusicFolderAdministrationService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.search.IndexManager
-import su.nnedition.kord.service.settings.LocalUserSettingsStore
+import su.nnedition.kord.dao.settings.LocalUserSettingsStore
 
 /** Constructors for user settings and settings administration services. */
 object RuntimeSettingsServiceFactory {

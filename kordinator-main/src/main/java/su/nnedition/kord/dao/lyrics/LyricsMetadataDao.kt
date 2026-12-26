@@ -1,4 +1,4 @@
-package su.nnedition.kord.service.lyrics
+package su.nnedition.kord.dao.lyrics
 
 import javax.sql.DataSource
 

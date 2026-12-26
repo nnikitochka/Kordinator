@@ -2,6 +2,7 @@ package su.nnedition.kord.service.lyrics
 
 import org.apache.lucene.index.IndexWriter
 import org.slf4j.LoggerFactory
+import su.nnedition.kord.dao.lyrics.LyricsMetadataDao
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.service.search.DocumentFactory

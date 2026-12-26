@@ -1,4 +1,4 @@
-package su.nnedition.kord.service.database
+package su.nnedition.kord.dao.database
 
 import java.nio.file.Files
 import java.nio.file.Path

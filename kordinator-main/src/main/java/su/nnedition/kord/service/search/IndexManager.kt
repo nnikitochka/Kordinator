@@ -11,7 +11,7 @@ import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.lyrics.LyricsIndexLifecycle
 import su.nnedition.kord.service.lyrics.LyricsFileReader
-import su.nnedition.kord.service.lyrics.LyricsMetadataDao
+import su.nnedition.kord.dao.lyrics.LyricsMetadataDao
 import su.nnedition.kord.util.Util
 import org.apache.lucene.document.Document
 import org.apache.lucene.index.DirectoryReader

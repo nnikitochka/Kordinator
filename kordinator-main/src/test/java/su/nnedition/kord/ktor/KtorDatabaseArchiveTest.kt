@@ -83,8 +83,8 @@ class KtorDatabaseArchiveTest {
 
                 val archive = singleSlotPool(source).use { pool ->
                     val database = DatabaseService(
-                        mock(SettingsService::class.java), DatabaseDao(JdbcHelper(pool)),
-                        mock(TaskSchedulingService::class.java), pool,
+                        mock(SettingsService::class.java), DatabaseDao(JdbcHelper(pool), pool),
+                        mock(TaskSchedulingService::class.java),
                     )
                     export(sourceAuth, database, adminToken)
                 }
@@ -221,9 +221,8 @@ class KtorDatabaseArchiveTest {
 
     private fun databaseService(runtime: KtorRuntimeFixture) = DatabaseService(
         mock(SettingsService::class.java),
-        runtime.runtime.createPersistenceGraph().daos.databaseDao,
+        runtime.runtime.createPersistenceGraph().daos.databaseDao.withAccounts(runtime.coreDataSource),
         mock(TaskSchedulingService::class.java),
-        runtime.coreDataSource,
     )
 
     private companion object {

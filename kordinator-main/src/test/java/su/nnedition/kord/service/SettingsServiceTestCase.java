@@ -3,7 +3,7 @@ package su.nnedition.kord.service;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.util.concurrent.RateLimiter;
 import su.nnedition.kord.TestCaseUtils;
-import su.nnedition.kord.service.settings.LocalUserSettingsStore;
+import su.nnedition.kord.dao.settings.LocalUserSettingsStore;
 import su.nnedition.kord.util.HomeRule;
 import org.junit.Before;
 import org.junit.ClassRule;

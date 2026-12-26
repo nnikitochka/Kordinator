@@ -16,7 +16,7 @@ import su.nnedition.kord.domain.user.UserSettings
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.service.SettingsService
-import su.nnedition.kord.service.settings.LocalUserSettingsStore
+import su.nnedition.kord.dao.settings.LocalUserSettingsStore
 import su.nnedition.kord.service.ScrobbleService
 import su.nnedition.kord.service.ScrobblingSettingsService
 import org.mockito.Mockito

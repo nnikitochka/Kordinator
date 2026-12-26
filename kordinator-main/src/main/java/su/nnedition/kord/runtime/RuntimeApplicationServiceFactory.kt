@@ -28,7 +28,7 @@ object RuntimeApplicationServiceFactory {
     @JvmStatic
     fun createDatabaseService(settingsService: SettingsService, databaseDao: DatabaseDao,
                               taskSchedulingService: TaskSchedulingService, accountSource: DataSource?) =
-        DatabaseService(settingsService, databaseDao, taskSchedulingService, accountSource)
+        DatabaseService(settingsService, databaseDao.withAccounts(accountSource), taskSchedulingService)
 
     @JvmStatic
     fun createLastFmService(mediaFileDao: MediaFileDao, mediaFileService: MediaFileService,

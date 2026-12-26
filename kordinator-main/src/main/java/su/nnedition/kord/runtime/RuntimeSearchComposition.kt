@@ -12,7 +12,7 @@ import su.nnedition.kord.service.search.IndexManager
 import su.nnedition.kord.service.search.QueryFactory
 import su.nnedition.kord.service.search.SearchServiceImpl
 import su.nnedition.kord.service.search.SearchServiceUtilities
-import su.nnedition.kord.service.lyrics.LyricsMetadataDao
+import su.nnedition.kord.dao.lyrics.LyricsMetadataDao
 
 /** Lazily assembles search components under the shared runtime lock. */
 internal class RuntimeSearchComposition(private val context: RuntimeCompositionContext) : RuntimeSearchComponents {

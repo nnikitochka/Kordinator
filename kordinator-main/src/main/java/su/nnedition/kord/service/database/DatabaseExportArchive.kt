@@ -5,6 +5,7 @@ import java.nio.file.Path
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
+import su.nnedition.kord.dao.database.DatabaseChangeLogSupport
 import su.nnedition.kord.util.FileUtil
 
 internal object DatabaseExportArchive {

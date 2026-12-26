@@ -12,7 +12,7 @@ import su.nnedition.kord.service.media.MediaScannerService
 import su.nnedition.kord.service.MusicFolderAdministrationService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.search.IndexManager
-import su.nnedition.kord.service.settings.LocalUserSettingsStore
+import su.nnedition.kord.dao.settings.LocalUserSettingsStore
 
 /** Lazily assembles settings components under the shared runtime lock. */
 internal class RuntimeSettingsComposition(private val context: RuntimeCompositionContext) : RuntimeSettingsComponents {

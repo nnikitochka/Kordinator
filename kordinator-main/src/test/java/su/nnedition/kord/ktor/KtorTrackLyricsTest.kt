@@ -15,7 +15,7 @@ import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.service.ConfigurationPropertiesService
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
-import su.nnedition.kord.service.lyrics.LyricsMetadataDao
+import su.nnedition.kord.dao.lyrics.LyricsMetadataDao
 import su.nnedition.kord.service.lyrics.LyricsSearchService
 import su.nnedition.kord.service.lyrics.TrackLyricsService
 import su.nnedition.kord.service.library.scan.LibraryScanService

@@ -33,10 +33,10 @@ import su.nnedition.kord.service.ScrobbleService
 import su.nnedition.kord.service.AudioScrobblerService
 import su.nnedition.kord.service.ScrobblingSettingsService
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
-import su.nnedition.kord.service.lyrics.LyricsMetadataDao
+import su.nnedition.kord.dao.lyrics.LyricsMetadataDao
 import su.nnedition.kord.service.lyrics.LyricsSearchService
 import su.nnedition.kord.service.lyrics.TrackLyricsService
-import su.nnedition.kord.service.settings.LocalUserSettingsStore
+import su.nnedition.kord.dao.settings.LocalUserSettingsStore
 
 object Kordinator {
     @JvmStatic

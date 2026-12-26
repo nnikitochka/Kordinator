@@ -1,22 +1,22 @@
 package su.nnedition.kord.dao
 
 import java.nio.file.Path
-import java.sql.Connection
-import java.util.function.Consumer
 import javax.sql.DataSource
+import su.nnedition.kord.dao.database.DatabaseChangeLogSupport
 
-/** Provides a short-lived connection to database export and import operations. */
-class DatabaseDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
-    internal fun usesDataSource(source: DataSource): Boolean = getJdbcHelper().getDataSource() === source
+class DatabaseDao @JvmOverloads constructor(
+    jdbcHelper: JdbcHelper,
+    accountSource: DataSource? = null,
+) : AbstractDao(jdbcHelper) {
+    private val source = jdbcHelper.getDataSource()
+    private val changeLogs = DatabaseChangeLogSupport(accountSource, accountSource === source)
 
-    @Throws(Exception::class)
-    fun exportDB(
-        tempWorkingDir: Path,
-        exportFunction: (Path, Connection) -> Boolean
-    ): Boolean = getJdbcHelper().getDataSource().connection.use { connection ->
-        exportFunction(tempWorkingDir, connection)
+    fun withAccounts(accounts: DataSource?): DatabaseDao = DatabaseDao(getJdbcHelper(), accounts)
+
+    fun exportDB(folder: Path): Boolean = source.connection.use { changeLogs.export(folder, it) }
+
+    fun importDB(folder: Path) {
+        val importer = changeLogs.importer(folder)
+        source.connection.use(importer::accept)
     }
-
-    fun importDB(importFunction: Consumer<Connection>) =
-        getJdbcHelper().getDataSource().connection.use(importFunction::accept)
 }

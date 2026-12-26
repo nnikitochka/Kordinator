@@ -6,7 +6,6 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
-import javax.sql.DataSource
 import kotlinx.serialization.Serializable
 import org.apache.commons.lang3.StringUtils
 import org.slf4j.LoggerFactory
@@ -16,20 +15,14 @@ import su.nnedition.kord.audit.EventJournalArchiveService
 import su.nnedition.kord.audit.InitiatorType
 import su.nnedition.kord.dao.DatabaseDao
 import su.nnedition.kord.service.database.DatabaseBackupFiles
-import su.nnedition.kord.service.database.DatabaseChangeLogSupport
 import su.nnedition.kord.service.database.DatabaseExportArchive
 import su.nnedition.kord.util.LegacyHsqlMigrationUtil
 
-class DatabaseService @JvmOverloads constructor(
+class DatabaseService(
     private val settingsService: SettingsService,
     private val databaseDao: DatabaseDao,
     private val taskService: TaskSchedulingService,
-    accountSource: DataSource? = null,
 ) {
-    private val changeLogs = DatabaseChangeLogSupport(
-        accountSource,
-        accountSource != null && databaseDao.usesDataSource(accountSource),
-    )
     @Volatile private var eventJournalArchiveService: EventJournalArchiveService? = null
 
     fun setEventJournalArchiveService(service: EventJournalArchiveService) {
@@ -162,7 +155,7 @@ class DatabaseService @JvmOverloads constructor(
         try {
             val folder = getChangeLogFolder()
             cleanupPath = folder
-            databaseDao.exportDB(folder, changeLogs::export)
+            databaseDao.exportDB(folder)
             exportStatus = OperationStatus(exportStatus.version, true, false, "Local DB extraction complete, compressing...")
             zipPath = DatabaseExportArchive.zip(folder)
             exportStatus = OperationStatus(exportStatus.version, false, false, "Export complete")
@@ -187,7 +180,7 @@ class DatabaseService @JvmOverloads constructor(
             } else {
                 backup()
                 importStatus = OperationStatus(importStatus.version, true, false, "Importing XML")
-                databaseDao.importDB(changeLogs.importer(path))
+                databaseDao.importDB(path)
                 importStatus = OperationStatus(importStatus.version, true, false, "Import complete. Cleaning up...")
                 cleanup(path)
             }

@@ -10,7 +10,7 @@ import su.nnedition.kord.service.search.IndexManager
 import su.nnedition.kord.service.search.QueryFactory
 import su.nnedition.kord.service.search.SearchServiceImpl
 import su.nnedition.kord.service.search.SearchServiceUtilities
-import su.nnedition.kord.service.lyrics.LyricsMetadataDao
+import su.nnedition.kord.dao.lyrics.LyricsMetadataDao
 
 /** Builds search indexing, query and utility components. */
 object RuntimeSearchServiceFactory {

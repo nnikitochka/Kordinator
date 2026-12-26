@@ -1,14 +1,13 @@
-package su.nnedition.kord.service.settings
+package su.nnedition.kord.dao.settings
 
-import kotlinx.serialization.decodeFromString
-import kotlinx.serialization.encodeToString
-import su.nnedition.kord.domain.AlbumListType
-import su.nnedition.kord.domain.user.UserSettings
-import su.nnedition.kord.serialization.KordinatorJson
 import java.sql.Connection
 import java.sql.SQLException
-import java.time.Instant
 import javax.sql.DataSource
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import su.nnedition.kord.domain.user.UserSettings
+import su.nnedition.kord.domain.user.defaultSettings
+import su.nnedition.kord.serialization.KordinatorJson
 
 /** Persists standalone-account preferences without retaining an in-memory copy. */
 class LocalUserSettingsStore(private val dataSource: DataSource) {
@@ -138,39 +137,6 @@ class LocalUserSettingsStore(private val dataSource: DataSource) {
 
     private fun decode(json: String, username: String): UserSettings =
         KordinatorJson.storage.decodeFromString<UserSettings>(json).apply { this.username = username }
-
-    private fun defaultSettings(username: String): UserSettings = UserSettings(username).apply {
-        changed = Instant.now()
-        finalVersionNotificationEnabled = true
-        betaVersionNotificationEnabled = false
-        songNotificationEnabled = true
-        showNowPlayingEnabled = true
-        partyModeEnabled = false
-        nowPlayingAllowed = true
-        autoHidePlayQueue = true
-        keyboardShortcutsEnabled = false
-        showSideBar = true
-        showArtistInfoEnabled = true
-        viewAsList = false
-        queueFollowingSongs = true
-        defaultAlbumList = AlbumListType.RANDOM
-        lastFmEnabled = false
-        listenBrainzEnabled = false
-        playlistVisibility.apply {
-            artistVisible = true
-            albumVisible = true
-            yearVisible = true
-            durationVisible = true
-            bitRateVisible = true
-            formatVisible = true
-            fileSizeVisible = true
-        }
-        mainVisibility.apply {
-            trackNumberVisible = true
-            artistVisible = true
-            durationVisible = true
-        }
-    }
 
     private fun <T> serializable(action: (Connection) -> T): T = dataSource.connection.use { connection ->
         val previousAutoCommit = connection.autoCommit

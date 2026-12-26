@@ -1,5 +1,6 @@
 package su.nnedition.kord.service.lyrics
 
+import su.nnedition.kord.dao.lyrics.LyricsMetadataDao
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
 import su.nnedition.kord.service.media.MediaFolderService
 
