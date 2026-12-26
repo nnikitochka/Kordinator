@@ -3,7 +3,7 @@ package su.nnedition.kord.domain
 import kotlinx.serialization.Serializable
 
 /**
- * Contains the ID and name for a theme.
+ * Содержит идентификатор и название темы.
  */
 @Serializable
 data class Theme @JvmOverloads constructor(

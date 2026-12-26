@@ -7,7 +7,7 @@ import java.util.Objects
 import java.util.function.Consumer
 import javax.sql.DataSource
 
-/** Framework-neutral transaction manager supporting thread-bound connections and nested transactions. */
+/** Независимый от фреймворка менеджер транзакций с поддержкой привязанных к потоку соединений и вложенных транзакций. */
 class TransactionManager(dataSource: DataSource?) {
     private val dataSource: DataSource = Objects.requireNonNull(dataSource, "dataSource")!!
 

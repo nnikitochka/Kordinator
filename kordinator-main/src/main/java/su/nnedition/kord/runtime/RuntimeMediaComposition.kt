@@ -17,7 +17,7 @@ import su.nnedition.kord.service.metadata.FFmpegParser
 import su.nnedition.kord.service.metadata.JaudiotaggerParser
 import su.nnedition.kord.service.metadata.MetaDataParserFactory
 
-/** Lazily assembles media components under the shared runtime lock. */
+/** Лениво собирает медиакомпоненты под общей блокировкой среды выполнения. */
 internal class RuntimeMediaComposition(private val context: RuntimeCompositionContext) : RuntimeMediaComponents {
     private var mediaFolderService: MediaFolderService? = null
     private var mediaFileService: MediaFileService? = null

@@ -18,7 +18,7 @@ import java.time.Instant
 import java.util.Locale
 import java.util.stream.Collectors
 
-/** Builds media-file records from filesystem entries and embedded metadata. */
+/** Формирует записи медиафайлов по элементам файловой системы и встроенным метаданным. */
 internal class MediaFileMetadataFactory(
     private val service: MediaFileService,
 ) {

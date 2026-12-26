@@ -3,24 +3,24 @@ package su.nnedition.kord.domain
 import kotlinx.serialization.Serializable
 
 /**
- * Enumeration of avatar schemes.
+ * Перечисление вариантов аватаров.
  */
 @Serializable
 enum class AvatarScheme(
     val code: Int
 ) {
     /**
-     * No avatar should be displayed.
+     * Аватар не должен отображаться.
      */
     NONE(-1),
 
     /**
-     * One of the system avatars should be displayed.
+     * Должен отображаться один из системных аватаров.
      */
     SYSTEM(0),
 
     /**
-     * The custom avatar should be displayed.
+     * Должен отображаться пользовательский аватар.
      */
     CUSTOM(-2)
 }

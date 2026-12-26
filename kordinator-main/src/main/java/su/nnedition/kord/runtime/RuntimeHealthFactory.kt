@@ -12,7 +12,7 @@ import su.nnedition.kord.health.SimpleStatusAggregator
 import su.nnedition.kord.health.StatusAggregator
 import su.nnedition.kord.monitor.MetricsManager
 
-/** Creates health, metrics and server-status infrastructure. */
+/** Создаёт инфраструктуру проверки состояния, метрик и статуса сервера. */
 object RuntimeHealthFactory {
     @JvmStatic
     fun createMetricsManager(configuration: RuntimeConfiguration) = MetricsManager(configuration)

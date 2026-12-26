@@ -14,7 +14,7 @@ import su.nnedition.kord.service.media.MediaFolderService
 import java.nio.file.Files
 import java.nio.file.Path
 
-/** Finds metadata problems from source tags, without counting scanner fallbacks as explicit tags. */
+/** Выявляет проблемы с метаданными по исходным тегам, не считая подстановки сканера явно заданными тегами. */
 class MetadataIssueService(
     private val mediaFileDao: MediaFileDao,
     private val mediaFolderService: MediaFolderService,

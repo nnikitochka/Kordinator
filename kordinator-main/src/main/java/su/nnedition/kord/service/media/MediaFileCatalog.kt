@@ -5,7 +5,7 @@ import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.RandomSearchCriteria
 import java.time.Instant
 
-/** Album, genre, play-history and recommendation queries for media files. */
+/** Запросы альбомов, жанров, истории воспроизведения и рекомендаций для медиафайлов. */
 internal class MediaFileCatalog(
     private val service: MediaFileService
 ) {

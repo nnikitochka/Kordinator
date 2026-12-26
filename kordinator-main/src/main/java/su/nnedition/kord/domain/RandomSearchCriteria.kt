@@ -2,7 +2,7 @@ package su.nnedition.kord.domain
 
 import java.time.Instant
 
-/** Defines criteria used when generating random playlists. */
+/** Определяет критерии, используемые при создании случайных плейлистов. */
 class RandomSearchCriteria(
     val count: Int,
     val genre: String?,
@@ -19,7 +19,7 @@ class RandomSearchCriteria(
     val isShowUnstarredSongs: Boolean,
     val format: String?
 ) {
-    /** Creates criteria with no optional filters and both starred states included. */
+    /** Создаёт критерии без необязательных фильтров, включающие оба состояния отметки избранного. */
     constructor(
         count: Int,
         genre: String?,

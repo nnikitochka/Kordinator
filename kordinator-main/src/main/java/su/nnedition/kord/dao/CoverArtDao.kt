@@ -6,7 +6,7 @@ import java.sql.ResultSet
 import java.sql.Timestamp
 import java.time.Instant
 
-/** Persists cover-art paths, ownership, timestamps, and computed accent colors. */
+/** Сохраняет пути обложек, принадлежность, временные отметки и вычисленные акцентные цвета. */
 class CoverArtDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
     private val rowMapper = CoverArtRowMapper()
 
@@ -31,7 +31,7 @@ class CoverArtDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
         "select * from cover_art where entity_id=? and entity_type=?", rowMapper, id, type
     )
 
-    /** Returns saved rows whose accent color is absent or has not yet been computed. */
+    /** Возвращает сохранённые строки с отсутствующим или ещё не вычисленным акцентным цветом. */
     fun getCoverArtWithoutAccentColor(): List<CoverArt> = query(
         "select * from cover_art where accent_color is null", rowMapper
     )

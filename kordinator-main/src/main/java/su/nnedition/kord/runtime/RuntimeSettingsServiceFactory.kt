@@ -14,7 +14,7 @@ import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.search.IndexManager
 import su.nnedition.kord.dao.settings.LocalUserSettingsStore
 
-/** Constructors for user settings and settings administration services. */
+/** Конструкторы сервисов пользовательских настроек и управления настройками. */
 object RuntimeSettingsServiceFactory {
     @JvmStatic
     fun createSettingsService(

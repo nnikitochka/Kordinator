@@ -15,7 +15,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import su.nnedition.kord.runtime.config.RuntimePropertyFiles
 
-/** A property file owned by one runtime, opened when its settings are first requested. */
+/** Файл свойств, принадлежащий одному экземпляру среды выполнения и открываемый при первом запросе настроек. */
 class ConfigurationPropertiesService(val home: Path) {
     private val builder: FileBasedConfigurationBuilder<FileBasedConfiguration>
     private val config: Configuration

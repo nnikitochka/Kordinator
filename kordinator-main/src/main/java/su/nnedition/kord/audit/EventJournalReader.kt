@@ -4,7 +4,7 @@ import java.nio.file.Path
 import su.nnedition.kord.dao.audit.AuditEventDao
 import su.nnedition.kord.dao.audit.SqliteJournalArchive
 
-/** Merge sorted pages from the live journal and its monthly archives using one cursor. */
+/** Объединяет отсортированные страницы текущего журнала и его месячных архивов с помощью одного курсора. */
 internal class EventJournalReader(private val journal: AuditEventDao) {
     private val newestFirst = compareByDescending<AuditEventRecord> { it.event.occurredAt }.thenByDescending { it.id }
 

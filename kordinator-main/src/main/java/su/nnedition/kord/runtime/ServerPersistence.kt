@@ -16,7 +16,7 @@ import su.nnedition.kord.dao.user.FavoriteDao
 import su.nnedition.kord.dao.user.TrackNoteDao
 import su.nnedition.kord.dao.user.UserRatingDao
 
-/** Bind server DAOs to their catalog and account pools after both schemas are ready. */
+/** Привязывает серверные DAO к соответствующим пулам каталога и учётных записей после подготовки обеих схем. */
 class ServerPersistence internal constructor(catalog: PersistenceGraph, accounts: KordinatorDatabase) {
     val media = catalog.daos
     val healthIndicator = catalog.healthIndicator

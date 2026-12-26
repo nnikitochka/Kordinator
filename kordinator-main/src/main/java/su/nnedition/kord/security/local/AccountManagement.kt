@@ -31,7 +31,7 @@ internal class AccountManagement(private val accounts: LocalAuthDao) {
 
     fun users(): List<LocalUserAccount> = accounts.users()
 
-    /** Renames an account without revoking its ID-bound sessions. */
+    /** Переименовывает учётную запись без отзыва сеансов, привязанных к её ID. */
     fun renameUser(userId: Long, username: String): Boolean {
         validateUsername(username)
         return accounts.updateIdentity {

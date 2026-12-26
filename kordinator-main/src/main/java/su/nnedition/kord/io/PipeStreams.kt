@@ -10,9 +10,9 @@ import java.util.function.BiConsumer
 import java.util.function.Consumer
 import java.util.function.Supplier
 
-/** Efficient synchronized pipe streams used by downloads and media transfers. */
+/** Эффективные синхронизированные потоки для скачивания и передачи медиафайлов. */
 open class PipeStreams {
-    /** Input side of the custom circular-buffer pipe. */
+    /** Входная сторона собственного канала с кольцевым буфером. */
     class PipedInputStream : InputStream {
         @get:JvmSynthetic
         @set:JvmSynthetic
@@ -120,7 +120,7 @@ open class PipeStreams {
         }
     }
 
-    /** Output side of the custom circular-buffer pipe. */
+    /** Выходная сторона собственного канала с кольцевым буфером. */
     class PipedOutputStream : OutputStream {
         @get:JvmSynthetic
         @set:JvmSynthetic
@@ -206,7 +206,7 @@ open class PipeStreams {
         }
     }
 
-    /** Input wrapper that updates transfer status and optionally rate-limits reads. */
+    /** Обёртка входного потока, обновляющая статус передачи и при необходимости ограничивающая скорость чтения. */
     class MonitoredInputStream(
         delegate: InputStream,
         private val rateLimiter: RateLimiter?,

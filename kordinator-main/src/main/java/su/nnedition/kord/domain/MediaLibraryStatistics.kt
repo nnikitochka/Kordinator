@@ -6,7 +6,7 @@ import java.util.Objects
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 
-/** Contains media library statistics, including the number of artists, albums and songs. */
+/** Содержит статистику медиабиблиотеки, включая количество исполнителей, альбомов и песен. */
 class MediaLibraryStatistics {
     @Volatile
     private var scanDate: Instant? = Instant.now()

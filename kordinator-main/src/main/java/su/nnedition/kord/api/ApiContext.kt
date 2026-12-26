@@ -10,7 +10,7 @@ import su.nnedition.kord.api.services.PlaybackServices
 import su.nnedition.kord.api.services.UserMediaServices
 import su.nnedition.kord.service.library.LibraryAdministrationService
 
-/** Services available to HTTP routes. Request and application state live in Ktor. */
+/** Сервисы, доступные HTTP-маршрутам. Состояние запроса и приложения хранится в Ktor. */
 class ApiContext(
     val accounts: AccountServices = AccountServices(),
     val library: LibraryServices = LibraryServices(),

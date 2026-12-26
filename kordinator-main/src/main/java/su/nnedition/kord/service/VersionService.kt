@@ -24,7 +24,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Enumeration
 import java.util.Properties
 
-/** Provides local build information and checks for newer published releases. */
+/** Предоставляет сведения о локальной сборке и проверяет наличие более новых опубликованных версий. */
 class VersionService @Throws(IOException::class) constructor() {
     private val build: Properties
     private var resolvedLocalVersion: Version? = null

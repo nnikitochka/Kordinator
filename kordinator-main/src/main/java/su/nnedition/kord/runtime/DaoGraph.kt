@@ -10,7 +10,7 @@ import su.nnedition.kord.dao.MusicFolderDao
 import su.nnedition.kord.dao.TranscodingDao
 import su.nnedition.kord.dao.lyrics.LyricsMetadataDao
 
-/** Catalog DAOs are registered once for the lifetime of the graph. */
+/** DAO каталога регистрируются один раз на весь срок жизни графа. */
 class DaoGraph internal constructor(jdbc: JdbcHelper) {
     val albumDao = AlbumDao(jdbc)
     val artistDao = ArtistDao(jdbc)

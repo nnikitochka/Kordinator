@@ -5,7 +5,7 @@ import java.nio.file.Path
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
 
-/** Status for a single stream, download, or upload. */
+/** Состояние отдельной потоковой передачи, скачивания или загрузки. */
 class TransferStatus(player: Player?) {
     companion object {
         private const val HISTORY_LENGTH = 200

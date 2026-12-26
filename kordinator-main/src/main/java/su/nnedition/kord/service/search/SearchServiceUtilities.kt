@@ -13,7 +13,7 @@ import org.apache.lucene.document.Document
 import java.util.function.BiConsumer
 import java.util.function.Function
 
-/** Helper operations used by SearchService to join Lucene results with stored entities. */
+/** Вспомогательные операции SearchService для сопоставления результатов Lucene с сохранёнными сущностями. */
 class SearchServiceUtilities(
     private val artistDao: ArtistDao,
     private val albumDao: AlbumDao,

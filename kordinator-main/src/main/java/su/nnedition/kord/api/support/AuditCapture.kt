@@ -8,7 +8,7 @@ import su.nnedition.kord.audit.AuditResult
 import su.nnedition.kord.audit.InitiatorType
 import su.nnedition.kord.security.LocalUserPrincipal
 
-/** Record a successful, user initiated administrative change without exposing request secrets. */
+/** Регистрирует успешное административное изменение, инициированное пользователем, не раскрывая секреты запроса. */
 suspend fun ApiContext.recordAdminChange(
     actor: LocalUserPrincipal,
     category: String,
@@ -50,7 +50,7 @@ fun ApiContext.adminAuditEvent(
     operationId = operationId,
 )
 
-/** Record a user initiated action where authentication deliberately has no account identity (setup/recovery). */
+/** Регистрирует действие пользователя, для которого аутентификация намеренно не устанавливает личность учётной записи (настройка/восстановление). */
 suspend fun ApiContext.recordAnonymousUserAction(action: String, targetId: String?, targetName: String?) {
     audit.recorder?.let { recorder -> withContext(Dispatchers.IO) {
         recorder.record(

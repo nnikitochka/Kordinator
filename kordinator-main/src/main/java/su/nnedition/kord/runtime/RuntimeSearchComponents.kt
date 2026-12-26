@@ -13,7 +13,7 @@ import su.nnedition.kord.service.search.QueryFactory
 import su.nnedition.kord.service.search.SearchServiceImpl
 import su.nnedition.kord.service.search.SearchServiceUtilities
 
-/** Creation boundary for the search components owned by one runtime. */
+/** Граница создания поисковых компонентов, принадлежащих одному экземпляру среды выполнения. */
 interface RuntimeSearchComponents {
     fun createMediaScannerService(
         settingsService: SettingsService,

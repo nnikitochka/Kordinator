@@ -3,7 +3,7 @@ package su.nnedition.kord.health
 import java.util.Locale
 import java.util.Objects
 
-/** Framework-neutral health status descriptor. */
+/** Не зависящий от фреймворка дескриптор статуса состояния. */
 class Status @JvmOverloads constructor(code: String, description: String? = "") : Comparable<Status> {
     val code: String = Objects.requireNonNull(code, "code").uppercase(Locale.getDefault())
     val description: String = description ?: ""

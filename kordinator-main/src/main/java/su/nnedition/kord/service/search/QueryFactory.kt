@@ -21,7 +21,7 @@ import java.util.ArrayList
 import java.util.function.BiFunction
 import java.util.function.Function
 
-/** Builds Lucene queries for searching the indexed media library. */
+/** Формирует запросы Lucene для поиска по индексированной медиабиблиотеке. */
 class QueryFactory(private val analyzerFactory: AnalyzerFactory) {
     private val toFolderIdQuery = Function<MusicFolder, Query> { folder ->
         TermQuery(Term(FieldNames.FOLDER_ID, folder.id.toString()))

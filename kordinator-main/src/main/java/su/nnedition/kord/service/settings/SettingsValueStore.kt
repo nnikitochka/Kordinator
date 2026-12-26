@@ -5,7 +5,7 @@ import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.function.Function
 
-/** Reads, writes, and caches configured values shared by [su.nnedition.kord.service.SettingsService]. */
+/** Читает, записывает и кэширует настроенные значения, общие для [su.nnedition.kord.service.SettingsService]. */
 internal class SettingsValueStore(
     private val properties: ConfigurationPropertiesService,
     propertyLookup: Function<String, String?>,

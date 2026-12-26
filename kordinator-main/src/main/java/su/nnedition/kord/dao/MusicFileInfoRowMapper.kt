@@ -3,7 +3,7 @@ package su.nnedition.kord.dao
 import su.nnedition.kord.domain.MediaFile
 import java.sql.ResultSet
 
-/** Mapper for the optional play-count information projection. */
+/** Преобразователь необязательной проекции данных о количестве воспроизведений. */
 class MusicFileInfoRowMapper : RowMapper<MediaFile> {
     override fun mapRow(rs: ResultSet, rowNum: Int): MediaFile = MediaFile().apply {
         playCount = rs.getInt(1)

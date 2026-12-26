@@ -2,13 +2,13 @@ package su.nnedition.kord.runtime
 
 import javax.sql.DataSource
 
-/** Database resources owned by one runtime. */
+/** Ресурсы базы данных, принадлежащие одному экземпляру среды выполнения. */
 interface RuntimePersistenceComponents {
     fun createServerPersistence(): ServerPersistence
     fun createDataSource(): DataSource
     fun migrateDatabase()
     fun createPersistenceGraph(): PersistenceGraph
 
-    /** Adopt an externally configured catalog without running its migrations. */
+    /** Подключает настроенный извне каталог, не выполняя его миграции. */
     fun createPersistenceGraph(dataSource: DataSource?): PersistenceGraph
 }

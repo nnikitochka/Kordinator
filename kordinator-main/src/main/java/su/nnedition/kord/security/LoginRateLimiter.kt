@@ -4,7 +4,7 @@ import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 
-/** In-process per-source throttle for password verification. */
+/** Внутрипроцессный ограничитель частоты проверки паролей для каждого источника. */
 class LoginRateLimiter(
     private val maxFailures: Int = 10,
     private val window: Duration = Duration.ofMinutes(5),

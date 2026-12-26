@@ -21,7 +21,7 @@ import java.util.function.Function
 object LegacyHsqlMigrationUtil {
     private val log = LoggerFactory.getLogger(LegacyHsqlMigrationUtil::class.java)
 
-    /** Returns the HSQLDB version recorded in the database properties file, if present. */
+    /** Возвращает версию HSQLDB из файла свойств базы данных, если она указана. */
     @JvmStatic
     fun getHsqlDbVersion(dbPath: String): String? {
         val path = Paths.get("$dbPath.properties")
@@ -36,7 +36,7 @@ object LegacyHsqlMigrationUtil {
         }
     }
 
-    /** Creates a direct connection for the HSQLDB upgrade, outside the application datasource. */
+    /** Создаёт прямое подключение для обновления HSQLDB, вне источника данных приложения. */
     @JvmStatic
     @Throws(SQLException::class)
     fun getHsqlDbConnection(url: String, user: String, password: String): Connection =
@@ -45,7 +45,7 @@ object LegacyHsqlMigrationUtil {
             put("password", password)
         })
 
-    /** Whether an HSQLDB file should be copied before connecting with the configured driver. */
+    /** Определяет, нужно ли копировать файл HSQLDB перед подключением с настроенным драйвером. */
     @JvmStatic
     fun isHsqlDbBackupNeeded(dbPath: String, jdbcUrl: String): Boolean {
         val currentVersion = getHsqlDbVersion(dbPath)
@@ -55,7 +55,7 @@ object LegacyHsqlMigrationUtil {
         }
 
         try {
-            // This check runs before datasource initialization, so load the HSQLDB driver directly.
+            // Эта проверка выполняется до инициализации источника данных, поэтому драйвер HSQLDB загружается напрямую.
             Class.forName("org.hsqldb.jdbc.JDBCDriver")
         } catch (exception: ClassNotFoundException) {
             throw RuntimeException("Unable to load HSQLDB driver", exception)
@@ -102,7 +102,7 @@ object LegacyHsqlMigrationUtil {
         }
     }
 
-    /** Copies the database directory to a timestamped sibling backup directory. */
+    /** Копирует каталог базы данных в соседний каталог резервной копии с отметкой времени. */
     @JvmStatic
     @Throws(IOException::class)
     fun performHsqlDbBackup(dbPath: String): Path {
@@ -116,7 +116,7 @@ object LegacyHsqlMigrationUtil {
         return destination
     }
 
-    /** Performs an in-place HSQLDB 1.x to 2.x upgrade. */
+    /** Обновляет HSQLDB с 1.x до 2.x на месте. */
     @JvmStatic
     @Throws(SQLException::class)
     fun performHsqlDbUpgrade(url: String, user: String, password: String) {
@@ -129,7 +129,7 @@ object LegacyHsqlMigrationUtil {
         log.info("HSQLDB database has been upgraded")
     }
 
-    /** Backs up and upgrades an existing file database when the HSQLDB version requires it. */
+    /** Создаёт резервную копию существующей файловой базы данных и обновляет её, когда этого требует версия HSQLDB. */
     @JvmStatic
     fun upgradeFileHsqlDbIfNeeded(getProperty: Function<String, String?>) {
         val jdbcUrl = getProperty.apply(RuntimeConfiguration.DATABASE_URL_KEY)

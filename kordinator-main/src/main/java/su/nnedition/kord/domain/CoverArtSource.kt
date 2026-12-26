@@ -1,8 +1,8 @@
 package su.nnedition.kord.domain
 
 /**
- * Enumeration of cover art source. Each value represents a method of how to
- * handle scanning the cover art and which kind of cover art should be prefered
+ * Перечисление источников обложек. Каждое значение определяет способ
+ * сканирования обложек и предпочтительный тип источника.
  */
 enum class CoverArtSource {
     FILE_TAG, TAG_FILE, FILE, TAG

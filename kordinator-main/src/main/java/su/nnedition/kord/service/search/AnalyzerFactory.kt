@@ -15,7 +15,7 @@ import org.apache.lucene.analysis.pattern.PatternReplaceFilterFactory
 import org.apache.lucene.analysis.standard.StandardTokenizerFactory
 import java.io.IOException
 
-/** Provides analyzers used to index media and analyze search queries. */
+/** Предоставляет анализаторы для индексации медиафайлов и разбора поисковых запросов. */
 class AnalyzerFactory {
     private var analyzer: Analyzer? = null
     private var queryAnalyzer: Analyzer? = null

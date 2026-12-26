@@ -1,6 +1,6 @@
 package su.nnedition.kord.service
 
-/** Shared validation and resume-position policy for audio and video bookmarks. */
+/** Общая политика проверки и позиции возобновления для аудио- и видеозакладок. */
 internal object BookmarkProgressPolicy {
     private const val END_BOOKMARK_WINDOW_MILLIS = 60_000L
 

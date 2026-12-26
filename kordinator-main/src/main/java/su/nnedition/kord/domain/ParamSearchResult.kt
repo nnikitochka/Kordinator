@@ -1,7 +1,7 @@
 package su.nnedition.kord.domain
 
 /**
- * The outcome of a search.
+ * Результат поиска.
  */
 class ParamSearchResult<T> {
     val items: MutableList<T> = ArrayList()

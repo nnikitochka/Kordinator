@@ -89,7 +89,7 @@ internal class ArchiveRegistryDao(private val source: DataSource) {
         }
     }
 
-    /** Register a verified file and remove precisely the exported rows in one transaction. */
+    /** Регистрирует проверенный файл и удаляет именно экспортированные строки в одной транзакции. */
     fun register(entry: EventJournalArchiveEntry, rows: List<AuditEventRecord>) {
         source.writeTransaction { connection ->
             connection.prepareStatement(

@@ -9,7 +9,7 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.time.Duration
 
-/** Searches the artwork provider and returns only entries with a usable image URL. */
+/** Выполняет поиск у поставщика обложек и возвращает только записи с пригодным URL изображения. */
 class ArtworkSearchService(
     private val imageDownloader: (URI) -> ByteArray = ::downloadLastFmArtwork,
     private val searchProvider: (String) -> List<ArtworkSearchResult> = ::searchLastFm,

@@ -7,7 +7,7 @@ import su.nnedition.kord.monitor.MetricsManager
 import su.nnedition.kord.service.PathWatcherService
 import su.nnedition.kord.service.TaskSchedulingService
 
-/** Creation boundary for the infrastructure components owned by one runtime. */
+/** Граница создания инфраструктурных компонентов, принадлежащих одному экземпляру среды выполнения. */
 interface RuntimeInfrastructureComponents {
     fun createStatusAggregator(): StatusAggregator
 

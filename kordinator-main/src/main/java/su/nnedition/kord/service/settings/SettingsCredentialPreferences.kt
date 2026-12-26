@@ -1,6 +1,6 @@
 package su.nnedition.kord.service.settings
 
-/** Owns signing, encryption, and password encoder preferences. */
+/** Управляет настройками подписи, шифрования и кодировщика паролей. */
 internal class SettingsCredentialPreferences(private val values: SettingsValueStore) : SettingsCredentialAccess {
     override fun getEncryptionPassword(): String? = values.getString(KEY_ENCRYPTION_PASSWORD, null)
     override fun setEncryptionPassword(password: String?) = values.setProperty(KEY_ENCRYPTION_PASSWORD, password)

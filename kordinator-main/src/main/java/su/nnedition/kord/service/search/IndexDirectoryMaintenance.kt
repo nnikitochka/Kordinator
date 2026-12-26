@@ -8,7 +8,7 @@ import java.nio.file.Path
 import java.util.regex.Pattern
 import org.slf4j.LoggerFactory
 
-/** Removes Lucene directories left by older index versions. */
+/** Удаляет каталоги Lucene, оставшиеся от старых версий индекса. */
 class IndexDirectoryMaintenance(private val currentDirectory: Path) {
     @Throws(IOException::class)
     fun deleteOldIndexFiles() {

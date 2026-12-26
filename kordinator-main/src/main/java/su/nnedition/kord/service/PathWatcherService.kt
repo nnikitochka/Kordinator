@@ -121,7 +121,7 @@ class PathWatcherService : AutoCloseable {
         }
     }
 
-    /** A detached snapshot for diagnostics; reading it does not change active watchers. */
+    /** Независимый диагностический снимок; его чтение не изменяет активные наблюдатели. */
     val watchers: Map<String, String>
         get() = watchNames.mapValues { (_, key) -> key.watchable().toString() }
 

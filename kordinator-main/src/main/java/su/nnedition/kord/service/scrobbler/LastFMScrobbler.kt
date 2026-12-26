@@ -17,7 +17,7 @@ import java.net.URI
 import java.time.Instant
 import java.util.concurrent.LinkedBlockingQueue
 
-/** Queues Last.fm scrobbles and retries network failures. */
+/** Ставит скробблы Last.fm в очередь и повторяет отправку при сетевых ошибках. */
 open class LastFMScrobbler internal constructor(private val handshakeEndpoint: URI) {
     constructor() : this(URI("http://post.audioscrobbler.com/"))
 

@@ -19,7 +19,7 @@ import su.nnedition.kord.api.support.catalogLibraryScope
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.toResponse
 
-/** Bearer-scoped resume positions and comments for the Ktor API. */
+/** Позиции возобновления воспроизведения и комментарии для Ktor API, привязанные к bearer-токену. */
 fun Route.bookmarkRoutes(
     service: TrackBookmarkService?,
     databaseDispatcher: CoroutineDispatcher,

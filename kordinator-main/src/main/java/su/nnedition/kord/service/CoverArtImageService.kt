@@ -41,7 +41,7 @@ import javax.imageio.ImageWriteParam
 import javax.imageio.ImageWriter
 import javax.imageio.stream.ImageOutputStream
 
-/** Produces and caches cover art images. */
+/** Создаёт и кэширует изображения обложек. */
 class CoverArtImageService(
     @JvmField val mediaFileService: MediaFileService,
     @JvmField val coverArtService: CoverArtService,

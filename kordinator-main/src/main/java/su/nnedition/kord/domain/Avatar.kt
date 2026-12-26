@@ -4,7 +4,7 @@ import java.nio.file.Path
 import java.nio.file.Paths
 import java.time.Instant
 
-/** An icon representing a user. */
+/** Значок пользователя. */
 class Avatar(
     val id: Int,
     val name: String,

@@ -15,7 +15,7 @@ import su.nnedition.kord.dao.audit.ArchiveRegistryDao
 import su.nnedition.kord.dao.audit.AuditEventDao
 import su.nnedition.kord.dao.audit.SqliteJournalArchive
 
-/** Publishes complete UTC months and coordinates journal reads with archive publication. */
+/** Публикует архивы за полные месяцы по UTC и координирует чтение журнала с публикацией архивов. */
 class EventJournalArchiveService(
     private val journal: AuditEventDao,
     home: Path,

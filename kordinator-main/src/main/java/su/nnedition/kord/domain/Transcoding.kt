@@ -3,7 +3,7 @@ package su.nnedition.kord.domain
 import su.nnedition.kord.util.StringUtil
 import kotlin.jvm.JvmName
 
-/** Configuration describing up to three steps used to transcode a media format. */
+/** Конфигурация, описывающая до трёх этапов транскодирования медиаформата. */
 class Transcoding(
     var id: Int?,
     var name: String?,

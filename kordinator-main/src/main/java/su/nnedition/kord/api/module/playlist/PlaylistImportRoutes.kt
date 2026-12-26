@@ -21,7 +21,7 @@ import su.nnedition.kord.service.MediaCatalogService
 import su.nnedition.kord.service.UserPlaylistService
 import su.nnedition.kord.api.error.respondErrorJson
 
-/** Imports an M3U playlist using only tracks visible to the authenticated account. */
+/** Импортирует плейлист M3U, используя только треки, доступные аутентифицированной учётной записи. */
 fun Route.playlistImportRoutes(
     playlists: UserPlaylistService,
     catalog: MediaCatalogService,

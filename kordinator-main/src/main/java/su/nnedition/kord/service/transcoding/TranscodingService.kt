@@ -14,7 +14,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.util.function.Supplier
 
-/** Coordinates transcoding profiles, policy decisions and process-backed input streams. */
+/** Координирует профили транскодирования, решения о его применении и входные потоки внешних процессов. */
 class TranscodingService(
     private var transcodingDao: TranscodingDao,
     private var settingsService: SettingsService,
@@ -91,7 +91,7 @@ class TranscodingService(
         return streams.openOriginal(parameters.mediaFile)
     }
 
-    /** Opens an explicit profile without silently returning the original file on failure. */
+    /** Открывает явно заданный профиль, не возвращая молча исходный файл в случае ошибки. */
     @Throws(IOException::class)
     fun openTranscodedInputStream(parameters: Parameters): InputStream = when {
         parameters.transcoding != null -> streams.create(parameters.transcoding!!, parameters)

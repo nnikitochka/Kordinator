@@ -2,18 +2,18 @@ package su.nnedition.kord.domain
 
 import java.util.Comparator
 
-/** Comparator for sorting media files. */
+/** Компаратор для сортировки медиафайлов. */
 class MediaFileComparator(private val sortAlbumsByYear: Boolean) : Comparator<MediaFile> {
     override fun compare(first: MediaFile, second: MediaFile): Int {
-        // Directories before files.
+        // Каталоги перед файлами.
         if (first.isFile && second.isDirectory) return 1
         if (first.isDirectory && second.isFile) return -1
 
-        // Non-album directories before album directories.
+        // Каталоги, не являющиеся альбомами, перед каталогами альбомов.
         if (first.isAlbum && second.mediaType == MediaFile.MediaType.DIRECTORY) return 1
         if (first.mediaType == MediaFile.MediaType.DIRECTORY && second.isAlbum) return -1
 
-        // Sort albums by year.
+        // Сортировка альбомов по году.
         if (sortAlbumsByYear && first.isAlbum && second.isAlbum) {
             val yearComparison = nullSafeCompare(first.year, second.year)
             if (yearComparison != 0) return yearComparison
@@ -28,7 +28,7 @@ class MediaFileComparator(private val sortAlbumsByYear: Boolean) : Comparator<Me
             }
         }
 
-        // Compare by disc and track numbers, if present.
+        // Сравнение по номерам дисков и треков, если они указаны.
         val trackA = sortableDiscAndTrackNumber(first)
         val trackB = sortableDiscAndTrackNumber(second)
         val trackComparison = nullSafeCompare(trackA, trackB)

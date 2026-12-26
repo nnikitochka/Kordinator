@@ -3,7 +3,7 @@ package su.nnedition.kord.dao.catalog
 import java.sql.PreparedStatement
 import java.time.LocalDate
 
-/** SQL counterpart of ReleaseDate.mostCommon, applied before filtering and pagination. */
+/** SQL-аналог ReleaseDate.mostCommon, применяемый перед фильтрацией и пагинацией. */
 internal object AlbumReleaseDateSql {
     const val WINDOW_FILTER =
         " AND MAX(release_year) * 10000 + COALESCE(MAX(release_month), 1) * 100 + COALESCE(MAX(release_day), 1) >= ?" +
@@ -16,7 +16,7 @@ internal object AlbumReleaseDateSql {
         if (window == null) return firstIndex
         val first = window.start
         val last = window.endInclusive
-        // The SQL uses 31 as the final sort key of a month, even when the month is shorter.
+        // SQL использует 31 как последний ключ сортировки месяца, даже если месяц короче.
         val lastDayKey = if (last.dayOfMonth == last.lengthOfMonth()) 31 else last.dayOfMonth
         statement.setInt(firstIndex, first.year * 10000 + first.monthValue * 100 + first.dayOfMonth)
         statement.setInt(firstIndex + 1, last.year * 10000 + last.monthValue * 100 + lastDayKey)

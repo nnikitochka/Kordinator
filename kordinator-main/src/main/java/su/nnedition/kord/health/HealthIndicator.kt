@@ -1,6 +1,6 @@
 package su.nnedition.kord.health
 
-/** Functional interface for a health indicator that provides a health snapshot. */
+/** Функциональный интерфейс индикатора, предоставляющего снимок состояния. */
 fun interface HealthIndicator : HealthContributor {
     fun health(): Health
 }

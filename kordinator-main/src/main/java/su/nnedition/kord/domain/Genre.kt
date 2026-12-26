@@ -3,7 +3,7 @@ package su.nnedition.kord.domain
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Represents a musical genre.
+ * Представляет музыкальный жанр.
  */
 class Genre {
     val name: String

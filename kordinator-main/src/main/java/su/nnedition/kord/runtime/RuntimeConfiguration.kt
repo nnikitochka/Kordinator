@@ -8,7 +8,7 @@ import java.util.function.Function
 import java.util.regex.Pattern
 import su.nnedition.kord.runtime.config.RuntimeDefaults
 
-/** Framework-neutral configuration used by the application runtime. */
+/** Не зависящая от фреймворка конфигурация среды выполнения приложения. */
 class RuntimeConfiguration {
     private val properties: Map<String, String>
     private val dynamicResolver: Function<String, String>?
@@ -77,7 +77,7 @@ class RuntimeConfiguration {
     val propertyNames: Set<String>
         get() = properties.keys
 
-    /** Collect driver and changelog options with canonical names taking precedence. */
+    /** Собирает параметры драйвера и changelog, отдавая приоритет каноническим именам. */
     internal fun prefixedOptions(prefix: String, legacyPrefix: String): Map<String, String> = buildMap {
         for (candidate in listOf(legacyPrefix, prefix)) {
             for ((key, value) in properties) {

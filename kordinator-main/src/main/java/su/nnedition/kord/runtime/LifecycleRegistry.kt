@@ -7,7 +7,7 @@ import java.util.Comparator
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** Framework-neutral registry for ordered startup callbacks and graceful shutdown resources. */
+/** Не зависящий от фреймворка реестр упорядоченных обработчиков запуска и ресурсов для корректного завершения работы. */
 class LifecycleRegistry : AutoCloseable {
     data class LifecycleItem(
         private val itemName: String?,

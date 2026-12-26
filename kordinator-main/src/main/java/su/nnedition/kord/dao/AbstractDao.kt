@@ -15,7 +15,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.function.Function
 
-/** Abstract superclass for all DAO implementations, backed by [JdbcHelper]. */
+/** Абстрактный базовый класс всех реализаций DAO, использующий [JdbcHelper]. */
 open class AbstractDao {
     private var jdbcHelper: JdbcHelper? = null
     private val insertSqls = ConcurrentHashMap<String, String>()

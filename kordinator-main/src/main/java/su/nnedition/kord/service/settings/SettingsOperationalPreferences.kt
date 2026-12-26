@@ -5,7 +5,7 @@ import java.util.function.Function
 import java.util.regex.Pattern
 import org.apache.commons.lang3.StringUtils
 
-/** Owns indexing, scan, backup, notice, and library organization settings. */
+/** Управляет настройками индексации, сканирования, резервного копирования, уведомлений и организации библиотеки. */
 internal class SettingsOperationalPreferences(private val values: SettingsValueStore) : SettingsOperationalAccess {
     override fun getWelcomeTitle(): String? = trimmed(KEY_WELCOME_TITLE, DEFAULT_WELCOME_TITLE)
     override fun setWelcomeTitle(value: String?) = values.setProperty(KEY_WELCOME_TITLE, value)

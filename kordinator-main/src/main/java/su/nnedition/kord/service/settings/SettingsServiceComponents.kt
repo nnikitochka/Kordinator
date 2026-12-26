@@ -4,7 +4,7 @@ import su.nnedition.kord.dao.settings.LocalUserSettingsStore
 import su.nnedition.kord.service.ConfigurationPropertiesService
 import java.util.function.Function
 
-/** Creates the shared settings store and its domain-specific preference adapters. */
+/** Создаёт общее хранилище настроек и специализированные адаптеры настроек. */
 internal class SettingsServiceComponents private constructor(
     val properties: ConfigurationPropertiesService,
     val valueStore: SettingsValueStore,

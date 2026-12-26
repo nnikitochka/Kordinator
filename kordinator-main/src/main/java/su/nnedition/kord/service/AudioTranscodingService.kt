@@ -6,7 +6,7 @@ import su.nnedition.kord.util.StringUtil
 import java.io.InputStream
 import java.util.Locale
 
-/** Selects configured audio profiles without creating legacy users or players. */
+/** Выбирает настроенные аудиопрофили, не создавая пользователей или проигрывателей старого типа. */
 class AudioTranscodingService(private val transcoding: TranscodingService) {
     data class Plan(val contentType: String, val parameters: TranscodingService.Parameters)
 

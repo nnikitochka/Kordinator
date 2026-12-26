@@ -7,7 +7,7 @@ import su.nnedition.kord.domain.RandomSearchCriteria
 import java.time.Instant
 import java.util.function.Consumer
 
-/** Public DAO facade for media-file reads, writes, scanner state and per-user queries. */
+/** Публичный фасад DAO для чтения и записи медиафайлов, состояния сканера и пользовательских запросов. */
 class MediaFileDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
     private val reads = MediaFileDaoRead(jdbcHelper)
     private val albums = MediaFileDaoAlbumQueries(jdbcHelper)

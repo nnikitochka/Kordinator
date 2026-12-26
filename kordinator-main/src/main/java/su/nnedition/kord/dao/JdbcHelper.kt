@@ -12,7 +12,7 @@ import java.time.Instant
 import java.util.Objects
 import javax.sql.DataSource
 
-/** Framework-neutral JDBC facade for queries, updates, batches, and generated keys. */
+/** Независимый от фреймворка фасад JDBC для запросов, обновлений, пакетных операций и сгенерированных ключей. */
 class JdbcHelper(dataSource: DataSource, transactionManager: TransactionManager) {
     private val dataSource: DataSource = Objects.requireNonNull(dataSource, "dataSource")
     private val transactionManager: TransactionManager = Objects.requireNonNull(transactionManager, "transactionManager")

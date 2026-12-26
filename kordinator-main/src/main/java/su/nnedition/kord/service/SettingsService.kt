@@ -20,7 +20,7 @@ import su.nnedition.kord.service.settings.SettingsContextExpressionResolver
 import su.nnedition.kord.util.Util
 import org.slf4j.LoggerFactory
 
-/** Persistent storage of application settings, composed from focused preference components. */
+/** Постоянное хранилище настроек приложения, составленное из специализированных компонентов настроек. */
 class SettingsService private constructor(
     private val components: SettingsServiceComponents,
 ) : SettingsCatalogAccess by components.catalogPreferences,

@@ -4,13 +4,13 @@ import su.nnedition.kord.model.ReleaseDate
 
 import java.util.Collections
 
-/** Tags and stream information read from a media file. */
+/** Теги и сведения о потоках, прочитанные из медиафайла. */
 class MetaData {
     var discNumber: Int? = null
     var trackNumber: Int? = null
     var title: String? = null
     var artist: String? = null
-    /** Individual ARTIST tag values, kept separate from the legacy primary artist field. */
+    /** Отдельные значения тега ARTIST, хранящиеся отдельно от прежнего основного поля исполнителя. */
     var artists: List<String> = emptyList()
     /** Когда исполнитель не редактируется, нужно сохранить все исходные поля ARTIST. */
     var updateArtist: Boolean = true
@@ -19,9 +19,9 @@ class MetaData {
     var genre: String? = null
     var year: Int? = null
     var releaseDate: ReleaseDate? = null
-    /** Only an explicit tag-edit request may replace or delete YEAR. */
+    /** Заменить или удалить YEAR можно только явным запросом на редактирование тегов. */
     var updateReleaseDate: Boolean = false
-    /** Only an explicit tag-edit request may replace ALBUM_ARTIST. */
+    /** Заменить или удалить ALBUM_ARTIST можно только явным запросом на редактирование тегов. */
     var updateAlbumArtist: Boolean = true
     var bitRate: Int? = null
     var variableBitRate: Boolean = false

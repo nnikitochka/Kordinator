@@ -11,7 +11,7 @@ import org.slf4j.LoggerFactory
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
-/** Recursively visits files and updates scan statistics and indexes. */
+/** Рекурсивно обходит файлы и обновляет статистику и индексы сканирования. */
 internal class MediaLibraryScanWorker(
     private val mediaFileService: MediaFileService,
     private val indexManager: IndexManager,

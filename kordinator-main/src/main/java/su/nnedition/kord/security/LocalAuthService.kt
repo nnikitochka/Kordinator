@@ -11,7 +11,7 @@ import su.nnedition.kord.security.local.AccountRegistration
 import su.nnedition.kord.security.local.UserSessions
 import su.nnedition.kord.service.UserTransferStatisticsService
 
-/** Owns local password authentication and opaque, revocable bearer sessions. */
+/** Управляет локальной аутентификацией по паролю и непрозрачными отзывными bearer-сеансами. */
 class LocalAuthService @JvmOverloads constructor(
     dao: LocalAuthDao,
     clock: Clock = Clock.systemUTC(),

@@ -10,7 +10,7 @@ import org.slf4j.LoggerFactory
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ForkJoinPool
 
-/** Persists the scan aggregates after directory traversal completes. */
+/** Сохраняет сводные результаты сканирования после завершения обхода каталогов. */
 internal class MediaLibraryScanPersistence(
     private val albumDao: AlbumDao,
     private val artistDao: ArtistDao,

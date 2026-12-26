@@ -10,7 +10,7 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** Owns bearer-scoped, short lived HLS sessions for video playback. */
+/** Управляет кратковременными HLS-сеансами воспроизведения видео, привязанными к bearer-токену. */
 class VideoPlaybackSessionService(
     private val mediaFileService: MediaFileService,
     private val transcodingService: TranscodingService,

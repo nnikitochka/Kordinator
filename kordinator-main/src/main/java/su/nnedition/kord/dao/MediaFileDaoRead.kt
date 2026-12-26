@@ -3,7 +3,7 @@ package su.nnedition.kord.dao
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
 
-/** Read-only media-file lookups shared by the public DAO facade. */
+/** Операции поиска медиафайлов только для чтения, используемые публичным фасадом DAO. */
 class MediaFileDaoRead(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
     private val rowMapper = MediaFileRowMapper()
     private val musicFileInfoRowMapper = MusicFileInfoRowMapper()

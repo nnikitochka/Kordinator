@@ -3,11 +3,11 @@ package su.nnedition.kord.domain
 import org.apache.commons.lang3.StringUtils
 import java.util.concurrent.ConcurrentHashMap
 
-/** Represents a list of genres. */
+/** Представляет список жанров. */
 class Genres {
     private val genres = ConcurrentHashMap<String, Genre>()
 
-    // Preserve the original tag as well as each trimmed component from a multi-genre tag.
+    // Сохраняем исходный тег, а также каждый компонент многозначного тега жанров без пробелов по краям.
     fun incrementAlbumCount(genreName: String, separators: String) {
         increment(genreName, separators, album = true)
     }

@@ -14,7 +14,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.stream.Collectors
 import java.util.stream.Stream
 
-/** Maintains stream, download, upload and playback statuses. */
+/** Хранит состояния потоковой передачи, загрузки, выгрузки и воспроизведения. */
 open class StatusService(
     private var mediaFileService: MediaFileService,
     private val mediaFolderService: MediaFolderService,

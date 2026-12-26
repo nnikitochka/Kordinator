@@ -13,7 +13,7 @@ import su.nnedition.kord.service.MusicFolderAdministrationService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.search.IndexManager
 
-/** Creation boundary for the settings components owned by one runtime. */
+/** Граница создания компонентов настроек, принадлежащих одному экземпляру среды выполнения. */
 interface RuntimeSettingsComponents {
     fun createConfigurationPropertiesService(): ConfigurationPropertiesService
 

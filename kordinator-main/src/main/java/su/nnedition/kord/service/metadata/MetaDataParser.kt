@@ -10,7 +10,7 @@ import java.util.SortedSet
 import java.util.TreeSet
 import java.util.regex.Pattern
 
-/** Common metadata fallback and tag parsing for media parsers. */
+/** Общая логика подстановки метаданных и разбора тегов для медиапарсеров. */
 abstract class MetaDataParser {
     fun getMetaData(file: Path): MetaData {
         val metadata = getRawMetaData(file)

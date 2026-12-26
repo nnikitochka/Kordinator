@@ -12,7 +12,7 @@ class ListeningDao(private val dataSource: DataSource) {
             try {
                 return dataSource.writeTransaction { ListeningWriter(it).block() }
             } catch (_: SQLException) {
-                // Retry the entire batch on a fresh connection, including all session locks.
+                // Повторяем весь пакет на новом соединении, включая все блокировки сеансов.
             }
         }
         return dataSource.writeTransaction { ListeningWriter(it).block() }

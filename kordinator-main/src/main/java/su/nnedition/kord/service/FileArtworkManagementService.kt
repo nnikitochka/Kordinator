@@ -10,7 +10,7 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import javax.imageio.ImageIO
 
-/** Stores validated cover files inside an accessible media directory. */
+/** Хранит проверенные файлы обложек внутри доступного медиакаталога. */
 class FileArtworkManagementService(
     private val mediaFileService: MediaFileService,
     private val mediaFolderService: MediaFolderService,

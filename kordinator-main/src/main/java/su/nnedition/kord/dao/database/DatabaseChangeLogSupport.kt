@@ -20,7 +20,7 @@ import liquibase.diff.output.StandardObjectChangeFilter
 import liquibase.integration.commandline.CommandLineUtils
 import liquibase.resource.DirectoryResourceAccessor
 
-/** Logical data archives for the legacy catalog and the current Kordinator API. */
+/** Логические архивы данных для устаревшего каталога и текущего Kordinator API. */
 internal class DatabaseChangeLogSupport(
     private val accountSource: DataSource?,
     private val sharedPool: Boolean,

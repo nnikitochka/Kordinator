@@ -1,6 +1,6 @@
 package su.nnedition.kord.service
 
-/** User-facing scrobbling settings. Secret values are deliberately never exposed here. */
+/** Пользовательские настройки скробблинга. Секретные значения намеренно никогда не раскрываются здесь. */
 data class ScrobblingSettings(
     val lastFmUsername: String?,
     val hasLastFmPassword: Boolean,

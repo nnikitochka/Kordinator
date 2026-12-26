@@ -2,7 +2,7 @@ package su.nnedition.kord.domain
 
 import com.google.common.base.MoreObjects
 
-/** Defines criteria used when searching. */
+/** Определяет критерии поиска. */
 class SearchCriteria {
     var query: String? = null
     var offset: Int = 0

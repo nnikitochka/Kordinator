@@ -12,7 +12,7 @@ import javax.imageio.ImageIO
 import org.slf4j.LoggerFactory
 import su.nnedition.kord.dao.user.AvatarMigrationDao
 
-/** Stores each local account's bounded, normalized avatar outside the legacy settings database. */
+/** Хранит нормализованный аватар ограниченного размера для каждого локального аккаунта вне прежней базы настроек. */
 class UserAvatarService(private val directory: Path) {
     fun migrateLegacyAvatars(migrations: AvatarMigrationDao, legacyAvatarRoot: Path) {
         migrations.migrate("legacy-custom-avatars-1") { accounts, legacyAvatars ->

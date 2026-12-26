@@ -27,9 +27,9 @@ internal object VerifiedTagWriter {
                 try {
                     tag.setField(FieldKey.ALBUM_ARTIST, metadata.albumArtist.orEmpty())
                 } catch (_: UnsupportedOperationException) {
-                    // A legacy tag may not support album artist.
+                    // Устаревший формат тега может не поддерживать исполнителя альбома.
                 } catch (_: org.jaudiotagger.tag.KeyNotFoundException) {
-                    // ID3v1 has no album artist field.
+                    // В ID3v1 нет поля исполнителя альбома.
                 }
             }
             metadata.trackNumber?.let { tag.setField(FieldKey.TRACK, it.toString()) } ?: tag.deleteField(FieldKey.TRACK)

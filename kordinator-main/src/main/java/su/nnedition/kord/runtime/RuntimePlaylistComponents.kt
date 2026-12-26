@@ -8,7 +8,7 @@ import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.playlist.DefaultPlaylistExportHandler
 import su.nnedition.kord.service.playlist.XspfPlaylistExportHandler
 
-/** Creation boundary for the playlist components owned by one runtime. */
+/** Граница создания компонентов плейлистов, принадлежащих одному экземпляру среды выполнения. */
 interface RuntimePlaylistComponents {
     fun createDefaultPlaylistExportHandler(playlistStorage: PlaylistRuntimeStorage): DefaultPlaylistExportHandler
 

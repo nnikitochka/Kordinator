@@ -4,7 +4,7 @@ import su.nnedition.kord.util.Util
 import java.util.Collections
 
 /**
- * Represent a user.
+ * Представляет пользователя.
  */
 open class User(
     val username: String,

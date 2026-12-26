@@ -1,6 +1,6 @@
 package su.nnedition.kord.service.search
 
-/** Field names used for the Lucene index. */
+/** Имена полей, используемых в индексе Lucene. */
 object FieldNames {
     const val ID = "id"
     const val FOLDER_ID = "folderId"

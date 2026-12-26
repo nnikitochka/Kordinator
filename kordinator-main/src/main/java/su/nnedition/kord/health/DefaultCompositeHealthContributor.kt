@@ -2,7 +2,7 @@ package su.nnedition.kord.health
 
 import java.util.concurrent.ConcurrentHashMap
 
-/** Default implementation of [CompositeHealthContributor]. */
+/** Реализация [CompositeHealthContributor] по умолчанию. */
 class DefaultCompositeHealthContributor(map: Map<String, HealthContributor>?) : CompositeHealthContributor {
     private val contributors = ConcurrentHashMap<String, HealthContributor>().apply {
         map?.let(::putAll)

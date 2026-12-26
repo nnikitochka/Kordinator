@@ -8,7 +8,7 @@ import java.util.stream.Collectors
 import java.util.stream.IntStream
 import kotlin.math.roundToInt
 
-/** Builds external transcoder commands and computes bitrate-derived media dimensions. */
+/** Формирует команды внешнего транскодера и вычисляет размеры медиа по битрейту. */
 internal object TranscodingCommandSupport {
     fun transform(command: String, variables: Map<String, String?>): ProcessBuilder {
         val splitCommand = StringUtil.split(command)

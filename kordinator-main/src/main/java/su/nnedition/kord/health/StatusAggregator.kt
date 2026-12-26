@@ -1,6 +1,6 @@
 package su.nnedition.kord.health
 
-/** Aggregates multiple health statuses into a single representative status. */
+/** Объединяет несколько статусов состояния в один итоговый статус. */
 interface StatusAggregator {
     fun getAggregateStatus(statuses: Set<Status>?): Status
 }

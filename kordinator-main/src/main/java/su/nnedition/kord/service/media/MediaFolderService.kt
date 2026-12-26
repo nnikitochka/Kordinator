@@ -14,7 +14,7 @@ import java.nio.file.Paths
 import java.util.concurrent.ConcurrentHashMap
 import javax.cache.CacheManager
 
-/** Coordinates music-folder access, hierarchy changes and associated cache invalidation. */
+/** Координирует доступ к музыкальным папкам, изменения иерархии и связанную с ними инвалидацию кэша. */
 class MediaFolderService @JvmOverloads constructor(
     private val musicFolderDao: MusicFolderDao,
     private val mediaFileDao: MediaFileDao,
@@ -23,7 +23,7 @@ class MediaFolderService @JvmOverloads constructor(
     private var cachedMusicFolders: List<MusicFolder>? = null
     private val cachedMusicFoldersPerUser = ConcurrentHashMap<String, List<MusicFolder>>()
 
-    /** A null scope grants access to all active libraries, an empty scope to none. */
+    /** Значение null для области доступа разрешает доступ ко всем активным библиотекам, пустая область не разрешает доступ ни к одной. */
     fun accessibleFolders(scope: Set<Long>?, libraryId: Long? = null): List<MusicFolder> =
         getAllMusicFolders(false, false).filter { folder ->
             val id = folder.id?.toLong()

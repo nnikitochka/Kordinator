@@ -5,8 +5,8 @@ import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 /**
- * Represents playback of a track, possibly remote (for example, a cached song on a mobile phone).
- * A TransferStatus can play multiple files at different times, each represented by a PlayStatus.
+ * Представляет воспроизведение трека, в том числе удалённое (например, кэшированной песни на телефоне).
+ * TransferStatus может охватывать воспроизведение нескольких файлов в разное время, каждое из которых представлено PlayStatus.
  */
 class PlayStatus(
     val transferId: UUID?,

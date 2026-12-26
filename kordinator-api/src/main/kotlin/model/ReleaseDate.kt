@@ -5,7 +5,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Locale
 
-/** A release date with exactly the precision present in the YEAR tag. */
+/** Дата выпуска с точностью, указанной в теге YEAR. */
 data class ReleaseDate(
     val year: Int,
     val month: Int? = null,
@@ -42,7 +42,7 @@ data class ReleaseDate(
 
         fun fromYear(year: Int?): ReleaseDate? = year?.takeIf { it in 1..9999 }?.let(::ReleaseDate)
 
-        /** Vote for each component within the winning parent's group; ties stop precision. */
+        /** Голосование за каждый компонент внутри группы победившего родителя; ничья прекращает уточнение. */
         fun mostCommon(values: Iterable<ReleaseDate?>): ReleaseDate? {
             val dates = values.filterNotNull()
             val year = winner(dates.map { it.year }) ?: return null

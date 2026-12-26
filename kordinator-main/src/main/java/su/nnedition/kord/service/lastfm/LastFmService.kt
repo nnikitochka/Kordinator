@@ -11,7 +11,7 @@ import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.service.media.MediaFileService
 import java.util.Locale
 
-/** Provides recommendation and artist/album metadata through Last.fm. */
+/** Предоставляет рекомендации и метаданные исполнителей и альбомов через Last.fm. */
 class LastFmService(
     mediaFileDao: MediaFileDao,
     mediaFileService: MediaFileService,

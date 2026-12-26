@@ -52,7 +52,7 @@ open class CoverArtService {
         if (art.accentColor == null) {
             val existing = coverArtDao.get(art.entityType, art.entityId)
             if (existing != null && art.path == existing.path && existing.accentColor != null) {
-                // Same image already processed, reuse the stored color.
+                // То же изображение уже обработано, используем сохранённый цвет.
                 art.accentColor = existing.accentColor
             } else {
                 art.accentColor = computeAccentColor(art)
@@ -61,15 +61,15 @@ open class CoverArtService {
         coverArtDao.upsert(art)
     }
 
-    /** Returns the dominant (accent) color of the cover art, or {@code null} if unknown. */
+    /** Возвращает доминирующий (акцентный) цвет обложки или {@code null}, если он неизвестен. */
     open fun getAccentColor(type: EntityType, id: Int): String? = get(type, id).accentColor
 
     /**
-     * Computes and stores the accent color for every cover art row that still has none.
-     * Needed to backfill colors for cover art that was persisted before the accent color
-     * feature existed (such rows are not re-upserted by a regular incremental scan).
+     * Вычисляет и сохраняет акцентный цвет для каждой записи обложки, в которой его ещё нет.
+     * Нужно для заполнения цветов обложек, сохранённых до появления
+     * функции акцентного цвета (обычное инкрементальное сканирование не обновляет такие записи повторно).
      *
-     * @return the number of rows updated
+     * @return Количество обновлённых записей
      */
     open fun backfillAccentColors(): Int {
         val missing = coverArtDao.getCoverArtWithoutAccentColor()
@@ -155,7 +155,7 @@ open class CoverArtService {
     open fun getFullPath(art: CoverArt?): Path? {
         if (art != null && art != CoverArt.NULL_ART) {
             if (art.folderId == null) {
-                // null folder ids mean absolute paths
+                // null в идентификаторах папок означает абсолютные пути
                 return art.relativePath
             }
             val folder: MusicFolder? = mediaFolderService.getMusicFolderById(art.folderId)

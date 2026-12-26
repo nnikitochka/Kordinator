@@ -1,4 +1,4 @@
 package su.nnedition.kord.security
 
-/** Framework-neutral signal that the current caller is not allowed to perform an operation. */
+/** Не зависящий от фреймворка сигнал о том, что текущему вызывающему коду запрещено выполнять операцию. */
 class AuthorizationDeniedException(message: String) : RuntimeException(message)

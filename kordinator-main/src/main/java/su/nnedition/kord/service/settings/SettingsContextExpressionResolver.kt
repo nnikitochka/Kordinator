@@ -4,7 +4,7 @@ import java.util.function.Supplier
 import java.util.regex.Pattern
 import org.apache.commons.lang3.StringUtils
 
-/** Resolves indexed context expressions embedded in configured strings. */
+/** Разрешает индексированные контекстные выражения, встроенные в настроенные строки. */
 internal object SettingsContextExpressionResolver {
     private val expression = Pattern.compile("^(?:\\[['\"]([A-Za-z0-9_]+)['\"]]|([A-Za-z0-9_]+))(?:\\[(\\d+)])?$")
 

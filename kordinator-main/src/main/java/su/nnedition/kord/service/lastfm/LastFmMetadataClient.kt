@@ -13,7 +13,7 @@ import su.nnedition.kord.domain.Artist
 import java.util.Locale
 import java.util.regex.Pattern
 
-/** Fetches Last.fm biographies and album notes and normalizes their wiki markup. */
+/** Получает биографии и описания альбомов Last.fm, нормализуя их вики-разметку. */
 internal class LastFmMetadataClient {
     fun getArtistBio(mediaFile: MediaFile, locale: Locale): ArtistBio? =
         getArtistBio(canonicalArtistName(mediaFile.lastFmArtistName()), locale)

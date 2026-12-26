@@ -15,7 +15,7 @@ import java.time.Instant
 import javax.cache.Cache
 import javax.cache.CacheManager
 
-/** Facade for media-file lookup, hierarchy, metadata and catalog operations. */
+/** Фасад для поиска медиафайлов, работы с иерархией, метаданными и каталогом. */
 class MediaFileService @JvmOverloads constructor(
     internal var settingsService: SettingsService,
     internal var mediaFileDao: MediaFileDao,

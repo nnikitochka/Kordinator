@@ -16,7 +16,7 @@ import java.time.Instant
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
-/** Builds the artist, album, and genre aggregates collected during scanning. */
+/** Формирует сводные данные об исполнителях, альбомах и жанрах, собранные при сканировании. */
 internal class MediaLibraryScanEntities(
     private val settingsService: SettingsService,
     private val mediaFileService: MediaFileService,

@@ -5,7 +5,7 @@ import su.nnedition.kord.domain.ArtistNames
 import su.nnedition.kord.domain.MediaFile
 import java.sql.ResultSet
 
-/** JDBC row mapper for the complete media-file projection. */
+/** Преобразователь строк JDBC для полной проекции медиафайла. */
 class MediaFileRowMapper : RowMapper<MediaFile> {
     override fun mapRow(rs: ResultSet, rowNum: Int): MediaFile = MediaFile(
         rs.getInt("id"),

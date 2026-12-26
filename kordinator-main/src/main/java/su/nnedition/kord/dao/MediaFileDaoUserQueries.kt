@@ -5,7 +5,7 @@ import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.domain.RandomSearchCriteria
 import java.time.Instant
 
-/** Per-user favorites and random-song queries. */
+/** Запросы пользовательского избранного и случайных песен. */
 class MediaFileDaoUserQueries(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
     private val rowMapper = MediaFileRowMapper()
 

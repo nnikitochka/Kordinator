@@ -3,7 +3,7 @@ package su.nnedition.kord.dao
 import su.nnedition.kord.domain.Album
 import java.time.Instant
 
-/** Persists album metadata, scanner state, and per-user album stars. */
+/** Сохраняет метаданные альбомов, состояние сканера и пользовательские отметки избранного. */
 class AlbumDaoMutation(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
     fun createOrUpdateAlbum(album: Album) {
         inTransaction(TransactionManager.ISOLATION_READ_COMMITTED) {

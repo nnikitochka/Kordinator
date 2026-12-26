@@ -5,7 +5,7 @@ import kotlinx.serialization.json.*
 import su.nnedition.kord.domain.MediaLibraryStatistics
 import java.time.Instant
 
-/** Lucene commit metadata retains the existing key names and numeric timestamps. */
+/** Метаданные коммита Lucene сохраняют существующие имена ключей и числовые метки времени. */
 object IndexStatisticsJson {
     @Serializable
     private data class Snapshot(

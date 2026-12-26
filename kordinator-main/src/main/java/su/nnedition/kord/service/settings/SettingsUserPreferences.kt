@@ -3,7 +3,7 @@ package su.nnedition.kord.service.settings
 import su.nnedition.kord.dao.settings.LocalUserSettingsStore
 import su.nnedition.kord.domain.user.UserSettings
 
-/** Owns user preference defaults, persistence, cache invalidation, and avatar access. */
+/** Управляет значениями по умолчанию пользовательских настроек, их сохранением, инвалидацией кэша и доступом к аватарам. */
 internal class SettingsUserPreferences(
     private val store: LocalUserSettingsStore,
 ) : SettingsUserAccess {

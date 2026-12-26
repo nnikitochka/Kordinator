@@ -2,7 +2,7 @@ package su.nnedition.kord.dao.lyrics
 
 import javax.sql.DataSource
 
-/** Persists sidecar presence and file signature without storing lyric text. */
+/** Сохраняет сведения о наличии сопутствующего файла и его сигнатуре без хранения текста песни. */
 class LyricsMetadataDao(private val dataSource: DataSource) {
     fun replaceAll(signatures: Map<Int, Signature>) {
         dataSource.connection.use { connection ->

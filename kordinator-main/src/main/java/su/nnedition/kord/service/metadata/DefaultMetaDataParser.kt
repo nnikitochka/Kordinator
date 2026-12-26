@@ -5,7 +5,7 @@ import su.nnedition.kord.service.media.MediaFolderService
 import java.nio.file.Files
 import java.nio.file.Path
 
-/** Guesses artist, album and title from a media file's path. */
+/** Определяет предполагаемые имена исполнителя, альбома и трека по пути медиафайла. */
 class DefaultMetaDataParser(private val mediaFolders: MediaFolderService) : MetaDataParser() {
     override fun getRawMetaData(file: Path): MetaData {
         val artist = guessArtist(file)

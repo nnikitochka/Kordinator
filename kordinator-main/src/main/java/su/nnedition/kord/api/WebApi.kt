@@ -49,7 +49,7 @@ internal const val MAX_AVATAR_BYTES = 5 * 1024 * 1024
 internal const val MAX_DATABASE_IMPORT_BYTES = 256L * 1024 * 1024
 internal const val MAX_DATABASE_IMPORT_EXPANDED_BYTES = 1024L * 1024 * 1024
 
-/** Installs Ktor plugins and registers the HTTP routes for the configured services. */
+/** Устанавливает плагины Ktor и регистрирует HTTP-маршруты настроенных сервисов. */
 fun Application.configureApiRouting(api: ApiContext = ApiContext()) {
     val scanScope = api.library.scans?.let { CoroutineScope(SupervisorJob() + scanDispatcher) }
     if (scanScope != null) monitor.subscribe(ApplicationStopped) { scanScope.cancel() }

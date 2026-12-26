@@ -9,7 +9,7 @@ import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.StatusService
 import su.nnedition.kord.service.transcoding.TranscodingService
 
-/** Creation boundary for the playback components owned by one runtime. */
+/** Граница создания компонентов воспроизведения, принадлежащих одному экземпляру среды выполнения. */
 interface RuntimePlaybackComponents {
     @Throws(Exception::class)
     fun createPlayerDao(): PlayerDao

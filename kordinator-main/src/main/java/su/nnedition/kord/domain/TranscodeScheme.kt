@@ -3,15 +3,15 @@ package su.nnedition.kord.domain
 import kotlinx.serialization.Serializable
 
 /**
- * Enumeration of transcoding schemes. Transcoding is the process of
- * converting an audio stream to a lower bit rate.
+ * Перечисление схем транскодирования. Транскодирование представляет собой
+ * преобразование аудиопотока в поток с более низким битрейтом.
  */
 @Serializable
 enum class TranscodeScheme(
     /**
-     * Returns the maximum bit rate for this transcoding scheme.
+     * Возвращает максимальный битрейт для этой схемы транскодирования.
      * 
-     * @return The maximum bit rate for this transcoding scheme.
+     * @return Максимальный битрейт для этой схемы транскодирования.
      */
     val maxBitRate: Int
 ) {
@@ -32,10 +32,10 @@ enum class TranscodeScheme(
     MAX_320(320);
 
     /**
-     * Returns the strictest transcode scheme (i.e., the scheme with the lowest max bitrate).
+     * Возвращает наиболее строгую схему транскодирования (с наименьшим максимальным битрейтом).
      * 
-     * @param other The other transcode scheme. May be `null`, in which case 'this' is returned.
-     * @return The strictest scheme.
+     * @param other Другая схема транскодирования. Может быть `null`; в этом случае возвращается 'this'.
+     * @return Наиболее строгая схема.
      */
     fun strictest(other: TranscodeScheme?): TranscodeScheme {
         if (other == null || other == OFF) {
@@ -48,9 +48,9 @@ enum class TranscodeScheme(
     }
 
     /**
-     * Returns a human-readable string representation of this object.
+     * Возвращает понятное человеку строковое представление объекта.
      * 
-     * @return A human-readable string representation of this object.
+     * @return Понятное человеку строковое представление объекта.
      */
     override fun toString(): String {
         return if (this == OFF) "No limit"
@@ -59,10 +59,10 @@ enum class TranscodeScheme(
 
     companion object {
         /**
-         * Returns the enum constant which corresponds to the given max bit rate.
+         * Возвращает константу перечисления, соответствующую указанному максимальному битрейту.
          * 
-         * @param maxBitRate The max bit rate.
-         * @return The corresponding enum, or `null` if not found.
+         * @param maxBitRate Максимальный битрейт.
+         * @return Соответствующая константа перечисления или `null`, если она не найдена.
          */
         fun valueOf(maxBitRate: Int): TranscodeScheme? {
             for (scheme in entries) {

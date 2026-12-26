@@ -12,7 +12,7 @@ internal fun ResultSet.account() = LocalUserAccount(
     getLong("id"), getString("username"), getString("role"), getBoolean("enabled"), getString("email"),
 )
 
-/** All operations, including the audit append, use the same account transaction. */
+/** Все операции, включая запись аудита, выполняются в одной транзакции учётной записи. */
 internal class AccountTransaction(
     private val connection: Connection,
     private val audit: TransactionalAuditRecorder?,

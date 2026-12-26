@@ -118,7 +118,7 @@ internal suspend fun respondTranscodedAudio(
             var transferred = 0L
             try {
                 coroutineScope {
-                    // Closing the process stream unblocks a read when the HTTP request is cancelled.
+                    // Закрытие потока процесса разблокирует чтение при отмене HTTP-запроса.
                     val closer = launch(start = CoroutineStart.UNDISPATCHED) {
                         try { awaitCancellation() } finally { input.close() }
                     }
@@ -151,7 +151,7 @@ internal suspend fun respondTranscodedAudio(
     }
 }
 
-/** Waits for the first audio bytes while retaining ownership until the body writer takes over. */
+/** Ожидает первые байты аудио, сохраняя владение ресурсом до его передачи обработчику тела ответа. */
 
 internal suspend fun readAudioStart(input: InputStream, buffer: ByteArray): Int = coroutineScope {
     var ready = false

@@ -5,7 +5,7 @@ import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
 import java.time.Instant
 
-/** Public album DAO facade split across query and mutation responsibilities. */
+/** Публичный фасад DAO альбомов с разделением ответственности за чтение и изменение данных. */
 class AlbumDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
     private val reads = AlbumDaoRead(jdbcHelper)
     private val mutations = AlbumDaoMutation(jdbcHelper)

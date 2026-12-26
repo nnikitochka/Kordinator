@@ -9,7 +9,7 @@ import su.nnedition.kord.service.search.DocumentFactory
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** Tracks the per-full-scan LRC snapshot and protects the last committed lyrics index on I/O errors. */
+/** Хранит снимок LRC для каждого полного сканирования и защищает последний зафиксированный индекс текстов песен при ошибках ввода-вывода. */
 class LyricsIndexLifecycle(
     private val reader: LyricsFileReader,
     private val documentFactory: DocumentFactory,

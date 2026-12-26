@@ -1,6 +1,6 @@
 package su.nnedition.kord.domain
 
-/** The outcome of a search. */
+/** Результат поиска. */
 class SearchResult {
     val mediaFiles: MutableList<MediaFile> = ArrayList()
     val artists: MutableList<Artist> = ArrayList()

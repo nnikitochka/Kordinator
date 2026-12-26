@@ -4,12 +4,12 @@ import java.util.Collections
 import java.util.LinkedHashMap
 import java.util.Objects
 
-/** Framework-neutral health snapshot with status and diagnostic details. */
+/** Не зависящий от фреймворка снимок состояния со статусом и диагностическими сведениями. */
 class Health private constructor(builder: Builder) {
     val status: Status = Objects.requireNonNull(builder.statusValue, "status") as Status
     val details: Map<String, Any?> = Collections.unmodifiableMap(LinkedHashMap(builder.details))
 
-    /** Java-compatible builder for health snapshots. */
+    /** Совместимый с Java построитель снимков состояния. */
     class Builder {
         internal var statusValue: Status? = Status.UNKNOWN
         internal val details: MutableMap<String, Any?> = LinkedHashMap()

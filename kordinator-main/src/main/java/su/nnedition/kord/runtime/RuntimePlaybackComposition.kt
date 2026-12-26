@@ -10,7 +10,7 @@ import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.StatusService
 import su.nnedition.kord.service.transcoding.TranscodingService
 
-/** Lazily assembles playback components under the shared runtime lock. */
+/** Лениво собирает компоненты воспроизведения под общей блокировкой среды выполнения. */
 internal class RuntimePlaybackComposition(private val context: RuntimeCompositionContext) : RuntimePlaybackComponents {
     private var playerDao: PlayerDao? = null
     private var transcodingService: TranscodingService? = null

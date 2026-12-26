@@ -9,7 +9,7 @@ import su.nnedition.kord.service.PlaylistRuntimeStorage
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.VersionService
 
-/** Owns the application graph; component groups share one lock and lifecycle registry. */
+/** Владеет графом приложения; группы компонентов используют общую блокировку и реестр жизненного цикла. */
 class RuntimeCompositionRoot private constructor(
     private val context: RuntimeCompositionContext,
 ) : RuntimePersistenceComponents by context.persistence,

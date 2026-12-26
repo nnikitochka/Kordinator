@@ -9,7 +9,7 @@ import java.io.InputStream
 import java.io.InputStreamReader
 
 /**
- * Utility class which reads everything from an input stream and optionally logs it.
+ * Вспомогательный класс, который читает все данные из входного потока и при необходимости записывает их в журнал.
  * 
  * @see TranscodeInputStream
  */

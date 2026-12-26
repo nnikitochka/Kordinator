@@ -7,7 +7,7 @@ import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.util.StringUtil
 import org.slf4j.LoggerFactory
 
-/** Provides locale and theme preferences plus the available presentation options. */
+/** Предоставляет настройки локали и темы, а также доступные варианты оформления. */
 internal class SettingsPresentationPreferences(private val values: SettingsValueStore) : SettingsPresentationAccess {
     private var themes: List<Theme>? = null
     private var locales: List<Locale>? = null

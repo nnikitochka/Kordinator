@@ -7,7 +7,7 @@ import su.nnedition.kord.domain.ArtistNames
 import java.time.Instant
 import java.util.function.Consumer
 
-/** Writes media-file metadata and applies scanner presence changes. */
+/** Записывает метаданные медиафайлов и применяет изменения состояния их наличия по результатам сканирования. */
 class MediaFileDaoMutation(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
     fun createOrUpdateMediaFile(file: MediaFile, preInsertionCallback: Consumer<MediaFile>) {
         inTransaction(TransactionManager.ISOLATION_READ_COMMITTED) {

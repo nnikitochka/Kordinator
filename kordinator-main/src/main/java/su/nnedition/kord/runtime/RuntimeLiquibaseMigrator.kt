@@ -8,7 +8,7 @@ import liquibase.database.jvm.JdbcConnection
 import liquibase.resource.ClassLoaderResourceAccessor
 import javax.sql.DataSource
 
-/** Runs independent catalog and account changelogs with a shared Liquibase lifecycle. */
+/** Выполняет независимые changelog каталога и учётных записей с общим жизненным циклом Liquibase. */
 object RuntimeLiquibaseMigrator {
     private const val CHANGELOG_PREFIX = "classpath:"
     private const val DEFAULT_CHANGELOG = "classpath:liquibase/db-changelog.xml"

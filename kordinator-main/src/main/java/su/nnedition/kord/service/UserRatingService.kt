@@ -2,7 +2,7 @@ package su.nnedition.kord.service
 
 import su.nnedition.kord.dao.user.UserRatingDao
 
-/** Stores a user's 1–5 rating for a catalog track; rating zero removes it. */
+/** Хранит пользовательскую оценку трека каталога от 1 до 5; нулевая оценка удаляет её. */
 class UserRatingService(
     private val ratings: UserRatingDao,
     private val mediaCatalog: MediaCatalogService,

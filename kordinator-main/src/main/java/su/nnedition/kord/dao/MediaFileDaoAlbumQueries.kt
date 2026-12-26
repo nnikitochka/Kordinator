@@ -5,7 +5,7 @@ import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
 import org.apache.commons.lang.StringUtils
 
-/** Genre, album-list and artist-track queries. */
+/** Запросы жанров, списков альбомов и треков исполнителей. */
 class MediaFileDaoAlbumQueries(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
     private val rowMapper = MediaFileRowMapper()
     private val genreMapper = GenreRowMapper()

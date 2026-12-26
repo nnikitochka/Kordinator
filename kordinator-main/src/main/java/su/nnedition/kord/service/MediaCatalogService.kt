@@ -10,7 +10,7 @@ import su.nnedition.kord.domain.catalog.CatalogGenre
 import su.nnedition.kord.domain.catalog.CatalogTrack
 import su.nnedition.kord.domain.catalog.summarizeAlbum
 
-/** Reads catalog metadata and stable track IDs from Kordinator's core media tables. */
+/** Читает метаданные каталога и стабильные идентификаторы треков из основных медиатаблиц Kordinator. */
 class MediaCatalogService(
     private val queries: CatalogQueries,
 ) {

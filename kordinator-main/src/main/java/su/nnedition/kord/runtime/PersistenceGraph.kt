@@ -5,7 +5,7 @@ import su.nnedition.kord.dao.JdbcHelper
 import su.nnedition.kord.dao.settings.LocalUserSettingsStore
 import su.nnedition.kord.health.DatabaseHealthIndicator
 
-/** Catalog components share the same pool, JDBC helper and transaction manager. */
+/** Компоненты каталога используют общий пул, вспомогательный класс JDBC и менеджер транзакций. */
 class PersistenceGraph internal constructor(val dataSource: DataSource) {
     val jdbcHelper = JdbcHelper(dataSource)
     val transactionManager = jdbcHelper.getTransactionManager()

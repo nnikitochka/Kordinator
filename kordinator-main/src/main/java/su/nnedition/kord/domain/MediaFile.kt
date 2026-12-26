@@ -7,7 +7,7 @@ import java.time.Instant
 import java.util.Objects
 import java.util.function.Function
 
-/** A media file (audio, video or directory) and its metadata. */
+/** Медиафайл (аудио, видео или каталог) и его метаданные. */
 open class MediaFile : MediaFileMetadata {
     open var id: Int? = null
     open var path: String? = null

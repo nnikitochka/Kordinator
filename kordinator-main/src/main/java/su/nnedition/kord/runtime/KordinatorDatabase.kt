@@ -5,7 +5,7 @@ import com.zaxxer.hikari.HikariDataSource
 import java.nio.file.Files
 import javax.sql.DataSource
 
-/** Account database pool owned by the Kordinator server process. */
+/** Пул базы данных учётных записей, принадлежащий серверному процессу Kordinator. */
 class KordinatorDatabase private constructor(
     val dataSource: HikariDataSource,
 ) : AutoCloseable {

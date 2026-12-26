@@ -17,7 +17,7 @@ class AuditEventDao(private val source: DataSource) : AuditEventStore, Transacti
     internal val archives = ArchiveRegistryDao(source)
     private val lock = ReentrantReadWriteLock(true)
 
-    // Journal reads and appends share the same lock with monthly archive publication.
+    // Чтение и запись журнала используют общую блокировку с публикацией месячных архивов.
     internal fun <T> snapshot(block: () -> T): T = lock.read(block)
     internal fun <T> publish(block: () -> T): T = lock.write(block)
 
@@ -25,7 +25,7 @@ class AuditEventDao(private val source: DataSource) : AuditEventStore, Transacti
         try {
             snapshot { source.connection.use { insert(it, event) } }
         } catch (failure: Exception) {
-            // Standalone events are best effort. Transactional appends propagate the failure.
+            // Отдельные события записываются по возможности. При транзакционной записи ошибка передаётся вызывающему коду.
             logger.warn("Could not append event journal entry", failure)
         }
     }

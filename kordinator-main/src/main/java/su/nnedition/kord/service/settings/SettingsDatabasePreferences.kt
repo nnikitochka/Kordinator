@@ -2,7 +2,7 @@ package su.nnedition.kord.service.settings
 
 import su.nnedition.kord.runtime.RuntimeConfiguration
 
-/** Owns the configured database connection values used by the runtime. */
+/** Управляет настроенными параметрами подключения к базе данных, используемыми средой выполнения. */
 internal class SettingsDatabasePreferences(private val values: SettingsValueStore) : SettingsDatabaseAccess {
     override fun getDatabaseDriver(): String? = values.getString(RuntimeConfiguration.DATABASE_DRIVER_KEY, null)
     override fun setDatabaseDriver(driver: String?) = values.setProperty(RuntimeConfiguration.DATABASE_DRIVER_KEY, driver)

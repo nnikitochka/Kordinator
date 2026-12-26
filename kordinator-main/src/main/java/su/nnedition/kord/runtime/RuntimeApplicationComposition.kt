@@ -15,7 +15,7 @@ import su.nnedition.kord.service.TaskSchedulingService
 import su.nnedition.kord.service.VersionService
 import su.nnedition.kord.service.metadata.MetaDataParserFactory
 
-/** Lazily assembles application components under the shared runtime lock. */
+/** Лениво собирает компоненты приложения под общей блокировкой среды выполнения. */
 internal class RuntimeApplicationComposition(private val context: RuntimeCompositionContext) : RuntimeApplicationComponents {
     private var versionService: VersionService? = null
     private var serverInfoService: ServerInfoService? = null

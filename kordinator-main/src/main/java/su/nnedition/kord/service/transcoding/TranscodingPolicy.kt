@@ -12,7 +12,7 @@ import org.slf4j.LoggerFactory
 import org.apache.commons.lang3.StringUtils
 import su.nnedition.kord.service.SettingsService
 
-/** Applies player settings and enabled profiles to transcoding decisions and response metadata. */
+/** Учитывает настройки проигрывателя и включённые профили при выборе транскодирования и формировании метаданных ответа. */
 internal class TranscodingPolicy(
     private val transcodingDao: TranscodingDao,
     private val settingsService: SettingsService,

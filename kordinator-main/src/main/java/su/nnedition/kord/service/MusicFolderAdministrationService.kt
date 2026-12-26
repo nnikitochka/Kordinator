@@ -14,7 +14,7 @@ import su.nnedition.kord.service.search.IndexManager
 import su.nnedition.kord.domain.library.LibraryScan
 import org.slf4j.LoggerFactory
 
-/** Library administration operations shared by REST clients. */
+/** Операции управления медиабиблиотекой, общие для REST-клиентов. */
 class MusicFolderAdministrationService(
     private val settingsService: SettingsService,
     private val mediaScannerService: MediaScannerService,

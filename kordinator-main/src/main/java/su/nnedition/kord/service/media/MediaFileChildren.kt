@@ -10,7 +10,7 @@ import java.nio.file.Path
 import java.util.function.Function
 import java.util.stream.Collectors
 
-/** Maintains and traverses the on-disk hierarchy of media files. */
+/** Поддерживает и обходит иерархию медиафайлов на диске. */
 internal class MediaFileChildren(
     private val service: MediaFileService
 ) {

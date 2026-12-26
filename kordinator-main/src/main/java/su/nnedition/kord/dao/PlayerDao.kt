@@ -11,7 +11,7 @@ import java.time.Instant
 import java.time.temporal.ChronoUnit
 import java.util.Collections
 
-/** Provides player persistence and attaches each player to its in-memory play queue. */
+/** Обеспечивает сохранение проигрывателей и привязывает каждый к его очереди воспроизведения в памяти. */
 class PlayerDao(
     private val playerDaoPlayQueueFactory: PlayerDaoPlayQueueFactory,
     jdbcHelper: JdbcHelper
@@ -38,7 +38,7 @@ class PlayerDao(
     fun createPlayer(player: Player?) {
         val player = player!!
         var id = insert("player", player)
-        // Keep the historical guard against Player 0 (see Kordinator issue 646).
+        // Сохраняем историческую защиту от Player 0 (см. Kordinator issue 646).
         if (id!!.equals(0)) {
             deletePlayer(0)
             id = insert("player", player)

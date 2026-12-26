@@ -4,7 +4,7 @@ import su.nnedition.kord.dao.lyrics.LyricsMetadataDao
 import su.nnedition.kord.service.MediaCatalogService
 import su.nnedition.kord.service.media.MediaFolderService
 
-/** Reads indexed sidecar metadata and returns the current file contents for an accessible track. */
+/** Читает индексированные метаданные сопутствующего файла и возвращает его текущее содержимое для доступного трека. */
 class TrackLyricsService(
     private val catalog: MediaCatalogService,
     private val folders: MediaFolderService,

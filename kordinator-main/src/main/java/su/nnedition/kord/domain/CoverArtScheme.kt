@@ -1,14 +1,14 @@
 package su.nnedition.kord.domain
 
 /**
- * Enumeration of cover art schemes. Each value contains a size, which indicates how big the
- * scaled covert art images should be.
+ * Перечисление вариантов обложек. Каждое значение содержит размер, определяющий габариты
+ * масштабированных изображений обложек.
  */
 enum class CoverArtScheme(
     /**
-     * Returns the covert art size for this scheme.
+     * Возвращает размер обложки для этого варианта.
      * 
-     * @return the covert art size for this scheme.
+     * @return Размер обложки для этого варианта.
      */
     val size: Int
 ) {

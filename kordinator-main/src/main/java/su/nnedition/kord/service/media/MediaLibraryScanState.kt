@@ -7,7 +7,7 @@ import su.nnedition.kord.domain.MediaLibraryStatistics
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
-/** Thread-safe values accumulated during a single library scan. */
+/** Потокобезопасные значения, накопленные за одно сканирование библиотеки. */
 internal class MediaLibraryScanState(val statistics: MediaLibraryStatistics) {
     val albumCounts = ConcurrentHashMap<String, AtomicInteger>()
     val artists = ConcurrentHashMap<String, Artist>()

@@ -3,7 +3,7 @@ package su.nnedition.kord.service
 import su.nnedition.kord.dao.user.TrackNoteDao
 import su.nnedition.kord.domain.user.TrackNote
 
-/** Stores private per-account notes for tracks without changing media files or shared catalog metadata. */
+/** Хранит личные заметки к трекам для каждого аккаунта, не меняя медиафайлы и общие метаданные каталога. */
 class TrackNoteService(
     private val notes: TrackNoteDao,
     private val mediaCatalog: MediaCatalogService,

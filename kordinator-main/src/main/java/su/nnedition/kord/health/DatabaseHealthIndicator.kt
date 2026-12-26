@@ -3,7 +3,7 @@ package su.nnedition.kord.health
 import org.slf4j.LoggerFactory
 import javax.sql.DataSource
 
-/** Health indicator verifying database connectivity and responsiveness. */
+/** Индикатор состояния, проверяющий подключение к базе данных и её отзывчивость. */
 class DatabaseHealthIndicator(
     private val dataSource: DataSource,
     private val timeoutSeconds: Int,

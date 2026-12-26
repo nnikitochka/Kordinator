@@ -7,7 +7,7 @@ import java.util.Base64
 import su.nnedition.kord.dao.sharing.CatalogShareDao
 import su.nnedition.kord.domain.sharing.ShareRecord
 
-/** Stores revocable, expiring public links to tracks in the Kordinator catalog. */
+/** Хранит отзывные публичные ссылки на треки каталога Kordinator с ограниченным сроком действия. */
 class CatalogShareService(
     private val shares: CatalogShareDao,
     private val catalog: MediaCatalogService,

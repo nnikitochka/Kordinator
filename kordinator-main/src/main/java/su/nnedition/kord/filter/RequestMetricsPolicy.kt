@@ -1,6 +1,6 @@
 package su.nnedition.kord.filter
 
-/** Framework-neutral request naming and inclusion rules for the legacy HTTP timer. */
+/** Независимые от фреймворка правила именования и включения запросов в устаревший HTTP-таймер. */
 class RequestMetricsPolicy {
     fun metricName(requestUri: String): String = requestUri
 

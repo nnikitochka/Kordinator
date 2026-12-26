@@ -5,11 +5,11 @@ import java.util.Collections
 import java.util.Objects
 
 /**
- * Immutable identity and authorization facts for one request.
+ * Неизменяемые сведения об идентичности и правах для одного запроса.
  *
- * This object is deliberately independent of servlet, Spring Security and
- * coroutine/thread locals. A route may safely pass it across suspension
- * points without changing the identity associated with the request.
+ * Этот объект намеренно не зависит от servlet, Spring Security и
+ * локальных переменных корутин или потоков. Маршрут может безопасно передавать его через точки
+ * приостановки, не меняя идентичность, связанную с запросом.
  */
 class CallerContext(
     username: String?,

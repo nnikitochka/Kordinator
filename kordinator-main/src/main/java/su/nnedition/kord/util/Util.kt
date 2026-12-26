@@ -16,7 +16,7 @@ import java.util.stream.Collectors
 import java.util.concurrent.Executors
 import java.util.concurrent.ThreadFactory
 
-/** Miscellaneous general utility methods. */
+/** Различные общие вспомогательные методы. */
 object Util {
     private val log = LoggerFactory.getLogger(Util::class.java)
     private const val URL_SENSITIVE_REPLACEMENT_STRING = "<hidden>"
@@ -50,7 +50,7 @@ object Util {
     inline fun <reified T> debugObject(value: T): String =
         runCatching { KordinatorJson.storage.encodeToString(value) }.getOrDefault("")
 
-    /** Return a URL with sensitive authentication parameters anonymized. */
+    /** Возвращает URL с обезличенными чувствительными параметрами аутентификации. */
     @JvmStatic
     fun anonymizeUrl(url: String): String {
         val fragmentStart = url.indexOf('#')
@@ -58,7 +58,7 @@ object Util {
         val urlWithoutFragment = if (fragmentStart < 0) url else url.substring(0, fragmentStart)
         val queryStart = urlWithoutFragment.indexOf('?')
         if (queryStart < 0) {
-            // Normalize an incomplete IPv6 authority to an empty address literal.
+            // Нормализуем неполную часть authority в IPv6 до пустого литерала адреса.
             if (urlWithoutFragment.matches(Regex("(?i)^https?://\\[[^]]*$"))) {
                 return urlWithoutFragment.substring(0, urlWithoutFragment.indexOf('[')) + "[]" + fragment
             }
@@ -76,7 +76,7 @@ object Util {
             queryParameters.computeIfAbsent(name) { ArrayList() }.add(value)
         }
 
-        // replaceQueryParam removes all values and appends one replacement at the end.
+        // replaceQueryParam удаляет все значения и добавляет одно новое в конец.
         for (sensitiveName in listOf("p", "t", "s", "u")) {
             if (queryParameters.containsKey(sensitiveName)) {
                 queryParameters.remove(sensitiveName)
@@ -96,7 +96,7 @@ object Util {
         return anonymized.append(fragment).toString()
     }
 
-    /** Return true if the given object is an instance of the named class. */
+    /** Возвращает true, если заданный объект является экземпляром класса с указанным именем. */
     @JvmStatic
     fun isInstanceOfClassName(value: Any?, className: String): Boolean = try {
         Class.forName(className).isInstance(value)

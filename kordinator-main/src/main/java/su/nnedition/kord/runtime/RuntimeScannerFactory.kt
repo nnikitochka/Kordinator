@@ -12,7 +12,7 @@ import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.TaskSchedulingService
 import su.nnedition.kord.service.search.IndexManager
 
-/** Constructs the media library scanner from its explicit runtime dependencies. */
+/** Создаёт сканер медиабиблиотеки из его явных зависимостей среды выполнения. */
 object RuntimeScannerFactory {
     @JvmStatic
     fun createMediaScannerService(

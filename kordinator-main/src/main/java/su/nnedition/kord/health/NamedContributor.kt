@@ -2,7 +2,7 @@ package su.nnedition.kord.health
 
 import java.util.Objects
 
-/** A named health contributor entry. */
+/** Запись именованного компонента проверки состояния. */
 interface NamedContributor<C : HealthContributor> {
     val name: String
     val contributor: C

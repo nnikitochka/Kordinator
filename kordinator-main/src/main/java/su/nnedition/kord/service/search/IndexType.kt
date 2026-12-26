@@ -1,6 +1,6 @@
 package su.nnedition.kord.service.search
 
-/** Identifies a Lucene index entity and its search fields and boosts. */
+/** Определяет сущность индекса Lucene, её поля поиска и коэффициенты значимости. */
 enum class IndexType(private val fields: Array<String>, private val boosts: Map<String, Float>) {
     SONG(
         arrayOf(FieldNames.TITLE, FieldNames.ARTIST),

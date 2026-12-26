@@ -12,7 +12,7 @@ import java.nio.file.Path
 import java.nio.file.Paths
 import java.util.concurrent.TimeUnit
 
-/** Filesystem locations and executable discovery used by server configuration. */
+/** Расположение файлов и обнаружение исполняемых файлов для конфигурации сервера. */
 object SettingsEnvironment {
     private val log = LoggerFactory.getLogger(SettingsEnvironment::class.java)
     private val transcodeExecutableCache: LoadingCache<String, String> = CacheBuilder.newBuilder()
@@ -38,7 +38,7 @@ object SettingsEnvironment {
         return home
     }
 
-    /** Returns the directory in which all transcoders are installed. */
+    /** Возвращает каталог, в котором установлены все средства транскодирования. */
     @JvmStatic
     fun getTranscodeDirectory(): Path {
         var directory = getKordinatorHome().resolve("transcode")

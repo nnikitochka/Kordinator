@@ -3,7 +3,7 @@ package su.nnedition.kord.service
 import su.nnedition.kord.dao.playback.SavedPlayQueueDao
 import su.nnedition.kord.domain.playback.SavedPlayQueue
 
-/** Persists a user's restorable playback queue independently of any live player connection. */
+/** Сохраняет восстанавливаемую очередь воспроизведения пользователя независимо от подключения активного проигрывателя. */
 class SavedPlayQueueService(
     private val queues: SavedPlayQueueDao,
     private val mediaCatalog: MediaCatalogService,

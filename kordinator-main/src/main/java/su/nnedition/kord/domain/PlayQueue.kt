@@ -7,7 +7,7 @@ import java.util.Collections
 import java.util.function.Function
 import java.util.stream.IntStream
 
-/** A list of music files associated with a remote player. */
+/** Список музыкальных файлов, связанных с удалённым проигрывателем. */
 open class PlayQueue(private val folderIdToFolder: Function<Int, MusicFolder>) {
     private var queueFiles: MutableList<MediaFile> = ArrayList()
 

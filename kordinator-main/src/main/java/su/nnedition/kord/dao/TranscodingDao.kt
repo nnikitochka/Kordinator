@@ -4,7 +4,7 @@ import su.nnedition.kord.domain.Transcoding
 import org.slf4j.LoggerFactory
 import java.sql.ResultSet
 
-/** Provides database services for transcoding configurations. */
+/** Предоставляет операции базы данных для конфигураций транскодирования. */
 class TranscodingDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
     private val rowMapper = TranscodingRowMapper()
 

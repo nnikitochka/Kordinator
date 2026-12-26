@@ -7,7 +7,7 @@ import java.sql.Types
 import java.time.Instant
 import java.nio.file.Path
 
-/** Converts domain values and binds them to JDBC statements. */
+/** Преобразует значения предметной области и привязывает их к выражениям JDBC. */
 internal object JdbcParameterBinder {
     @Throws(SQLException::class)
     fun bind(statement: PreparedStatement, arguments: Array<out Any?>?) {

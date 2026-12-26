@@ -2,7 +2,7 @@ package su.nnedition.kord.util
 
 import java.nio.charset.StandardCharsets
 
-/** Builds RFC 6266 attachment headers without depending on Spring HTTP utilities. */
+/** Формирует заголовки вложений по RFC 6266 без зависимости от HTTP-утилит Spring. */
 object ContentDispositionHeader {
     fun attachment(filename: String): String {
         val fallback = filename

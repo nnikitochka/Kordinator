@@ -9,7 +9,7 @@ import su.nnedition.kord.service.StatusService
 import su.nnedition.kord.service.transcoding.TranscodingService
 import java.util.function.Supplier
 
-/** Creates the playback and transcoding services used by the runtime graph. */
+/** Создаёт сервисы воспроизведения и транскодирования, используемые графом среды выполнения. */
 object RuntimePlaybackServiceFactory {
     @JvmStatic
     fun createTranscodingService(

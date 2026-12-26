@@ -9,7 +9,7 @@ import su.nnedition.kord.service.playlist.DefaultPlaylistExportHandler
 import su.nnedition.kord.service.playlist.PlaylistExportHandler
 import su.nnedition.kord.service.playlist.XspfPlaylistExportHandler
 
-/** Creates playlist import/export components and the service that composes them. */
+/** Создаёт компоненты импорта и экспорта плейлистов и объединяющий их сервис. */
 object RuntimePlaylistServiceFactory {
     @JvmStatic
     fun createDefaultExportHandler(

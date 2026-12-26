@@ -3,7 +3,7 @@ package su.nnedition.kord.service.metadata
 import java.nio.file.Path
 
 /**
- * Factory for creating meta-data parsers.
+ * Фабрика для создания парсеров метаданных.
  */
 class MetaDataParserFactory(
     parsers: MutableList<MetaDataParser>
@@ -13,10 +13,10 @@ class MetaDataParserFactory(
         .toList()
 
     /**
-     * Returns a meta-data parser for the given file.
+     * Возвращает парсер метаданных для указанного файла.
      * 
-     * @param path The file in question.
-     * @return An applicable parser, or `null` if no parser is found.
+     * @param path Указанный файл.
+     * @return Подходящий парсер или `null`, если парсер не найден.
      */
     fun getParser(path: Path?): MetaDataParser? {
         return parsers.stream()

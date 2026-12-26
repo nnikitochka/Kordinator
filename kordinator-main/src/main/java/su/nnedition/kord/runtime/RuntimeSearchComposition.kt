@@ -13,7 +13,7 @@ import su.nnedition.kord.service.search.QueryFactory
 import su.nnedition.kord.service.search.SearchServiceImpl
 import su.nnedition.kord.service.search.SearchServiceUtilities
 
-/** Lazily assembles search components under the shared runtime lock. */
+/** Лениво собирает поисковые компоненты под общей блокировкой среды выполнения. */
 internal class RuntimeSearchComposition(private val context: RuntimeCompositionContext) : RuntimeSearchComponents {
     private var mediaScannerService: MediaScannerService? = null
     private var analyzerFactory: AnalyzerFactory? = null

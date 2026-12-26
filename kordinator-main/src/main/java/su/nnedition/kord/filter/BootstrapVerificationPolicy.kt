@@ -3,7 +3,7 @@ package su.nnedition.kord.filter
 import java.nio.file.Files
 import java.nio.file.Path
 
-/** Framework-neutral check that the configured application home is usable. */
+/** Независимая от фреймворка проверка доступности настроенного домашнего каталога приложения для использования. */
 class BootstrapVerificationPolicy {
     fun verify(home: Path): Result {
         if (!Files.exists(home) || !Files.isDirectory(home)) {

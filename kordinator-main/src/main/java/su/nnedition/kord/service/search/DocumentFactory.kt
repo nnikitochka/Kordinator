@@ -17,7 +17,7 @@ import org.apache.lucene.index.Term
 import org.apache.lucene.util.BytesRef
 import java.util.function.BiConsumer
 
-/** Creates the Lucene documents stored in the media indexes. */
+/** Создаёт документы Lucene, сохраняемые в медиаиндексах. */
 class DocumentFactory {
     private val fieldId = BiConsumer<Document, Int> { doc, value ->
         doc.add(StoredField(FieldNames.ID, value.toString(), TYPE_ID))

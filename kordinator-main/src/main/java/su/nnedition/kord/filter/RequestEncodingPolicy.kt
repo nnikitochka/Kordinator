@@ -1,6 +1,6 @@
 package su.nnedition.kord.filter
 
-/** Shared default charset for HTTP requests. */
+/** Общая кодировка по умолчанию для HTTP-запросов. */
 object RequestEncodingPolicy {
     const val DEFAULT_ENCODING: String = "UTF-8"
 }

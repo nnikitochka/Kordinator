@@ -7,7 +7,7 @@ import java.util.Properties
 import javax.naming.InitialContext
 import javax.sql.DataSource
 
-/** Opens the catalog pool or resolves its configured JNDI source. */
+/** Открывает пул каталога или разрешает его настроенный источник JNDI. */
 object RuntimeDataSourceFactory {
     private const val LEGACY_HIKARI_PREFIX = "spring.datasource.hikari."
 

@@ -14,7 +14,7 @@ import su.nnedition.kord.service.search.IndexManager
 import su.nnedition.kord.service.search.IndexType
 import org.apache.lucene.analysis.tokenattributes.CharTermAttribute
 
-/** Searches only the non-stored LRC text field and pages Lucene results in bounded batches. */
+/** Ищет только по несохраняемому текстовому полю LRC и постранично получает результаты Lucene ограниченными пакетами. */
 class LyricsSearchService(
     private val analyzerFactory: AnalyzerFactory,
     private val indexManager: IndexManager,

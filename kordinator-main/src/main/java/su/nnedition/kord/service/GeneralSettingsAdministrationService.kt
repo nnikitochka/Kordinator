@@ -4,7 +4,7 @@ import su.nnedition.kord.command.GeneralSettingsCommand
 import su.nnedition.kord.domain.Theme
 import java.util.Locale
 
-/** Reads and applies general server settings. */
+/** Читает и применяет общие настройки сервера. */
 class GeneralSettingsAdministrationService(
     private val settingsService: SettingsService,
 ) {
@@ -56,7 +56,7 @@ class GeneralSettingsAdministrationService(
         val theme = settingsService.getAvailableThemes()[command.themeIndex!!.toInt()]
         val locale = settingsService.getAvailableLocales()[command.localeIndex!!.toInt()]
 
-        // A changed cover source requires at least one full scan.
+        // Изменение источника обложек требует как минимум одного полного сканирования.
         if (settingsService.getCoverArtSource() != command.coverArtSource && !settingsService.getFullScan()) {
             settingsService.setFullScan(true)
             settingsService.setClearFullScanSettingAfterScan(true)

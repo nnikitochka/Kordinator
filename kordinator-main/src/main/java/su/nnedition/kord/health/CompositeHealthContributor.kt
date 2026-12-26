@@ -1,6 +1,6 @@
 package su.nnedition.kord.health
 
-/** A composite health contributor containing named child health contributors. */
+/** Составной компонент проверки состояния, содержащий именованные дочерние компоненты. */
 interface CompositeHealthContributor : HealthContributor, Iterable<NamedContributor<HealthContributor>> {
     fun getContributor(name: String): HealthContributor?
 

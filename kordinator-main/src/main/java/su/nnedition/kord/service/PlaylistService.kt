@@ -9,7 +9,7 @@ import su.nnedition.kord.util.StringUtil
 import org.slf4j.LoggerFactory
 import java.io.OutputStream
 
-/** Provides playlist operations and file format conversion. */
+/** Предоставляет операции с плейлистами и преобразование форматов файлов. */
 class PlaylistService(
     private val playlistStorage: PlaylistRuntimeStorage,
     private val settingsService: SettingsService,

@@ -10,14 +10,14 @@ import java.nio.file.Paths
 import java.sql.ResultSet
 import java.sql.SQLException
 
-/** Provides database services for music folders. */
+/** Предоставляет операции базы данных для музыкальных папок. */
 open class MusicFolderDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
     @Throws(Exception::class)
     open fun register() {
         registerInserts("music_folder", "id", INSERT_COLUMNS.split(", "), MusicFolder::class.java)
     }
 
-    /** Returns all non-deleted music folders. */
+    /** Возвращает все неудалённые музыкальные папки. */
     open fun getAllMusicFolders(): List<MusicFolder> = query(
         "select $QUERY_COLUMNS from music_folder where id >= 0",
         MUSICFOLDER_ROW_MAPPER,
@@ -28,7 +28,7 @@ open class MusicFolderDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
         MUSICFOLDER_ROW_MAPPER,
     )
 
-    /** Returns the folder for [path], or null when no folder has that path. */
+    /** Возвращает папку по пути [path] или null, если папки с таким путём нет. */
     open fun getMusicFolderForPath(path: String): MusicFolder? = queryOne(
         "select $QUERY_COLUMNS from music_folder where path = ?",
         MUSICFOLDER_ROW_MAPPER,

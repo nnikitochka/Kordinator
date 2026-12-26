@@ -12,7 +12,7 @@ import su.nnedition.kord.service.search.SearchServiceImpl
 import su.nnedition.kord.service.search.SearchServiceUtilities
 import su.nnedition.kord.dao.lyrics.LyricsMetadataDao
 
-/** Builds search indexing, query and utility components. */
+/** Создаёт компоненты поисковой индексации, запросов и вспомогательных операций. */
 object RuntimeSearchServiceFactory {
     @JvmStatic
     fun createAnalyzerFactory() = AnalyzerFactory()

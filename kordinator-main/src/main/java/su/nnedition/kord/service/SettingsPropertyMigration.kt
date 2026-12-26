@@ -7,7 +7,7 @@ import java.util.HashMap
 import java.util.LinkedHashMap
 import java.util.function.Function
 
-/** Property key migration and default property setup used during application startup. */
+/** Миграция ключей свойств и установка значений по умолчанию при запуске приложения. */
 object SettingsPropertyMigration {
     private val log = LoggerFactory.getLogger(SettingsPropertyMigration::class.java)
 
@@ -80,7 +80,7 @@ object SettingsPropertyMigration {
         migrated: MutableMap<String, Any?>,
     ) {
         val pending = HashMap<String, Any?>()
-        // The map is intentionally processed serially: a key may feed a later mapping.
+        // Сопоставления намеренно обрабатываются последовательно: ключ может использоваться в последующем сопоставлении.
         keyMaps.forEach { (oldKey, newKey) ->
             if (newKey == null) return@forEach
             val oldValue = propertyLookup.apply(oldKey)?.toString()

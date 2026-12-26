@@ -5,7 +5,7 @@ import su.nnedition.kord.service.scrobbler.LastFMScrobbler
 import su.nnedition.kord.service.scrobbler.ListenBrainzScrobbler
 import java.time.Instant
 
-/** Sends scrobbles using credentials attached to the local account. */
+/** Отправляет скробблы с использованием учётных данных локальной учётной записи. */
 class AudioScrobblerService(private val settings: ScrobblingSettingsService) {
     private var lastFMScrobbler: LastFMScrobbler? = null
     private var listenBrainzScrobbler: ListenBrainzScrobbler? = null

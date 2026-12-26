@@ -6,7 +6,7 @@ import su.nnedition.kord.domain.Transcoding
 import su.nnedition.kord.service.transcoding.TranscodingService
 import java.util.ArrayList
 
-/** Provides services for maintaining the set of players. */
+/** Предоставляет сервисы для поддержания набора проигрывателей. */
 open class PlayerService(
     private var playerDao: PlayerDao,
     private var statusService: StatusService,

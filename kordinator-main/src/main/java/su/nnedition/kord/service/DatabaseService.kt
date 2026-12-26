@@ -36,7 +36,7 @@ class DatabaseService(
         val failed: Boolean,
         val message: String,
     ) {
-        // Keep the former Java record accessors alongside Kotlin properties.
+        // Сохраняем прежние методы доступа Java record наряду со свойствами Kotlin.
         fun version(): Long = version
         fun running(): Boolean = running
         fun failed(): Boolean = failed

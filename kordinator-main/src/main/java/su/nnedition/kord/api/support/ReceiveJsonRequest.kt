@@ -8,7 +8,7 @@ import io.ktor.server.request.receive
 import kotlinx.coroutines.CancellationException
 import su.nnedition.kord.api.error.respondInvalidRequest
 
-/** Receives a typed JSON body and maps request decoding errors to the API's invalid_request response. */
+/** Принимает типизированное тело JSON и преобразует ошибки декодирования запроса в ответ API invalid_request. */
 internal suspend inline fun <reified T : Any> ApplicationCall.receiveJsonRequest(
     errorMessage: String,
     catchOtherExceptions: Boolean = true,

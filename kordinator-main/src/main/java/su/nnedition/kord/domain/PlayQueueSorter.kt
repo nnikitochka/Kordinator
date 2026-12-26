@@ -2,7 +2,7 @@ package su.nnedition.kord.domain
 
 import org.apache.commons.lang.StringUtils
 
-/** Builds comparators for the supported queue sort orders. */
+/** Создаёт компараторы для поддерживаемых порядков сортировки очереди. */
 internal object PlayQueueSorter {
     fun comparator(sortOrder: PlayQueue.SortOrder): Comparator<MediaFile> = Comparator { left, right ->
         when (sortOrder) {

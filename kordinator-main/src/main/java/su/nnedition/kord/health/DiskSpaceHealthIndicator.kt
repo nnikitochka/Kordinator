@@ -4,7 +4,7 @@ import org.slf4j.LoggerFactory
 import java.io.File
 import java.nio.file.Path
 
-/** Health indicator verifying available disk space for the application home directory. */
+/** Индикатор состояния, проверяющий свободное место на диске для домашнего каталога приложения. */
 class DiskSpaceHealthIndicator : HealthIndicator {
     private val path: File
     private val thresholdBytes: Long

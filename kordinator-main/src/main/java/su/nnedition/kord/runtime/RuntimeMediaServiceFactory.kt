@@ -18,7 +18,7 @@ import su.nnedition.kord.service.metadata.JaudiotaggerParser
 import su.nnedition.kord.service.metadata.MetaDataParserFactory
 import javax.cache.CacheManager
 
-/** Constructors for the media catalog and metadata parsing portion of the runtime graph. */
+/** Конструкторы компонентов графа среды выполнения для медиакаталога и разбора метаданных. */
 object RuntimeMediaServiceFactory {
     @JvmStatic
     fun createMediaFolderService(

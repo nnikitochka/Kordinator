@@ -7,7 +7,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 
-/** JSON persistence for individual ARTIST tag values. The scalar artist column remains untouched. */
+/** Хранение отдельных значений тега ARTIST в JSON. Скалярный столбец artist остаётся без изменений. */
 object ArtistNames {
     fun encode(names: List<String>): String = JsonArray(
         names.map(String::trim).filter(String::isNotEmpty).distinct().map { JsonPrimitive(it) },

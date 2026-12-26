@@ -6,7 +6,7 @@ import java.sql.ResultSet
 import java.sql.Timestamp
 import java.time.Instant
 
-/** Provides database services for artists. */
+/** Предоставляет операции базы данных для исполнителей. */
 class ArtistDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
     private val rowMapper = ArtistRowMapper()
 

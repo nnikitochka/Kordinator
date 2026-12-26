@@ -15,7 +15,7 @@ import kotlinx.coroutines.launch
 import java.util.Date
 import java.util.Properties
 
-/** Sends one-time password reset links for Kordinator user accounts. */
+/** Отправляет одноразовые ссылки для сброса паролей учётных записей Kordinator. */
 class PasswordRecoveryService(
     private val auth: LocalAuthService,
     private val emailSender: PasswordRecoveryEmailSender,

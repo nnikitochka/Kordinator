@@ -9,7 +9,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Instant
 
-/** Resolves media-file paths and refreshes stale database records. */
+/** Определяет пути медиафайлов и обновляет устаревшие записи базы данных. */
 internal class MediaFileLookup(
     private val service: MediaFileService,
 ) {

@@ -11,7 +11,7 @@ import java.io.IOException
 import java.time.Instant
 import java.util.concurrent.LinkedBlockingQueue
 
-/** Queues ListenBrainz submissions and retries network failures. */
+/** Ставит отправки ListenBrainz в очередь и повторяет их при сетевых ошибках. */
 open class ListenBrainzScrobbler {
     private var thread: Thread? = null
     private val queue = LinkedBlockingQueue<ListenBrainzRegistration>()
@@ -44,7 +44,7 @@ open class ListenBrainzScrobbler {
                 registration = queue.take()
                 scrobble(registration)
             } catch (_: ClientProtocolException) {
-                // Preserve the existing handling of protocol errors.
+                // Сохраняем существующую обработку ошибок протокола.
             } catch (failure: IOException) {
                 handleNetworkError(registration, failure)
             } catch (failure: Exception) {

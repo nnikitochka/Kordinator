@@ -9,18 +9,18 @@ import su.nnedition.kord.domain.SearchCriteria
 import su.nnedition.kord.domain.SearchResult
 import su.nnedition.kord.service.search.IndexType
 
-/** Performs Lucene-based searching. */
+/** Выполняет поиск на базе Lucene. */
 @JvmSuppressWildcards
 interface SearchService {
     fun search(criteria: SearchCriteria?, musicFolders: List<MusicFolder>?, indexType: IndexType?): SearchResult
 
-    /** Returns random songs matching the supplied criteria. */
+    /** Возвращает случайные композиции, соответствующие заданным критериям. */
     fun getRandomSongs(criteria: RandomSearchCriteria?): List<MediaFile>
 
-    /** Returns random albums from the supplied folders. */
+    /** Возвращает случайные альбомы из указанных папок. */
     fun getRandomAlbums(count: Int, musicFolders: List<MusicFolder>?): List<MediaFile>
 
-    /** Returns random albums using ID3 tags. */
+    /** Возвращает случайные альбомы по тегам ID3. */
     fun getRandomAlbumsId3(count: Int, musicFolders: List<MusicFolder>?): List<Album>
 
     fun <T> searchByName(

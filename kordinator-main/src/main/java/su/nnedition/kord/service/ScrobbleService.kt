@@ -6,7 +6,7 @@ import su.nnedition.kord.service.media.MediaFileService
 import java.time.Instant
 import java.util.UUID
 
-/** Records a remote play using the existing media, now-playing and scrobbler services. */
+/** Записывает факт удалённого воспроизведения, используя существующие сервисы медиа, текущего воспроизведения и скробблинга. */
 class ScrobbleService(
     private val mediaFiles: MediaFileService,
     private val status: StatusService,

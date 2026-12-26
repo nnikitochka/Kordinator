@@ -1,6 +1,6 @@
 package su.nnedition.kord.service.settings
 
-/** Owns the configured external commands used for audio, HLS, video, and caption processing. */
+/** Управляет настроенными внешними командами обработки аудио, HLS, видео и субтитров. */
 internal class SettingsTranscodingPreferences(private val values: SettingsValueStore) : SettingsTranscodingAccess {
     override fun getDownsamplingCommand(): String = value(KEY_DOWNSAMPLING_COMMAND, DEFAULT_DOWNSAMPLING_COMMAND)
     override fun setDownsamplingCommand(command: String?) = values.setProperty(KEY_DOWNSAMPLING_COMMAND, command)

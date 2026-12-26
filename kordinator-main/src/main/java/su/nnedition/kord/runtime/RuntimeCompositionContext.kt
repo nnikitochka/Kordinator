@@ -1,6 +1,6 @@
 package su.nnedition.kord.runtime
 
-/** Shared ownership, graph state and reentrant lock for all composition groups. */
+/** Общие для всех групп композиции владение, состояние графа и реентерабельная блокировка. */
 internal class RuntimeCompositionContext(
     val configuration: RuntimeConfiguration,
     val lifecycleRegistry: LifecycleRegistry,

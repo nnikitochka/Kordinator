@@ -5,7 +5,7 @@ import su.nnedition.kord.dao.playlist.UserPlaylistDao
 import su.nnedition.kord.domain.playlist.UserPlaylist
 import su.nnedition.kord.domain.playlist.UserPlaylistSummary
 
-/** Stores ordered playlists and account-scoped read access for the Ktor API. */
+/** Хранит упорядоченные плейлисты и права чтения на уровне аккаунта для API Ktor. */
 class UserPlaylistService(
     private val playlists: UserPlaylistDao,
     private val mediaCatalog: MediaCatalogService,

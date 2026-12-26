@@ -1,22 +1,22 @@
 package su.nnedition.kord.domain
 
 /**
- * Enumeration of player technologies.
+ * Перечисление технологий проигрывателей.
  */
 enum class PlayerTechnology {
     /**
-     * Plays music directly in the web browser using the integrated Flash player.
+     * Воспроизводит музыку непосредственно в браузере с помощью встроенного Flash-проигрывателя.
      */
     WEB,
 
     /**
-     * Plays music in an external player, such as WinAmp or Windows Media Player.
+     * Воспроизводит музыку во внешнем проигрывателе, например WinAmp или Windows Media Player.
      */
     EXTERNAL,
 
     /**
-     * Same as above, but the playlist is managed by the player, rather than the Kordinator server.
-     * In this mode, skipping within songs is possible.
+     * Аналогично предыдущему варианту, но плейлистом управляет проигрыватель, а не сервер Kordinator.
+     * В этом режиме возможна перемотка внутри песен.
      */
     EXTERNAL_WITH_PLAYLIST,
 

@@ -5,7 +5,7 @@ import su.nnedition.kord.dao.MediaFileDao
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.Playlist
 
-/** Compatibility projection for core runtime consumers; playlist rows and ordered tracks live in Kordinator storage. */
+/** Проекция для совместимости с базовой средой выполнения; записи плейлистов и упорядоченные треки находятся в хранилище Kordinator. */
 open class PlaylistRuntimeStorage(
     private val playlists: UserPlaylistService,
     private val mediaFiles: MediaFileDao,

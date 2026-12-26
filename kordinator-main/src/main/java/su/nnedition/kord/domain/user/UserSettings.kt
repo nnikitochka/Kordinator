@@ -13,7 +13,7 @@ import su.nnedition.kord.serialization.LocaleJsonSerializer
 import java.time.Instant
 import java.util.Locale
 
-/** Holds the preferences associated with a user account. */
+/** Содержит настройки, связанные с учётной записью пользователя. */
 @Serializable
 open class UserSettings {
     open var username: String? = null
@@ -59,7 +59,7 @@ open class UserSettings {
         this.username = username
     }
 
-    /** Configuration of which song metadata fields are visible. */
+    /** Настройки видимости полей метаданных песен. */
     @Serializable
     open class Visibility {
         open var trackNumberVisible = false

@@ -7,7 +7,7 @@ import java.nio.file.Paths
 import java.time.Instant
 import java.util.EnumSet
 
-/** Parameters for library administration. */
+/** Параметры администрирования библиотеки. */
 class MusicFolderSettingsCommand {
     var interval: String? = null
     var hour: String? = null

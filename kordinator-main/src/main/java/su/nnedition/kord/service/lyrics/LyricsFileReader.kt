@@ -9,7 +9,7 @@ import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Path
 
-/** Reads the one same-name LRC sidecar for a media track. */
+/** Читает единственный одноимённый LRC-файл, сопровождающий медиатрек. */
 class LyricsFileReader(private val maxBytes: Long = DEFAULT_MAX_BYTES) {
     fun read(libraryRoot: Path, relativeTrackPath: String): ReadResult {
         val root = try {

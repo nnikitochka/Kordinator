@@ -13,7 +13,7 @@ import su.nnedition.kord.service.MusicFolderAdministrationService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.search.IndexManager
 
-/** Lazily assembles settings components under the shared runtime lock. */
+/** Лениво собирает компоненты настроек под общей блокировкой среды выполнения. */
 internal class RuntimeSettingsComposition(private val context: RuntimeCompositionContext) : RuntimeSettingsComponents {
     private var configurationPropertiesService: ConfigurationPropertiesService? = null
     private var settingsService: SettingsService? = null

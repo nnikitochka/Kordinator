@@ -13,7 +13,7 @@ import java.io.BufferedInputStream
 import java.nio.file.Files
 import java.nio.file.Path
 
-/** Reads media streams and tags using ffprobe. */
+/** Читает медиапотоки и теги с помощью ffprobe. */
 class FFmpegParser(private val mediaFolders: MediaFolderService) : MetaDataParser() {
     override fun getRawMetaData(file: Path): MetaData {
         val metadata = MetaData()

@@ -13,13 +13,13 @@ import java.util.stream.Collectors
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Subclass of [InputStream] which provides on-the-fly transcoding.
- * Instances of `TranscodeInputStream` can be chained together, for instance to convert
- * from OGG to WAV to MP3.
+ * Подкласс [InputStream], обеспечивающий транскодирование на лету.
+ * Экземпляры `TranscodeInputStream` можно соединять в цепочку, например для преобразования
+ * из OGG в WAV, а затем в MP3.
  *
- * @param processBuilder Used to create the external process.
- * @param input Data to feed to the process.  May be `null`.
- * @param tmpFile Temporary file to delete when this stream is closed.  May be `null`.
+ * @param processBuilder Используется для создания внешнего процесса.
+ * @param input Данные для передачи процессу. Может быть `null`.
+ * @param tmpFile Временный файл, удаляемый при закрытии потока. Может быть `null`.
  */
 class TranscodeInputStream(
     processBuilder: ProcessBuilder,
@@ -38,24 +38,24 @@ class TranscodeInputStream(
     private val processOutputStream: OutputStream = process!!.outputStream
 
     /**
-     * Creates a transcoded input stream by executing an external process. If `input` is not null,
-     * data from it is copied to the command.
+     * Создаёт транскодированный входной поток, запуская внешний процесс. Если `input` не равен null,
+     * данные из него передаются команде.
      *
-     * @throws IOException If an I/O error occurs.
+     * @throws IOException Если возникает ошибка ввода-вывода.
      */
     init {
-        // Must read stderr from the process, otherwise it may block.
+        // Необходимо читать stderr процесса, иначе он может заблокироваться.
         val name: String = processBuilder.command().first()
         InputStreamReaderThread(process!!.errorStream, name, true).start()
 
-        // Copy data in a separate thread
+        // Копируем данные в отдельном потоке
         if (input != null) {
             object : Thread("$name TranscodedInputStream copy thread") {
                 override fun run() {
                     try {
                         IOUtils.copy(input, processOutputStream)
                     } catch (_: IOException) {
-                        // Intentionally ignored. Will happen if the remote player closes the stream.
+                        // Намеренно игнорируется. Возникает, если удалённый проигрыватель закрывает поток.
                     } finally {
                         FileUtil.closeQuietly(input)
                         FileUtil.closeQuietly(processOutputStream)

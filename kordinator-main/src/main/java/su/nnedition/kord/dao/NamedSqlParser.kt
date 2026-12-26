@@ -5,7 +5,7 @@ import java.util.Collections
 import java.util.regex.Matcher
 import java.util.regex.Pattern
 
-/** Expands named parameters, including collection and array values, into positional SQL. */
+/** Преобразует именованные параметры, включая коллекции и массивы, в позиционные параметры SQL. */
 internal object NamedSqlParser {
     private val namedParameter = Pattern.compile("(?<!:):([a-zA-Z0-9_]+)")
 

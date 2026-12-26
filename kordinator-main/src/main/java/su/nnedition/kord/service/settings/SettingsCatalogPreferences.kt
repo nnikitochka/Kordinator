@@ -10,7 +10,7 @@ import org.apache.commons.lang3.StringUtils
 import su.nnedition.kord.domain.CoverArtSource
 import su.nnedition.kord.util.StringUtil
 
-/** Owns library indexing, file type, and cover-art preferences. */
+/** Управляет настройками индексации библиотеки, типов файлов и обложек. */
 internal class SettingsCatalogPreferences(private val values: SettingsValueStore) : SettingsCatalogAccess {
     override fun getIndexString(): String = string(KEY_INDEX_STRING, DEFAULT_INDEX_STRING)
     override fun setIndexString(value: String?) = values.setProperty(KEY_INDEX_STRING, value)

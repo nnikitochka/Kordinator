@@ -1,6 +1,6 @@
 package su.nnedition.kord.domain.catalog
 
-/** Tracks credited to the performer and albums credited to the album artist are separate sets. */
+/** Треки, приписанные исполнителю, и альбомы, приписанные исполнителю альбома, образуют отдельные множества. */
 class CatalogArtistDetails(
     val libraryId: Long,
     val name: String,

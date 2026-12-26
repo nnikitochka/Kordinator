@@ -9,9 +9,9 @@ import su.nnedition.kord.domain.user.UserSettings
 import su.nnedition.kord.domain.user.defaultSettings
 import su.nnedition.kord.serialization.KordinatorJson
 
-/** Persists standalone-account preferences without retaining an in-memory copy. */
+/** Сохраняет настройки локальных учётных записей, не удерживая копию в памяти. */
 class LocalUserSettingsStore(private val dataSource: DataSource) {
-    /** Returns the stored settings, or the legacy defaults when the account/settings row is absent. */
+    /** Возвращает сохранённые настройки или прежние значения по умолчанию, если строка учётной записи или настроек отсутствует. */
     fun get(userId: Long, username: String): UserSettings = dataSource.connection.use { connection ->
         connection.prepareStatement(
             "SELECT s.settings_json FROM local_user_settings s JOIN local_user u ON u.id=s.user_id WHERE u.id=?",
@@ -23,7 +23,7 @@ class LocalUserSettingsStore(private val dataSource: DataSource) {
         }
     }
 
-    /** Resolves the current account by username; missing/removed accounts receive defaults. */
+    /** Определяет текущую учётную запись по имени пользователя; для отсутствующих или удалённых записей используются значения по умолчанию. */
     fun get(username: String): UserSettings = dataSource.connection.use { connection ->
         connection.prepareStatement(
             "SELECT s.settings_json FROM local_user u LEFT JOIN local_user_settings s ON s.user_id=u.id WHERE u.username=?",
@@ -36,7 +36,7 @@ class LocalUserSettingsStore(private val dataSource: DataSource) {
         }
     }
 
-    /** Locks the account row and applies a preference patch in the same transaction. */
+    /** Блокирует строку учётной записи и применяет изменения настроек в одной транзакции. */
     fun modify(userId: Long, mutation: (UserSettings) -> Unit): UserSettings? = serializable { connection ->
         val currentUsername = connection.prepareStatement(
             "SELECT username FROM local_user WHERE id=? FOR UPDATE",
@@ -72,7 +72,7 @@ class LocalUserSettingsStore(private val dataSource: DataSource) {
         settings
     }
 
-    /** Saves settings for an account id. Returns false if that account has already been removed. */
+    /** Сохраняет настройки по идентификатору учётной записи. Возвращает false, если запись уже удалена. */
     fun save(userId: Long, settings: UserSettings): Boolean = try { serializable { connection ->
         val exists = connection.prepareStatement("SELECT 1 FROM local_user WHERE id=?").use { statement ->
             statement.setLong(1, userId)
@@ -97,7 +97,7 @@ class LocalUserSettingsStore(private val dataSource: DataSource) {
         if (failure.sqlState?.startsWith("23") == true && !accountExists(userId)) false else throw failure
     }
 
-    /** Resolves the account by username within the serializable write transaction. */
+    /** Определяет учётную запись по имени пользователя в рамках сериализуемой транзакции записи. */
     fun save(username: String, settings: UserSettings): Boolean = try { serializable { connection ->
         val userId = connection.prepareStatement("SELECT id FROM local_user WHERE username=?").use { statement ->
             statement.setString(1, username)

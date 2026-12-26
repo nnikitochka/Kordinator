@@ -4,7 +4,7 @@ import su.nnedition.kord.dao.bookmark.MediaBookmarkDao
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.service.media.MediaFileService
 
-/** Stores per-account resume positions for videos in the core media catalog. */
+/** Хранит позиции возобновления воспроизведения видео для каждого аккаунта в основном медиакаталоге. */
 class VideoBookmarkService(
     dao: MediaBookmarkDao,
     private val mediaFiles: MediaFileService,

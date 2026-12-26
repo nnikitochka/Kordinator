@@ -11,7 +11,7 @@ import su.nnedition.kord.audit.AuditResult
 import su.nnedition.kord.audit.InitiatorType
 import su.nnedition.kord.serialization.KordinatorJson
 
-/** The primary database binds timestamps, while SQLite archives store fixed-width UTC strings. */
+/** Основная база данных привязывает временные отметки как параметры, а архивы SQLite хранят строки UTC фиксированной длины. */
 internal fun Connection.queryEvents(
     filter: AuditEventFilter,
     maxRows: Int,

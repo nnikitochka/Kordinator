@@ -32,7 +32,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.function.Function
 import java.util.stream.Collectors
 
-/** Owns Lucene index writers, searchers, and on-disk index lifecycle. */
+/** Управляет объектами записи и поиска Lucene и жизненным циклом индекса на диске. */
 class IndexManager @JvmOverloads constructor(
     private val analyzerFactory: AnalyzerFactory,
     private val documentFactory: DocumentFactory,
@@ -131,7 +131,7 @@ class IndexManager @JvmOverloads constructor(
         }
     }
 
-    /** Closes all writers and refreshes their corresponding searchers after a scan. */
+    /** Закрывает все объекты записи и обновляет соответствующие объекты поиска после сканирования. */
     @JvmOverloads
     fun stopIndexing(statistics: MediaLibraryStatistics, successful: Boolean = true) {
         EnumSet.allOf(IndexType::class.java).parallelStream().forEach { type ->
@@ -182,7 +182,7 @@ class IndexManager @JvmOverloads constructor(
         }
     }
 
-    /** Returns committed library statistics only when all indexes agree. */
+    /** Возвращает зафиксированную статистику библиотеки только при согласованности всех индексов. */
     fun getStatistics(): MediaLibraryStatistics? {
         val stats: Set<MediaLibraryStatistics?> = EnumSet.allOf(IndexType::class.java).parallelStream()
             .map { type ->
@@ -219,7 +219,7 @@ class IndexManager @JvmOverloads constructor(
         return stats.stream().map { Optional.ofNullable(it) }.findAny().flatMap { it }.orElse(null)
     }
 
-    /** Returns an acquired searcher, or null when an index has not been built yet. */
+    /** Возвращает полученный объект поиска или null, если индекс ещё не построен. */
     fun getSearcher(indexType: IndexType): IndexSearcher? {
         val manager = searchers[indexType] ?: synchronized(searchers) {
             searchers[indexType] ?: createSearcherManager(indexType)?.also { searchers[indexType] = it }

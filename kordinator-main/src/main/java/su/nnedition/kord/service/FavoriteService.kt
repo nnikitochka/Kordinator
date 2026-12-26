@@ -6,7 +6,7 @@ import su.nnedition.kord.domain.catalog.CatalogAlbum
 import su.nnedition.kord.domain.catalog.CatalogArtist
 import su.nnedition.kord.domain.catalog.CatalogTrack
 
-/** Stores each user's favorite tracks for the Ktor API. */
+/** Хранит избранные треки каждого пользователя для Ktor API. */
 class FavoriteService(
     private val favorites: FavoriteDao,
     private val mediaCatalog: MediaCatalogService,

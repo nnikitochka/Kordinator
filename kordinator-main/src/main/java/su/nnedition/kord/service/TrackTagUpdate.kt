@@ -1,6 +1,6 @@
 package su.nnedition.kord.service
 
-/** Tag values requested for a media file update. */
+/** Значения тегов, запрошенные для обновления медиафайла. */
 data class TrackTagUpdate @JvmOverloads constructor(
     val mediaFileId: Int,
     val track: Int?,

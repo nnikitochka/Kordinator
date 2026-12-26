@@ -2,7 +2,7 @@ package su.nnedition.kord.service
 
 import su.nnedition.kord.dao.bookmark.MediaBookmarkDao
 
-/** Stores track resume positions for Kordinator accounts. */
+/** Хранит позиции возобновления воспроизведения треков для аккаунтов Kordinator. */
 class TrackBookmarkService(
     dao: MediaBookmarkDao,
     private val mediaCatalog: MediaCatalogService,

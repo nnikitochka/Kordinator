@@ -3,7 +3,7 @@ package su.nnedition.kord.domain
 import org.apache.commons.lang.StringUtils
 import java.time.Instant
 
-/** Represents a remote player and its playback configuration. */
+/** Представляет удалённый проигрыватель и его конфигурацию воспроизведения. */
 open class Player {
     open var id: Int? = null
     open var name: String? = null

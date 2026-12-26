@@ -38,7 +38,7 @@ open class CaptionService(
         }
         val process = ProcessBuilder(command).start()
 
-        // Must read stderr from the process, otherwise it may block.
+        // Необходимо читать stderr процесса, иначе он может заблокироваться.
         InputStreamReaderThread(
             process.errorStream,
             "subs-extraction-error-stream-$inputFile",
@@ -68,7 +68,7 @@ open class CaptionService(
         }
         val externalCaptions = findExternalCaptionsForVideo(video).map { caption ->
             CaptionInfo(
-                caption.toString(), // leaks internal structure for now
+                caption.toString(), // Пока раскрывает внутреннюю структуру
                 CaptionInfo.Location.EXTERNAL,
                 MoreFiles.getFileExtension(caption),
                 caption.fileName.toString()

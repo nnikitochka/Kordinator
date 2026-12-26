@@ -8,7 +8,7 @@ import su.nnedition.kord.runtime.config.RuntimePropertySources
 import su.nnedition.kord.runtime.config.lookupEnvironment
 import su.nnedition.kord.runtime.config.toPropertyMap
 
-/** Load startup settings from the process, application resources and the configured home. */
+/** Загружает параметры запуска из процесса, ресурсов приложения и настроенного домашнего каталога. */
 class RuntimeConfigurationLoader {
     fun load(): RuntimeConfiguration = load(emptyArray(), System.getProperties(), System.getenv(), null)
 

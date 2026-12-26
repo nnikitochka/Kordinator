@@ -8,7 +8,7 @@ import su.nnedition.kord.service.SettingsPropertyMigration
 internal fun lookupEnvironment(environment: Map<String, String>, key: String): String? =
     environment[key] ?: environment[key.replace('.', '_').replace('-', '_').uppercase(Locale.ROOT)]
 
-/** Normalize aliases within each source before applying precedence across sources. */
+/** Нормализует псевдонимы в каждом источнике до учёта приоритетов источников. */
 internal class RuntimePropertySources(
     arguments: Map<String, String>,
     systemProperties: Map<String, String>,
@@ -29,7 +29,7 @@ internal class RuntimePropertySources(
         val file = normalize(properties, "kordinator.properties")
         fun configured(key: String) = lookup(key) ?: file[key]
 
-        // The file may supply a home for derived defaults, but is only read once.
+        // Файл может задавать домашний каталог для производных значений по умолчанию, но читается лишь один раз.
         val defaults = RuntimeDefaults.properties(RuntimeDefaults.resolveHome(::configured))
         val propertyNames = buildSet {
             addAll(cli.keys)

@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 import su.nnedition.kord.domain.CoverArtSource
 import su.nnedition.kord.domain.Theme
 
-/** General server settings submitted by the administration API. */
+/** Общие настройки сервера, передаваемые через административный API. */
 @Serializable
 class GeneralSettingsCommand {
     var musicFileTypes: String? = null
@@ -34,6 +34,6 @@ class GeneralSettingsCommand {
 
     fun isGettingStartedEnabled(): Boolean = gettingStartedEnabled
 
-    /** Kept as a no-op for callers that still set this legacy command property. */
+    /** Сохранено как пустая операция для вызывающего кода, который по-прежнему устанавливает это устаревшее свойство команды. */
     fun setReloadNeeded(@Suppress("UNUSED_PARAMETER") reloadNeeded: Boolean) = Unit
 }

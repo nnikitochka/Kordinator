@@ -22,7 +22,7 @@ open class TagEditService(
 ) {
     private val authorizationPolicy = AuthorizationPolicy()
 
-    /** Updates tags, returning `UPDATED`, `SKIPPED`, or a user-facing error message. */
+    /** Обновляет теги, возвращая `UPDATED`, `SKIPPED` или сообщение об ошибке для пользователя. */
     open fun setTags(data: TrackTagUpdate, callerContext: CallerContext): String {
         try {
             val file = mediaFileService.getMediaFile(data.mediaFileId)
@@ -98,7 +98,7 @@ open class TagEditService(
         this.mediaFileService = mediaFileService
     }
 
-    /** Read actual stored tags without applying filename/artist fallbacks for journal before/after values. */
+    /** Читает фактически сохранённые теги без подстановки имени файла или исполнителя для значений до и после изменения в журнале. */
     open fun readTagSnapshot(mediaFileId: Int): Map<String, Any?>? {
         return try {
         val file = mediaFileService.getMediaFile(mediaFileId) ?: return null

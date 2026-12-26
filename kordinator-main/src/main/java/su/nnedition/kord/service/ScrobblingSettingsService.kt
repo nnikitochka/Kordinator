@@ -11,7 +11,7 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 import su.nnedition.kord.dao.settings.ScrobblingSettingsDao
 
-/** Stores per-local-user scrobbling configuration with AES-GCM protected credentials. */
+/** Хранит настройки скробблинга каждого локального пользователя с защитой учётных данных посредством AES-GCM. */
 class ScrobblingSettingsService(private val store: ScrobblingSettingsDao, private val home: Path) {
     private val key: ByteArray by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         val path = home.resolve(KEY_FILE)
@@ -36,7 +36,7 @@ class ScrobblingSettingsService(private val store: ScrobblingSettingsDao, privat
         ))
     }
 
-    /** Saves the complete settings object. Null or blank secrets clear the stored secret. */
+    /** Сохраняет полный объект настроек. Секреты со значением null или пустой строкой удаляют сохранённый секрет. */
     @Synchronized
     fun save(userId: Long, settings: ScrobblingSettingsInput) {
         require(userId > 0) { "userId must be positive" }
@@ -51,7 +51,7 @@ class ScrobblingSettingsService(private val store: ScrobblingSettingsDao, privat
         ))
     }
 
-    /** Removes the user's settings and encrypted secrets, disabling both providers. */
+    /** Удаляет настройки пользователя и зашифрованные секреты, отключая обоих поставщиков. */
     @Synchronized
     fun disable(userId: Long) = store.disable(userId)
 
@@ -91,7 +91,7 @@ class ScrobblingSettingsService(private val store: ScrobblingSettingsDao, privat
                 setOwnerOnly(temp)
                 Files.write(temp, bytes)
                 try {
-                    // A hard link publishes a fully written file atomically and never replaces an existing key.
+                    // Жёсткая ссылка атомарно публикует полностью записанный файл и никогда не заменяет существующий ключ.
                     Files.createLink(path, temp)
                 } catch (_: java.nio.file.FileAlreadyExistsException) { }
                 if (Files.exists(path)) readKey(path) else throw IllegalStateException("Could not create scrobbling encryption key")

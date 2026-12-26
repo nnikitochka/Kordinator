@@ -17,7 +17,7 @@ import java.nio.file.Path
 import java.util.Locale
 import java.util.logging.LogManager
 
-/** Reads and writes audio tags using jaudiotagger. */
+/** Читает и записывает аудиотеги с помощью jaudiotagger. */
 open class JaudiotaggerParser(
     private val mediaFolders: MediaFolderService
 ) : MetaDataParser() {

@@ -7,7 +7,7 @@ import su.nnedition.kord.monitor.MetricsManager
 import su.nnedition.kord.service.PathWatcherService
 import su.nnedition.kord.service.TaskSchedulingService
 
-/** Lazily assembles infrastructure components under the shared runtime lock. */
+/** Лениво собирает инфраструктурные компоненты под общей блокировкой среды выполнения. */
 internal class RuntimeInfrastructureComposition(private val context: RuntimeCompositionContext) : RuntimeInfrastructureComponents {
     private var cacheManager: javax.cache.CacheManager? = null
     private var taskSchedulingService: TaskSchedulingService? = null

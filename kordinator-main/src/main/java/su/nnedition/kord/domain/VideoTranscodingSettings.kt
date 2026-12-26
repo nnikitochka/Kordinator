@@ -1,6 +1,6 @@
 package su.nnedition.kord.domain
 
-/** Parameters used when transcoding videos. */
+/** Параметры транскодирования видео. */
 class VideoTranscodingSettings @JvmOverloads constructor(
     val width: Int,
     val height: Int,

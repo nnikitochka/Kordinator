@@ -12,7 +12,7 @@ import org.slf4j.LoggerFactory
 import su.nnedition.kord.domain.Artist
 import java.util.Collections
 
-/** Resolves Last.fm recommendations to items available in the local library. */
+/** Сопоставляет рекомендации Last.fm с доступными элементами локальной библиотеки. */
 internal class LastFmRecommendations(
     private val mediaFileDao: MediaFileDao,
     private val mediaFileService: MediaFileService,

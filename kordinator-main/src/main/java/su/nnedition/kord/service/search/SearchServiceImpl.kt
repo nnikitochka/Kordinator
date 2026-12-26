@@ -28,7 +28,7 @@ class SearchServiceImpl(
     private val indexManager: IndexManager,
     private val util: SearchServiceUtilities
 ) : SearchService {
-    // TODO Should be changed to SecureRandom?
+    // TODO Стоит ли заменить на SecureRandom?
     private val random = Random(System.currentTimeMillis())
 
     override fun search(

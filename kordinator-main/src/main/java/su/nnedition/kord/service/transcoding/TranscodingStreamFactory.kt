@@ -15,7 +15,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 
-/** Creates transcoder process streams and owns temporary input path handling. */
+/** Создаёт потоки процессов транскодера и отвечает за обработку временных входных путей. */
 internal class TranscodingStreamFactory(
     private val settingsService: SettingsService,
     private val mediaFolderService: MediaFolderService,

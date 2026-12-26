@@ -1,6 +1,6 @@
 package su.nnedition.kord.security
 
-/** Paths that remain available after retiring the legacy servlet API surface. */
+/** Пути, оставшиеся доступными после вывода из эксплуатации старого servlet API. */
 object ApiRoutePolicy {
     @JvmStatic
     fun isSupported(path: String): Boolean {

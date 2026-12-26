@@ -1,4 +1,4 @@
 package su.nnedition.kord.health
 
-/** Marker interface for framework-neutral health components. */
+/** Маркерный интерфейс компонентов проверки состояния, не зависящих от фреймворка. */
 interface HealthContributor

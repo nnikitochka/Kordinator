@@ -17,7 +17,7 @@ import su.nnedition.kord.service.metadata.FFmpegParser
 import su.nnedition.kord.service.metadata.JaudiotaggerParser
 import su.nnedition.kord.service.metadata.MetaDataParserFactory
 
-/** Creation boundary for the media components owned by one runtime. */
+/** Граница создания медиакомпонентов, принадлежащих одному экземпляру среды выполнения. */
 interface RuntimeMediaComponents {
     fun createMediaFolderService(): MediaFolderService
 

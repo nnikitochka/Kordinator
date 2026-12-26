@@ -1,6 +1,6 @@
 package su.nnedition.kord.health
 
-/** Health indicator providing a basic responsiveness ping. */
+/** Индикатор состояния для базовой проверки доступности. */
 class PingHealthIndicator : HealthIndicator {
     override fun health(): Health = Health.up().build()
 }

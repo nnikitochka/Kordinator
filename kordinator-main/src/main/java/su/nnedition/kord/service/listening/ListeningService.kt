@@ -7,7 +7,7 @@ import su.nnedition.kord.domain.listening.ListeningIntervalEvent
 import su.nnedition.kord.domain.listening.ListeningSessionHistory
 import su.nnedition.kord.service.MediaCatalogService
 
-/** Durable, idempotent interval log for measuring repeated listening coverage. */
+/** Долговечный идемпотентный журнал интервалов для измерения повторных прослушиваний. */
 class ListeningService(
     private val sessions: ListeningDao,
     private val mediaCatalog: MediaCatalogService,
@@ -21,7 +21,7 @@ class ListeningService(
         return true
     }
 
-    /** Stores a whole batch atomically. Duplicate event IDs with identical data are acknowledged. */
+    /** Атомарно сохраняет весь пакет. Дубли событий с одинаковыми ID и данными подтверждаются. */
     fun record(userId: Long, events: List<ListeningIntervalEvent>, accessibleLibraryIds: Set<Long>?): List<UUID>? {
         require(events.size <= MAX_BATCH_SIZE) { "At most $MAX_BATCH_SIZE listening intervals may be sent at once" }
         require(events.all { it.trackId >= 0 && it.startMs >= 0 && it.endMs > it.startMs }) {
@@ -84,7 +84,7 @@ class ListeningService(
         }
     }
 
-    /** Aggregated lifetime completed-listen counts, restricted by the caller to authorized artist track IDs. */
+    /** Суммарное за всё время количество завершённых прослушиваний, ограниченное вызывающим кодом разрешёнными ID треков исполнителя. */
     fun popularTrackCounts(trackIds: List<Long>, limit: Int): Map<Long, Long> {
         if (trackIds.isEmpty()) return emptyMap()
         val distinctIds = trackIds.distinct()

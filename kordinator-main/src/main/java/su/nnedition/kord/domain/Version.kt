@@ -5,7 +5,7 @@ import org.apache.maven.artifact.Artifact
 import org.apache.maven.artifact.versioning.DefaultArtifactVersion
 import java.time.Instant
 
-/** Represents the version number of Kordinator. */
+/** Представляет номер версии Kordinator. */
 class Version : Comparable<Version> {
     private val internalVersion: DefaultArtifactVersion
     var commit: String? = null
@@ -15,7 +15,7 @@ class Version : Comparable<Version> {
     var releaseCreateDate: Instant? = null
     var artifacts: List<Map<String, Any>>? = null
 
-    /** Creates a new version instance by parsing a version such as "1.27", "1.27.2" or "1.27.beta3". */
+    /** Создаёт экземпляр версии, разбирая строку вида "1.27", "1.27.2" или "1.27.beta3". */
     constructor(version: String) {
         internalVersion = DefaultArtifactVersion(version)
     }

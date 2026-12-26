@@ -1,6 +1,6 @@
 package su.nnedition.kord.cli
 
-/** Read --key=value, --key value and standalone flags, taking the last occurrence. */
+/** Читает --key=value, --key value и отдельные флаги, используя последнее вхождение. */
 internal fun parseCommandLineProperties(args: Array<out String?>?): Map<String, String> {
     if (args.isNullOrEmpty()) return emptyMap()
     return buildMap {

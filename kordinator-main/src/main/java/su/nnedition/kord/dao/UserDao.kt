@@ -9,7 +9,7 @@ import java.sql.Timestamp
 import java.time.Instant
 import java.util.function.Predicate
 
-/** Provides user, credential, and user-settings persistence. */
+/** Обеспечивает сохранение пользователей, учётных данных и пользовательских настроек. */
 class UserDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
     private val userRowMapper = UserRowMapper()
     private val userCredentialRowMapper = UserCredentialRowMapper()

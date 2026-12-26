@@ -1,6 +1,6 @@
 package su.nnedition.kord.service
 
-/** Plaintext-bearing value intended only for the server's outbound scrobbling path. */
+/** Значение с незашифрованными данными, предназначенное только для отправки скробблов сервером. */
 data class DecryptedScrobblingSettings(
     val lastFmUsername: String?,
     val lastFmPassword: String?,

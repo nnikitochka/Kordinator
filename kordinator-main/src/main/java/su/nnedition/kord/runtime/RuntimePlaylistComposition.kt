@@ -9,7 +9,7 @@ import su.nnedition.kord.service.playlist.DefaultPlaylistExportHandler
 import su.nnedition.kord.service.playlist.PlaylistExportHandler
 import su.nnedition.kord.service.playlist.XspfPlaylistExportHandler
 
-/** Lazily assembles playlist components under the shared runtime lock. */
+/** Лениво собирает компоненты плейлистов под общей блокировкой среды выполнения. */
 internal class RuntimePlaylistComposition(private val context: RuntimeCompositionContext) : RuntimePlaylistComponents {
     private var playlistService: PlaylistService? = null
     private var defaultPlaylistExportHandler: DefaultPlaylistExportHandler? = null

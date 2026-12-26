@@ -25,7 +25,7 @@ import java.util.concurrent.ForkJoinPool
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
 
-/** Coordinates scheduled and asynchronous scans of the media library. */
+/** Координирует запланированные и асинхронные сканирования медиабиблиотеки. */
 class MediaScannerService @JvmOverloads constructor(
     settingsService: SettingsService,
     private val indexManager: IndexManager,

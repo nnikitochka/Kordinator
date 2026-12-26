@@ -2,7 +2,7 @@ package su.nnedition.kord.service
 
 import org.slf4j.LoggerFactory
 
-/** Backfills accent colors for cover art rows created before that field existed. */
+/** Заполняет акцентные цвета записей обложек, созданных до появления этого поля. */
 class CoverArtAccentColorBackfill(private val coverArtService: CoverArtService) {
     fun backfillAccentColors() {
         try {

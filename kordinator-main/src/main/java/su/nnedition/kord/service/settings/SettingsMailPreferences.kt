@@ -3,7 +3,7 @@ package su.nnedition.kord.service.settings
 import su.nnedition.kord.util.StringUtil
 import org.slf4j.LoggerFactory
 
-/** Owns SMTP delivery and CAPTCHA provider settings. */
+/** Управляет настройками доставки SMTP и провайдера CAPTCHA. */
 internal class SettingsMailPreferences(private val values: SettingsValueStore) : SettingsMailAccess {
     override fun getSmtpServer(): String? = values.getString(KEY_SMTP_SERVER, null)
     override fun setSmtpServer(server: String?) = values.setProperty(KEY_SMTP_SERVER, server)

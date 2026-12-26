@@ -3,7 +3,7 @@ package su.nnedition.kord.cache
 import java.util.function.Function
 import javax.cache.Cache
 
-/** Framework-neutral cache helper for safe compute-if-absent and type-safe cache operations. */
+/** Независимый от фреймворка помощник для безопасного вычисления отсутствующих значений (compute-if-absent) и типобезопасных операций с кэшем. */
 class CacheHelper private constructor() {
     companion object {
         @JvmStatic

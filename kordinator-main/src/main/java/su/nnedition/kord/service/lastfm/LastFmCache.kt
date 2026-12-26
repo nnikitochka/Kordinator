@@ -11,7 +11,7 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.util.Properties
 
-/** Based on Last.fm's cache, with closed streams and a fixed time-to-live. */
+/** Основан на кэше Last.fm, с закрытием потоков и фиксированным сроком хранения. */
 class LastFmCache(private val cacheDir: Path, private val ttl: Long) : Cache() {
     init {
         setExpirationPolicy { _, _ -> ttl }
@@ -41,12 +41,12 @@ class LastFmCache(private val cacheDir: Path, private val ttl: Long) : Cache() {
             inputStream.use { Files.copy(it, xmlFile, StandardCopyOption.REPLACE_EXISTING) }
             Files.newBufferedWriter(metaFile).use { writer ->
                 val properties = Properties()
-                // Ignore Last.fm's expiration date, which is only one day in the future.
+                // Игнорируем срок действия Last.fm, который истекает уже через один день.
                 properties.setProperty("expiration-date", getExpirationDate().toString())
                 properties.store(writer, null)
             }
         } catch (_: Exception) {
-            // A failed cache write should not fail the Last.fm request.
+            // Ошибка записи в кэш не должна приводить к ошибке запроса к Last.fm.
         }
     }
 
@@ -71,7 +71,7 @@ class LastFmCache(private val cacheDir: Path, private val ttl: Long) : Cache() {
                 paths.filter(Files::isRegularFile).forEach { Files.deleteIfExists(it) }
             }
         } catch (_: Exception) {
-            // Clearing the cache is best-effort.
+            // Очистка кэша выполняется по возможности.
         }
     }
 
@@ -82,7 +82,7 @@ class LastFmCache(private val cacheDir: Path, private val ttl: Long) : Cache() {
             try {
                 Files.createDirectories(cacheDir)
             } catch (_: IOException) {
-                // The subsequent write will be ignored if the directory cannot be created.
+                // Если каталог не удастся создать, следующая запись будет проигнорирована.
             }
         }
     }

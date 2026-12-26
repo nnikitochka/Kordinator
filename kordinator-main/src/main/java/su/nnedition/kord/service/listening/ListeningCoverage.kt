@@ -1,6 +1,6 @@
 package su.nnedition.kord.service.listening
 
-/** Measures time covered at least once, including repeats, and per playback layer. */
+/** Измеряет время, прослушанное хотя бы один раз, с учётом повторов и отдельно по каждому слою воспроизведения. */
 internal class ListeningCoverage(private val durationMs: Long?) {
     private val boundaries = sortedMapOf<Long, Int>()
 
@@ -33,7 +33,7 @@ internal class ListeningCoverage(private val durationMs: Long?) {
         return Totals(unique, total)
     }
 
-    /** Each layer needs at least 80% of the verified track duration to count. */
+    /** Для учёта каждого слоя требуется не менее 80% подтверждённой длительности трека. */
     fun completedListens(): Long {
         val duration = durationMs ?: return 0
         val layerCoverage = mutableListOf<Long>()

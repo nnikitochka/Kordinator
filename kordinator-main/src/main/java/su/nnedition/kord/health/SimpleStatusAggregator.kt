@@ -1,6 +1,6 @@
 package su.nnedition.kord.health
 
-/** Standard status aggregator ordering statuses by severity priority. */
+/** Стандартный агрегатор статусов, упорядочивающий их по степени серьёзности. */
 class SimpleStatusAggregator : StatusAggregator {
     private val order: List<String>
 

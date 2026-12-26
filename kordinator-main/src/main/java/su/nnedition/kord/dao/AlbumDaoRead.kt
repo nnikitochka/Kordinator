@@ -4,7 +4,7 @@ import su.nnedition.kord.domain.Album
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
 
-/** Album lookups, lists, and count queries. */
+/** Поиск, получение списков и подсчёт альбомов. */
 class AlbumDaoRead(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
     private val rowMapper = AlbumRowMapper()
 

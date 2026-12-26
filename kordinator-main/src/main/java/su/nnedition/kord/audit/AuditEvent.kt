@@ -2,7 +2,7 @@ package su.nnedition.kord.audit
 
 import java.time.Instant
 
-/** A safe, structured description of one meaningful server-side event. */
+/** Безопасное структурированное описание одного значимого события на сервере. */
 data class AuditEvent(
     val category: String,
     val action: String,

@@ -36,7 +36,7 @@ import su.nnedition.kord.service.lyrics.LyricsSearchService
 import su.nnedition.kord.service.lyrics.TrackLyricsService
 import su.nnedition.kord.service.media.MediaScannerService
 
-/** Share one set of media, scheduling and audit services across all route groups. */
+/** Все группы маршрутов используют общий набор медиасервисов, сервисов планирования и аудита. */
 internal class ServerApiFactory(
     private val runtime: RuntimeCompositionRoot,
     private val persistence: ServerPersistence,

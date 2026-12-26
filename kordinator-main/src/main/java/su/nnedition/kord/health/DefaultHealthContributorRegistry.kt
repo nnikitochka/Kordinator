@@ -3,7 +3,7 @@ package su.nnedition.kord.health
 import java.util.Objects
 import java.util.concurrent.ConcurrentHashMap
 
-/** Default implementation of [HealthContributorRegistry]. */
+/** Реализация [HealthContributorRegistry] по умолчанию. */
 class DefaultHealthContributorRegistry @JvmOverloads constructor(
     map: Map<String, HealthContributor>? = null
 ) : HealthContributorRegistry {

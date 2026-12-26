@@ -15,7 +15,7 @@ import su.nnedition.kord.service.TaskSchedulingService
 import su.nnedition.kord.service.VersionService
 import su.nnedition.kord.service.metadata.MetaDataParserFactory
 
-/** Creation boundary for the application components owned by one runtime. */
+/** Граница создания компонентов приложения, принадлежащих одному экземпляру среды выполнения. */
 interface RuntimeApplicationComponents {
     @Throws(java.io.IOException::class)
     fun createVersionService(): VersionService

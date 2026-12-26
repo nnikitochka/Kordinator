@@ -14,7 +14,7 @@ import java.util.concurrent.ScheduledThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import java.util.function.Function
 
-/** Framework-neutral scheduler for recurring and one-off background tasks. */
+/** Планировщик периодических и одноразовых фоновых задач, независимый от фреймворка. */
 class TaskSchedulingService private constructor(
     private val executor: ScheduledExecutorService,
     private val clock: Clock,
@@ -132,7 +132,7 @@ class TaskSchedulingService private constructor(
 
     fun getScheduledTasks(): Set<ScheduledTask> = HashSet(tasks.values)
 
-    /** Read-only diagnostic snapshot; execution times are estimates derived from the schedule. */
+    /** Диагностический снимок только для чтения; время выполнения оценивается по расписанию. */
     val taskInfos: List<TaskInfo>
         get() {
         val now = clock.instant()
@@ -207,7 +207,7 @@ class TaskSchedulingService private constructor(
         fun getInterval(): Long = taskInterval
         fun getFuture(): ScheduledFuture<*>? = taskFuture
 
-        /** Compatibility shim for tests inspecting task metadata. */
+        /** Прослойка совместимости для тестов, проверяющих метаданные задач. */
         fun getTask(): ScheduledTask = this
 
         fun cancel(): Boolean = taskFuture?.cancel(false) ?: true

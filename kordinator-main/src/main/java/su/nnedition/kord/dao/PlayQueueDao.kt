@@ -5,7 +5,7 @@ import java.sql.ResultSet
 import java.sql.Timestamp
 import java.time.Instant
 
-/** Persists a user's saved queue and its ordered track IDs. */
+/** Сохраняет очередь воспроизведения пользователя и упорядоченные идентификаторы треков. */
 class PlayQueueDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
     private val rowMapper = PlayQueueMapper()
 

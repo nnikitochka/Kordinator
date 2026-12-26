@@ -10,7 +10,7 @@ import java.nio.file.Path
 import java.time.Instant
 import java.util.Comparator
 
-/** Miscellaneous file utility methods. */
+/** Различные вспомогательные методы для работы с файлами. */
 object FileUtil {
     private val LOG = LoggerFactory.getLogger(FileUtil::class.java)
 
@@ -46,7 +46,7 @@ object FileUtil {
         }
     }
 
-    /** Returns the parent directory name and file name for the given path. */
+    /** Возвращает имя родительского каталога и имя файла по заданному пути. */
     @JvmStatic
     fun getShortPath(file: Path?): String? {
         if (file == null) return null
@@ -54,13 +54,13 @@ object FileUtil {
         return parent.fileName.toString() + File.separator + file.fileName.toString()
     }
 
-    /** Closes the resource, ignoring any I/O errors. */
+    /** Закрывает ресурс, игнорируя ошибки ввода-вывода. */
     @JvmStatic
     fun closeQuietly(closeable: Closeable?) {
         try {
             closeable?.close()
         } catch (_: IOException) {
-            // Ignored.
+            // Игнорируем.
         }
     }
 }

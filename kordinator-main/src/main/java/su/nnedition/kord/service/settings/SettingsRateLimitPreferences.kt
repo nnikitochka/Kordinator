@@ -3,7 +3,7 @@ package su.nnedition.kord.service.settings
 import com.google.common.util.concurrent.RateLimiter
 import java.util.function.Function
 
-/** Keeps configured upload and download rates in sync with their reusable limiters. */
+/** Синхронизирует настроенные скорости загрузки и выгрузки с их переиспользуемыми ограничителями. */
 internal class SettingsRateLimitPreferences(private val values: SettingsValueStore) : SettingsRateLimitAccess {
     override fun getDownloadBitrateLimit(): Long = values.getLong(KEY_DOWNLOAD_BITRATE_LIMIT, DEFAULT_BITRATE_LIMIT)
 

@@ -22,7 +22,7 @@ import java.util.Arrays
 import java.util.Locale
 import java.util.regex.Pattern
 
-/** Miscellaneous string utility methods. */
+/** Различные вспомогательные методы для работы со строками. */
 object StringUtil {
     const val ENCODING_UTF8 = "UTF-8"
 

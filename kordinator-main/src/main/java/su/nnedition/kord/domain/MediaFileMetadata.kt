@@ -3,13 +3,13 @@ package su.nnedition.kord.domain
 import su.nnedition.kord.model.ReleaseDate
 import java.time.Instant
 
-/** Mutable metadata shared by the persisted media-file model. */
+/** Изменяемые метаданные, общие для сохраняемой модели медиафайла. */
 open class MediaFileMetadata {
     open var format: String? = null
     open var title: String? = null
     open var albumName: String? = null
     open var artist: String? = null
-    /** All individual track artist values; `artist` remains the legacy primary value. */
+    /** Все отдельные значения исполнителей трека; `artist` остаётся прежним основным значением. */
     open var artists: List<String> = emptyList()
     open var albumArtist: String? = null
     open var discNumber: Int? = null

@@ -3,7 +3,7 @@ package su.nnedition.kord.filter
 import su.nnedition.kord.util.StringUtil
 import java.util.function.Consumer
 
-/** Framework-neutral rules for decoding legacy UTF-8-hex request parameters. */
+/** Независимые от фреймворка правила декодирования устаревших параметров запросов в формате UTF-8-hex. */
 class ParameterDecodingPolicy {
     fun isEncodedParameter(name: String): Boolean = name.endsWith(PARAM_SUFFIX)
 

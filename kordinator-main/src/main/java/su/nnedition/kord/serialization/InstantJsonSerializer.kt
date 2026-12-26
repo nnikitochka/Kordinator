@@ -11,7 +11,7 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.Instant
 
-/** Preserves Jackson's epoch-seconds format; also accepts ISO strings. */
+/** Сохраняет формат секунд эпохи Jackson; также принимает строки ISO. */
 object InstantJsonSerializer : KSerializer<Instant> {
     override val descriptor = PrimitiveSerialDescriptor("java.time.Instant", PrimitiveKind.DOUBLE)
 

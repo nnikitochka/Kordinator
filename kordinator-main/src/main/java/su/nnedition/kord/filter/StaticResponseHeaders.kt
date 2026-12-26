@@ -5,7 +5,7 @@ import java.util.LinkedHashMap
 import java.util.Objects
 import java.util.function.BiConsumer
 
-/** Framework-neutral, immutable set of response headers for an HTTP policy. */
+/** Не зависящий от фреймворка неизменяемый набор заголовков ответа для политики HTTP. */
 class StaticResponseHeaders(values: Map<String, String>) {
     private val headerValues: Map<String, String> =
         Collections.unmodifiableMap(LinkedHashMap(Objects.requireNonNull(values, "values")))
