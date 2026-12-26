@@ -3,6 +3,7 @@ package su.nnedition.kord.dao
 import su.nnedition.kord.repository.media.AlbumRepository
 
 import su.nnedition.kord.domain.Album
+import su.nnedition.kord.domain.AlbumKey
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
 import java.time.Instant
@@ -13,7 +14,7 @@ class AlbumDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper), AlbumRepositor
     private val mutations = AlbumDaoMutation(jdbcHelper)
 
     override fun getAlbum(id: Int): Album? = reads.getAlbum(id)
-    override fun getAlbum(artistName: String, albumName: String): Album? = reads.getAlbum(artistName, albumName)
+    override fun getAlbum(key: AlbumKey): Album? = reads.getAlbum(key)
     override fun getAlbumForFile(file: MediaFile): Album? = reads.getAlbumForFile(file)
     override fun getAlbumsForArtist(artist: String, musicFolders: List<MusicFolder>) = reads.getAlbumsForArtist(artist, musicFolders)
     override fun createOrUpdateAlbum(album: Album) = mutations.createOrUpdateAlbum(album)

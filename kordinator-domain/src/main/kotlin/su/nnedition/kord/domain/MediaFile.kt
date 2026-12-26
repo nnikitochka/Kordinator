@@ -12,6 +12,7 @@ open class MediaFile : MediaFileMetadata {
     open var id: Int? = null
     open var path: String? = null
     open var folderId: Int? = null
+    open var albumId: Int? = null
     open var mediaType: MediaType? = null
     private var version: Int = 0
 

@@ -23,10 +23,10 @@ internal class MediaFileDaoRead(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper
         rowMapper, path, folderId
     )
 
-    fun getSongsForAlbum(artist: String, album: String): List<MediaFile> = query(
-        "select ${MediaFileDaoSql.QUERY_COLUMNS} from media_file where album_artist=? and album=? and present " +
+    fun getSongsForAlbum(albumId: Int): List<MediaFile> = query(
+        "select ${MediaFileDaoSql.QUERY_COLUMNS} from media_file where album_id=? and present " +
             "and type in (?,?) order by disc_number, track_number",
-        rowMapper, artist, album, MediaFile.MediaType.MUSIC.name, MediaFile.MediaType.AUDIOBOOK.name
+        rowMapper, albumId, MediaFile.MediaType.MUSIC.name, MediaFile.MediaType.AUDIOBOOK.name
     )
 
     fun getVideos(count: Int, offset: Int, musicFolders: List<MusicFolder>): List<MediaFile> {

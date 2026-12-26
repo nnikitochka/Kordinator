@@ -196,23 +196,19 @@ class LibraryScanCatalogApiTest {
                 assertEquals("01 - First Track", items[0].get("title").asText())
                 assertTrue(items[0].get("relativePath").asText().endsWith("01 - First Track.mp3"))
 
-                runtime.coreDataSource.connection.use { connection ->
-                    connection.prepareStatement(
-                        "UPDATE media_file SET artist = ?, album_artist = ?, album = ?, duration = ?, disc_number = ?, track_number = ?, year = ?, genre = ? WHERE path = ? AND folder_id = ?",
-                    ).use { statement ->
-                        statement.setString(1, "Test Artist")
-                        statement.setString(2, "Test Artist")
-                        statement.setString(3, "Test Album")
-                        statement.setDouble(4, 213.0)
-                        statement.setInt(5, 2)
-                        statement.setInt(6, 7)
-                        statement.setInt(7, 1997)
-                        statement.setString(8, "Test Genre")
-                        statement.setString(9, "01 - First Track.mp3")
-                        statement.setInt(10, libraryId)
-                        assertEquals(1, statement.executeUpdate())
-                    }
+                val mediaDao = runtime.runtime.createPersistenceGraph().daos.mediaFileDao
+                val indexedTrack = requireNotNull(mediaDao.getMediaFile(coreTrackId.toInt())).apply {
+                    artist = "Test Artist"
+                    artists = listOf("Test Artist")
+                    albumArtist = "Test Artist"
+                    albumName = "Test Album"
+                    duration = 213.0
+                    discNumber = 2
+                    trackNumber = 7
+                    year = 1997
+                    genre = "Test Genre"
                 }
+                mediaDao.createOrUpdateMediaFile(indexedTrack) {}
 
                 val albums = client.get("/api/v1/albums?libraryId=$libraryId") { bearerAuth(token) }
                 assertEquals(200, albums.status.value)

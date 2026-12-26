@@ -1,6 +1,7 @@
 package su.nnedition.kord.dao
 
 import su.nnedition.kord.domain.Album
+import su.nnedition.kord.domain.AlbumKey
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
 
@@ -12,17 +13,14 @@ internal class AlbumDaoRead(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
         "select ${AlbumDaoSql.QUERY_COLUMNS} from album where id=?", rowMapper, id
     )
 
-    fun getAlbum(artistName: String, albumName: String): Album? = queryOne(
-        "select ${AlbumDaoSql.QUERY_COLUMNS} from album where artist=? and name=?", rowMapper, artistName, albumName
+    fun getAlbum(key: AlbumKey): Album? = queryOne(
+        "select ${AlbumDaoSql.QUERY_COLUMNS} from album where folder_id=? and artist=? and name=?",
+        rowMapper, key.folderId, key.artist, key.name
     )
 
     fun getAlbumForFile(file: MediaFile): Album? {
-        val candidates = query(
-            "select ${AlbumDaoSql.QUERY_COLUMNS} from album where name=?", rowMapper, file.albumName
-        )
-        if (candidates.isEmpty()) return null
-        candidates.firstOrNull { it.artist == file.artist }?.let { return it }
-        return candidates.firstOrNull { it.path == file.parentPath && it.folderId == file.folderId }
+        file.albumId?.let { return getAlbum(it) }
+        return AlbumKey.from(file)?.let(::getAlbum)
     }
 
     fun getAlbumsForArtist(artist: String, musicFolders: List<MusicFolder>): List<Album> {

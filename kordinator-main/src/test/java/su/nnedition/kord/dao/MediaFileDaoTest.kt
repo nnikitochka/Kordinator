@@ -56,10 +56,14 @@ class MediaFileDaoTest : DaoTestCase() {
         assertEquals("DAO test track", loaded.title)
         assertEquals(1, loaded.discNumber)
         assertEquals(folder.id, loaded.folderId)
+        val albumId = assertNotNull(track.albumId)
+        assertEquals(albumId, loaded.albumId)
+        assertEquals(albumId, daos().albumDao.getAlbumForFile(loaded)?.id)
 
         loaded.title = "Updated DAO test track"
         daos().mediaFileDao.createOrUpdateMediaFile(loaded) { error("Existing media file must not be inserted") }
 
+        assertEquals(albumId, loaded.albumId)
         assertEquals("Updated DAO test track", daos().mediaFileDao.getMediaFile(id)?.title)
         assertNull(daos().mediaFileDao.getMediaFile("missing.mp3", assertNotNull(folder.id)))
     }

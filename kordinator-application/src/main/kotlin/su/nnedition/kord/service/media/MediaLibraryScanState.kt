@@ -11,8 +11,7 @@ import java.util.concurrent.atomic.AtomicInteger
 internal class MediaLibraryScanState(val statistics: MediaLibraryStatistics) {
     val albumCounts = ConcurrentHashMap<String, AtomicInteger>()
     val artists = ConcurrentHashMap<String, Artist>()
-    val albums = ConcurrentHashMap<String, Album>()
-    val albumsInDatabase = ConcurrentHashMap<Int, Album>()
+    val albums = ConcurrentHashMap<Int, Album>()
     val encountered = ConcurrentHashMap<Int, MutableSet<String>>()
     val genres = Genres()
 }

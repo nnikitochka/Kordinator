@@ -1,6 +1,7 @@
 package su.nnedition.kord.dao
 
 import su.nnedition.kord.domain.Album
+import su.nnedition.kord.domain.AlbumKey
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
 import org.junit.After
@@ -41,7 +42,7 @@ class AlbumDaoTest : DaoTestCase() {
     @Test
     fun `create update lookup and file matching retain album DAO behavior`() {
         assertEquals(album.id, daos().albumDao.getAlbum(assertNotNull(album.id))?.id)
-        assertEquals(album.id, daos().albumDao.getAlbum("Artist One", "One")?.id)
+        assertEquals(album.id, daos().albumDao.getAlbum(AlbumKey(folder.id!!, "Artist One", "One"))?.id)
 
         val matchingArtist = MediaFile().apply {
             albumName = "One"
@@ -57,11 +58,13 @@ class AlbumDaoTest : DaoTestCase() {
             parentPath = "album/fallback"
             folderId = folder.id
         }
+        assertEquals(null, daos().albumDao.getAlbumForFile(matchingPath))
+        matchingPath.albumArtist = "Other Artist"
         assertEquals(fallbackAlbum.id, daos().albumDao.getAlbumForFile(matchingPath)?.id)
 
         album.comment = "Updated comment"
         daos().albumDao.createOrUpdateAlbum(album)
-        assertEquals("Updated comment", daos().albumDao.getAlbum("Artist One", "One")?.comment)
+        assertEquals("Updated comment", daos().albumDao.getAlbum(AlbumKey(folder.id!!, "Artist One", "One"))?.comment)
         assertEquals(1, daos().albumDao.getAlbumsForArtist("Artist One", listOf(folder)).size)
     }
 

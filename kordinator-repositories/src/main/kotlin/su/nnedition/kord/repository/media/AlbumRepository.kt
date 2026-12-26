@@ -1,6 +1,7 @@
 package su.nnedition.kord.repository.media
 
 import su.nnedition.kord.domain.Album
+import su.nnedition.kord.domain.AlbumKey
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
 import java.time.Instant
@@ -8,7 +9,7 @@ import java.time.Instant
 /** Доступ к сохранённым альбомам каталога и их состоянию сканирования. */
 interface AlbumRepository {
     fun getAlbum(id: Int): Album?
-    fun getAlbum(artistName: String, albumName: String): Album?
+    fun getAlbum(key: AlbumKey): Album?
     fun getAlbumForFile(file: MediaFile): Album?
     fun getAlbumsForArtist(artist: String, musicFolders: List<MusicFolder>): List<Album>
     fun createOrUpdateAlbum(album: Album)

@@ -21,7 +21,7 @@ class MediaFileDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper), MediaFileR
     override fun getMediaFile(id: Int): MediaFile? = reads.getMediaFile(id)
     override fun getMediaFilesByRelativePath(path: String): List<MediaFile> = reads.getMediaFilesByRelativePath(path)
     override fun getChildrenOf(path: String, folderId: Int, onlyPresent: Boolean): List<MediaFile> = reads.getChildrenOf(path, folderId, onlyPresent)
-    override fun getSongsForAlbum(artist: String, album: String): List<MediaFile> = reads.getSongsForAlbum(artist, album)
+    override fun getSongsForAlbum(albumId: Int): List<MediaFile> = reads.getSongsForAlbum(albumId)
     override fun getVideos(count: Int, offset: Int, musicFolders: List<MusicFolder>): List<MediaFile> = reads.getVideos(count, offset, musicFolders)
     override fun getAudioFiles(count: Int, offset: Int, musicFolders: List<MusicFolder>): List<MediaFile> = reads.getAudioFiles(count, offset, musicFolders)
     override fun getArtistByName(name: String, musicFolders: List<MusicFolder>): MediaFile? = reads.getArtistByName(name, musicFolders)

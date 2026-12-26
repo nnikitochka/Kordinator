@@ -48,7 +48,7 @@ internal class MediaFileCatalog(
             service.updateMediaFile(parent)
         }
 
-        val album: Album? = service.albumDao.getAlbum(file.albumArtist!!, file.albumName!!)
+        val album: Album? = service.albumDao.getAlbumForFile(file)
         if (album != null) {
             album.lastPlayed = now
             album.incrementPlayCount()

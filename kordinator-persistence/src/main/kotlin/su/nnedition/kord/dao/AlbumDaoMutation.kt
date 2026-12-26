@@ -9,10 +9,10 @@ internal class AlbumDaoMutation(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper
         inTransaction(TransactionManager.ISOLATION_READ_COMMITTED) {
             val updated = update(
                 "update album set path=?, song_count=?, duration=?, year=?, genre=?, play_count=?, last_played=?, " +
-                    "comment=?, created=?, last_scanned=?, present=?, folder_id=?, mb_release_id=? where artist=? and name=?",
+                    "comment=?, created=?, last_scanned=?, present=?, mb_release_id=? where folder_id=? and artist=? and name=?",
                 album.path, album.songCount, album.duration, album.year, album.genre, album.playCount, album.lastPlayed,
-                album.comment, album.created, album.lastScanned, album.isPresent, album.folderId,
-                album.musicBrainzReleaseId, album.artist, album.name
+                album.comment, album.created, album.lastScanned, album.isPresent,
+                album.musicBrainzReleaseId, album.folderId, album.artist, album.name
             )
             if (updated == 0) {
                 update(
@@ -22,7 +22,9 @@ internal class AlbumDaoMutation(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper
                     album.folderId, album.musicBrainzReleaseId
                 )
             }
-            album.id = queryForInt("select id from album where artist=? and name=?", null, album.artist, album.name)!!
+            album.id = queryForInt(
+                "select id from album where folder_id=? and artist=? and name=?", null, album.folderId, album.artist, album.name
+            )!!
         }
     }
 
@@ -30,10 +32,12 @@ internal class AlbumDaoMutation(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper
         update("update album set present=false where last_scanned < ? and present", lastScanned)
     }
 
-    fun getExpungeCandidates(): List<Int> = queryForInts("select id from album where not present")
+    private val unused = "not present and not exists (select 1 from media_file where album_id=album.id and present)"
+
+    fun getExpungeCandidates(): List<Int> = queryForInts("select id from album where $unused")
 
     fun expunge() {
-        update("delete from album where not present")
+        update("delete from album where $unused")
     }
 
     fun starAlbum(albumId: Int, username: String) {

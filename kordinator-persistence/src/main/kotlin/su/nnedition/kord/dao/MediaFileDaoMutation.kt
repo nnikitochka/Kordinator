@@ -1,16 +1,41 @@
 package su.nnedition.kord.dao
 
-import su.nnedition.kord.model.ReleaseDate
-
-import su.nnedition.kord.domain.MediaFile
-import su.nnedition.kord.domain.ArtistNames
+import com.google.common.util.concurrent.Striped
 import java.time.Instant
 import java.util.function.Consumer
+import kotlin.concurrent.withLock
+import su.nnedition.kord.domain.AlbumKey
+import su.nnedition.kord.domain.ArtistNames
+import su.nnedition.kord.domain.MediaFile
+import su.nnedition.kord.model.ReleaseDate
 
 /** Записывает метаданные медиафайлов и применяет изменения состояния их наличия по результатам сканирования. */
 internal class MediaFileDaoMutation(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
+    private val albumLocks = Striped.lock(128)
+
     fun createOrUpdateMediaFile(file: MediaFile, preInsertionCallback: Consumer<MediaFile>) {
-        inTransaction(TransactionManager.ISOLATION_READ_COMMITTED) {
+        val key = if (file.isAudio) AlbumKey.from(file) else null
+        // Параллельные треки одного релиза должны увидеть ID после фиксации первой транзакции.
+        if (key == null) save(file, null, preInsertionCallback)
+        else albumLocks.get(key).withLock { save(file, key, preInsertionCallback) }
+    }
+
+    private fun albumId(key: AlbumKey, file: MediaFile): Int {
+        fun lookup() = queryForInt(
+            "select id from album where folder_id=? and artist=? and name=?", null, key.folderId, key.artist, key.name
+        )
+        lookup()?.let { return it }
+        update(
+            "insert into album (folder_id, artist, name, path, created, last_scanned, present, duration) values (?,?,?,?,?,?,?,?)",
+            key.folderId, key.artist, key.name, file.parentPath.orEmpty(), file.created ?: Instant.now(),
+            Instant.EPOCH, file.isPresent, 0.0
+        )
+        return checkNotNull(lookup())
+    }
+
+    private fun save(file: MediaFile, key: AlbumKey?, preInsertionCallback: Consumer<MediaFile>) {
+        file.albumId = inTransaction(TransactionManager.ISOLATION_READ_COMMITTED) {
+            val albumId = key?.let { albumId(it, file) }
             val hasId = file.id != null
             val fields = listOf(
                 "type" to "type", "format" to "format", "title" to "title", "album" to "album",
@@ -21,7 +46,7 @@ internal class MediaFileDaoMutation(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHe
                 "comment" to "comment", "changed" to "changed", "last_scanned" to "ls",
                 "children_last_updated" to "clu", "present" to "pres", "version" to "ver",
                 "mb_release_id" to "mbrelid", "mb_recording_id" to "mbrecid", "release_date" to "releaseDate",
-                "artist_names" to "artistNames"
+                "artist_names" to "artistNames", "album_id" to "albumId"
             )
             val assignments = buildList {
                 if (hasId) {
@@ -39,6 +64,7 @@ internal class MediaFileDaoMutation(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHe
                 "format" to file.format,
                 "title" to file.title,
                 "album" to file.albumName,
+                "albumId" to albumId,
                 "artist" to file.artist,
                 "albumartist" to file.albumArtist,
                 "dn" to file.discNumber,
@@ -79,13 +105,14 @@ internal class MediaFileDaoMutation(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHe
                         file.lastScanned, file.childrenLastUpdated, file.isPresent, MediaFileDao.VERSION,
                         file.musicBrainzReleaseId, file.musicBrainzRecordingId,
                         (file.releaseDate ?: ReleaseDate.fromYear(file.year))?.toString(),
-                        ArtistNames.encode(file.artists.ifEmpty { listOfNotNull(file.artist) })
+                        ArtistNames.encode(file.artists.ifEmpty { listOfNotNull(file.artist) }), albumId
                     )
                 )
             }
             if (file.id == null) {
                 file.id = queryForInt("select id from media_file where path=? and folder_id=?", null, file.path, file.folderId)
             }
+            albumId
         }
     }
 

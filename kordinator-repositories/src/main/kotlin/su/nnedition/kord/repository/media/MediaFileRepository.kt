@@ -13,7 +13,7 @@ interface MediaFileRepository {
     fun getMediaFile(id: Int): MediaFile?
     fun getMediaFilesByRelativePath(path: String): List<MediaFile>
     fun getChildrenOf(path: String, folderId: Int, onlyPresent: Boolean): List<MediaFile>
-    fun getSongsForAlbum(artist: String, album: String): List<MediaFile>
+    fun getSongsForAlbum(albumId: Int): List<MediaFile>
     fun getVideos(count: Int, offset: Int, musicFolders: List<MusicFolder>): List<MediaFile>
     fun getAudioFiles(count: Int, offset: Int, musicFolders: List<MusicFolder>): List<MediaFile>
     fun getArtistByName(name: String, musicFolders: List<MusicFolder>): MediaFile?

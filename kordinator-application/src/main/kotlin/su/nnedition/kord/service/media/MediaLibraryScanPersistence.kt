@@ -22,7 +22,7 @@ internal class MediaLibraryScanPersistence(
         val statistics = state.statistics
         val scanDate = statistics.getScanDate()!!
         log.info("Persisting albums")
-        val albumPersistence = CompletableFuture.allOf(*state.albums.values.distinct().map { album ->
+        val albumPersistence = CompletableFuture.allOf(*state.albums.values.map { album ->
             CompletableFuture.supplyAsync({
                 albumDao.createOrUpdateAlbum(album)
                 indexManager.index(album)

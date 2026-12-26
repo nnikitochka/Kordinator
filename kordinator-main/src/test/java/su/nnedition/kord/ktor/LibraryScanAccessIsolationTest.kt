@@ -41,6 +41,7 @@ import su.nnedition.kord.api.services.AccountServices
 import su.nnedition.kord.api.services.CatalogServices
 import su.nnedition.kord.api.services.LibraryServices
 import su.nnedition.kord.api.services.UserMediaServices
+import java.time.Instant
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
@@ -166,28 +167,28 @@ class LibraryScanAccessIsolationTest {
                     assertEquals(1L, scanService.latestScan(firstLibrary.id!!.toLong())?.tracksScanned)
                     assertTrue(realServices.mediaScannerService.scanCount > 0)
 
-                    runtime.coreDataSource.connection.use { connection ->
-                        connection.prepareStatement(
-                            "UPDATE media_file SET title = ?, artist = ?, album_artist = ?, album = ?, track_number = ?, " +
-                                "genre = ?, year = ?, play_count = ?, last_played = ?, created = ? " +
-                                "WHERE path = ? AND folder_id = ?",
-                        ).use { statement ->
-                            listOf(
-                                CatalogFixture(firstLibrary.id!!, "first.mp3", "Rock", 2000, 1, "2020-01-01T00:00:00Z", "2022-01-01T00:00:00Z"),
-                                CatalogFixture(secondLibraryId, "second.mp3", "Jazz", 2020, 10, "2024-01-01T00:00:00Z", "2025-01-01T00:00:00Z"),
-                            ).forEach { fixture ->
-                                statement.setString(1, "Shared Title")
-                                statement.setString(2, "Shared Artist")
-                                statement.setString(3, "Shared Artist")
-                                statement.setString(4, "Shared Album")
-                                statement.setInt(5, 1)
-                                statement.setString(6, fixture.genre)
-                                statement.setInt(7, fixture.year)
-                                statement.setInt(8, fixture.playCount)
-                                statement.setTimestamp(9, java.sql.Timestamp.from(java.time.Instant.parse(fixture.lastPlayed)))
-                                statement.setTimestamp(10, java.sql.Timestamp.from(java.time.Instant.parse(fixture.created)))
-                                statement.setString(11, fixture.path)
-                                statement.setInt(12, fixture.libraryId)
+                    val mediaDao = runtime.runtime.createPersistenceGraph().daos.mediaFileDao
+                    listOf(
+                        CatalogFixture(firstLibrary.id!!, "first.mp3", "Rock", 2000, 1, "2020-01-01T00:00:00Z", "2022-01-01T00:00:00Z"),
+                        CatalogFixture(secondLibraryId, "second.mp3", "Jazz", 2020, 10, "2024-01-01T00:00:00Z", "2025-01-01T00:00:00Z"),
+                    ).forEach { fixture ->
+                        val file = requireNotNull(mediaDao.getMediaFile(fixture.path, fixture.libraryId)).apply {
+                            title = "Shared Title"
+                            artist = "Shared Artist"
+                            artists = listOf("Shared Artist")
+                            albumArtist = "Shared Artist"
+                            albumName = "Shared Album"
+                            trackNumber = 1
+                            genre = fixture.genre
+                            year = fixture.year
+                            playCount = fixture.playCount
+                            lastPlayed = Instant.parse(fixture.lastPlayed)
+                        }
+                        mediaDao.createOrUpdateMediaFile(file) {}
+                        runtime.coreDataSource.connection.use { connection ->
+                            connection.prepareStatement("UPDATE media_file SET created = ? WHERE id = ?").use { statement ->
+                                statement.setTimestamp(1, java.sql.Timestamp.from(Instant.parse(fixture.created)))
+                                statement.setInt(2, file.id!!)
                                 assertEquals(1, statement.executeUpdate())
                             }
                         }

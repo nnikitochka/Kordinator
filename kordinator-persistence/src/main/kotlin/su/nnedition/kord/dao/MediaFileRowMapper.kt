@@ -40,6 +40,7 @@ internal class MediaFileRowMapper : RowMapper<MediaFile> {
         rs.getString("mb_release_id"),
         rs.getString("mb_recording_id")
     ).apply {
+        albumId = rs.getObject("album_id")?.let { rs.getInt("album_id") }
         releaseDate = ReleaseDate.parse(rs.getString("release_date"))
             ?: ReleaseDate.fromYear(year)
         artists = ArtistNames.decode(rs.getString("artist_names"), artist)
