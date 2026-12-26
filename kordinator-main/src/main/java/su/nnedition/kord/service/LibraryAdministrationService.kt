@@ -2,7 +2,7 @@ package su.nnedition.kord.service
 
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.security.LocalAuthService
-import su.nnedition.kord.service.library.scan.LibraryScan
+import su.nnedition.kord.domain.library.LibraryScan
 import su.nnedition.kord.service.library.scan.LibraryScanService
 import su.nnedition.kord.service.media.MediaFolderService
 import java.nio.file.Path

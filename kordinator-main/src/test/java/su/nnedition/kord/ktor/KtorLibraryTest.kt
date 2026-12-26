@@ -16,7 +16,7 @@ import io.ktor.server.testing.testApplication
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.security.LocalAuthService
-import su.nnedition.kord.service.library.scan.LibraryScan
+import su.nnedition.kord.domain.library.LibraryScan
 import su.nnedition.kord.service.library.scan.LibraryScanService
 import su.nnedition.kord.service.media.MediaFolderService
 import org.mockito.Mockito

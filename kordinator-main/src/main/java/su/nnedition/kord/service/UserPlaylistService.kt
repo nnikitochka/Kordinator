@@ -4,6 +4,8 @@ import java.sql.Connection
 import java.sql.Timestamp
 import java.time.Instant
 import javax.sql.DataSource
+import su.nnedition.kord.domain.playlist.UserPlaylistSummary
+import su.nnedition.kord.domain.playlist.UserPlaylist
 import su.nnedition.kord.service.playlist.PlaylistAccess
 import su.nnedition.kord.service.playlist.PlaylistQueries
 

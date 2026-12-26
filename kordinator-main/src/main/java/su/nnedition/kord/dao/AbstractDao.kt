@@ -138,8 +138,6 @@ open class AbstractDao {
         val fields = HashMap<String, Field>()
         for (field in klazz.declaredFields) {
             fields.putIfAbsent(field.name, field)
-            val annotation = field.getAnnotation(Column::class.java)
-            if (annotation != null) fields.putIfAbsent(annotation.value, field)
         }
 
         val privateLookup = MethodHandles.privateLookupIn(klazz, LOOKUP)
@@ -191,8 +189,6 @@ open class AbstractDao {
         val millis = (System.nanoTime() - startTimeNano) / 1_000_000L
         if (millis > TimeUnit.SECONDS.toMillis(2L)) LOG.debug("{} ms:  {}", millis, sql)
     }
-
-    annotation class Column(val value: String)
 
     companion object {
         private val LOG = LoggerFactory.getLogger(AbstractDao::class.java)

@@ -2,7 +2,7 @@ package su.nnedition.kord.service.catalog
 
 import javax.sql.DataSource
 import su.nnedition.kord.domain.ArtistNames
-import su.nnedition.kord.service.library.scan.CatalogArtist
+import su.nnedition.kord.domain.catalog.CatalogArtist
 
 internal class ArtistQueries(
     private val coreDataSource: DataSource,

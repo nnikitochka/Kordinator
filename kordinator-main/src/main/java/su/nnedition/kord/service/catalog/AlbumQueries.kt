@@ -4,7 +4,7 @@ import java.sql.PreparedStatement
 import java.time.LocalDate
 import javax.sql.DataSource
 import su.nnedition.kord.model.ReleaseDate
-import su.nnedition.kord.service.library.scan.CatalogAlbum
+import su.nnedition.kord.domain.catalog.CatalogAlbum
 
 internal class AlbumQueries(
     private val coreDataSource: DataSource,

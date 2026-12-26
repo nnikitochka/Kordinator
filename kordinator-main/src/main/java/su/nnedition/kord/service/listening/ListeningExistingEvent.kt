@@ -1,6 +1,6 @@
 package su.nnedition.kord.service.listening
 
-data class ListeningExistingEvent(
+internal data class ListeningExistingEvent(
     val sessionId: String,
     val trackId: Long,
     val startMs: Long,

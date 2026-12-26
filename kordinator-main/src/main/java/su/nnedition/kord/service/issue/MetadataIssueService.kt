@@ -3,6 +3,9 @@ package su.nnedition.kord.service.issue
 import org.jaudiotagger.audio.AudioFileIO
 import org.jaudiotagger.tag.FieldKey
 import org.jaudiotagger.tag.Tag
+import su.nnedition.kord.domain.metadata.MetadataIssueType
+import su.nnedition.kord.domain.metadata.MetadataIssuePage
+import su.nnedition.kord.domain.metadata.MetadataIssue
 import su.nnedition.kord.dao.MediaFileDao
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder

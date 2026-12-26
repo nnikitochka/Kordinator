@@ -1,4 +1,4 @@
-package su.nnedition.kord.service.library.scan
+package su.nnedition.kord.domain.catalog
 
 import su.nnedition.kord.model.ReleaseDate
 import java.time.Instant

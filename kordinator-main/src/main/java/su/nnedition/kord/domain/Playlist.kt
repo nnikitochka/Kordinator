@@ -1,12 +1,10 @@
 package su.nnedition.kord.domain
 
-import su.nnedition.kord.dao.AbstractDao.Column
 import java.time.Instant
 
 open class Playlist {
     var id: Int = 0
     var username: String? = null
-    @field:Column("is_public")
     var shared: Boolean = false
     var name: String? = null
     var comment: String? = null

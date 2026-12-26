@@ -5,7 +5,7 @@ import java.sql.ResultSet
 import javax.sql.DataSource
 import su.nnedition.kord.domain.ArtistNames
 import su.nnedition.kord.model.ReleaseDate
-import su.nnedition.kord.service.library.scan.CatalogTrack
+import su.nnedition.kord.domain.catalog.CatalogTrack
 
 internal class TrackQueries(
     private val coreDataSource: DataSource,

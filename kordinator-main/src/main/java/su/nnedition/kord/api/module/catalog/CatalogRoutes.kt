@@ -25,7 +25,7 @@ import su.nnedition.kord.api.support.apiJson
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.toVideoResponse
 import su.nnedition.kord.service.issue.MetadataIssueService
-import su.nnedition.kord.service.issue.MetadataIssueType
+import su.nnedition.kord.domain.metadata.MetadataIssueType
 
 fun Route.catalogRoutes(
     context: ApiContext,

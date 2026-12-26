@@ -13,7 +13,7 @@ import io.ktor.utils.io.jvm.javaio.toInputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
-import su.nnedition.kord.service.library.scan.UploadedLibraryFile
+import su.nnedition.kord.domain.library.UploadedLibraryFile
 import su.nnedition.kord.service.TransferKind
 import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.error.ApiError

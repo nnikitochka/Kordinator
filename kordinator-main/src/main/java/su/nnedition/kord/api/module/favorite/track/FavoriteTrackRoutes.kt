@@ -12,7 +12,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.FavoriteService
-import su.nnedition.kord.service.library.scan.CatalogTrack
+import su.nnedition.kord.domain.catalog.CatalogTrack
 import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.module.favorite.parsePage
 import su.nnedition.kord.api.support.catalogLibraryScope

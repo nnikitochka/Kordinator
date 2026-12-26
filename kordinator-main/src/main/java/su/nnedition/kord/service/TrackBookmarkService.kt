@@ -2,7 +2,7 @@ package su.nnedition.kord.service
 
 import java.time.Instant
 import javax.sql.DataSource
-import su.nnedition.kord.service.library.scan.CatalogTrack
+import su.nnedition.kord.domain.catalog.CatalogTrack
 
 data class TrackBookmark(
     val track: CatalogTrack,

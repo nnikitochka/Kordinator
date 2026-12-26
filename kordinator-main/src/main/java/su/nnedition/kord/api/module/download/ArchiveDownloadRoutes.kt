@@ -11,7 +11,7 @@ import su.nnedition.kord.api.scanDispatcher
 import su.nnedition.kord.api.support.catalogLibraryScope
 import su.nnedition.kord.api.support.decodeKordinatorCatalogId
 import su.nnedition.kord.security.LocalUserPrincipal
-import su.nnedition.kord.service.library.scan.CatalogTrack
+import su.nnedition.kord.domain.catalog.CatalogTrack
 import java.nio.file.Files
 import java.nio.file.LinkOption
 

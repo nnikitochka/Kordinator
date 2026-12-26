@@ -1,8 +1,8 @@
 package su.nnedition.kord.service
 
-import su.nnedition.kord.service.library.scan.CatalogAlbum
-import su.nnedition.kord.service.library.scan.CatalogArtist
-import su.nnedition.kord.service.library.scan.CatalogTrack
+import su.nnedition.kord.domain.catalog.CatalogAlbum
+import su.nnedition.kord.domain.catalog.CatalogArtist
+import su.nnedition.kord.domain.catalog.CatalogTrack
 import java.sql.Timestamp
 import java.time.Instant
 import javax.sql.DataSource

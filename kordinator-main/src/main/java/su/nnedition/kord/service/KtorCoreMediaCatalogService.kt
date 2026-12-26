@@ -2,14 +2,15 @@ package su.nnedition.kord.service
 
 import java.time.LocalDate
 import javax.sql.DataSource
+import su.nnedition.kord.domain.catalog.CatalogGenre
 import su.nnedition.kord.service.catalog.AlbumQueries
 import su.nnedition.kord.service.catalog.ArtistQueries
 import su.nnedition.kord.service.catalog.GenreQueries
 import su.nnedition.kord.service.catalog.TrackQueries
-import su.nnedition.kord.service.library.scan.CatalogAlbum
-import su.nnedition.kord.service.library.scan.CatalogArtist
-import su.nnedition.kord.service.library.scan.CatalogTrack
-import su.nnedition.kord.service.library.scan.summarizeAlbum
+import su.nnedition.kord.domain.catalog.CatalogAlbum
+import su.nnedition.kord.domain.catalog.CatalogArtist
+import su.nnedition.kord.domain.catalog.CatalogTrack
+import su.nnedition.kord.domain.catalog.summarizeAlbum
 
 /** Reads catalog metadata and stable track IDs from Kordinator's core media tables. */
 class KtorCoreMediaCatalogService(
@@ -110,5 +111,3 @@ class KtorCoreMediaCatalogService(
     ): Pair<List<CatalogArtist>, Long> =
         artistQueries.artistPage(libraryId, limit, offset, accessibleLibraryIds, prefix)
 }
-
-data class CatalogGenre(val name: String, val trackCount: Int, val albumCount: Int)

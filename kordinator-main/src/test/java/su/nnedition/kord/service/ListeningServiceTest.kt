@@ -5,9 +5,9 @@ import com.zaxxer.hikari.HikariDataSource
 import org.junit.jupiter.api.io.TempDir
 import org.mockito.Mockito
 import su.nnedition.kord.runtime.KordinatorDatabase
-import su.nnedition.kord.service.library.scan.CatalogTrack
+import su.nnedition.kord.domain.catalog.CatalogTrack
 import su.nnedition.kord.service.listening.ListeningConflict
-import su.nnedition.kord.service.listening.ListeningIntervalEvent
+import su.nnedition.kord.domain.listening.ListeningIntervalEvent
 import su.nnedition.kord.service.listening.ListeningService
 import java.nio.file.Path
 import java.time.Instant

@@ -6,7 +6,7 @@ import kotlinx.coroutines.runInterruptible
 import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.audit.AuditResult
 import su.nnedition.kord.security.LocalUserPrincipal
-import su.nnedition.kord.service.library.scan.LibraryScan
+import su.nnedition.kord.domain.library.LibraryScan
 
 // Ожидание исполнителя не занимает диспетчер коротких запросов к статусу задания.
 private val scanJobsDispatcher = Dispatchers.IO.limitedParallelism(2)

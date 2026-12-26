@@ -1,7 +1,7 @@
-package su.nnedition.kord.service
+package su.nnedition.kord.domain.playlist
 
 import java.time.Instant
-import su.nnedition.kord.service.library.scan.CatalogTrack
+import su.nnedition.kord.domain.catalog.CatalogTrack
 
 data class UserPlaylist(
     val id: Long,

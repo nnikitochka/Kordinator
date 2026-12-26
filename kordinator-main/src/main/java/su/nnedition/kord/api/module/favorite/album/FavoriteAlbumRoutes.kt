@@ -10,7 +10,7 @@ import io.ktor.server.routing.put
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
-import su.nnedition.kord.service.library.scan.CatalogAlbum
+import su.nnedition.kord.domain.catalog.CatalogAlbum
 import su.nnedition.kord.service.FavoriteService
 import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.module.favorite.parsePage

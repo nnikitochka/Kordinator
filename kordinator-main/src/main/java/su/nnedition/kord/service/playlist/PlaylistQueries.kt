@@ -3,9 +3,9 @@ package su.nnedition.kord.service.playlist
 import java.sql.Connection
 import java.time.Instant
 import javax.sql.DataSource
-import su.nnedition.kord.service.UserPlaylist
-import su.nnedition.kord.service.UserPlaylistSummary
-import su.nnedition.kord.service.library.scan.CatalogTrack
+import su.nnedition.kord.domain.playlist.UserPlaylist
+import su.nnedition.kord.domain.playlist.UserPlaylistSummary
+import su.nnedition.kord.domain.catalog.CatalogTrack
 
 internal class PlaylistQueries(
     private val dataSource: DataSource,

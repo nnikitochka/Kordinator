@@ -1,4 +1,4 @@
-package su.nnedition.kord.service.listening
+package su.nnedition.kord.domain.listening
 
 import java.time.Instant
 import java.util.UUID

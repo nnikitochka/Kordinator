@@ -1,4 +1,4 @@
-package su.nnedition.kord.service.library.scan
+package su.nnedition.kord.domain.library
 
 import java.time.Instant
 

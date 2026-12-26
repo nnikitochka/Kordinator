@@ -14,7 +14,7 @@ import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.listening.ListeningConflict
-import su.nnedition.kord.service.listening.ListeningIntervalEvent
+import su.nnedition.kord.domain.listening.ListeningIntervalEvent
 import su.nnedition.kord.service.listening.ListeningService
 import java.util.UUID
 

@@ -15,7 +15,7 @@ import su.nnedition.kord.api.support.decodeKordinatorCatalogId
 import su.nnedition.kord.api.support.kordinatorCatalogId
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.toResponse
-import su.nnedition.kord.service.library.scan.summarizeAlbum
+import su.nnedition.kord.domain.catalog.summarizeAlbum
 import java.time.LocalDate
 import java.time.ZoneOffset
 

@@ -1,4 +1,4 @@
-package su.nnedition.kord.service.issue
+package su.nnedition.kord.domain.metadata
 
 import kotlinx.serialization.Serializable
 

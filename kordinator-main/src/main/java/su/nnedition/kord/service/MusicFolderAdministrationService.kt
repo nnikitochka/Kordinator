@@ -10,7 +10,7 @@ import su.nnedition.kord.domain.MediaLibraryStatistics
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.search.IndexManager
-import su.nnedition.kord.service.library.scan.LibraryScan
+import su.nnedition.kord.domain.library.LibraryScan
 import org.slf4j.LoggerFactory
 
 /** Library administration operations shared by REST clients. */

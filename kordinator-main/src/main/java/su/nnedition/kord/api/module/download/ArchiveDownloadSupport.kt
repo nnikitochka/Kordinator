@@ -13,7 +13,7 @@ import su.nnedition.kord.service.UserTransferStatisticsService
 import su.nnedition.kord.service.StatusService
 import su.nnedition.kord.domain.Player
 import su.nnedition.kord.domain.TransferStatus
-import su.nnedition.kord.service.library.scan.CatalogTrackFile
+import su.nnedition.kord.domain.library.CatalogTrackFile
 import java.io.FilterOutputStream
 import java.io.OutputStream
 import java.nio.file.Files

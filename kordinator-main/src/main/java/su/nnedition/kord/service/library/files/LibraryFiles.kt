@@ -5,8 +5,8 @@ import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Paths
-import su.nnedition.kord.service.library.scan.CatalogTrackFile
-import su.nnedition.kord.service.library.scan.UploadedLibraryFile
+import su.nnedition.kord.domain.library.CatalogTrackFile
+import su.nnedition.kord.domain.library.UploadedLibraryFile
 import su.nnedition.kord.service.media.MediaFolderService
 
 internal class LibraryFiles(private val mediaFolderService: MediaFolderService) {

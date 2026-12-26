@@ -17,12 +17,12 @@ import su.nnedition.kord.domain.PlayStatus
 import su.nnedition.kord.domain.TransferStatus
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
-import su.nnedition.kord.service.library.scan.CatalogAlbum
-import su.nnedition.kord.service.library.scan.CatalogArtist
+import su.nnedition.kord.domain.catalog.CatalogAlbum
+import su.nnedition.kord.domain.catalog.CatalogArtist
 import su.nnedition.kord.service.library.scan.LibraryScanService
 import su.nnedition.kord.service.UserPlaylistService
 import su.nnedition.kord.service.ShareRecord
-import su.nnedition.kord.service.library.scan.CatalogTrack
+import su.nnedition.kord.domain.catalog.CatalogTrack
 import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.module.admin.status.NowPlayingResponse
 import su.nnedition.kord.api.module.admin.status.TransferSampleResponse

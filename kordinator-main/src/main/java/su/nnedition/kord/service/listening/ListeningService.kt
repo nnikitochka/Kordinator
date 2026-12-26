@@ -6,6 +6,9 @@ import java.sql.Timestamp
 import java.time.Instant
 import java.util.UUID
 import javax.sql.DataSource
+import su.nnedition.kord.domain.listening.ListeningSessionHistory
+import su.nnedition.kord.domain.listening.ListeningIntervalHistory
+import su.nnedition.kord.domain.listening.ListeningIntervalEvent
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
 
 /** Durable, idempotent interval log for measuring repeated listening coverage. */

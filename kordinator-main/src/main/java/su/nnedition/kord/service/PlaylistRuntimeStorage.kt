@@ -1,5 +1,6 @@
 package su.nnedition.kord.service
 
+import su.nnedition.kord.domain.playlist.UserPlaylist
 import su.nnedition.kord.dao.MediaFileDao
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.Playlist

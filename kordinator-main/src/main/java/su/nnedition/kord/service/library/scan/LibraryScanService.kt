@@ -11,6 +11,10 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import javax.sql.DataSource
 import org.slf4j.LoggerFactory
+import su.nnedition.kord.domain.library.UploadedLibraryFile
+import su.nnedition.kord.domain.library.LibraryScan
+import su.nnedition.kord.domain.library.CatalogTrackFile
+import su.nnedition.kord.domain.library.CatalogArtwork
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.service.library.files.LibraryArtworkReader
 import su.nnedition.kord.service.library.files.LibraryFiles

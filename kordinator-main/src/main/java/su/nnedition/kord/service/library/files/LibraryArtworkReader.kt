@@ -7,8 +7,8 @@ import java.nio.file.LinkOption
 import java.nio.file.Path
 import javax.imageio.ImageIO
 import org.slf4j.LoggerFactory
-import su.nnedition.kord.service.library.scan.CatalogArtwork
-import su.nnedition.kord.service.library.scan.CatalogTrackFile
+import su.nnedition.kord.domain.library.CatalogArtwork
+import su.nnedition.kord.domain.library.CatalogTrackFile
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.selectCoverArt
 import su.nnedition.kord.service.metadata.JaudiotaggerParser

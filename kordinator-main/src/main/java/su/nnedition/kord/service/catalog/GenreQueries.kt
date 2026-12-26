@@ -2,7 +2,7 @@ package su.nnedition.kord.service.catalog
 
 import javax.sql.DataSource
 import org.apache.commons.lang3.StringUtils
-import su.nnedition.kord.service.CatalogGenre
+import su.nnedition.kord.domain.catalog.CatalogGenre
 
 internal class GenreQueries(
     private val coreDataSource: DataSource,

@@ -1,4 +1,4 @@
-package su.nnedition.kord.service.library.scan
+package su.nnedition.kord.domain.catalog
 
 data class CatalogArtist(
     val libraryId: Long,
