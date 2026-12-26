@@ -1,6 +1,6 @@
 package su.nnedition.kord.domain.user
 
-import su.nnedition.kord.util.Util
+import su.nnedition.kord.serialization.KordinatorJson
 import java.util.Collections
 
 /**
@@ -28,7 +28,7 @@ open class User(
     val isStreamRole: Boolean get() = roles.contains(Role.STREAM)
     val isShareRole: Boolean get() = roles.contains(Role.SHARE)
 
-    override fun toString(): String = "$username ${Util.toJson(roles)}"
+    override fun toString(): String = "$username ${KordinatorJson.storageEncodeOrNull(roles)}"
 
     enum class Role {
         ADMIN, SETTINGS, DOWNLOAD, UPLOAD, PLAYLIST, COVERART, COMMENT, STREAM, SHARE

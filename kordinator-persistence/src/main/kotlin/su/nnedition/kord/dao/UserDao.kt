@@ -3,7 +3,7 @@ package su.nnedition.kord.dao
 import su.nnedition.kord.domain.user.User
 import su.nnedition.kord.domain.user.UserCredential
 import su.nnedition.kord.domain.user.UserCredential.App
-import su.nnedition.kord.util.Util
+import su.nnedition.kord.serialization.KordinatorJson
 import java.sql.ResultSet
 import java.sql.Timestamp
 import java.time.Instant
@@ -95,7 +95,7 @@ class UserDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
             val sql = "insert into users ($USER_COLUMNS) values (${questionMarks(USER_COLUMNS)})"
             update(
                 sql, user.username, user.email,
-                user.bytesStreamed, user.bytesDownloaded, user.bytesUploaded, Util.toJson(user.roles)
+                user.bytesStreamed, user.bytesDownloaded, user.bytesUploaded, KordinatorJson.storageEncodeOrNull(user.roles)
             )
             createCredential(credential)
         }
@@ -115,7 +115,7 @@ class UserDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
             "bytes_uploaded=?, roles=? where username=?"
         update(
             sql, user.email, user.bytesStreamed, user.bytesDownloaded,
-            user.bytesUploaded, Util.toJson(user.roles), user.username
+            user.bytesUploaded, KordinatorJson.storageEncodeOrNull(user.roles), user.username
         )
     }
 
@@ -143,7 +143,7 @@ class UserDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
 
     private class UserRowMapper : RowMapper<User> {
         override fun mapRow(rs: ResultSet, rowNum: Int): User {
-            val roleNames = Util.fromJson<Set<String>>(rs.getString("roles"))
+            val roleNames = KordinatorJson.storageDecodeOrNull<Set<String>>(rs.getString("roles"))
                 ?: emptySet()
             val roles = User.Role.values().filter { it.name in roleNames }.toSet()
             return User(
