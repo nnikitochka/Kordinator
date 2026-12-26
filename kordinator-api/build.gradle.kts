@@ -12,8 +12,8 @@ repositories {
 }
 
 dependencies {
-    api("org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0")
-    testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.11.0")
+    api(project(":kordinator-model"))
+    api("org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.11.0")
     testImplementation(kotlin("test-junit5"))
     testImplementation("org.junit.jupiter:junit-jupiter:5.12.2")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.12.2")

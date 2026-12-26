@@ -2,6 +2,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     kotlin("jvm")
+    kotlin("plugin.serialization")
     `java-library`
 }
 
@@ -11,4 +12,15 @@ kotlin {
         jvmTarget.set(JvmTarget.JVM_25)
         javaParameters.set(true)
     }
+}
+
+dependencies {
+    api(project(":kordinator-model"))
+    api("org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.11.0")
+    implementation("com.google.guava:guava:30.1-jre") {
+        exclude(group = "org.checkerframework", module = "checker-qual")
+    }
+    implementation("commons-io:commons-io:2.16.1")
+    implementation("commons-lang:commons-lang:2.6")
+    implementation("org.apache.commons:commons-lang3:3.17.0")
 }

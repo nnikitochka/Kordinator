@@ -13,3 +13,5 @@ include("kordinator-api")
 include(":kordinator-domain")
 include(":kordinator-repositories")
 include(":kordinator-persistence")
+
+include(":kordinator-model")

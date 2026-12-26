@@ -41,8 +41,9 @@ tasks.register<Exec>("dockerBuild") {
 }
 
 val expectedModuleDependencies = mapOf(
-    ":kordinator-api" to emptySet<String>(),
-    ":kordinator-domain" to emptySet<String>(),
+    ":kordinator-model" to emptySet<String>(),
+    ":kordinator-api" to setOf(":kordinator-model"),
+    ":kordinator-domain" to setOf(":kordinator-model"),
     ":kordinator-repositories" to setOf(":kordinator-domain"),
     ":kordinator-persistence" to setOf(":kordinator-domain", ":kordinator-repositories"),
     ":kordinator-main" to setOf(":kordinator-api", ":kordinator-domain", ":kordinator-repositories", ":kordinator-persistence"),
