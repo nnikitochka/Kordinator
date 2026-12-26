@@ -7,7 +7,7 @@ import java.util.UUID
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import org.slf4j.LoggerFactory
-import su.nnedition.kord.dao.library.LibraryScanDao
+import su.nnedition.kord.repository.library.LibraryScanRepository
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.domain.library.CatalogArtwork
 import su.nnedition.kord.domain.library.CatalogTrackFile
@@ -21,7 +21,7 @@ import su.nnedition.kord.service.media.MediaScannerService
 
 /** Хранит задания сканирования для API и делегирует работу единственному исполнителю. */
 class LibraryScanService(
-    private val jobs: LibraryScanDao,
+    private val jobs: LibraryScanRepository,
     private val mediaFolderService: MediaFolderService,
     mediaFileService: MediaFileService,
     private val mediaScannerService: MediaScannerService,

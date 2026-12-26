@@ -6,9 +6,10 @@ import java.sql.Timestamp
 import java.time.Instant
 import javax.sql.DataSource
 import su.nnedition.kord.domain.library.LibraryScan
+import su.nnedition.kord.repository.library.LibraryScanRepository
 
-class LibraryScanDao(private val dataSource: DataSource) {
-    fun enqueue(id: String, libraryId: Long, now: Instant) {
+class LibraryScanDao(private val dataSource: DataSource) : LibraryScanRepository {
+    override fun enqueue(id: String, libraryId: Long, now: Instant) {
         dataSource.connection.use { connection ->
             require(!connection.hasActiveJob(libraryId)) { "Library scan is already running" }
             connection.prepareStatement(
@@ -23,7 +24,7 @@ class LibraryScanDao(private val dataSource: DataSource) {
         }
     }
 
-    fun hasActiveJob(libraryId: Long): Boolean = dataSource.connection.use { it.hasActiveJob(libraryId) }
+    override fun hasActiveJob(libraryId: Long): Boolean = dataSource.connection.use { it.hasActiveJob(libraryId) }
 
     private fun Connection.hasActiveJob(libraryId: Long): Boolean = prepareStatement(
         "SELECT 1 FROM library_scan_job WHERE library_id = ? AND state IN ('QUEUED', 'RUNNING')",
@@ -32,7 +33,7 @@ class LibraryScanDao(private val dataSource: DataSource) {
         statement.executeQuery().use { it.next() }
     }
 
-    fun recoverInterruptedScans() {
+    override fun recoverInterruptedScans() {
         dataSource.connection.use { connection ->
             connection.prepareStatement(
                 "UPDATE library_scan_job SET state = 'FAILED', error_count = error_count + 1, finished_at = ? " +
@@ -44,7 +45,7 @@ class LibraryScanDao(private val dataSource: DataSource) {
         }
     }
 
-    fun latestScan(libraryId: Long): LibraryScan? = dataSource.connection.use { connection ->
+    override fun latestScan(libraryId: Long): LibraryScan? = dataSource.connection.use { connection ->
         connection.prepareStatement(
             "SELECT id, library_id, state, tracks_scanned, error_count, started_at, finished_at " +
                 "FROM library_scan_job WHERE library_id = ? ORDER BY started_at DESC",
@@ -54,7 +55,7 @@ class LibraryScanDao(private val dataSource: DataSource) {
         }
     }
 
-    fun findScan(scanId: String): LibraryScan? = dataSource.connection.use { connection ->
+    override fun findScan(scanId: String): LibraryScan? = dataSource.connection.use { connection ->
         connection.prepareStatement(
             "SELECT id, library_id, state, tracks_scanned, error_count, started_at, finished_at " +
                 "FROM library_scan_job WHERE id = ?",
@@ -64,7 +65,7 @@ class LibraryScanDao(private val dataSource: DataSource) {
         }
     }
 
-    fun updateProgress(scanId: String, count: Long, errors: Long) {
+    override fun updateProgress(scanId: String, count: Long, errors: Long) {
         dataSource.connection.use { connection ->
             connection.prepareStatement(
                 "UPDATE library_scan_job SET tracks_scanned = ?, error_count = ? WHERE id = ?",
@@ -77,7 +78,7 @@ class LibraryScanDao(private val dataSource: DataSource) {
         }
     }
 
-    fun claim(scanId: String): Boolean = dataSource.connection.use { connection ->
+    override fun claim(scanId: String): Boolean = dataSource.connection.use { connection ->
         connection.prepareStatement(
             "UPDATE library_scan_job SET state = 'RUNNING', started_at = ? WHERE id = ? AND state = 'QUEUED'",
         ).use { statement ->
@@ -87,7 +88,7 @@ class LibraryScanDao(private val dataSource: DataSource) {
         }
     }
 
-    fun finish(scanId: String, state: String, count: Long, errors: Long) {
+    override fun finish(scanId: String, state: String, count: Long, errors: Long) {
         dataSource.connection.use { connection ->
             connection.prepareStatement(
                 "UPDATE library_scan_job SET state = ?, tracks_scanned = ?, error_count = ?, finished_at = ? WHERE id = ?",
