@@ -21,6 +21,9 @@ allprojects {
             name = "projectArtifacts"
             url = rootProject.layout.projectDirectory.dir("repo").asFile.toURI()
         }
+        maven("https://jitpack.io") {
+            content { includeModule("com.github.nnikitochka", "LrcLib") }
+        }
     }
 }
 

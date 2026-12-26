@@ -15,12 +15,6 @@ plugins {
     id("com.gradleup.shadow")
 }
 
-repositories {
-    maven("https://jitpack.io") {
-        content { includeModule("com.github.nnikitochka", "LrcLib") }
-    }
-}
-
 java {
     toolchain {
         languageVersion.set(JavaLanguageVersion.of(25))
