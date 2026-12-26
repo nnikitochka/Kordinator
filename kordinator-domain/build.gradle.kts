@@ -23,4 +23,6 @@ dependencies {
     implementation("commons-io:commons-io:2.16.1")
     implementation("commons-lang:commons-lang:2.6")
     implementation("org.apache.commons:commons-lang3:3.17.0")
+    api("org.apache.commons:commons-collections4:4.5.0")
+    implementation("org.apache.maven:maven-artifact:3.6.0")
 }
