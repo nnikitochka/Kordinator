@@ -6,7 +6,6 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.api.ApiContext
-import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.error.respondInvalidRequest
 import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.scanDispatcher
@@ -53,13 +52,13 @@ fun Route.artistRoutes(
     get("/artists/{id}/popular-tracks") {
         val selector = call.parameters["id"]?.decodeKordinatorCatalogId()
         if (selector == null) {
-            call.respondJson(ApiError("invalid_request", "Artist ID is invalid"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("Artist ID is invalid")
             return@get
         }
         val catalog = context.catalog.media
         val listening = context.playback.listening
         if (catalog == null || listening == null) {
-            call.respondJson(ApiError("unavailable", "Listening analytics are not configured"), HttpStatusCode.ServiceUnavailable)
+            call.respondUnavailable("Listening analytics are not configured")
             return@get
         }
         val scope = call.catalogLibraryScope()
@@ -69,7 +68,7 @@ fun Route.artistRoutes(
         }
         val limit = call.request.queryParameters["limit"]?.toIntOrNull() ?: 20
         if (limit !in 1..100) {
-            call.respondJson(ApiError("invalid_request", "limit must be between 1 and 100"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("limit must be between 1 and 100")
             return@get
         }
         val tracks = withContext(scanDispatcher) {
@@ -90,12 +89,12 @@ fun Route.artistRoutes(
     get("/artists/{id}") {
         val selector = call.parameters["id"]?.decodeKordinatorCatalogId()
         if (selector == null) {
-            call.respondJson(ApiError("invalid_request", "Artist ID is invalid"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("Artist ID is invalid")
             return@get
         }
         val service = context.catalog.media
         if (service == null) {
-            call.respondJson(ApiError("unavailable", "Track catalog is not configured"), HttpStatusCode.ServiceUnavailable)
+            call.respondUnavailable("Track catalog is not configured")
             return@get
         }
         val accessibleLibraries = call.catalogLibraryScope()

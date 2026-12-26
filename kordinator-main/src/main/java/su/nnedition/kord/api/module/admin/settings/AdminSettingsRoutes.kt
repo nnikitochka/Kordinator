@@ -14,7 +14,9 @@ import kotlinx.coroutines.withContext
 import su.nnedition.kord.command.GeneralSettingsCommand
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.ApiContext
-import su.nnedition.kord.api.error.ApiError
+import su.nnedition.kord.api.error.respondForbidden
+import su.nnedition.kord.api.error.respondInvalidRequest
+import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.launchLibraryScan
 import su.nnedition.kord.api.support.respondJson
@@ -33,29 +35,21 @@ fun Route.adminSettingsRoutes(
     get("/admin/settings/general") {
         val actor = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") {
-            call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
+            call.respondForbidden("Administrator role required")
             return@get
         }
         val service = context.admin.generalSettings
-            ?: return@get call.respondJson(
-            ApiError(
-                "unavailable",
-                "General settings are not configured"
-            ), HttpStatusCode.ServiceUnavailable)
+            ?: return@get call.respondUnavailable("General settings are not configured")
         call.respondJson(withContext(Dispatchers.IO) { service.settings })
     }
     put("/admin/settings/general") {
         val actor = call.principal<LocalUserPrincipal>() ?: return@put call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") {
-            call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
+            call.respondForbidden("Administrator role required")
             return@put
         }
         val service = context.admin.generalSettings
-            ?: return@put call.respondJson(
-            ApiError(
-                "unavailable",
-                "General settings are not configured"
-            ), HttpStatusCode.ServiceUnavailable)
+            ?: return@put call.respondUnavailable("General settings are not configured")
         val command = call.receiveJsonRequest<GeneralSettingsCommand>("Expected a JSON general settings object") ?: return@put
         try {
             validateGeneralSettings(command, service)
@@ -63,23 +57,19 @@ fun Route.adminSettingsRoutes(
             context.recordAdminChange(actor, "settings", "general_updated", "server")
             call.respond(HttpStatusCode.NoContent)
         } catch (failure: IllegalArgumentException) {
-            call.respondJson(ApiError("invalid_request", failure.message ?: "Invalid general settings"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest(failure.message ?: "Invalid general settings")
         }
     }
     get("/admin/settings/transcoding") {
         val actor = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") {
-            call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
+            call.respondForbidden("Administrator role required")
             return@get
         }
         val service = context.playback.transcoding
-            ?: return@get call.respondJson(
-            ApiError(
-                "unavailable",
-                "Transcoding settings are not configured"
-            ), HttpStatusCode.ServiceUnavailable)
+            ?: return@get call.respondUnavailable("Transcoding settings are not configured")
         val settings = context.admin.settings
-            ?: return@get call.respondJson(ApiError("unavailable", "Settings are not configured"), HttpStatusCode.ServiceUnavailable)
+            ?: return@get call.respondUnavailable("Settings are not configured")
         call.respondJson(withContext(Dispatchers.IO) {
                 TranscodingSettingsResponse(
                     settings.getBrand(),
@@ -95,38 +85,30 @@ fun Route.adminSettingsRoutes(
     put("/admin/settings/transcoding") {
         val actor = call.principal<LocalUserPrincipal>() ?: return@put call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") {
-            call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
+            call.respondForbidden("Administrator role required")
             return@put
         }
         val service = context.playback.transcoding
-            ?: return@put call.respondJson(
-            ApiError(
-                "unavailable",
-                "Transcoding settings are not configured"
-            ), HttpStatusCode.ServiceUnavailable)
+            ?: return@put call.respondUnavailable("Transcoding settings are not configured")
         val settings = context.admin.settings
-            ?: return@put call.respondJson(ApiError("unavailable", "Settings are not configured"), HttpStatusCode.ServiceUnavailable)
+            ?: return@put call.respondUnavailable("Settings are not configured")
         val request = call.receiveJsonRequest<UpdateTranscodingSettingsRequest>("Expected a JSON transcoding settings object") ?: return@put
         try {
             saveTranscodingSettings(service, settings, request)
             context.recordAdminChange(actor, "settings", "transcoding_updated", "server")
             call.respond(HttpStatusCode.NoContent)
         } catch (failure: IllegalArgumentException) {
-            call.respondJson(
-                ApiError(
-                    "invalid_request",
-                    failure.message ?: "Invalid transcoding settings"
-                ), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest(failure.message ?: "Invalid transcoding settings")
         }
     }
     get("/admin/settings/advanced") {
         val actor = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") {
-            call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
+            call.respondForbidden("Administrator role required")
             return@get
         }
         val settings = context.admin.settings
-            ?: return@get call.respondJson(ApiError("unavailable", "Settings are not configured"), HttpStatusCode.ServiceUnavailable)
+            ?: return@get call.respondUnavailable("Settings are not configured")
         call.respondJson(AdvancedSettingsResponse(
                 settings.getDownloadBitrateLimit(), settings.getUploadBitrateLimit(),
                 settings.getSmtpServer().orEmpty(), settings.getSmtpEncryption().orEmpty(), settings.getSmtpPort().orEmpty(),
@@ -137,50 +119,38 @@ fun Route.adminSettingsRoutes(
     put("/admin/settings/advanced") {
         val actor = call.principal<LocalUserPrincipal>() ?: return@put call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") {
-            call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
+            call.respondForbidden("Administrator role required")
             return@put
         }
         val settings = context.admin.settings
-            ?: return@put call.respondJson(ApiError("unavailable", "Settings are not configured"), HttpStatusCode.ServiceUnavailable)
+            ?: return@put call.respondUnavailable("Settings are not configured")
         val request = call.receiveJsonRequest<UpdateAdvancedSettingsRequest>("Expected a JSON advanced settings object") ?: return@put
         try {
             updateAdvancedSettings(settings, request)
             context.recordAdminChange(actor, "settings", "advanced_updated", "server")
             call.respond(HttpStatusCode.NoContent)
         } catch (failure: IllegalArgumentException) {
-            call.respondJson(
-                ApiError(
-                    "invalid_request",
-                    failure.message ?: "Invalid advanced settings"
-                ), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest(failure.message ?: "Invalid advanced settings")
         }
     }
     get("/admin/settings/music-folders") {
         val actor = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") {
-            call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
+            call.respondForbidden("Administrator role required")
             return@get
         }
         val service = context.admin.musicFolders
-            ?: return@get call.respondJson(
-            ApiError(
-                "unavailable",
-                "Library settings are not configured"
-            ), HttpStatusCode.ServiceUnavailable)
+            ?: return@get call.respondUnavailable("Library settings are not configured")
         call.respondJson(service.settings.toMusicFolderSettingsResponse())
     }
     put("/admin/settings/music-folders") {
         val actor = call.principal<LocalUserPrincipal>() ?: return@put call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") {
-            call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
+            call.respondForbidden("Administrator role required")
             return@put
         }
         val service = context.admin.musicFolders
-            ?: return@put call.respondJson(
-            ApiError(
-                "unavailable",
-                "Library settings are not configured"
-            ), HttpStatusCode.ServiceUnavailable)
+            ?: return@put call.respondUnavailable("Library settings are not configured")
         val request = call.receiveJsonRequest<UpdateMusicFolderSettingsRequest>("Expected a JSON music folder settings object") ?: return@put
         try {
             withContext(Dispatchers.IO) {
@@ -191,21 +161,17 @@ fun Route.adminSettingsRoutes(
             context.recordAdminChange(actor, "settings", "music_folders_updated", "server")
             call.respond(HttpStatusCode.NoContent)
         } catch (failure: IllegalArgumentException) {
-            call.respondJson(ApiError("invalid_request", failure.message ?: "Invalid library settings"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest(failure.message ?: "Invalid library settings")
         }
     }
     post("/admin/settings/music-folders/expunge") {
         val actor = call.principal<LocalUserPrincipal>() ?: return@post call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") {
-            call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
+            call.respondForbidden("Administrator role required")
             return@post
         }
         val service = context.admin.musicFolders
-            ?: return@post call.respondJson(
-            ApiError(
-                "unavailable",
-                "Library settings are not configured"
-            ), HttpStatusCode.ServiceUnavailable)
+            ?: return@post call.respondUnavailable("Library settings are not configured")
         service.expunge()
         context.recordAdminChange(actor, "settings", "music_folders_expunged", "server")
         call.respond(HttpStatusCode.NoContent)

@@ -9,7 +9,6 @@ import kotlinx.coroutines.withContext
 import su.nnedition.kord.domain.RandomSearchCriteria
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.ApiContext
-import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.error.respondInvalidRequest
 import su.nnedition.kord.api.error.respondUnavailable
@@ -88,7 +87,7 @@ fun Route.searchRoutes(
         if (size == null || size !in 0..500 ||
             rawFromYear != null && fromYear == null || rawToYear != null && toYear == null ||
             rawLibraryId != null && (libraryId == null || libraryId !in 0..Int.MAX_VALUE.toLong())) {
-            call.respondJson(ApiError("invalid_request", "Invalid size, year, or libraryId"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("Invalid size, year, or libraryId")
             return@get
         }
         val libraryScope = user.catalogLibraryScope()
@@ -125,7 +124,7 @@ fun Route.searchRoutes(
         val requestedCount = call.request.queryParameters["count"]
         val count = requestedCount?.toIntOrNull() ?: if (requestedCount == null) 50 else null
         if (count == null || count !in 0..500) {
-            call.respondJson(ApiError.invalidRequest("count must be between 0 and 500"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("count must be between 0 and 500")
             return@get
         }
         val scope = user.catalogLibraryScope()
@@ -145,7 +144,7 @@ fun Route.searchRoutes(
         val folders = context.library.folders
         val catalog = context.catalog.media
         if (recommendations == null || folders == null || catalog == null) {
-            call.respondJson(ApiError.unavailable("Similar track lookup is not configured"), HttpStatusCode.ServiceUnavailable)
+            call.respondUnavailable("Similar track lookup is not configured")
             return@get
         }
         val user = call.principal<LocalUserPrincipal>()
@@ -159,7 +158,7 @@ fun Route.searchRoutes(
         val requestedCount = call.request.queryParameters["count"]
         val count = requestedCount?.toIntOrNull() ?: if (requestedCount == null) 50 else null
         if (count == null || count !in 0..500) {
-            call.respondJson(ApiError("invalid_request", "count must be between 0 and 500"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("count must be between 0 and 500")
             return@get
         }
         val performerTracks = withContext(scanDispatcher) {
@@ -189,14 +188,14 @@ fun Route.searchRoutes(
         val catalog = context.catalog.media
         val files = context.library.files
         if (recommendations == null || folders == null || catalog == null || files == null) {
-            call.respondJson(ApiError("unavailable", "Similar track lookup is not configured"), HttpStatusCode.ServiceUnavailable)
+            call.respondUnavailable("Similar track lookup is not configured")
             return@get
         }
         val user = call.principal<LocalUserPrincipal>()
                 ?: return@get call.respond(HttpStatusCode.Unauthorized)
         val trackId = call.parameters["id"]?.toLongOrNull()
         if (trackId == null || trackId !in 0..Int.MAX_VALUE.toLong()) {
-            call.respondJson(ApiError("invalid_request", "Track ID must be a non-negative integer"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("Track ID must be a non-negative integer")
             return@get
         }
         val scope = user.catalogLibraryScope()
@@ -207,7 +206,7 @@ fun Route.searchRoutes(
         val requestedCount = call.request.queryParameters["count"]
         val count = requestedCount?.toIntOrNull() ?: if (requestedCount == null) 50 else null
         if (count == null || count !in 0..500) {
-            call.respondJson(ApiError("invalid_request", "count must be between 0 and 500"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("count must be between 0 and 500")
             return@get
         }
         val allowedFolders = withContext(authDispatcher) {

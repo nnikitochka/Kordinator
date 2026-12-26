@@ -19,7 +19,7 @@ import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.MediaCatalogService
 import su.nnedition.kord.service.UserPlaylistService
-import su.nnedition.kord.api.error.ApiError
+import su.nnedition.kord.api.error.respondErrorJson
 
 /** Imports an M3U playlist using only tracks visible to the authenticated account. */
 fun Route.playlistImportRoutes(
@@ -74,7 +74,7 @@ fun Route.playlistImportRoutes(
 
     suspend fun respondError(call: ApplicationCall, code: String, message: String, status: HttpStatusCode) {
         call.response.headers.append("Cache-Control", "no-store")
-        call.respondText(json.encodeToString(ApiError(code, message)), ContentType.Application.Json, status)
+        call.respondErrorJson(code, message, status, json)
     }
 
     fun LocalUserPrincipal.libraryScope(): Set<Long>? = if (role == "ADMIN") null else allowedLibraryIds

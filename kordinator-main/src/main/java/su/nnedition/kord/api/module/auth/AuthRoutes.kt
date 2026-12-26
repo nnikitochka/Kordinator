@@ -10,7 +10,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.security.LoginRateLimiter
-import su.nnedition.kord.api.error.ApiError
+import su.nnedition.kord.api.error.respondError
+import su.nnedition.kord.api.error.respondInvalidRequest
+import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.support.MAX_PASSWORD_LENGTH
 import su.nnedition.kord.api.support.receiveJsonRequest
@@ -40,8 +42,9 @@ fun Route.authRoutes(
             context.recordAnonymousUserAction("account_created", id.toString(), request.username)
             call.respond(HttpStatusCode.Created)
         } catch (_: IllegalArgumentException) {
-            call.respondJson(
-                ApiError("invalid_account", "Username must be 3–64 letters, digits, dots, underscores or hyphens; password must be 12–1024 characters"),
+            call.respondError(
+                "invalid_account",
+                "Username must be 3–64 letters, digits, dots, underscores or hyphens; password must be 12–1024 characters",
                 HttpStatusCode.BadRequest,
             )
         } catch (failure: IllegalStateException) {
@@ -51,24 +54,24 @@ fun Route.authRoutes(
                     "Initial administrator setup conflicted with another request",
                 )
             ) throw failure
-            call.respondJson(ApiError("setup_complete", "An administrator has already been created"), HttpStatusCode.Conflict)
+            call.respondError("setup_complete", "An administrator has already been created", HttpStatusCode.Conflict)
         }
     }
     post("/auth/login") {
         val request = call.receiveJsonRequest<LoginRequest>("Expected username and password", catchOtherExceptions = false) ?: return@post
         if (request.username.length > 64 || request.password.length > MAX_PASSWORD_LENGTH) {
-            call.respondJson(ApiError("invalid_request", "Username or password is too long"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("Username or password is too long")
             return@post
         }
         val source = call.request.local.remoteHost
         if (loginRateLimiter.isLimited(source)) {
-            call.respondJson(ApiError("login_rate_limited", "Too many attempts; try again later"), HttpStatusCode.TooManyRequests)
+            call.respondError("login_rate_limited", "Too many attempts; try again later", HttpStatusCode.TooManyRequests)
             return@post
         }
         val session = withContext(authDispatcher) { authService.login(request.username, request.password) }
         if (session == null) {
             loginRateLimiter.recordFailure(source)
-            call.respondJson(ApiError("invalid_credentials", "Invalid username or password"), HttpStatusCode.Unauthorized)
+            call.respondError("invalid_credentials", "Invalid username or password", HttpStatusCode.Unauthorized)
         } else {
             loginRateLimiter.clear(source)
             call.respondJson(LoginResponse(session.token, expiresAt = session.expiresAt.toString()))
@@ -87,7 +90,7 @@ fun Route.authRoutes(
     post("/auth/password-recovery/reset") {
         val service = context.accounts.passwordRecovery
         if (service == null) {
-            call.respondJson(ApiError("unavailable", "Password recovery is not configured"), HttpStatusCode.ServiceUnavailable)
+            call.respondUnavailable("Password recovery is not configured")
             return@post
         }
         val request = call.receiveJsonRequest<CompletePasswordRecoveryRequest>("Expected a recovery token and new password", catchOtherExceptions = false) ?: return@post
@@ -99,13 +102,13 @@ fun Route.authRoutes(
                 ))
             }
         } catch (_: IllegalArgumentException) {
-            call.respondJson(ApiError("invalid_password", "Password must contain 12 to 1024 characters"), HttpStatusCode.BadRequest)
+            call.respondError("invalid_password", "Password must contain 12 to 1024 characters", HttpStatusCode.BadRequest)
             return@post
         }
         if (changed) {
             call.respond(HttpStatusCode.NoContent)
         } else {
-            call.respondJson(ApiError("invalid_recovery_token", "Recovery token is invalid or expired"), HttpStatusCode.BadRequest)
+            call.respondError("invalid_recovery_token", "Recovery token is invalid or expired", HttpStatusCode.BadRequest)
         }
     }
 }

@@ -8,10 +8,10 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.FavoriteService
-import su.nnedition.kord.api.error.ApiError
+import su.nnedition.kord.api.error.respondInvalidRequest
+import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.support.decodeKordinatorCatalogId
 import su.nnedition.kord.api.support.catalogLibraryScope
-import su.nnedition.kord.api.support.respondJson
 
 internal fun parsePage(limitValue: String?, offsetValue: String?): Pair<Int, Int>? {
     val limit = limitValue?.toIntOrNull() ?: if (limitValue == null) 50 else null
@@ -27,12 +27,10 @@ internal suspend fun ApplicationCall.updateCatalogFavorite(
     artist: Boolean
 ) {
     val user = principal<LocalUserPrincipal>() ?: return respond(HttpStatusCode.Unauthorized)
-    val favoriteService = favoriteService ?: return respondJson(
-        ApiError("unavailable", "Favorite storage is not configured"), HttpStatusCode.ServiceUnavailable,
+    val favoriteService = favoriteService ?: return respondUnavailable("Favorite storage is not configured")
+    val selector = parameters["id"]?.decodeKordinatorCatalogId() ?: return respondInvalidRequest(
+        "Catalog ID is invalid",
     )
-    val selector = parameters["id"]?.decodeKordinatorCatalogId() ?: return respondJson(ApiError(
-        "invalid_request", "Catalog ID is invalid"
-    ), HttpStatusCode.BadRequest)
 
     val saved = try {
         withContext(dispatcher) {
@@ -40,7 +38,7 @@ internal suspend fun ApplicationCall.updateCatalogFavorite(
             else favoriteService.setAlbum(user.id, selector.first, selector.second, favorite, user.catalogLibraryScope())
         }
     } catch (failure: IllegalArgumentException) {
-        return respondJson(ApiError("invalid_request", failure.message ?: "Catalog favorite is invalid"), HttpStatusCode.BadRequest)
+        return respondInvalidRequest(failure.message ?: "Catalog favorite is invalid")
     }
     if (saved) respond(HttpStatusCode.NoContent) else respond(HttpStatusCode.NotFound)
 }

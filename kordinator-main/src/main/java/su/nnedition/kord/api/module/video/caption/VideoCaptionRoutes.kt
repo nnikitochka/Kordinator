@@ -28,7 +28,7 @@ import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.CaptionService
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
-import su.nnedition.kord.api.error.ApiError
+import su.nnedition.kord.api.error.respondErrorJson
 
 fun Route.videoCaptionRoutes(
     captions: CaptionService,
@@ -47,10 +47,11 @@ fun Route.videoCaptionRoutes(
         }
         val id = call.parameters["id"]?.toIntOrNull()
         if (id == null || id <= 0) {
-            call.respondText(
-                json.encodeToString(ApiError("invalid_request", "Video ID must be a positive number")),
-                ContentType.Application.Json,
+            call.respondErrorJson(
+                "invalid_request",
+                "Video ID must be a positive number",
                 HttpStatusCode.BadRequest,
+                json,
             )
             return null
         }

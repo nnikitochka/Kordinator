@@ -13,7 +13,8 @@ import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.VideoBookmark
 import su.nnedition.kord.service.VideoBookmarkService
-import su.nnedition.kord.api.error.ApiError
+import su.nnedition.kord.api.error.respondInvalidRequest
+import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
 
@@ -23,45 +24,35 @@ fun Route.videoBookmarkRoutes(
     databaseDispatcher: CoroutineDispatcher,
 ) {
     get("/me/video-bookmarks") {
-        val bookmarkService = service ?: return@get call.respondJson(
-            ApiError("unavailable", "Video bookmark storage is not configured"), HttpStatusCode.ServiceUnavailable,
-        )
+        val bookmarkService = service ?: return@get call.respondUnavailable("Video bookmark storage is not configured")
         val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
         val items = withContext(databaseDispatcher) { bookmarkService.list(user.id, user.libraryScope()) }
         call.respondJson(VideoBookmarkPage(items.map(VideoBookmark::toResponse), items.size))
     }
 
     put("/videos/{id}/bookmark") {
-        val bookmarkService = service ?: return@put call.respondJson(
-            ApiError("unavailable", "Video bookmark storage is not configured"), HttpStatusCode.ServiceUnavailable,
-        )
+        val bookmarkService = service ?: return@put call.respondUnavailable("Video bookmark storage is not configured")
         val user = call.principal<LocalUserPrincipal>() ?: return@put call.respond(HttpStatusCode.Unauthorized)
         val videoId = call.parameters["id"]?.toIntOrNull()?.takeIf { it >= 0 }
-            ?: return@put call.respondJson(ApiError("invalid_request", "Video ID must be a non-negative integer"), HttpStatusCode.BadRequest)
+            ?: return@put call.respondInvalidRequest("Video ID must be a non-negative integer")
         val request = call.receiveJsonRequest<SetVideoBookmarkRequest>("Expected non-negative positionMillis and optional comment") ?: return@put
         val saved = try {
             withContext(databaseDispatcher) {
                 bookmarkService.set(user.id, videoId, request.positionMillis, request.comment, user.libraryScope())
             }
         } catch (failure: IllegalArgumentException) {
-            return@put call.respondJson(
-                ApiError("invalid_request", failure.message ?: "Bookmark is invalid"), HttpStatusCode.BadRequest,
-            )
+            return@put call.respondInvalidRequest(failure.message ?: "Bookmark is invalid")
         }
         if (saved) call.respond(HttpStatusCode.NoContent) else call.respond(HttpStatusCode.NotFound)
     }
 
     delete("/videos/{id}/bookmark") {
-        val bookmarkService = service ?: return@delete call.respondJson(
-            ApiError("unavailable", "Video bookmark storage is not configured"), HttpStatusCode.ServiceUnavailable,
+        val bookmarkService = service ?: return@delete call.respondUnavailable(
+            "Video bookmark storage is not configured",
         )
         val user = call.principal<LocalUserPrincipal>() ?: return@delete call.respond(HttpStatusCode.Unauthorized)
         val videoId = call.parameters["id"]?.toIntOrNull()?.takeIf { it >= 0 }
-            ?: return@delete call.respondJson(
-            ApiError(
-                "invalid_request",
-                "Video ID must be a non-negative integer"
-            ), HttpStatusCode.BadRequest)
+            ?: return@delete call.respondInvalidRequest("Video ID must be a non-negative integer")
         val deleted = withContext(databaseDispatcher) { bookmarkService.delete(user.id, videoId, user.libraryScope()) }
         if (deleted) call.respond(HttpStatusCode.NoContent) else call.respond(HttpStatusCode.NotFound)
     }

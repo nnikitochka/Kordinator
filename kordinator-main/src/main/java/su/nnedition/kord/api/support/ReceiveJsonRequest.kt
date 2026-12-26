@@ -1,13 +1,12 @@
 package su.nnedition.kord.api.support
 
-import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.plugins.BadRequestException
 import io.ktor.server.plugins.ContentTransformationException
 import io.ktor.server.plugins.UnsupportedMediaTypeException
 import io.ktor.server.request.receive
 import kotlinx.coroutines.CancellationException
-import su.nnedition.kord.api.error.ApiError
+import su.nnedition.kord.api.error.respondInvalidRequest
 
 /** Receives a typed JSON body and maps request decoding errors to the API's invalid_request response. */
 internal suspend inline fun <reified T : Any> ApplicationCall.receiveJsonRequest(
@@ -22,7 +21,7 @@ internal suspend inline fun <reified T : Any> ApplicationCall.receiveJsonRequest
     ) {
         throw failure
     }
-    respondJson(ApiError("invalid_request", errorMessage), HttpStatusCode.BadRequest)
+    respondInvalidRequest(errorMessage)
     null
 }
 

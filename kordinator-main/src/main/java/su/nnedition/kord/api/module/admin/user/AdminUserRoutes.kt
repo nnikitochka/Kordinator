@@ -10,7 +10,9 @@ import kotlinx.coroutines.withContext
 import su.nnedition.kord.domain.user.AccountConflictException
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.ApiContext
-import su.nnedition.kord.api.error.ApiError
+import su.nnedition.kord.api.error.respondError
+import su.nnedition.kord.api.error.respondForbidden
+import su.nnedition.kord.api.error.respondInvalidRequest
 import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
@@ -24,7 +26,7 @@ fun Route.adminUserRoutes(
         val actor = call.principal<LocalUserPrincipal>()
             ?: return@get call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") {
-            call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
+            call.respondForbidden("Administrator role required")
             return@get
         }
         val users = withContext(authDispatcher) {
@@ -36,12 +38,12 @@ fun Route.adminUserRoutes(
         val actor = call.principal<LocalUserPrincipal>()
             ?: return@get call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") {
-            call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
+            call.respondForbidden("Administrator role required")
             return@get
         }
         val targetId = call.parameters["id"]?.toLongOrNull()
         if (targetId == null || targetId < 0) {
-            call.respondJson(ApiError("invalid_request", "User ID must be a non-negative number"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("User ID must be a non-negative number")
             return@get
         }
         val user = withContext(authDispatcher) { authService.users().firstOrNull { it.id == targetId } }
@@ -56,7 +58,7 @@ fun Route.adminUserRoutes(
         val actor = call.principal<LocalUserPrincipal>()
             ?: return@post call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") {
-            call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
+            call.respondForbidden("Administrator role required")
             return@post
         }
         val request = call.receiveJsonRequest<CreateUserRequest>("Expected username, password and optional role") ?: return@post
@@ -70,13 +72,13 @@ fun Route.adminUserRoutes(
                 HttpStatusCode.Created,
             )
         } catch (_: IllegalArgumentException) {
-            call.respondJson(ApiError("invalid_account", "Username, password or role is invalid"), HttpStatusCode.BadRequest)
+            call.respondError("invalid_account", "Username, password or role is invalid", HttpStatusCode.BadRequest)
         } catch (_: AccountConflictException) {
-            call.respondJson(
-                ApiError(
-                    "account_exists",
-                    "That username or email address is already in use"
-                ), HttpStatusCode.Conflict)
+            call.respondError(
+                "account_exists",
+                "That username or email address is already in use",
+                HttpStatusCode.Conflict,
+            )
         }
     }
 }

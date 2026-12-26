@@ -12,7 +12,8 @@ import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.domain.catalog.CatalogAlbum
 import su.nnedition.kord.service.FavoriteService
-import su.nnedition.kord.api.error.ApiError
+import su.nnedition.kord.api.error.respondInvalidRequest
+import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.module.favorite.parsePage
 import su.nnedition.kord.api.module.favorite.updateCatalogFavorite
 import su.nnedition.kord.api.support.catalogLibraryScope
@@ -25,14 +26,9 @@ fun Route.favoriteAlbumRoutes(
 ) {
     get("/favorites/albums") {
         val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        favoriteService ?: return@get call.respondJson(
-            ApiError("unavailable", "Favorite storage is not configured"), HttpStatusCode.ServiceUnavailable,
-        )
+        favoriteService ?: return@get call.respondUnavailable("Favorite storage is not configured")
         val page = parsePage(call.request.queryParameters["limit"], call.request.queryParameters["offset"])
-                ?: return@get call.respondJson(
-                ApiError("invalid_request", "Limit must be between 1 and 100 and offset non-negative"),
-                HttpStatusCode.BadRequest,
-            )
+                ?: return@get call.respondInvalidRequest("Limit must be between 1 and 100 and offset non-negative")
         val favorites = withContext(dispatcher) { favoriteService.albums(user.id, user.catalogLibraryScope()) }
         val pageItems = favorites.drop(page.second).take(page.first)
         call.respondJson(

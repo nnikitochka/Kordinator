@@ -8,7 +8,9 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
-import su.nnedition.kord.api.error.ApiError
+import su.nnedition.kord.api.error.respondError
+import su.nnedition.kord.api.error.respondInvalidRequest
+import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.support.catalogLibraryScope
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
@@ -21,13 +23,13 @@ import java.util.UUID
 fun Route.listeningRoutes(service: ListeningService?, dispatcher: CoroutineDispatcher) {
     get("/listening/history") {
         val listening = service ?: run {
-            call.respondJson(ApiError("unavailable", "Listening session storage is not configured"), HttpStatusCode.ServiceUnavailable)
+            call.respondUnavailable("Listening session storage is not configured")
             return@get
         }
         val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
         val limit = call.request.queryParameters["limit"]?.toIntOrNull() ?: 50
         if (limit !in 1..100) {
-            call.respondJson(ApiError("invalid_request", "limit must be between 1 and 100"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("limit must be between 1 and 100")
             return@get
         }
         val sessions = withContext(dispatcher) {
@@ -57,17 +59,17 @@ fun Route.listeningRoutes(service: ListeningService?, dispatcher: CoroutineDispa
 
     post("/listening/sessions") {
         val listening = service ?: run {
-            call.respondJson(ApiError("unavailable", "Listening session storage is not configured"), HttpStatusCode.ServiceUnavailable)
+            call.respondUnavailable("Listening session storage is not configured")
             return@post
         }
         val user = call.principal<LocalUserPrincipal>() ?: return@post call.respond(HttpStatusCode.Unauthorized)
         val request = call.receiveJsonRequest<OpenListeningSessionRequest>("Expected sessionId and trackId") ?: return@post
         val sessionId = try { UUID.fromString(request.sessionId) } catch (_: IllegalArgumentException) {
-            call.respondJson(ApiError("invalid_request", "sessionId must be a UUID"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("sessionId must be a UUID")
             return@post
         }
         if (request.trackId < 0) {
-            call.respondJson(ApiError("invalid_request", "trackId must be non-negative"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("trackId must be non-negative")
             return@post
         }
         try {
@@ -76,13 +78,13 @@ fun Route.listeningRoutes(service: ListeningService?, dispatcher: CoroutineDispa
             }
             if (opened) call.respond(HttpStatusCode.NoContent) else call.respond(HttpStatusCode.NotFound)
         } catch (failure: ListeningConflict) {
-            call.respondJson(ApiError("session_conflict", failure.message ?: "Session conflicts with an existing session"), HttpStatusCode.Conflict)
+            call.respondError("session_conflict", failure.message ?: "Session conflicts with an existing session", HttpStatusCode.Conflict)
         }
     }
 
     post("/listening/segments") {
         val listening = service ?: run {
-            call.respondJson(ApiError("unavailable", "Listening session storage is not configured"), HttpStatusCode.ServiceUnavailable)
+            call.respondUnavailable("Listening session storage is not configured")
             return@post
         }
         val user = call.principal<LocalUserPrincipal>() ?: return@post call.respond(HttpStatusCode.Unauthorized)
@@ -92,7 +94,7 @@ fun Route.listeningRoutes(service: ListeningService?, dispatcher: CoroutineDispa
                 ListeningIntervalEvent(UUID.fromString(it.eventId), UUID.fromString(it.sessionId), it.trackId, it.startMs, it.endMs)
             }
         } catch (_: IllegalArgumentException) {
-            call.respondJson(ApiError("invalid_request", "eventId and sessionId must be UUIDs"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("eventId and sessionId must be UUIDs")
             return@post
         }
         try {
@@ -102,9 +104,9 @@ fun Route.listeningRoutes(service: ListeningService?, dispatcher: CoroutineDispa
             if (accepted == null) call.respond(HttpStatusCode.NotFound)
             else call.respondJson(AcceptedListeningEventsResponse(accepted.map(UUID::toString)))
         } catch (failure: ListeningConflict) {
-            call.respondJson(ApiError("event_conflict", failure.message ?: "Listening event conflicts with an existing event"), HttpStatusCode.Conflict)
+            call.respondError("event_conflict", failure.message ?: "Listening event conflicts with an existing event", HttpStatusCode.Conflict)
         } catch (failure: IllegalArgumentException) {
-            call.respondJson(ApiError("invalid_request", failure.message ?: "Listening intervals are invalid"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest(failure.message ?: "Listening intervals are invalid")
         }
     }
 }

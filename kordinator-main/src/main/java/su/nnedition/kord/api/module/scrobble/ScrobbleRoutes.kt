@@ -17,7 +17,8 @@ import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.MediaCatalogService
 import su.nnedition.kord.service.ScrobbleService
 import su.nnedition.kord.service.ScrobblingSettingsInput
-import su.nnedition.kord.api.error.ApiError
+import su.nnedition.kord.api.error.respondInvalidRequest
+import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
 
@@ -64,7 +65,7 @@ fun Route.scrobbleRoutes(
             call.response.headers.append(HttpHeaders.CacheControl, "no-store")
             call.respond(HttpStatusCode.NoContent)
         } catch (_: IllegalArgumentException) {
-            call.respondJson(ApiError("invalid_request", "Invalid scrobbling settings"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("Invalid scrobbling settings")
         }
     }
     delete("/me/scrobbling") {
@@ -78,22 +79,18 @@ fun Route.scrobbleRoutes(
         val scrobbleService = service
         val catalog = mediaCatalog
         if (scrobbleService == null || catalog == null) {
-            return@post call.respondJson(
-                ApiError("unavailable", "Scrobble processing is not configured"), HttpStatusCode.ServiceUnavailable,
-            )
+            return@post call.respondUnavailable("Scrobble processing is not configured")
         }
         val user = call.principal<LocalUserPrincipal>() ?: return@post call.respond(HttpStatusCode.Unauthorized)
         val trackId = call.parameters["id"]?.toLongOrNull()
         if (trackId == null || trackId < 0) {
-            return@post call.respondJson(
-                ApiError("invalid_request", "Track ID must be a non-negative number"), HttpStatusCode.BadRequest,
-            )
+            return@post call.respondInvalidRequest("Track ID must be a non-negative number")
         }
         val request = call.receiveJsonRequest<ScrobbleTrackRequest>("Expected optional ISO-8601 time and submission flag") ?: return@post
         val time = try {
             request.time?.let(Instant::parse)
         } catch (_: Exception) {
-            return@post call.respondJson(ApiError("invalid_request", "Time must be ISO-8601"), HttpStatusCode.BadRequest)
+            return@post call.respondInvalidRequest("Time must be ISO-8601")
         }
         if (withContext(dispatcher) { catalog.track(trackId, user.libraryScope()) } == null) {
             return@post call.respond(HttpStatusCode.NotFound)

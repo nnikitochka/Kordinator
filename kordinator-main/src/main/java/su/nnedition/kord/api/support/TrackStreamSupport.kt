@@ -26,7 +26,8 @@ import su.nnedition.kord.service.CatalogShareService
 import su.nnedition.kord.service.UserTransferStatisticsService
 import su.nnedition.kord.domain.user.TransferKind
 import su.nnedition.kord.security.LocalUserPrincipal
-import su.nnedition.kord.api.error.ApiError
+import su.nnedition.kord.api.error.respondInvalidRequest
+import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.module.metadata.ByteRange
 import su.nnedition.kord.api.scanDispatcher
@@ -38,10 +39,10 @@ internal suspend fun respondPublicShareTrack(
     catalogService: MediaCatalogService?,
     head: Boolean,
 ) {
-    val service = shareService ?: return call.respondJson(ApiError("unavailable", "Share storage is not configured"), HttpStatusCode.ServiceUnavailable)
+    val service = shareService ?: return call.respondUnavailable("Share storage is not configured")
     val token = call.parameters["token"] ?: return call.respond(HttpStatusCode.NotFound)
     val trackId = call.parameters["trackId"]?.toLongOrNull()?.takeIf { it >= 0 }
-        ?: return call.respondJson(ApiError("invalid_request", "Track ID must be non-negative"), HttpStatusCode.BadRequest)
+        ?: return call.respondInvalidRequest("Track ID must be non-negative")
     val share = withContext(authDispatcher) { service.publicShare(token) }
         ?: return call.respond(HttpStatusCode.NotFound)
     if (trackId !in share.trackIds) return call.respond(HttpStatusCode.NotFound)
@@ -61,12 +62,12 @@ internal suspend fun respondTrackFile(
     transferStatistics: UserTransferStatisticsService? = null,
 ) {
     if (scanService == null || catalogService == null) {
-        call.respondJson(ApiError("unavailable", "Track catalog is not configured"), HttpStatusCode.ServiceUnavailable)
+        call.respondUnavailable("Track catalog is not configured")
         return
     }
     val trackId = trackIdOverride ?: call.parameters["id"]?.toLongOrNull()
     if (trackId == null || trackId < 0) {
-        call.respondJson(ApiError("invalid_request", "Track ID must be a non-negative number"), HttpStatusCode.BadRequest)
+        call.respondInvalidRequest("Track ID must be a non-negative number")
         return
     }
     val catalogTrack = withContext(scanDispatcher) {

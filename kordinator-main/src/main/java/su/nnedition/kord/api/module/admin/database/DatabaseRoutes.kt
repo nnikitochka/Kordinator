@@ -16,7 +16,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.ApiContext
-import su.nnedition.kord.api.error.ApiError
+import su.nnedition.kord.api.error.respondError
+import su.nnedition.kord.api.error.respondForbidden
+import su.nnedition.kord.api.error.respondInvalidRequest
+import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.module.admin.settings.DatabaseOperationsResponse
 import su.nnedition.kord.api.module.admin.settings.DatabaseSettingsResponse
 import su.nnedition.kord.api.module.admin.settings.UpdateDatabaseSettingsRequest
@@ -33,11 +36,11 @@ fun Route.databaseRoutes(
     get("/admin/settings/database") {
         val actor = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") {
-            call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
+            call.respondForbidden("Administrator role required")
             return@get
         }
         val settings = context.admin.settings
-            ?: return@get call.respondJson(ApiError("unavailable", "Settings are not configured"), HttpStatusCode.ServiceUnavailable)
+            ?: return@get call.respondUnavailable("Settings are not configured")
         val db = context.admin.database
         val type = when {
             settings.getDatabaseJNDIName() != null -> "JNDI"
@@ -57,30 +60,30 @@ fun Route.databaseRoutes(
     put("/admin/settings/database") {
         val actor = call.principal<LocalUserPrincipal>() ?: return@put call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") {
-            call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
+            call.respondForbidden("Administrator role required")
             return@put
         }
         val settings = context.admin.settings
-            ?: return@put call.respondJson(ApiError("unavailable", "Settings are not configured"), HttpStatusCode.ServiceUnavailable)
+            ?: return@put call.respondUnavailable("Settings are not configured")
         val request = call.receiveJsonRequest<UpdateDatabaseSettingsRequest>("Expected a JSON database settings object") ?: return@put
         try {
             updateDatabaseSettings(settings, request)
             context.recordAdminChange(actor, "database", "settings_updated", "database", details = mapOf("restartRequired" to "true"))
             call.respondJson(mapOf("saved" to true, "restartRequired" to true), HttpStatusCode.OK)
         } catch (failure: IllegalArgumentException) {
-            call.respondJson(ApiError("invalid_request", failure.message ?: "Invalid database settings"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest(failure.message ?: "Invalid database settings")
         }
     }
     post("/admin/database/backup") {
         val actor = call.principal<LocalUserPrincipal>() ?: return@post call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") {
-            call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
+            call.respondForbidden("Administrator role required")
             return@post
         }
         val db = context.admin.database
-            ?: return@post call.respondJson(ApiError("unavailable", "Database operations are not configured"), HttpStatusCode.ServiceUnavailable)
+            ?: return@post call.respondUnavailable("Database operations are not configured")
         if (!db.backuppable()) {
-            call.respondJson(ApiError("backup_unavailable", "Automatic backup is unavailable for this database"), HttpStatusCode.Conflict)
+            call.respondError("backup_unavailable", "Automatic backup is unavailable for this database", HttpStatusCode.Conflict)
             return@post
         }
         try {
@@ -89,27 +92,27 @@ fun Route.databaseRoutes(
             call.respondJson(db.backupStatus)
         } catch (_: Exception) {
             context.recordAdminChange(actor, "database", "backup", "database", result = AuditResult.FAILURE)
-            call.respondJson(ApiError("backup_failed", "Database backup failed; check server logs"), HttpStatusCode.InternalServerError)
+            call.respondError("backup_failed", "Database backup failed; check server logs", HttpStatusCode.InternalServerError)
         }
     }
     get("/admin/database/operations") {
         val actor = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") {
-            call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
+            call.respondForbidden("Administrator role required")
             return@get
         }
         val db = context.admin.database
-            ?: return@get call.respondJson(ApiError("unavailable", "Database operations are not configured"), HttpStatusCode.ServiceUnavailable)
+            ?: return@get call.respondUnavailable("Database operations are not configured")
         call.respondJson(DatabaseOperationsResponse(db.backupStatus, db.exportStatus, db.importStatus))
     }
     post("/admin/database/export") {
         val actor = call.principal<LocalUserPrincipal>() ?: return@post call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") {
-            call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
+            call.respondForbidden("Administrator role required")
             return@post
         }
         val db = context.admin.database
-            ?: return@post call.respondJson(ApiError("unavailable", "Database operations are not configured"), HttpStatusCode.ServiceUnavailable)
+            ?: return@post call.respondUnavailable("Database operations are not configured")
         val file = try {
             withContext(Dispatchers.IO) { db.exportDB() }
         } catch (_: Exception) {
@@ -117,7 +120,7 @@ fun Route.databaseRoutes(
         }
         if (file == null || !Files.isRegularFile(file)) {
             context.recordAdminChange(actor, "database", "export", "database", result = AuditResult.FAILURE)
-            call.respondJson(ApiError("export_failed", "Database export failed; check server logs"), HttpStatusCode.InternalServerError)
+            call.respondError("export_failed", "Database export failed; check server logs", HttpStatusCode.InternalServerError)
             return@post
         }
         context.recordAdminChange(actor, "database", "export", "database")
@@ -150,11 +153,11 @@ fun Route.databaseRoutes(
     post("/admin/database/import") {
         val actor = call.principal<LocalUserPrincipal>() ?: return@post call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") {
-            call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
+            call.respondForbidden("Administrator role required")
             return@post
         }
         val db = context.admin.database
-            ?: return@post call.respondJson(ApiError("unavailable", "Database operations are not configured"), HttpStatusCode.ServiceUnavailable)
+            ?: return@post call.respondUnavailable("Database operations are not configured")
         try {
             importDatabaseUpload(call, db)
             val status = db.importStatus
@@ -168,14 +171,14 @@ fun Route.databaseRoutes(
             )
             call.respondJson(status, HttpStatusCode.Accepted)
         } catch (failure: IllegalArgumentException) {
-            call.respondJson(ApiError("invalid_import", failure.message ?: "Invalid database import"), HttpStatusCode.BadRequest)
+            call.respondError("invalid_import", failure.message ?: "Invalid database import", HttpStatusCode.BadRequest)
         } catch (failure: org.xml.sax.SAXException) {
-            call.respondJson(ApiError("invalid_import", "Invalid Liquibase changelog XML"), HttpStatusCode.BadRequest)
+            call.respondError("invalid_import", "Invalid Liquibase changelog XML", HttpStatusCode.BadRequest)
         } catch (failure: java.util.zip.ZipException) {
-            call.respondJson(ApiError("invalid_import", "Invalid database import archive"), HttpStatusCode.BadRequest)
+            call.respondError("invalid_import", "Invalid database import archive", HttpStatusCode.BadRequest)
         } catch (_: Exception) {
             context.recordAdminChange(actor, "database", "import", "database", result = AuditResult.FAILURE)
-            call.respondJson(ApiError("import_failed", "Database import failed; check server logs"), HttpStatusCode.InternalServerError)
+            call.respondError("import_failed", "Database import failed; check server logs", HttpStatusCode.InternalServerError)
         }
     }
 }

@@ -17,7 +17,10 @@ import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.domain.library.UploadedLibraryFile
 import su.nnedition.kord.domain.user.TransferKind
 import su.nnedition.kord.api.ApiContext
-import su.nnedition.kord.api.error.ApiError
+import su.nnedition.kord.api.error.respondError
+import su.nnedition.kord.api.error.respondForbidden
+import su.nnedition.kord.api.error.respondInvalidRequest
+import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.scanDispatcher
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.launchLibraryScan
@@ -32,22 +35,22 @@ fun Route.libraryScanRoutes(
         val actor = call.principal<LocalUserPrincipal>()
             ?: return@post call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") {
-            call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
+            call.respondForbidden("Administrator role required")
             return@post
         }
         val scanService = context.library.scans
         if (scanService == null) {
-            call.respondJson(ApiError("unavailable", "Library storage is not configured"), HttpStatusCode.ServiceUnavailable)
+            call.respondUnavailable("Library storage is not configured")
             return@post
         }
         val libraryId = call.parameters["id"]?.toLongOrNull()
         if (libraryId == null || libraryId !in 0..Int.MAX_VALUE.toLong()) {
-            call.respondJson(ApiError("invalid_request", "Library ID must be a non-negative number"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("Library ID must be a non-negative number")
             return@post
         }
         val requestedPath = call.request.queryParameters["path"]?.trim()
         if (requestedPath != null && requestedPath.isBlank()) {
-            call.respondJson(ApiError("invalid_request", "Upload path must not be blank"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("Upload path must not be blank")
             return@post
         }
         try {
@@ -71,7 +74,7 @@ fun Route.libraryScanRoutes(
             }
             val result = uploaded
             if (result == null) {
-                call.respondJson(ApiError("invalid_request", "A single file field is required"), HttpStatusCode.BadRequest)
+                call.respondInvalidRequest("A single file field is required")
             } else {
                 withContext(Dispatchers.IO) { context.accounts.auth?.transferStatistics?.record(actor.id, TransferKind.UPLOAD, result.sizeBytes) }
                 context.recordAdminChange(
@@ -88,16 +91,14 @@ fun Route.libraryScanRoutes(
                 )
             }
         } catch (failure: java.nio.file.FileAlreadyExistsException) {
-            call.respondJson(ApiError("file_exists", "The destination file already exists"), HttpStatusCode.Conflict)
+            call.respondError("file_exists", "The destination file already exists", HttpStatusCode.Conflict)
         } catch (failure: java.nio.file.AccessDeniedException) {
-            call.respondJson(ApiError("upload_denied", failure.message ?: "Upload path is not allowed"), HttpStatusCode.Forbidden)
+            call.respondError("upload_denied", failure.message ?: "Upload path is not allowed", HttpStatusCode.Forbidden)
         } catch (failure: IllegalArgumentException) {
             val tooLarge = failure.message?.contains("2 GiB") == true
-            call.respondJson(
-                ApiError(
-                    if (tooLarge) "upload_too_large" else "invalid_upload",
-                    failure.message ?: "Upload is invalid"
-                ),
+            call.respondError(
+                if (tooLarge) "upload_too_large" else "invalid_upload",
+                failure.message ?: "Upload is invalid",
                 if (tooLarge) HttpStatusCode.PayloadTooLarge else HttpStatusCode.BadRequest,
             )
         }
@@ -106,16 +107,16 @@ fun Route.libraryScanRoutes(
         val actor = call.principal<LocalUserPrincipal>()
             ?: return@post call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") {
-            call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
+            call.respondForbidden("Administrator role required")
             return@post
         }
         if (context.library.scans == null || scanScope == null) {
-            call.respondJson(ApiError("unavailable", "Library scanning is not configured"), HttpStatusCode.ServiceUnavailable)
+            call.respondUnavailable("Library scanning is not configured")
             return@post
         }
         val libraryId = call.parameters["id"]?.toLongOrNull()
         if (libraryId == null) {
-            call.respondJson(ApiError("invalid_request", "Library ID must be a number"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("Library ID must be a number")
             return@post
         }
         val scan = try {
@@ -126,7 +127,7 @@ fun Route.libraryScanRoutes(
             } else {
                 HttpStatusCode.Conflict
             }
-            call.respondJson(ApiError("scan_unavailable", failure.message ?: "Unable to start scan"), status)
+            call.respondError("scan_unavailable", failure.message ?: "Unable to start scan", status)
             return@post
         }
         context.recordAdminChange(actor, "scan", "started", "library", libraryId.toString(), details = mapOf("scanId" to scan.id), operationId = scan.id)
@@ -137,12 +138,12 @@ fun Route.libraryScanRoutes(
         val actor = call.principal<LocalUserPrincipal>()
             ?: return@get call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") {
-            call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
+            call.respondForbidden("Administrator role required")
             return@get
         }
         val libraryId = call.parameters["id"]?.toLongOrNull()
         if (libraryId == null) {
-            call.respondJson(ApiError("invalid_request", "Library ID must be a number"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("Library ID must be a number")
             return@get
         }
         val scan = context.library.scans?.let { withContext(scanDispatcher) { it.latestScan(libraryId) } }

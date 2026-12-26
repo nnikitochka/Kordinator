@@ -7,7 +7,7 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.head
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.api.ApiContext
-import su.nnedition.kord.api.error.ApiError
+import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.module.share.PublicShareResponse
 import su.nnedition.kord.api.module.share.PublicShareTrackResponse
@@ -23,11 +23,7 @@ fun Route.publicRoutes(
         call.respondJson(HealthResponse("UP"))
     }
     get("/api/v1/public/shares/{token}") {
-        val service = context.collection.shares ?: return@get call.respondJson(
-            ApiError(
-                "unavailable",
-                "Share storage is not configured"
-            ), HttpStatusCode.ServiceUnavailable)
+        val service = context.collection.shares ?: return@get call.respondUnavailable("Share storage is not configured")
         val token = call.parameters["token"] ?: return@get call.respond(HttpStatusCode.NotFound)
         val share = withContext(authDispatcher) { service.publicShare(token) }
             ?: return@get call.respond(HttpStatusCode.NotFound)

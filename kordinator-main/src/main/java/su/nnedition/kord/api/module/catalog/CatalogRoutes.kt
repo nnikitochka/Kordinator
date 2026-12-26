@@ -10,7 +10,8 @@ import kotlinx.coroutines.withContext
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.ApiContext
-import su.nnedition.kord.api.error.ApiError
+import su.nnedition.kord.api.error.respondInvalidRequest
+import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.error.respondForbidden
 import su.nnedition.kord.api.module.library.libraryRoutes
@@ -46,7 +47,7 @@ fun Route.catalogRoutes(
         }
         val metadataIssueService = context.library.metadataIssues
         if (metadataIssueService == null) {
-            call.respondJson(ApiError("unavailable", "Metadata issue scanner is not configured"), HttpStatusCode.ServiceUnavailable)
+            call.respondUnavailable("Metadata issue scanner is not configured")
             return@get
         }
         val rawLimit = call.request.queryParameters["limit"]
@@ -58,7 +59,7 @@ fun Route.catalogRoutes(
         val rawType = call.request.queryParameters["type"]
         val type = rawType?.let { raw -> MetadataIssueType.entries.firstOrNull { it.name == raw } }
         if (limit == null || limit !in 1..100 || offset == null || offset < 0 || libraryId == -1 || (rawType != null && type == null)) {
-            call.respondJson(ApiError("invalid_request", "Invalid libraryId, type, limit, or offset"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("Invalid libraryId, type, limit, or offset")
             return@get
         }
         val page = withContext(scanDispatcher) { metadataIssueService.findIssues(libraryId, type, limit, offset) }
@@ -72,7 +73,7 @@ fun Route.catalogRoutes(
         val user = call.principal<LocalUserPrincipal>()
             ?: return@get call.respond(HttpStatusCode.Unauthorized)
         val folders = context.library.folders
-            ?: return@get call.respondJson(ApiError("unavailable", "Library service is not configured"), HttpStatusCode.ServiceUnavailable)
+            ?: return@get call.respondUnavailable("Library service is not configured")
         val scope = user.catalogLibraryScope()
         val libraries = withContext(authDispatcher) {
             folders.accessibleFolders(scope)
@@ -84,7 +85,7 @@ fun Route.catalogRoutes(
     get("/genres") {
         val catalog = context.catalog.media
         if (catalog == null) {
-            call.respondJson(ApiError("unavailable", "Track catalog is not configured"), HttpStatusCode.ServiceUnavailable)
+            call.respondUnavailable("Track catalog is not configured")
             return@get
         }
         val user = call.principal<LocalUserPrincipal>()
@@ -99,7 +100,7 @@ fun Route.catalogRoutes(
             ?: return@get call.respond(HttpStatusCode.Unauthorized)
         val catalog = context.library.catalog
         if (catalog == null) {
-            call.respondJson(ApiError("unavailable", "Video catalog is not configured"), HttpStatusCode.ServiceUnavailable)
+            call.respondUnavailable("Video catalog is not configured")
             return@get
         }
         val rawLimit = call.request.queryParameters["limit"]
@@ -107,10 +108,7 @@ fun Route.catalogRoutes(
         val rawOffset = call.request.queryParameters["offset"]
         val offset = rawOffset?.toIntOrNull() ?: if (rawOffset == null) 0 else null
         if (limit == null || limit !in 1..100 || offset == null || offset < 0) {
-            call.respondJson(
-                ApiError("invalid_request", "Limit must be between 1 and 100 and offset must be non-negative"),
-                HttpStatusCode.BadRequest,
-            )
+            call.respondInvalidRequest("Limit must be between 1 and 100 and offset must be non-negative")
             return@get
         }
         val scope = user.catalogLibraryScope()

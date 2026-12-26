@@ -25,7 +25,9 @@ import su.nnedition.kord.domain.AlbumListType
 import su.nnedition.kord.domain.TranscodeScheme
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.ApiContext
-import su.nnedition.kord.api.error.ApiError
+import su.nnedition.kord.api.error.respondError
+import su.nnedition.kord.api.error.respondInvalidRequest
+import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.MAX_AVATAR_BYTES
 import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.support.MAX_PASSWORD_LENGTH
@@ -48,7 +50,7 @@ fun Route.userProfileRoutes(
     get("/me/settings") {
         val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
         val service = context.admin.settings
-            ?: return@get call.respondJson(ApiError("unavailable", "User settings are not configured"), HttpStatusCode.ServiceUnavailable)
+            ?: return@get call.respondUnavailable("User settings are not configured")
         val response = withContext(Dispatchers.IO) {
             val settings = context.playback.scrobbling?.settings?.get(user.id)
             service.getUserSettings(user.id, user.username).toUserSettingsResponse().copy(
@@ -62,7 +64,7 @@ fun Route.userProfileRoutes(
     patch("/me/settings") {
         val user = call.principal<LocalUserPrincipal>() ?: return@patch call.respond(HttpStatusCode.Unauthorized)
         val service = context.admin.settings
-            ?: return@patch call.respondJson(ApiError("unavailable", "User settings are not configured"), HttpStatusCode.ServiceUnavailable)
+            ?: return@patch call.respondUnavailable("User settings are not configured")
         val request = call.receiveJsonRequest<UpdateUserSettingsRequest>("Expected a JSON object with user setting fields") ?: return@patch
         try {
             val availableFields = request.hasChanges()
@@ -100,7 +102,7 @@ fun Route.userProfileRoutes(
             val otherSettingsUpdate = request.copy(lastFmEnabled = null, listenBrainzEnabled = null, listenBrainzUrl = null).hasChanges()
             val scrobbling = context.playback.scrobbling?.settings
             if (scrobblingUpdate && scrobbling == null) {
-                return@patch call.respondJson(ApiError("unavailable", "Scrobbling settings are not configured"), HttpStatusCode.ServiceUnavailable)
+                return@patch call.respondUnavailable("Scrobbling settings are not configured")
             }
 
             val updated = withContext(Dispatchers.IO) {
@@ -145,7 +147,7 @@ fun Route.userProfileRoutes(
             }
             call.respondJson(updated)
         } catch (failure: IllegalArgumentException) {
-            call.respondJson(ApiError("invalid_request", failure.message ?: "Invalid user settings"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest(failure.message ?: "Invalid user settings")
         } catch (_: LocalUserSettingsAccountMissingException) {
             call.respond(HttpStatusCode.Unauthorized)
         }
@@ -153,11 +155,7 @@ fun Route.userProfileRoutes(
 
     get("/me/avatar") {
         val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        val service = context.accounts.avatars ?: return@get call.respondJson(
-            ApiError(
-                "unavailable",
-                "Avatar storage is not configured"
-            ), HttpStatusCode.ServiceUnavailable)
+        val service = context.accounts.avatars ?: return@get call.respondUnavailable("Avatar storage is not configured")
         val avatar = withContext(authDispatcher) { service.get(user.id) }
             ?: return@get call.respond(HttpStatusCode.NotFound)
         call.response.headers.append(HttpHeaders.CacheControl, "private, max-age=300")
@@ -165,14 +163,10 @@ fun Route.userProfileRoutes(
     }
     put("/me/avatar") {
         val user = call.principal<LocalUserPrincipal>() ?: return@put call.respond(HttpStatusCode.Unauthorized)
-        val service = context.accounts.avatars ?: return@put call.respondJson(
-            ApiError(
-                "unavailable",
-                "Avatar storage is not configured"
-            ), HttpStatusCode.ServiceUnavailable)
+        val service = context.accounts.avatars ?: return@put call.respondUnavailable("Avatar storage is not configured")
         val contentLength = call.request.headers[HttpHeaders.ContentLength]?.toLongOrNull()
         if (contentLength != null && contentLength > MAX_AVATAR_BYTES + 65536L) {
-            call.respondJson(ApiError("avatar_too_large", "Avatar exceeds 5 MiB"), HttpStatusCode.PayloadTooLarge)
+            call.respondError("avatar_too_large", "Avatar exceeds 5 MiB", HttpStatusCode.PayloadTooLarge)
             return@put
         }
         var uploaded: ByteArray? = null
@@ -203,8 +197,9 @@ fun Route.userProfileRoutes(
             }
             if (uploadFailure != null) {
                 val tooLarge = uploadFailure!!.contains("5 MiB")
-                call.respondJson(
-                    ApiError(if (tooLarge) "avatar_too_large" else "invalid_upload", uploadFailure!!),
+                call.respondError(
+                    if (tooLarge) "avatar_too_large" else "invalid_upload",
+                    uploadFailure!!,
                     if (tooLarge) HttpStatusCode.PayloadTooLarge else HttpStatusCode.BadRequest,
                 )
                 return@put
@@ -214,22 +209,18 @@ fun Route.userProfileRoutes(
             call.respondJson(AvatarResponse(avatar.width, avatar.height, avatar.bytes.size), HttpStatusCode.Created)
         } catch (failure: IllegalArgumentException) {
             val tooLarge = failure.message?.contains("5 MiB") == true
-            call.respondJson(
-                ApiError(
-                    if (tooLarge) "avatar_too_large" else "invalid_avatar",
-                    failure.message ?: "Avatar is invalid"
-                ),
+            call.respondError(
+                if (tooLarge) "avatar_too_large" else "invalid_avatar",
+                failure.message ?: "Avatar is invalid",
                 if (tooLarge) HttpStatusCode.PayloadTooLarge else HttpStatusCode.BadRequest,
             )
         }
     }
     delete("/me/avatar") {
         val user = call.principal<LocalUserPrincipal>() ?: return@delete call.respond(HttpStatusCode.Unauthorized)
-        val service = context.accounts.avatars ?: return@delete call.respondJson(
-            ApiError(
-                "unavailable",
-                "Avatar storage is not configured"
-            ), HttpStatusCode.ServiceUnavailable)
+        val service = context.accounts.avatars ?: return@delete call.respondUnavailable(
+            "Avatar storage is not configured",
+        )
         val deleted = withContext(authDispatcher) { service.delete(user.id) }
         if (deleted) call.respond(HttpStatusCode.NoContent) else call.respond(HttpStatusCode.NotFound)
     }
@@ -238,7 +229,7 @@ fun Route.userProfileRoutes(
             ?: return@put call.respond(HttpStatusCode.Unauthorized)
         val request = call.receiveJsonRequest<ChangePasswordRequest>("Expected currentPassword and newPassword") ?: return@put
         if (request.currentPassword.length > MAX_PASSWORD_LENGTH || request.newPassword.length > MAX_PASSWORD_LENGTH) {
-            call.respondJson(ApiError("invalid_request", "Password is too long"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("Password is too long")
             return@put
         }
         val changed = try {
@@ -246,13 +237,13 @@ fun Route.userProfileRoutes(
                 authService.changePassword(user.id, request.currentPassword, request.newPassword, context.adminAuditEvent(user, "user", "password_changed", "user", user.id.toString()))
             }
         } catch (_: IllegalArgumentException) {
-            call.respondJson(ApiError("invalid_password", "New password does not meet the requirements"), HttpStatusCode.BadRequest)
+            call.respondError("invalid_password", "New password does not meet the requirements", HttpStatusCode.BadRequest)
             return@put
         }
         if (changed) {
             call.respond(HttpStatusCode.NoContent)
         } else {
-            call.respondJson(ApiError("invalid_password", "Current password is invalid"), HttpStatusCode.BadRequest)
+            call.respondError("invalid_password", "Current password is invalid", HttpStatusCode.BadRequest)
         }
     }
     post("/auth/logout") {

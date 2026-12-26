@@ -13,7 +13,8 @@ import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.FavoriteService
 import su.nnedition.kord.domain.catalog.CatalogTrack
-import su.nnedition.kord.api.error.ApiError
+import su.nnedition.kord.api.error.respondInvalidRequest
+import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.module.favorite.parsePage
 import su.nnedition.kord.api.support.catalogLibraryScope
 import su.nnedition.kord.api.support.respondJson
@@ -25,16 +26,11 @@ fun Route.favoriteTrackRoutes(
 ) {
     get("/favorites/tracks") {
         val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        favoriteService ?: return@get call.respondJson(
-            ApiError("unavailable", "Favorite storage is not configured"), HttpStatusCode.ServiceUnavailable,
-        )
+        favoriteService ?: return@get call.respondUnavailable("Favorite storage is not configured")
         val page = parsePage(
             call.request.queryParameters["limit"],
             call.request.queryParameters["offset"]
-        ) ?: return@get call.respondJson(
-            ApiError("invalid_request", "Limit must be between 1 and 100 and offset non-negative"),
-            HttpStatusCode.BadRequest,
-        )
+        ) ?: return@get call.respondInvalidRequest("Limit must be between 1 and 100 and offset non-negative")
 
         val scope = user.catalogLibraryScope()
         val tracks = withContext(dispatcher) { favoriteService.list(user.id, page.first, page.second, scope) }
@@ -56,12 +52,10 @@ private suspend fun ApplicationCall.updateTrackFavorite(
     favorite: Boolean
 ) {
     val user = principal<LocalUserPrincipal>() ?: return respond(HttpStatusCode.Unauthorized)
-    val favoriteService = favoriteService ?: return respondJson(
-        ApiError("unavailable", "Favorite storage is not configured"), HttpStatusCode.ServiceUnavailable,
-    )
+    val favoriteService = favoriteService ?: return respondUnavailable("Favorite storage is not configured")
     val id = parameters["id"]?.toLongOrNull()
     if (id == null || id < 0) {
-        return respondJson(ApiError("invalid_request", "Track ID must be a non-negative number"), HttpStatusCode.BadRequest)
+        return respondInvalidRequest("Track ID must be a non-negative number")
     }
     val updated = withContext(dispatcher) { favoriteService.set(user.id, id, favorite, user.catalogLibraryScope()) }
     if (updated) respond(HttpStatusCode.NoContent) else respond(HttpStatusCode.NotFound)

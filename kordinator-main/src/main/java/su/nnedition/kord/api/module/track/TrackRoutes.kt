@@ -6,7 +6,8 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.api.ApiContext
-import su.nnedition.kord.api.error.ApiError
+import su.nnedition.kord.api.error.respondInvalidRequest
+import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.scanDispatcher
 import su.nnedition.kord.api.support.catalogLibraryScope
 import su.nnedition.kord.api.support.respondJson
@@ -17,13 +18,13 @@ fun Route.trackRoutes(
 ) {
     get("/tracks") {
         if (context.catalog.media == null) {
-            call.respondJson(ApiError("unavailable", "Track catalog is not configured"), HttpStatusCode.ServiceUnavailable)
+            call.respondUnavailable("Track catalog is not configured")
             return@get
         }
         val requestedLibraryId = call.request.queryParameters["libraryId"]
         val libraryId = requestedLibraryId?.toLongOrNull()
         if (requestedLibraryId != null && (libraryId == null || libraryId !in 0..Int.MAX_VALUE.toLong())) {
-            call.respondJson(ApiError("invalid_request", "libraryId must be between 0 and ${Int.MAX_VALUE}"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("libraryId must be between 0 and ${Int.MAX_VALUE}")
             return@get
         }
         val limit = call.request.queryParameters["limit"]?.toIntOrNull() ?: 50
@@ -44,12 +45,12 @@ fun Route.trackRoutes(
     }
     get("/tracks/{id}") {
         if (context.catalog.media == null) {
-            call.respondJson(ApiError("unavailable", "Track catalog is not configured"), HttpStatusCode.ServiceUnavailable)
+            call.respondUnavailable("Track catalog is not configured")
             return@get
         }
         val trackId = call.parameters["id"]?.toLongOrNull()
         if (trackId == null || trackId < 0) {
-            call.respondJson(ApiError("invalid_request", "Track ID must be a non-negative number"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("Track ID must be a non-negative number")
             return@get
         }
         val track = withContext(scanDispatcher) {

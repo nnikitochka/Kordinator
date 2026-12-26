@@ -8,7 +8,8 @@ import io.ktor.server.routing.get
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.api.ApiContext
-import su.nnedition.kord.api.error.ApiError
+import su.nnedition.kord.api.error.respondInvalidRequest
+import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.scanDispatcher
 import su.nnedition.kord.api.support.catalogLibraryScope
 import su.nnedition.kord.api.support.decodeKordinatorCatalogId
@@ -22,12 +23,12 @@ fun Route.metadataRoutes(
         val files = context.library.files
         val metadata = context.catalog.topSongs
         if (catalog == null || files == null || metadata == null) {
-            call.respondJson(ApiError("unavailable", "Track metadata lookup is not configured"), HttpStatusCode.ServiceUnavailable)
+            call.respondUnavailable("Track metadata lookup is not configured")
             return@get
         }
         val trackId = call.parameters["id"]?.toLongOrNull()
         if (trackId == null || trackId < 0) {
-            call.respondJson(ApiError("invalid_request", "Track ID must be a non-negative number"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("Track ID must be a non-negative number")
             return@get
         }
         val track = withContext(scanDispatcher) { catalog.track(trackId, call.catalogLibraryScope()) }
@@ -61,12 +62,12 @@ fun Route.metadataRoutes(
         val files = context.library.files
         val metadata = context.catalog.topSongs
         if (catalog == null || files == null || metadata == null) {
-            call.respondJson(ApiError("unavailable", "Artist metadata lookup is not configured"), HttpStatusCode.ServiceUnavailable)
+            call.respondUnavailable("Artist metadata lookup is not configured")
             return@get
         }
         val artist = call.parameters["id"]?.decodeKordinatorCatalogId()
         if (artist == null) {
-            call.respondJson(ApiError("invalid_request", "Artist ID is invalid"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("Artist ID is invalid")
             return@get
         }
         val trackPerformers = withContext(scanDispatcher) {
@@ -92,12 +93,12 @@ fun Route.metadataRoutes(
         val files = context.library.files
         val metadata = context.catalog.topSongs
         if (catalog == null || files == null || metadata == null) {
-            call.respondJson(ApiError("unavailable", "Album metadata lookup is not configured"), HttpStatusCode.ServiceUnavailable)
+            call.respondUnavailable("Album metadata lookup is not configured")
             return@get
         }
         val album = call.parameters["id"]?.decodeKordinatorCatalogId()
         if (album == null) {
-            call.respondJson(ApiError("invalid_request", "Album ID is invalid"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("Album ID is invalid")
             return@get
         }
         val tracks = withContext(scanDispatcher) {

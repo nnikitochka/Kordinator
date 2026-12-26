@@ -11,10 +11,11 @@ import su.nnedition.kord.domain.user.AccountConflictException
 import su.nnedition.kord.security.LastEnabledAdministratorException
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.ApiContext
-import su.nnedition.kord.api.error.ApiError
+import su.nnedition.kord.api.error.respondError
+import su.nnedition.kord.api.error.respondForbidden
+import su.nnedition.kord.api.error.respondInvalidRequest
 import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.support.receiveJsonRequest
-import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.recordAdminChange
 import su.nnedition.kord.api.support.adminAuditEvent
 
@@ -26,12 +27,12 @@ fun Route.adminUserManagementRoutes(
         val actor = call.principal<LocalUserPrincipal>()
             ?: return@put call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") {
-            call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
+            call.respondForbidden("Administrator role required")
             return@put
         }
         val targetId = call.parameters["id"]?.toLongOrNull()
         if (targetId == null || targetId < 0) {
-            call.respondJson(ApiError("invalid_request", "User ID must be a non-negative number"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("User ID must be a non-negative number")
             return@put
         }
         val request = call.receiveJsonRequest<RenameUserRequest>("Expected username") ?: return@put
@@ -42,40 +43,40 @@ fun Route.adminUserManagementRoutes(
                 if (previousName != null && previousName != request.username) context.recordAdminChange(actor, "user", "renamed", "user", targetId.toString(), request.username)
                 call.respond(HttpStatusCode.NoContent)
             } else {
-                call.respondJson(ApiError("user_not_found", "User does not exist"), HttpStatusCode.NotFound)
+                call.respondError("user_not_found", "User does not exist", HttpStatusCode.NotFound)
             }
         } catch (_: IllegalArgumentException) {
-            call.respondJson(
-                ApiError(
-                    "invalid_username",
-                    "Username must contain 3 to 64 letters, digits, dots, underscores or hyphens"
-                ), HttpStatusCode.BadRequest)
+            call.respondError(
+                "invalid_username",
+                "Username must contain 3 to 64 letters, digits, dots, underscores or hyphens",
+                HttpStatusCode.BadRequest,
+            )
         } catch (_: AccountConflictException) {
-            call.respondJson(
-                ApiError(
-                    "username_exists",
-                    "An account with that username already exists"
-                ), HttpStatusCode.Conflict)
+            call.respondError(
+                "username_exists",
+                "An account with that username already exists",
+                HttpStatusCode.Conflict,
+            )
         }
     }
     delete("/admin/users/{id}") {
         val actor = call.principal<LocalUserPrincipal>()
             ?: return@delete call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") {
-            call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
+            call.respondForbidden("Administrator role required")
             return@delete
         }
         val targetId = call.parameters["id"]?.toLongOrNull()
         if (targetId == null || targetId < 0) {
-            call.respondJson(ApiError("invalid_request", "User ID must be a non-negative number"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("User ID must be a non-negative number")
             return@delete
         }
         if (targetId == actor.id) {
-            call.respondJson(
-                ApiError(
-                    "invalid_operation",
-                    "Cannot delete the current administrator account"
-                ), HttpStatusCode.Conflict)
+            call.respondError(
+                "invalid_operation",
+                "Cannot delete the current administrator account",
+                HttpStatusCode.Conflict,
+            )
             return@delete
         }
         try {
@@ -83,34 +84,34 @@ fun Route.adminUserManagementRoutes(
             if (deleted) {
                 call.respond(HttpStatusCode.NoContent)
             } else {
-                call.respondJson(ApiError("user_not_found", "User does not exist"), HttpStatusCode.NotFound)
+                call.respondError("user_not_found", "User does not exist", HttpStatusCode.NotFound)
             }
         } catch (_: LastEnabledAdministratorException) {
-            call.respondJson(
-                ApiError(
-                    "last_administrator",
-                    "At least one enabled administrator must remain"
-                ), HttpStatusCode.Conflict)
+            call.respondError(
+                "last_administrator",
+                "At least one enabled administrator must remain",
+                HttpStatusCode.Conflict,
+            )
         }
     }
     put("/admin/users/{id}/role") {
         val actor = call.principal<LocalUserPrincipal>()
             ?: return@put call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") {
-            call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
+            call.respondForbidden("Administrator role required")
             return@put
         }
         val targetId = call.parameters["id"]?.toLongOrNull()
         if (targetId == null) {
-            call.respondJson(ApiError("invalid_request", "User ID must be a number"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("User ID must be a number")
             return@put
         }
         if (targetId == actor.id) {
-            call.respondJson(
-                ApiError(
-                    "invalid_operation",
-                    "Cannot change the current administrator role"
-                ), HttpStatusCode.Conflict)
+            call.respondError(
+                "invalid_operation",
+                "Cannot change the current administrator role",
+                HttpStatusCode.Conflict,
+            )
             return@put
         }
         val request = call.receiveJsonRequest<SetUserRoleRequest>("Expected role") ?: return@put
@@ -119,36 +120,36 @@ fun Route.adminUserManagementRoutes(
             if (updated) {
                 call.respond(HttpStatusCode.NoContent)
             } else {
-                call.respondJson(ApiError("user_not_found", "User does not exist"), HttpStatusCode.NotFound)
+                call.respondError("user_not_found", "User does not exist", HttpStatusCode.NotFound)
             }
         } catch (_: IllegalArgumentException) {
-            call.respondJson(ApiError("invalid_role", "Role must be USER or ADMIN"), HttpStatusCode.BadRequest)
+            call.respondError("invalid_role", "Role must be USER or ADMIN", HttpStatusCode.BadRequest)
         } catch (_: LastEnabledAdministratorException) {
-            call.respondJson(
-                ApiError(
-                    "last_administrator",
-                    "At least one enabled administrator must remain"
-                ), HttpStatusCode.Conflict)
+            call.respondError(
+                "last_administrator",
+                "At least one enabled administrator must remain",
+                HttpStatusCode.Conflict,
+            )
         }
     }
     put("/admin/users/{id}/enabled") {
         val actor = call.principal<LocalUserPrincipal>()
             ?: return@put call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") {
-            call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
+            call.respondForbidden("Administrator role required")
             return@put
         }
         val targetId = call.parameters["id"]?.toLongOrNull()
         if (targetId == null) {
-            call.respondJson(ApiError("invalid_request", "User ID must be a number"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("User ID must be a number")
             return@put
         }
         if (targetId == actor.id) {
-            call.respondJson(
-                ApiError(
-                    "invalid_operation",
-                    "Cannot disable the current administrator account"
-                ), HttpStatusCode.Conflict)
+            call.respondError(
+                "invalid_operation",
+                "Cannot disable the current administrator account",
+                HttpStatusCode.Conflict,
+            )
             return@put
         }
         val request = call.receiveJsonRequest<SetUserEnabledRequest>("Expected enabled") ?: return@put
@@ -156,19 +157,19 @@ fun Route.adminUserManagementRoutes(
         if (changed) {
             call.respond(HttpStatusCode.NoContent)
         } else {
-            call.respondJson(ApiError("user_not_found", "User does not exist"), HttpStatusCode.NotFound)
+            call.respondError("user_not_found", "User does not exist", HttpStatusCode.NotFound)
         }
     }
     put("/admin/users/{id}/password") {
         val actor = call.principal<LocalUserPrincipal>()
             ?: return@put call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") {
-            call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
+            call.respondForbidden("Administrator role required")
             return@put
         }
         val targetId = call.parameters["id"]?.toLongOrNull()
         if (targetId == null || targetId < 0) {
-            call.respondJson(ApiError("invalid_request", "User ID must be a non-negative number"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("User ID must be a non-negative number")
             return@put
         }
         val request = call.receiveJsonRequest<ResetUserPasswordRequest>("Expected password") ?: return@put
@@ -177,26 +178,26 @@ fun Route.adminUserManagementRoutes(
             if (reset) {
                 call.respond(HttpStatusCode.NoContent)
             } else {
-                call.respondJson(ApiError("user_not_found", "User does not exist"), HttpStatusCode.NotFound)
+                call.respondError("user_not_found", "User does not exist", HttpStatusCode.NotFound)
             }
         } catch (_: IllegalArgumentException) {
-            call.respondJson(
-                ApiError(
-                    "invalid_password",
-                    "Password must contain 12 to 1024 characters"
-                ), HttpStatusCode.BadRequest)
+            call.respondError(
+                "invalid_password",
+                "Password must contain 12 to 1024 characters",
+                HttpStatusCode.BadRequest,
+            )
         }
     }
     put("/admin/users/{id}/email") {
         val actor = call.principal<LocalUserPrincipal>()
             ?: return@put call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") {
-            call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
+            call.respondForbidden("Administrator role required")
             return@put
         }
         val targetId = call.parameters["id"]?.toLongOrNull()
         if (targetId == null || targetId < 0) {
-            call.respondJson(ApiError("invalid_request", "User ID must be a non-negative number"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("User ID must be a non-negative number")
             return@put
         }
         val request = call.receiveJsonRequest<SetUserEmailRequest>("Expected email or null") ?: return@put
@@ -208,12 +209,12 @@ fun Route.adminUserManagementRoutes(
                 if (previousEmail != normalizedEmail) context.recordAdminChange(actor, "user", "email_changed", "user", targetId.toString())
                 call.respond(HttpStatusCode.NoContent)
             } else {
-                call.respondJson(ApiError("user_not_found", "User does not exist"), HttpStatusCode.NotFound)
+                call.respondError("user_not_found", "User does not exist", HttpStatusCode.NotFound)
             }
         } catch (_: IllegalArgumentException) {
-            call.respondJson(ApiError("invalid_email", "Email address is invalid"), HttpStatusCode.BadRequest)
+            call.respondError("invalid_email", "Email address is invalid", HttpStatusCode.BadRequest)
         } catch (_: AccountConflictException) {
-            call.respondJson(ApiError("email_exists", "An account already uses that email address"), HttpStatusCode.Conflict)
+            call.respondError("email_exists", "An account already uses that email address", HttpStatusCode.Conflict)
         }
     }
 }

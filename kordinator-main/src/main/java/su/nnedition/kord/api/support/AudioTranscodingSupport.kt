@@ -23,7 +23,9 @@ import su.nnedition.kord.service.AudioTranscodingService
 import su.nnedition.kord.service.UserTransferStatisticsService
 import su.nnedition.kord.domain.user.TransferKind
 import su.nnedition.kord.security.LocalUserPrincipal
-import su.nnedition.kord.api.error.ApiError
+import su.nnedition.kord.api.error.respondError
+import su.nnedition.kord.api.error.respondInvalidRequest
+import su.nnedition.kord.api.error.respondUnavailable
 
 internal suspend fun respondTranscodedAudio(
     call: ApplicationCall,
@@ -42,19 +44,17 @@ internal suspend fun respondTranscodedAudio(
     val rawStart = query["startSeconds"]
     val start = if (rawStart == null) 0.0 else rawStart.toDoubleOrNull()
     if (format.isBlank() || bitrate == null || bitrate !in 32..320 || start == null || !start.isFinite() || start < 0) {
-        call.respondJson(
-            ApiError(
-                "invalid_request",
-                "Expected an audio format, bitrateKbps between 32 and 320, and finite non-negative startSeconds"
-            ), HttpStatusCode.BadRequest)
+        call.respondInvalidRequest(
+            "Expected an audio format, bitrateKbps between 32 and 320, and finite non-negative startSeconds",
+        )
         return
     }
     if (call.request.headers[HttpHeaders.Range] != null) {
-        call.respondJson(ApiError("invalid_request", "Byte ranges are unavailable for transcoded audio"), HttpStatusCode.BadRequest)
+        call.respondInvalidRequest("Byte ranges are unavailable for transcoded audio")
         return
     }
     if (service == null || mediaFiles == null) {
-        call.respondJson(ApiError("unavailable", "Audio transcoding is not configured"), HttpStatusCode.ServiceUnavailable)
+        call.respondUnavailable("Audio transcoding is not configured")
         return
     }
     val file = withContext(Dispatchers.IO) { trackId.toInt().let(mediaFiles::getMediaFile) }
@@ -65,15 +65,15 @@ internal suspend fun respondTranscodedAudio(
     val plan = try {
         withContext(Dispatchers.IO) { service.prepare(file, format, bitrate, start) }
     } catch (failure: IllegalArgumentException) {
-        call.respondJson(ApiError("invalid_request", failure.message ?: "Invalid audio parameters"), HttpStatusCode.BadRequest)
+        call.respondInvalidRequest(failure.message ?: "Invalid audio parameters")
         return
     }
     if (plan == null) {
-        call.respondJson(
-            ApiError(
-                "unsupported_format",
-                "No configured audio profile supports this conversion and start position"
-            ), HttpStatusCode.NotAcceptable)
+        call.respondError(
+            "unsupported_format",
+            "No configured audio profile supports this conversion and start position",
+            HttpStatusCode.NotAcceptable,
+        )
         return
     }
     call.response.headers.append(HttpHeaders.CacheControl, "private, no-store")
@@ -91,7 +91,7 @@ internal suspend fun respondTranscodedAudio(
         withContext(Dispatchers.IO) { service.open(plan).also { opened = it } }
     } catch (failure: java.io.IOException) {
         opened?.close()
-        call.respondJson(ApiError("unavailable", "Unable to start audio transcoder"), HttpStatusCode.ServiceUnavailable)
+        call.respondUnavailable("Unable to start audio transcoder")
         return
     } catch (failure: Throwable) {
         opened?.close()
@@ -102,7 +102,7 @@ internal suspend fun respondTranscodedAudio(
         readAudioStart(input, buffer)
     } catch (failure: java.io.IOException) {
         input.close()
-        call.respondJson(ApiError("unavailable", "Audio transcoder failed before producing audio"), HttpStatusCode.ServiceUnavailable)
+        call.respondUnavailable("Audio transcoder failed before producing audio")
         return
     } catch (failure: Throwable) {
         input.close()
@@ -110,7 +110,7 @@ internal suspend fun respondTranscodedAudio(
     }
     if (firstCount < 1) {
         input.close()
-        call.respondJson(ApiError("unavailable", "Audio transcoder produced no audio"), HttpStatusCode.ServiceUnavailable)
+        call.respondUnavailable("Audio transcoder produced no audio")
         return
     }
     try {

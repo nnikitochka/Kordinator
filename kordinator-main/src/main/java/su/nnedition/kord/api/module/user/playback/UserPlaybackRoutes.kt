@@ -10,7 +10,9 @@ import io.ktor.server.routing.put
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.ApiContext
-import su.nnedition.kord.api.error.ApiError
+import su.nnedition.kord.api.error.respondError
+import su.nnedition.kord.api.error.respondInvalidRequest
+import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.module.bookmark.bookmarkRoutes
 import su.nnedition.kord.api.module.listening.listeningRoutes
@@ -29,7 +31,7 @@ fun Route.userPlaybackRoutes(
         val service = context.playback.queue
         val catalog = context.catalog.media
         if (service == null || catalog == null) {
-            call.respondJson(ApiError("unavailable", "Playback queue storage is not configured"), HttpStatusCode.ServiceUnavailable)
+            call.respondUnavailable("Playback queue storage is not configured")
             return@get
         }
         val user = call.principal<LocalUserPrincipal>()
@@ -41,7 +43,7 @@ fun Route.userPlaybackRoutes(
         val service = context.playback.queue
         val catalog = context.catalog.media
         if (service == null || catalog == null) {
-            call.respondJson(ApiError("unavailable", "Playback queue storage is not configured"), HttpStatusCode.ServiceUnavailable)
+            call.respondUnavailable("Playback queue storage is not configured")
             return@put
         }
         val user = call.principal<LocalUserPrincipal>()
@@ -58,7 +60,7 @@ fun Route.userPlaybackRoutes(
                 )
             }
         } catch (failure: IllegalArgumentException) {
-            call.respondJson(ApiError("invalid_queue", failure.message ?: "Queue is invalid"), HttpStatusCode.BadRequest)
+            call.respondError("invalid_queue", failure.message ?: "Queue is invalid", HttpStatusCode.BadRequest)
             return@put
         }
         call.respondJson(queue.toResponse(catalog, user.catalogLibraryScope()))
@@ -66,7 +68,7 @@ fun Route.userPlaybackRoutes(
     delete("/me/play-queue") {
         val service = context.playback.queue
         if (service == null) {
-            call.respondJson(ApiError("unavailable", "Playback queue storage is not configured"), HttpStatusCode.ServiceUnavailable)
+            call.respondUnavailable("Playback queue storage is not configured")
             return@delete
         }
         val user = call.principal<LocalUserPrincipal>()
@@ -81,14 +83,14 @@ fun Route.userPlaybackRoutes(
         val service = context.collection.notes
         val catalog = context.catalog.media
         if (service == null || catalog == null) {
-            call.respondJson(ApiError("unavailable", "Track note storage is not configured"), HttpStatusCode.ServiceUnavailable)
+            call.respondUnavailable("Track note storage is not configured")
             return@get
         }
         val user = call.principal<LocalUserPrincipal>()
             ?: return@get call.respond(HttpStatusCode.Unauthorized)
         val trackId = call.parameters["id"]?.toLongOrNull()
         if (trackId == null || trackId < 0) {
-            call.respondJson(ApiError("invalid_request", "Track ID must be a non-negative number"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("Track ID must be a non-negative number")
             return@get
         }
         if (catalog.track(trackId, user.catalogLibraryScope()) == null) {
@@ -101,14 +103,14 @@ fun Route.userPlaybackRoutes(
     put("/tracks/{id}/note") {
         val service = context.collection.notes
         if (service == null) {
-            call.respondJson(ApiError("unavailable", "Track note storage is not configured"), HttpStatusCode.ServiceUnavailable)
+            call.respondUnavailable("Track note storage is not configured")
             return@put
         }
         val user = call.principal<LocalUserPrincipal>()
             ?: return@put call.respond(HttpStatusCode.Unauthorized)
         val trackId = call.parameters["id"]?.toLongOrNull()
         if (trackId == null || trackId < 0) {
-            call.respondJson(ApiError("invalid_request", "Track ID must be a non-negative number"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("Track ID must be a non-negative number")
             return@put
         }
         val request = call.receiveJsonRequest<SetTrackNoteRequest>("Expected a non-empty note") ?: return@put
@@ -117,7 +119,7 @@ fun Route.userPlaybackRoutes(
                 service.set(user.id, trackId, request.note, user.catalogLibraryScope())
             }
         } catch (failure: IllegalArgumentException) {
-            call.respondJson(ApiError("invalid_request", failure.message ?: "Note is invalid"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest(failure.message ?: "Note is invalid")
             return@put
         }
         if (saved) call.respond(HttpStatusCode.NoContent) else call.respond(HttpStatusCode.NotFound)
@@ -125,14 +127,14 @@ fun Route.userPlaybackRoutes(
     delete("/tracks/{id}/note") {
         val service = context.collection.notes
         if (service == null) {
-            call.respondJson(ApiError("unavailable", "Track note storage is not configured"), HttpStatusCode.ServiceUnavailable)
+            call.respondUnavailable("Track note storage is not configured")
             return@delete
         }
         val user = call.principal<LocalUserPrincipal>()
             ?: return@delete call.respond(HttpStatusCode.Unauthorized)
         val trackId = call.parameters["id"]?.toLongOrNull()
         if (trackId == null || trackId < 0) {
-            call.respondJson(ApiError("invalid_request", "Track ID must be a non-negative number"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("Track ID must be a non-negative number")
             return@delete
         }
         val deleted = withContext(scanDispatcher) {

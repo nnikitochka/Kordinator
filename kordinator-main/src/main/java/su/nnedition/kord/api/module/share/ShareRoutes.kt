@@ -12,7 +12,9 @@ import java.time.Instant
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.ApiContext
-import su.nnedition.kord.api.error.ApiError
+import su.nnedition.kord.api.error.respondError
+import su.nnedition.kord.api.error.respondInvalidRequest
+import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.scanDispatcher
 import su.nnedition.kord.api.support.catalogLibraryScope
@@ -25,31 +27,21 @@ fun Route.shareRoutes(
 ) {
     get("/shares") {
         val actor = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        val service = context.collection.shares ?: return@get call.respondJson(
-            ApiError(
-                "unavailable",
-                "Share storage is not configured"
-            ), HttpStatusCode.ServiceUnavailable)
+        val service = context.collection.shares ?: return@get call.respondUnavailable("Share storage is not configured")
         val shares = withContext(authDispatcher) { service.list(actor.id) }
         call.respondJson(shares.map { it.toResponse(null, emptyList()) })
     }
     post("/shares") {
         val actor = call.principal<LocalUserPrincipal>() ?: return@post call.respond(HttpStatusCode.Unauthorized)
-        val service = context.collection.shares ?: return@post call.respondJson(
-            ApiError(
-                "unavailable",
-                "Share storage is not configured"
-            ), HttpStatusCode.ServiceUnavailable)
-        val catalog = context.catalog.media ?: return@post call.respondJson(
-            ApiError(
-                "unavailable",
-                "Track catalog is not configured"
-            ), HttpStatusCode.ServiceUnavailable)
+        val service = context.collection.shares ?: return@post call.respondUnavailable(
+            "Share storage is not configured",
+        )
+        val catalog = context.catalog.media ?: return@post call.respondUnavailable("Track catalog is not configured")
         val request = call.receiveJsonRequest<CreateShareRequest>("Expected trackIds, optional description and expiresAt") ?: return@post
         val expiresAt = try {
             request.expiresAt?.let(Instant::parse)
         } catch (_: Exception) {
-            call.respondJson(ApiError("invalid_expiration", "expiresAt must be an ISO-8601 timestamp"), HttpStatusCode.BadRequest)
+            call.respondError("invalid_expiration", "expiresAt must be an ISO-8601 timestamp", HttpStatusCode.BadRequest)
             return@post
         }
         try {
@@ -59,23 +51,19 @@ fun Route.shareRoutes(
             val tracks = withContext(scanDispatcher) { catalog.tracksByCoreIds(share.trackIds, actor.catalogLibraryScope()) }
             call.respondJson(share.toResponse(share.token, tracks.map { it.toResponse() }), HttpStatusCode.Created)
         } catch (failure: IllegalArgumentException) {
-            call.respondJson(ApiError("invalid_share", failure.message ?: "Share request is invalid"), HttpStatusCode.BadRequest)
+            call.respondError("invalid_share", failure.message ?: "Share request is invalid", HttpStatusCode.BadRequest)
         }
     }
     put("/shares/{id}") {
         val actor = call.principal<LocalUserPrincipal>() ?: return@put call.respond(HttpStatusCode.Unauthorized)
-        val service = context.collection.shares ?: return@put call.respondJson(
-            ApiError(
-                "unavailable",
-                "Share storage is not configured"
-            ), HttpStatusCode.ServiceUnavailable)
+        val service = context.collection.shares ?: return@put call.respondUnavailable("Share storage is not configured")
         val id = call.parameters["id"]?.toLongOrNull()?.takeIf { it >= 0 }
-                ?: return@put call.respondJson(ApiError("invalid_request", "Share ID must be non-negative"), HttpStatusCode.BadRequest)
+                ?: return@put call.respondInvalidRequest("Share ID must be non-negative")
         val request = call.receiveJsonRequest<UpdateShareRequest>("Expected description and expiresAt") ?: return@put
         val expiresAt = try {
             request.expiresAt?.let(Instant::parse)
         } catch (_: Exception) {
-            call.respondJson(ApiError("invalid_expiration", "expiresAt must be an ISO-8601 timestamp"), HttpStatusCode.BadRequest)
+            call.respondError("invalid_expiration", "expiresAt must be an ISO-8601 timestamp", HttpStatusCode.BadRequest)
             return@put
         }
         try {
@@ -83,19 +71,16 @@ fun Route.shareRoutes(
             if (!updated) call.respond(HttpStatusCode.NotFound)
             else call.respondJson(requireNotNull(withContext(authDispatcher) { service.get(actor.id, id) }).toResponse(null, emptyList()))
         } catch (failure: IllegalArgumentException) {
-            call.respondJson(ApiError("invalid_share", failure.message ?: "Share request is invalid"), HttpStatusCode.BadRequest)
+            call.respondError("invalid_share", failure.message ?: "Share request is invalid", HttpStatusCode.BadRequest)
         }
     }
     delete("/shares/{id}") {
         val actor = call.principal<LocalUserPrincipal>() ?: return@delete call.respond(HttpStatusCode.Unauthorized)
-        val service = context.collection.shares ?: return@delete call.respondJson(
-            ApiError(
-                "unavailable",
-                "Share storage is not configured"
-            ), HttpStatusCode.ServiceUnavailable
+        val service = context.collection.shares ?: return@delete call.respondUnavailable(
+            "Share storage is not configured",
         )
         val id = call.parameters["id"]?.toLongOrNull()?.takeIf { it >= 0 }
-                ?: return@delete call.respondJson(ApiError("invalid_request", "Share ID must be non-negative"), HttpStatusCode.BadRequest)
+                ?: return@delete call.respondInvalidRequest("Share ID must be non-negative")
         val deleted = withContext(authDispatcher) {
             service.delete(actor.id, id)
         }

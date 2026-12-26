@@ -14,7 +14,9 @@ import io.ktor.server.routing.put
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.ApiContext
-import su.nnedition.kord.api.error.ApiError
+import su.nnedition.kord.api.error.respondError
+import su.nnedition.kord.api.error.respondInvalidRequest
+import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.scanDispatcher
 import su.nnedition.kord.api.support.catalogLibraryScope
 import su.nnedition.kord.api.support.receiveJsonRequest
@@ -31,7 +33,7 @@ fun Route.playlistRoutes(
         val user = call.principal<LocalUserPrincipal>()
                 ?: return@get call.respond(HttpStatusCode.Unauthorized)
         if (context.collection.playlists == null) {
-            call.respondJson(ApiError("unavailable", "Playlist storage is not configured"), HttpStatusCode.ServiceUnavailable)
+            call.respondUnavailable("Playlist storage is not configured")
             return@get
         }
         val accessibleLibraries = user.catalogLibraryScope()
@@ -48,7 +50,7 @@ fun Route.playlistRoutes(
         val user = call.principal<LocalUserPrincipal>()
                 ?: return@post call.respond(HttpStatusCode.Unauthorized)
         if (context.collection.playlists == null) {
-            call.respondJson(ApiError("unavailable", "Playlist storage is not configured"), HttpStatusCode.ServiceUnavailable)
+            call.respondUnavailable("Playlist storage is not configured")
             return@post
         }
         val request = call.receiveJsonRequest<SavePlaylistRequest>("Expected name and optional trackIds") ?: return@post
@@ -60,7 +62,7 @@ fun Route.playlistRoutes(
             }
             call.respondJson(playlist.toResponse(), HttpStatusCode.Created)
         } catch (_: IllegalArgumentException) {
-            call.respondJson(ApiError("invalid_playlist", "Playlist name or track IDs are invalid"), HttpStatusCode.BadRequest)
+            call.respondError("invalid_playlist", "Playlist name or track IDs are invalid", HttpStatusCode.BadRequest)
         }
     }
     get("/playlists/{id}/export") {
@@ -68,12 +70,12 @@ fun Route.playlistRoutes(
                 ?: return@get call.respond(HttpStatusCode.Unauthorized)
         val service = context.collection.playlists
         if (service == null) {
-            call.respondJson(ApiError("unavailable", "Playlist storage is not configured"), HttpStatusCode.ServiceUnavailable)
+            call.respondUnavailable("Playlist storage is not configured")
             return@get
         }
         val playlistId = call.parameters["id"]?.toLongOrNull()
         if (playlistId == null || playlistId < 0) {
-            call.respondJson(ApiError("invalid_request", "Playlist ID must be a non-negative number"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("Playlist ID must be a non-negative number")
             return@get
         }
         val playlist = withContext(scanDispatcher) {
@@ -103,9 +105,9 @@ fun Route.playlistRoutes(
         val user = call.principal<LocalUserPrincipal>()
                 ?: return@get call.respond(HttpStatusCode.Unauthorized)
         val service = context.collection.playlists
-                ?: return@get call.respondJson(ApiError("unavailable", "Playlist storage is not configured"), HttpStatusCode.ServiceUnavailable)
+                ?: return@get call.respondUnavailable("Playlist storage is not configured")
         val playlistId = call.parameters["id"]?.toLongOrNull()?.takeIf { it >= 0 }
-                ?: return@get call.respondJson(ApiError("invalid_request", "Playlist ID must be non-negative"), HttpStatusCode.BadRequest)
+                ?: return@get call.respondInvalidRequest("Playlist ID must be non-negative")
         val readers = withContext(scanDispatcher) { service.readers(user.id, playlistId) }
         if (readers == null) call.respond(HttpStatusCode.NotFound) else call.respondJson(
             PlaylistReadersResponse(
@@ -117,9 +119,9 @@ fun Route.playlistRoutes(
         val user = call.principal<LocalUserPrincipal>()
                 ?: return@put call.respond(HttpStatusCode.Unauthorized)
         val service = context.collection.playlists
-                ?: return@put call.respondJson(ApiError("unavailable", "Playlist storage is not configured"), HttpStatusCode.ServiceUnavailable)
+                ?: return@put call.respondUnavailable("Playlist storage is not configured")
         val playlistId = call.parameters["id"]?.toLongOrNull()?.takeIf { it >= 0 }
-                ?: return@put call.respondJson(ApiError("invalid_request", "Playlist ID must be non-negative"), HttpStatusCode.BadRequest)
+                ?: return@put call.respondInvalidRequest("Playlist ID must be non-negative")
         val request = call.receiveJsonRequest<SetPlaylistReadersRequest>("Expected userIds") ?: return@put
         try {
             val readers = withContext(scanDispatcher) { service.setReaders(user.id, playlistId, request.userIds) }
@@ -129,7 +131,7 @@ fun Route.playlistRoutes(
                 )
             )
         } catch (_: IllegalArgumentException) {
-            call.respondJson(ApiError("invalid_readers", "Reader account IDs are invalid"), HttpStatusCode.BadRequest)
+            call.respondError("invalid_readers", "Reader account IDs are invalid", HttpStatusCode.BadRequest)
         }
     }
     get("/playlists/{id}") {
@@ -137,12 +139,12 @@ fun Route.playlistRoutes(
                 ?: return@get call.respond(HttpStatusCode.Unauthorized)
         val service = context.collection.playlists
         if (service == null) {
-            call.respondJson(ApiError("unavailable", "Playlist storage is not configured"), HttpStatusCode.ServiceUnavailable)
+            call.respondUnavailable("Playlist storage is not configured")
             return@get
         }
         val playlistId = call.parameters["id"]?.toLongOrNull()
         if (playlistId == null || playlistId < 0) {
-            call.respondJson(ApiError("invalid_request", "Playlist ID must be a non-negative number"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("Playlist ID must be a non-negative number")
             return@get
         }
         val playlist = withContext(scanDispatcher) {
@@ -155,12 +157,12 @@ fun Route.playlistRoutes(
                 ?: return@put call.respond(HttpStatusCode.Unauthorized)
         val playlistId = call.parameters["id"]?.toLongOrNull()
         if (playlistId == null || playlistId < 0) {
-            call.respondJson(ApiError("invalid_request", "Playlist ID must be a non-negative number"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("Playlist ID must be a non-negative number")
             return@put
         }
         val service = context.collection.playlists
         if (service == null) {
-            call.respondJson(ApiError("unavailable", "Playlist storage is not configured"), HttpStatusCode.ServiceUnavailable)
+            call.respondUnavailable("Playlist storage is not configured")
             return@put
         }
         val request = call.receiveJsonRequest<SavePlaylistRequest>("Expected name and trackIds") ?: return@put
@@ -173,7 +175,7 @@ fun Route.playlistRoutes(
             }
             if (playlist == null) call.respond(HttpStatusCode.NotFound) else call.respondJson(playlist.toResponse())
         } catch (_: IllegalArgumentException) {
-            call.respondJson(ApiError("invalid_playlist", "Playlist name or track IDs are invalid"), HttpStatusCode.BadRequest)
+            call.respondError("invalid_playlist", "Playlist name or track IDs are invalid", HttpStatusCode.BadRequest)
         }
     }
     delete("/playlists/{id}") {
@@ -181,12 +183,12 @@ fun Route.playlistRoutes(
                 ?: return@delete call.respond(HttpStatusCode.Unauthorized)
         val service = context.collection.playlists
         if (service == null) {
-            call.respondJson(ApiError("unavailable", "Playlist storage is not configured"), HttpStatusCode.ServiceUnavailable)
+            call.respondUnavailable("Playlist storage is not configured")
             return@delete
         }
         val playlistId = call.parameters["id"]?.toLongOrNull()
         if (playlistId == null || playlistId < 0) {
-            call.respondJson(ApiError("invalid_request", "Playlist ID must be a non-negative number"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("Playlist ID must be a non-negative number")
             return@delete
         }
         val deleted = withContext(scanDispatcher) { service.delete(user.id, playlistId) }

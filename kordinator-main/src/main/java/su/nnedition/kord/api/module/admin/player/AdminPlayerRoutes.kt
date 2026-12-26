@@ -12,7 +12,10 @@ import su.nnedition.kord.domain.PlayerTechnology
 import su.nnedition.kord.domain.TranscodeScheme
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.ApiContext
-import su.nnedition.kord.api.error.ApiError
+import su.nnedition.kord.api.error.respondError
+import su.nnedition.kord.api.error.respondForbidden
+import su.nnedition.kord.api.error.respondInvalidRequest
+import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.module.admin.settings.AdminPlayersResponse
 import su.nnedition.kord.api.module.admin.settings.AdminTranscodingOption
 import su.nnedition.kord.api.module.admin.settings.UpdatePlayerSettingsRequest
@@ -26,13 +29,13 @@ fun Route.adminPlayerRoutes(
     get("/admin/players") {
         val actor = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") {
-            call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
+            call.respondForbidden("Administrator role required")
             return@get
         }
         val players = context.playback.players
-            ?: return@get call.respondJson(ApiError("unavailable", "Player settings are not configured"), HttpStatusCode.ServiceUnavailable)
+            ?: return@get call.respondUnavailable("Player settings are not configured")
         val transcoding = context.playback.transcoding
-            ?: return@get call.respondJson(ApiError("unavailable", "Transcoding settings are not configured"), HttpStatusCode.ServiceUnavailable)
+            ?: return@get call.respondUnavailable("Transcoding settings are not configured")
         call.respondJson(AdminPlayersResponse(
                 items = players.getAllPlayers().map { it.toAdminPlayerResponse(transcoding) },
                 transcoding = transcoding.allTranscodings.map {
@@ -45,29 +48,29 @@ fun Route.adminPlayerRoutes(
     put("/admin/players/{id}") {
         val actor = call.principal<LocalUserPrincipal>() ?: return@put call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") {
-            call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
+            call.respondForbidden("Administrator role required")
             return@put
         }
         val players = context.playback.players
-            ?: return@put call.respondJson(ApiError("unavailable", "Player settings are not configured"), HttpStatusCode.ServiceUnavailable)
+            ?: return@put call.respondUnavailable("Player settings are not configured")
         val transcoding = context.playback.transcoding
-            ?: return@put call.respondJson(ApiError("unavailable", "Transcoding settings are not configured"), HttpStatusCode.ServiceUnavailable)
+            ?: return@put call.respondUnavailable("Transcoding settings are not configured")
         val id = call.parameters["id"]?.toIntOrNull()?.takeIf { it > 0 }
-            ?: return@put call.respondJson(ApiError("invalid_request", "Player ID must be a positive number"), HttpStatusCode.BadRequest)
+            ?: return@put call.respondInvalidRequest("Player ID must be a positive number")
         val player = players.getPlayerById(id)
-            ?: return@put call.respondJson(ApiError("player_not_found", "Player does not exist"), HttpStatusCode.NotFound)
+            ?: return@put call.respondError("player_not_found", "Player does not exist", HttpStatusCode.NotFound)
         val request = call.receiveJsonRequest<UpdatePlayerSettingsRequest>("Expected a complete player settings object") ?: return@put
         val technology = try { PlayerTechnology.valueOf(request.technology) } catch (_: IllegalArgumentException) {
-            call.respondJson(ApiError("invalid_player", "Unknown player technology"), HttpStatusCode.BadRequest)
+            call.respondError("invalid_player", "Unknown player technology", HttpStatusCode.BadRequest)
             return@put
         }
         val scheme = try { TranscodeScheme.valueOf(request.transcodeScheme) } catch (_: IllegalArgumentException) {
-            call.respondJson(ApiError("invalid_player", "Unknown transcoding scheme"), HttpStatusCode.BadRequest)
+            call.respondError("invalid_player", "Unknown transcoding scheme", HttpStatusCode.BadRequest)
             return@put
         }
         val availableIds = transcoding.allTranscodings.map { it.id }.toSet()
         if (request.transcodingIds.distinct().size != request.transcodingIds.size || !availableIds.containsAll(request.transcodingIds)) {
-            call.respondJson(ApiError("invalid_player", "Transcoding profile IDs must be unique and exist"), HttpStatusCode.BadRequest)
+            call.respondError("invalid_player", "Transcoding profile IDs must be unique and exist", HttpStatusCode.BadRequest)
             return@put
         }
         val normalizedName = request.name.trim().ifEmpty { null }
@@ -84,17 +87,17 @@ fun Route.adminPlayerRoutes(
     post("/admin/players/{id}/clone") {
         val actor = call.principal<LocalUserPrincipal>() ?: return@post call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") {
-            call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
+            call.respondForbidden("Administrator role required")
             return@post
         }
         val players = context.playback.players
-            ?: return@post call.respondJson(ApiError("unavailable", "Player settings are not configured"), HttpStatusCode.ServiceUnavailable)
+            ?: return@post call.respondUnavailable("Player settings are not configured")
         val transcoding = context.playback.transcoding
-            ?: return@post call.respondJson(ApiError("unavailable", "Transcoding settings are not configured"), HttpStatusCode.ServiceUnavailable)
+            ?: return@post call.respondUnavailable("Transcoding settings are not configured")
         val id = call.parameters["id"]?.toIntOrNull()?.takeIf { it > 0 }
-            ?: return@post call.respondJson(ApiError("invalid_request", "Player ID must be a positive number"), HttpStatusCode.BadRequest)
+            ?: return@post call.respondInvalidRequest("Player ID must be a positive number")
         if (players.getPlayerById(id) == null) {
-            call.respondJson(ApiError("player_not_found", "Player does not exist"), HttpStatusCode.NotFound)
+            call.respondError("player_not_found", "Player does not exist", HttpStatusCode.NotFound)
             return@post
         }
         call.respondJson(players.clonePlayer(id).toAdminPlayerResponse(transcoding), HttpStatusCode.Created)
@@ -102,15 +105,15 @@ fun Route.adminPlayerRoutes(
     delete("/admin/players/{id}") {
         val actor = call.principal<LocalUserPrincipal>() ?: return@delete call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") {
-            call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
+            call.respondForbidden("Administrator role required")
             return@delete
         }
         val players = context.playback.players
-            ?: return@delete call.respondJson(ApiError("unavailable", "Player settings are not configured"), HttpStatusCode.ServiceUnavailable)
+            ?: return@delete call.respondUnavailable("Player settings are not configured")
         val id = call.parameters["id"]?.toIntOrNull()?.takeIf { it > 0 }
-            ?: return@delete call.respondJson(ApiError("invalid_request", "Player ID must be a positive number"), HttpStatusCode.BadRequest)
+            ?: return@delete call.respondInvalidRequest("Player ID must be a positive number")
         if (players.getPlayerById(id) == null) {
-            call.respondJson(ApiError("player_not_found", "Player does not exist"), HttpStatusCode.NotFound)
+            call.respondError("player_not_found", "Player does not exist", HttpStatusCode.NotFound)
             return@delete
         }
         players.removePlayerById(id)

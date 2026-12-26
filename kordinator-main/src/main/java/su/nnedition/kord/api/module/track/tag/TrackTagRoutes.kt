@@ -19,7 +19,9 @@ import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.TagEditService
 import su.nnedition.kord.service.TrackTagUpdate
-import su.nnedition.kord.api.error.ApiError
+import su.nnedition.kord.api.error.respondError
+import su.nnedition.kord.api.error.respondForbidden
+import su.nnedition.kord.api.error.respondInvalidRequest
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.recordAdminChange
@@ -37,25 +39,25 @@ fun Route.trackTagRoutes(
         val user = call.principal<LocalUserPrincipal>()
             ?: return call.respond(HttpStatusCode.Unauthorized)
         if (user.role != "ADMIN") {
-            call.respondJson(ApiError("forbidden", "Only administrators can edit track tags"), HttpStatusCode.Forbidden)
+            call.respondForbidden("Only administrators can edit track tags")
             return
         }
         val id = call.parameters["id"]?.toIntOrNull()
         if (id == null || id < 0) {
-            call.respondJson(ApiError("invalid_request", "Track ID must be a non-negative number"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("Track ID must be a non-negative number")
             return
         }
         val file = withContext(Dispatchers.IO) { mediaFiles.getMediaFile(id) }
             ?: return call.respond(HttpStatusCode.NotFound)
         if (!file.isFile) {
-            call.respondJson(ApiError("invalid_track", "Tags can only be edited on files"), HttpStatusCode.BadRequest)
+            call.respondError("invalid_track", "Tags can only be edited on files", HttpStatusCode.BadRequest)
             return
         }
         val body = call.receiveJsonRequest<JsonObject>("Expected a JSON object") ?: return
         val request = try {
             json.decodeFromJsonElement<EditTrackTagsRequest>(body)
         } catch (_: Exception) {
-            call.respondJson(ApiError("invalid_request", "Invalid track tags"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("Invalid track tags")
             return
         }
         val hasDate = body.containsKey("releaseDate")
@@ -67,7 +69,7 @@ fun Route.trackTagRoutes(
                 ((body["year"]?.jsonPrimitive?.isString != false || body["year"]?.jsonPrimitive?.longOrNull == null) || request.year !in 1..9999) ||
             request.track != null && request.track < 0
         ) {
-            call.respondJson(ApiError("invalid_request", "Invalid releaseDate, year, or track number; supply only one date field"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("Invalid releaseDate, year, or track number; supply only one date field")
             return
         }
         val folderIds = withContext(Dispatchers.IO) {
@@ -105,7 +107,7 @@ fun Route.trackTagRoutes(
                     result = su.nnedition.kord.audit.AuditResult.FAILURE,
                 )
             }
-            call.respondJson(ApiError("tag_edit_failed", result), HttpStatusCode.UnprocessableEntity)
+            call.respondError("tag_edit_failed", result, HttpStatusCode.UnprocessableEntity)
         }
     }
 

@@ -23,7 +23,8 @@ import su.nnedition.kord.service.library.scan.LibraryScanService
 import su.nnedition.kord.service.UserPlaylistService
 import su.nnedition.kord.domain.sharing.ShareRecord
 import su.nnedition.kord.domain.catalog.CatalogTrack
-import su.nnedition.kord.api.error.ApiError
+import su.nnedition.kord.api.error.respondInvalidRequest
+import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.module.admin.status.NowPlayingResponse
 import su.nnedition.kord.api.module.admin.status.TransferSampleResponse
 import su.nnedition.kord.api.module.admin.status.TransferStatisticsResponse
@@ -131,12 +132,12 @@ internal suspend fun respondTrackArtwork(
     head: Boolean,
 ) {
     if (catalog == null || scan == null) {
-        call.respondJson(ApiError("unavailable", "Track artwork is not configured"), HttpStatusCode.ServiceUnavailable)
+        call.respondUnavailable("Track artwork is not configured")
         return
     }
     val trackId = call.parameters["id"]?.toLongOrNull()?.takeIf { it >= 0 }
     if (trackId == null) {
-        call.respondJson(ApiError("invalid_request", "Track ID must be a non-negative number"), HttpStatusCode.BadRequest)
+        call.respondInvalidRequest("Track ID must be a non-negative number")
         return
     }
     val track = withContext(scanDispatcher) { catalog.track(trackId, call.catalogLibraryScope()) }
@@ -154,12 +155,12 @@ internal suspend fun respondCatalogEntityArtwork(
     head: Boolean,
 ) {
     if (catalog == null || scan == null) {
-        call.respondJson(ApiError("unavailable", "Catalog artwork is not configured"), HttpStatusCode.ServiceUnavailable)
+        call.respondUnavailable("Catalog artwork is not configured")
         return
     }
     val selector = call.parameters["id"]?.decodeKordinatorCatalogId()
     if (selector == null) {
-        call.respondJson(ApiError("invalid_request", "Catalog ID is invalid"), HttpStatusCode.BadRequest)
+        call.respondInvalidRequest("Catalog ID is invalid")
         return
     }
     val tracks = withContext(scanDispatcher) {
@@ -188,16 +189,16 @@ internal suspend fun respondPlaylistArtwork(
     val actor = call.principal<LocalUserPrincipal>()
         ?: return call.respond(HttpStatusCode.Unauthorized)
     val id = call.parameters["id"]?.toLongOrNull()?.takeIf { it >= 0 }
-        ?: return call.respondJson(ApiError("invalid_request", "Playlist ID must be a non-negative number"), HttpStatusCode.BadRequest)
+        ?: return call.respondInvalidRequest("Playlist ID must be a non-negative number")
     if (playlists == null) {
-        call.respondJson(ApiError("unavailable", "Playlist storage is not configured"), HttpStatusCode.ServiceUnavailable)
+        call.respondUnavailable("Playlist storage is not configured")
         return
     }
     val playlist = withContext(scanDispatcher) { playlists.get(actor.id, id, actor.catalogLibraryScope()) }
         ?: return call.respond(HttpStatusCode.NotFound)
     val track = playlist.tracks.firstOrNull() ?: return call.respond(HttpStatusCode.NotFound)
     if (scan == null) {
-        call.respondJson(ApiError("unavailable", "Library artwork is not configured"), HttpStatusCode.ServiceUnavailable)
+        call.respondUnavailable("Library artwork is not configured")
         return
     }
     val artwork = withContext(scanDispatcher) { scan.artwork(track.libraryId, track.relativePath) }

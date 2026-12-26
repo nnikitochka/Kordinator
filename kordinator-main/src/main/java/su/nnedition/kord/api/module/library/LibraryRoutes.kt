@@ -12,7 +12,7 @@ import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
-import su.nnedition.kord.api.error.ApiError
+import su.nnedition.kord.api.error.respondErrorJson
 
 fun Route.libraryRoutes(
     mediaFileService: MediaFileService,
@@ -29,11 +29,7 @@ fun Route.libraryRoutes(
     fun positiveId(value: String?): Int? = value?.toIntOrNull()?.takeIf { it > 0 }
 
     suspend fun invalidRequest(call: ApplicationCall, json: Json, message: String) {
-        call.respondText(
-            json.encodeToString(ApiError("invalid_request", message)),
-            ContentType.Application.Json,
-            HttpStatusCode.BadRequest,
-        )
+        call.respondErrorJson("invalid_request", message, HttpStatusCode.BadRequest, json)
     }
 
     fun MediaFile.toKordinatorEntry() = KordinatorLibraryEntry(

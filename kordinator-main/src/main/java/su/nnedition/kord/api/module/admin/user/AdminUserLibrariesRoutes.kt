@@ -9,7 +9,9 @@ import io.ktor.server.routing.put
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.ApiContext
-import su.nnedition.kord.api.error.ApiError
+import su.nnedition.kord.api.error.respondError
+import su.nnedition.kord.api.error.respondForbidden
+import su.nnedition.kord.api.error.respondInvalidRequest
 import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
@@ -23,28 +25,28 @@ fun Route.adminUserLibrariesRoutes(
         val actor = call.principal<LocalUserPrincipal>()
             ?: return@get call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") {
-            call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
+            call.respondForbidden("Administrator role required")
             return@get
         }
         val targetId = call.parameters["id"]?.toLongOrNull()
         if (targetId == null) {
-            call.respondJson(ApiError("invalid_request", "User ID must be a number"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("User ID must be a number")
             return@get
         }
         val libraries = withContext(authDispatcher) { authService.allowedLibraries(targetId) }
-        if (libraries == null) call.respondJson(ApiError("user_not_found", "User does not exist"), HttpStatusCode.NotFound)
+        if (libraries == null) call.respondError("user_not_found", "User does not exist", HttpStatusCode.NotFound)
         else call.respondJson(libraries.sorted())
     }
     put("/admin/users/{id}/libraries") {
         val actor = call.principal<LocalUserPrincipal>()
             ?: return@put call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") {
-            call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
+            call.respondForbidden("Administrator role required")
             return@put
         }
         val targetId = call.parameters["id"]?.toLongOrNull()
         if (targetId == null) {
-            call.respondJson(ApiError("invalid_request", "User ID must be a number"), HttpStatusCode.BadRequest)
+            call.respondInvalidRequest("User ID must be a number")
             return@put
         }
         val request = call.receiveJsonRequest<SetUserLibrariesRequest>("Expected a libraryIds array") ?: return@put
@@ -53,7 +55,7 @@ fun Route.adminUserLibrariesRoutes(
             .mapNotNull { it.id?.toLong() }.toSet()
         }.orEmpty()
         if (!validLibraryIds.containsAll(request.libraryIds)) {
-            call.respondJson(ApiError("invalid_library", "One or more libraries do not exist"), HttpStatusCode.BadRequest)
+            call.respondError("invalid_library", "One or more libraries do not exist", HttpStatusCode.BadRequest)
             return@put
         }
         val previousLibraries = withContext(authDispatcher) { authService.allowedLibraries(targetId) }
@@ -66,7 +68,7 @@ fun Route.adminUserLibrariesRoutes(
             }
             call.respond(HttpStatusCode.NoContent)
         } else {
-            call.respondJson(ApiError("user_not_found", "User does not exist"), HttpStatusCode.NotFound)
+            call.respondError("user_not_found", "User does not exist", HttpStatusCode.NotFound)
         }
     }
 }

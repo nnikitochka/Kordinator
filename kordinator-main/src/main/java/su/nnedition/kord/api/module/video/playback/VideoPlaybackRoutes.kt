@@ -19,7 +19,7 @@ import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.VideoPlaybackSessionService
 import su.nnedition.kord.service.UserTransferStatisticsService
 import su.nnedition.kord.domain.user.TransferKind
-import su.nnedition.kord.api.error.ApiError
+import su.nnedition.kord.api.error.respondInvalidRequest
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
 
@@ -40,11 +40,7 @@ fun Route.videoPlaybackRoutes(
         post {
             val user = call.principal<LocalUserPrincipal>() ?: return@post call.respond(HttpStatusCode.Unauthorized)
             val id = call.parameters["videoId"]?.toIntOrNull()?.takeIf { it >= 0 }
-                ?: return@post call.respondJson(
-                ApiError(
-                    "invalid_request",
-                    "Video ID must be a non-negative integer"
-                ), HttpStatusCode.BadRequest)
+                ?: return@post call.respondInvalidRequest("Video ID must be a non-negative integer")
             val file = withContext(Dispatchers.IO) { mediaFiles.getMediaFile(id) }
             if (!file.isAccessibleVideo(user)) return@post call.respond(HttpStatusCode.NotFound)
             val request = call.receiveJsonRequest<CreateVideoPlaybackRequest>("Expected video playback settings as JSON") ?: return@post
@@ -52,7 +48,7 @@ fun Route.videoPlaybackRoutes(
                 val session = playback.create(user.id, file!!, request.bitrateKbps, request.width, request.height, request.audioTrack)
                 call.respondJson(session, HttpStatusCode.Created)
             } catch (failure: IllegalArgumentException) {
-                call.respondJson(ApiError("invalid_request", failure.message ?: "Invalid playback settings"), HttpStatusCode.BadRequest)
+                call.respondInvalidRequest(failure.message ?: "Invalid playback settings")
             }
         }
         get("/{sessionId}/playlist.m3u8") {
@@ -71,11 +67,7 @@ fun Route.videoPlaybackRoutes(
             val id = call.parameters["videoId"]?.toIntOrNull() ?: return@get call.respond(HttpStatusCode.NotFound)
             val sessionId = call.parameters["sessionId"] ?: return@get call.respond(HttpStatusCode.NotFound)
             val index = call.parameters["index"]?.toIntOrNull()
-                ?: return@get call.respondJson(
-                ApiError(
-                    "invalid_request",
-                    "Segment index must be a non-negative integer"
-                ), HttpStatusCode.BadRequest)
+                ?: return@get call.respondInvalidRequest("Segment index must be a non-negative integer")
             val video = withContext(Dispatchers.IO) { mediaFiles.getMediaFile(id) }
             if (!video.isAccessibleVideo(user)) return@get call.respond(HttpStatusCode.NotFound)
             val session = playback.playlist(user.id, sessionId, user.libraryScope())
@@ -83,7 +75,7 @@ fun Route.videoPlaybackRoutes(
             val segment = try {
                 playback.segment(user.id, sessionId, index, user.libraryScope())
             } catch (failure: IllegalArgumentException) {
-                return@get call.respondJson(ApiError("invalid_request", failure.message ?: "Invalid segment"), HttpStatusCode.BadRequest)
+                return@get call.respondInvalidRequest(failure.message ?: "Invalid segment")
             } catch (_: java.util.concurrent.TimeoutException) {
                 return@get call.respond(HttpStatusCode.ServiceUnavailable)
             } ?: return@get call.respond(HttpStatusCode.NotFound)

@@ -12,7 +12,8 @@ import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.TrackBookmark
 import su.nnedition.kord.service.TrackBookmarkService
-import su.nnedition.kord.api.error.ApiError
+import su.nnedition.kord.api.error.respondInvalidRequest
+import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.catalogLibraryScope
 import su.nnedition.kord.api.support.respondJson
@@ -25,24 +26,18 @@ fun Route.bookmarkRoutes(
     accountDispatcher: CoroutineDispatcher,
 ) {
     get("/me/bookmarks") {
-        val bookmarkService = service ?: return@get call.respondJson(
-            ApiError("unavailable", "Bookmark storage is not configured"), HttpStatusCode.ServiceUnavailable,
-        )
+        val bookmarkService = service ?: return@get call.respondUnavailable("Bookmark storage is not configured")
         val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
         val items = withContext(databaseDispatcher) { bookmarkService.list(user.id, user.catalogLibraryScope()) }
         call.respondJson(BookmarkPage(items.map(TrackBookmark::toResponse), items.size))
     }
 
     put("/tracks/{id}/bookmark") {
-        val bookmarkService = service ?: return@put call.respondJson(
-            ApiError("unavailable", "Bookmark storage is not configured"), HttpStatusCode.ServiceUnavailable,
-        )
+        val bookmarkService = service ?: return@put call.respondUnavailable("Bookmark storage is not configured")
         val user = call.principal<LocalUserPrincipal>() ?: return@put call.respond(HttpStatusCode.Unauthorized)
         val trackId = call.parameters["id"]?.toLongOrNull()
         if (trackId == null || trackId < 0) {
-            return@put call.respondJson(
-                ApiError("invalid_request", "Track ID must be a non-negative number"), HttpStatusCode.BadRequest,
-            )
+            return@put call.respondInvalidRequest("Track ID must be a non-negative number")
         }
         val request = call.receiveJsonRequest<SetBookmarkRequest>("Expected non-negative positionMillis and optional comment") ?: return@put
         val saved = try {
@@ -50,23 +45,17 @@ fun Route.bookmarkRoutes(
                 bookmarkService.set(user.id, trackId, request.positionMillis, request.comment, user.catalogLibraryScope())
             }
         } catch (failure: IllegalArgumentException) {
-            return@put call.respondJson(
-                ApiError("invalid_request", failure.message ?: "Bookmark is invalid"), HttpStatusCode.BadRequest,
-            )
+            return@put call.respondInvalidRequest(failure.message ?: "Bookmark is invalid")
         }
         if (saved) call.respond(HttpStatusCode.NoContent) else call.respond(HttpStatusCode.NotFound)
     }
 
     delete("/tracks/{id}/bookmark") {
-        val bookmarkService = service ?: return@delete call.respondJson(
-            ApiError("unavailable", "Bookmark storage is not configured"), HttpStatusCode.ServiceUnavailable,
-        )
+        val bookmarkService = service ?: return@delete call.respondUnavailable("Bookmark storage is not configured")
         val user = call.principal<LocalUserPrincipal>() ?: return@delete call.respond(HttpStatusCode.Unauthorized)
         val trackId = call.parameters["id"]?.toLongOrNull()
         if (trackId == null || trackId < 0) {
-            return@delete call.respondJson(
-                ApiError("invalid_request", "Track ID must be a non-negative number"), HttpStatusCode.BadRequest,
-            )
+            return@delete call.respondInvalidRequest("Track ID must be a non-negative number")
         }
         val deleted = withContext(accountDispatcher) { bookmarkService.delete(user.id, trackId) }
         if (deleted) call.respond(HttpStatusCode.NoContent) else call.respond(HttpStatusCode.NotFound)
