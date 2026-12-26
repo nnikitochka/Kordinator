@@ -15,6 +15,8 @@ import su.nnedition.kord.dao.user.AvatarMigrationDao
 import su.nnedition.kord.dao.user.FavoriteDao
 import su.nnedition.kord.dao.user.TrackNoteDao
 import su.nnedition.kord.dao.user.UserRatingDao
+import su.nnedition.kord.repository.user.TrackNoteRepository
+import su.nnedition.kord.repository.user.UserRatingRepository
 
 /** Привязывает серверные DAO к соответствующим пулам каталога и учётных записей после подготовки обеих схем. */
 class ServerPersistence internal constructor(catalog: PersistenceGraph, accounts: KordinatorDatabase) {
@@ -31,10 +33,10 @@ class ServerPersistence internal constructor(catalog: PersistenceGraph, accounts
     val favorites = FavoriteDao(accounts.dataSource)
     val savedQueue = SavedPlayQueueDao(accounts.dataSource)
     val bookmarks = MediaBookmarkDao(accounts.dataSource)
-    val notes = TrackNoteDao(accounts.dataSource)
+    val notes: TrackNoteRepository = TrackNoteDao(accounts.dataSource)
     val listening = ListeningDao(accounts.dataSource)
     val shares = CatalogShareDao(accounts.dataSource)
-    val ratings = UserRatingDao(accounts.dataSource)
+    val ratings: UserRatingRepository = UserRatingDao(accounts.dataSource)
     val scrobbling = ScrobblingSettingsDao(accounts.dataSource)
     val scans = LibraryScanDao(accounts.dataSource)
 }

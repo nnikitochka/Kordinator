@@ -151,6 +151,9 @@ dependencies {
     runtimeOnly("org.xerial:sqlite-jdbc:3.51.0.0")
 
     implementation(project(":kordinator-api"))
+    implementation(project(":kordinator-domain"))
+    implementation(project(":kordinator-repositories"))
+    implementation(project(":kordinator-persistence"))
 }
 
 sourceSets {

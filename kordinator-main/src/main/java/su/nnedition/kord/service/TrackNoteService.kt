@@ -1,11 +1,11 @@
 package su.nnedition.kord.service
 
-import su.nnedition.kord.dao.user.TrackNoteDao
+import su.nnedition.kord.repository.user.TrackNoteRepository
 import su.nnedition.kord.domain.user.TrackNote
 
 /** Хранит личные заметки к трекам для каждого аккаунта, не меняя медиафайлы и общие метаданные каталога. */
 class TrackNoteService(
-    private val notes: TrackNoteDao,
+    private val notes: TrackNoteRepository,
     private val mediaCatalog: MediaCatalogService,
 ) {
     fun get(userId: Long, trackId: Long): TrackNote? = notes.get(userId, trackId)

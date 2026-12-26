@@ -29,6 +29,8 @@ import su.nnedition.kord.dao.user.UserRatingDao
 import su.nnedition.kord.domain.catalog.CatalogTrack
 import su.nnedition.kord.domain.listening.ListeningIntervalEvent
 import su.nnedition.kord.domain.user.TransferKind
+import su.nnedition.kord.repository.user.TrackNoteRepository
+import su.nnedition.kord.repository.user.UserRatingRepository
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.service.listening.ListeningConflict
@@ -108,6 +110,46 @@ class AccountPersistenceTest {
         assertNull(notes.get(reader, track.id))
         assertFalse(notes.delete(owner, track.id, emptySet()))
         assertEquals("private", notes.get(owner, track.id)?.note)
+    }
+
+    @Test
+    fun jdbcRepositoryPortsPreserveUpdatesDeletesAndAccountIsolation() {
+        val notes: TrackNoteRepository = TrackNoteDao(source)
+        val ratings: UserRatingRepository = UserRatingDao(source)
+        val trackId = track.id + 1
+        val albumName = "Repository contract album"
+
+        assertTrue(notes.save(owner, trackId, "first"))
+        val createdAt = requireNotNull(notes.get(owner, trackId)).createdAt
+        assertTrue(notes.save(owner, trackId, "updated"))
+        assertEquals("updated", notes.get(owner, trackId)?.note)
+        assertEquals(createdAt, notes.get(owner, trackId)?.createdAt)
+        assertNull(notes.get(reader, trackId))
+        assertTrue(notes.save(reader, trackId, "reader"))
+        assertTrue(notes.delete(owner, trackId))
+        assertNull(notes.get(owner, trackId))
+        assertEquals("reader", notes.get(reader, trackId)?.note)
+        assertTrue(notes.delete(reader, trackId))
+
+        assertTrue(ratings.save(owner, trackId, 2))
+        assertTrue(ratings.save(owner, trackId, 4))
+        assertEquals(4, ratings.get(owner, trackId))
+        assertNull(ratings.get(reader, trackId))
+        assertTrue(ratings.save(reader, trackId, 5))
+        assertTrue(ratings.save(owner, trackId, null))
+        assertNull(ratings.get(owner, trackId))
+        assertEquals(5, ratings.get(reader, trackId))
+        assertTrue(ratings.save(reader, trackId, null))
+
+        assertTrue(ratings.saveAlbum(owner, track.libraryId, albumName, 1))
+        assertTrue(ratings.saveAlbum(owner, track.libraryId, albumName, 3))
+        assertEquals(3, ratings.getAlbum(owner, track.libraryId, albumName))
+        assertNull(ratings.getAlbum(reader, track.libraryId, albumName))
+        assertTrue(ratings.saveAlbum(reader, track.libraryId, albumName, 5))
+        assertTrue(ratings.saveAlbum(owner, track.libraryId, albumName, null))
+        assertNull(ratings.getAlbum(owner, track.libraryId, albumName))
+        assertEquals(5, ratings.getAlbum(reader, track.libraryId, albumName))
+        assertTrue(ratings.saveAlbum(reader, track.libraryId, albumName, null))
     }
 
     @Test

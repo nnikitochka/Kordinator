@@ -4,9 +4,10 @@ import java.sql.Timestamp
 import java.time.Instant
 import javax.sql.DataSource
 import su.nnedition.kord.domain.user.TrackNote
+import su.nnedition.kord.repository.user.TrackNoteRepository
 
-class TrackNoteDao(private val dataSource: DataSource) {
-    fun get(userId: Long, trackId: Long): TrackNote? = dataSource.connection.use { connection ->
+class TrackNoteDao(private val dataSource: DataSource) : TrackNoteRepository {
+    override fun get(userId: Long, trackId: Long): TrackNote? = dataSource.connection.use { connection ->
         connection.prepareStatement(
             "SELECT note, created_at, updated_at FROM user_track_note WHERE user_id = ? AND track_id = ?",
         ).use { statement ->
@@ -27,7 +28,7 @@ class TrackNoteDao(private val dataSource: DataSource) {
         }
     }
 
-    fun save(userId: Long, trackId: Long, normalized: String): Boolean {
+    override fun save(userId: Long, trackId: Long, normalized: String): Boolean {
         val now = Timestamp.from(Instant.now())
         return dataSource.connection.use { connection ->
             val updated = connection.prepareStatement(
@@ -55,7 +56,7 @@ class TrackNoteDao(private val dataSource: DataSource) {
         }
     }
 
-    fun delete(userId: Long, trackId: Long): Boolean {
+    override fun delete(userId: Long, trackId: Long): Boolean {
         return dataSource.connection.use { connection ->
             connection.prepareStatement("DELETE FROM user_track_note WHERE user_id = ? AND track_id = ?").use { statement ->
                 statement.setLong(1, userId)

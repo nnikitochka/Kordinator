@@ -3,9 +3,10 @@ package su.nnedition.kord.dao.user
 import java.sql.Timestamp
 import java.time.Instant
 import javax.sql.DataSource
+import su.nnedition.kord.repository.user.UserRatingRepository
 
-class UserRatingDao(private val dataSource: DataSource) {
-    fun get(userId: Long, trackId: Long): Int? = dataSource.connection.use { connection ->
+class UserRatingDao(private val dataSource: DataSource) : UserRatingRepository {
+    override fun get(userId: Long, trackId: Long): Int? = dataSource.connection.use { connection ->
         connection.prepareStatement("SELECT rating FROM track_rating WHERE user_id = ? AND track_id = ?").use { statement ->
             statement.setLong(1, userId)
             statement.setLong(2, trackId)
@@ -13,7 +14,7 @@ class UserRatingDao(private val dataSource: DataSource) {
         }
     }
 
-    fun save(userId: Long, trackId: Long, rating: Int?): Boolean {
+    override fun save(userId: Long, trackId: Long, rating: Int?): Boolean {
         return dataSource.connection.use { connection ->
             if (rating == null) {
                 connection.prepareStatement("DELETE FROM track_rating WHERE user_id = ? AND track_id = ?").use { statement ->
@@ -47,7 +48,7 @@ class UserRatingDao(private val dataSource: DataSource) {
         }
     }
 
-    fun getAlbum(userId: Long, libraryId: Long, albumName: String): Int? = dataSource.connection.use { connection ->
+    override fun getAlbum(userId: Long, libraryId: Long, albumName: String): Int? = dataSource.connection.use { connection ->
         connection.prepareStatement(
             "SELECT rating FROM album_rating WHERE user_id = ? AND library_id = ? AND album_name = ?",
         ).use { statement ->
@@ -58,7 +59,7 @@ class UserRatingDao(private val dataSource: DataSource) {
         }
     }
 
-    fun saveAlbum(userId: Long, libraryId: Long, albumName: String, rating: Int?): Boolean {
+    override fun saveAlbum(userId: Long, libraryId: Long, albumName: String, rating: Int?): Boolean {
         return dataSource.connection.use { connection ->
             if (rating == null) {
                 connection.prepareStatement(

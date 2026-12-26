@@ -1,10 +1,10 @@
 package su.nnedition.kord.service
 
-import su.nnedition.kord.dao.user.UserRatingDao
+import su.nnedition.kord.repository.user.UserRatingRepository
 
 /** Хранит пользовательскую оценку трека каталога от 1 до 5; нулевая оценка удаляет её. */
 class UserRatingService(
-    private val ratings: UserRatingDao,
+    private val ratings: UserRatingRepository,
     private val mediaCatalog: MediaCatalogService,
 ) {
     fun get(userId: Long, trackId: Long): Int? = ratings.get(userId, trackId)

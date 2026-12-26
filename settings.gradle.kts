@@ -10,3 +10,6 @@ rootProject.name = "kordinator"
 include(":kordinator-main")
 
 include("kordinator-api")
+include(":kordinator-domain")
+include(":kordinator-repositories")
+include(":kordinator-persistence")
