@@ -15,7 +15,6 @@ import su.nnedition.kord.api.support.decodeKordinatorCatalogId
 import su.nnedition.kord.api.support.kordinatorCatalogId
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.toResponse
-import su.nnedition.kord.domain.catalog.summarizeAlbum
 
 fun Route.artistRoutes(
     context: ApiContext
@@ -104,27 +103,15 @@ fun Route.artistRoutes(
             call.respond(HttpStatusCode.NotFound)
             return@get
         }
-        val tracks = withContext(scanDispatcher) {
-            service.tracksForArtist(selector.first, selector.second, accessibleLibraries)
-        }
-        val ownedTracks = withContext(scanDispatcher) {
-            service.tracksForAlbumOwner(selector.first, selector.second, accessibleLibraries)
-        }
-        if (tracks.isEmpty() && ownedTracks.isEmpty()) {
-            call.respond(HttpStatusCode.NotFound)
-            return@get
-        }
-        val albums = ownedTracks.asSequence()
-            .mapNotNull { track -> track.album?.takeIf(String::isNotBlank)?.let { it to track } }
-            .groupBy({ it.first }, { it.second })
-            .map { (name, albumTracks) -> summarizeAlbum(selector.first, name, albumTracks).toResponse() }
-            .sortedBy { it.name.lowercase() }
-
+        val details = withContext(scanDispatcher) {
+            service.artistDetails(selector.first, selector.second, accessibleLibraries)
+        } ?: return@get call.respond(HttpStatusCode.NotFound)
+        val albums = details.albums().map { it.toResponse() }
         call.respondJson(
             ArtistDetailsResponse(
                 kordinatorCatalogId(selector.first, selector.second),
                 selector.second,
-                tracks.map { it.toResponse() },
+                details.tracks.map { it.toResponse() },
                 albums.size,
                 albums,
             )

@@ -6,7 +6,6 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.api.ApiContext
-import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.error.respondInvalidRequest
 import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.scanDispatcher
@@ -15,7 +14,6 @@ import su.nnedition.kord.api.support.decodeKordinatorCatalogId
 import su.nnedition.kord.api.support.kordinatorCatalogId
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.toResponse
-import su.nnedition.kord.domain.catalog.summarizeAlbum
 import java.time.LocalDate
 import java.time.ZoneOffset
 
@@ -93,14 +91,10 @@ fun Route.albumRoutes(
             call.respond(HttpStatusCode.NotFound)
             return@get
         }
-        val tracks = withContext(scanDispatcher) {
-            service.tracksForAlbum(selector.first, selector.second, accessibleLibraries)
-        }
-        if (tracks.isEmpty()) {
-            call.respond(HttpStatusCode.NotFound)
-            return@get
-        }
-        val album = summarizeAlbum(selector.first, selector.second, tracks)
+        val details = withContext(scanDispatcher) {
+            service.albumDetails(selector.first, selector.second, accessibleLibraries)
+        } ?: return@get call.respond(HttpStatusCode.NotFound)
+        val (album, tracks) = details
         call.respondJson(
             AlbumDetailsResponse(
                 kordinatorCatalogId(album.libraryId, album.name), album.name,

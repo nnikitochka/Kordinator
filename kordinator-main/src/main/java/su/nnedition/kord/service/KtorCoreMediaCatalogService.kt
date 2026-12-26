@@ -2,6 +2,8 @@ package su.nnedition.kord.service
 
 import java.time.LocalDate
 import javax.sql.DataSource
+import su.nnedition.kord.domain.catalog.CatalogArtistDetails
+import su.nnedition.kord.domain.catalog.CatalogAlbumDetails
 import su.nnedition.kord.domain.catalog.CatalogGenre
 import su.nnedition.kord.dao.catalog.AlbumQueries
 import su.nnedition.kord.dao.catalog.ArtistQueries
@@ -61,22 +63,23 @@ class KtorCoreMediaCatalogService(
     fun tracksForAlbumOwner(libraryId: Long, artist: String, accessibleLibraryIds: Set<Long>? = null): List<CatalogTrack> =
         trackQueries.tracksForAlbumOwner(libraryId, artist, accessibleLibraryIds)
 
-    fun album(libraryId: Long, name: String, accessibleLibraryIds: Set<Long>? = null): CatalogAlbum? {
+    fun album(libraryId: Long, name: String, accessibleLibraryIds: Set<Long>? = null): CatalogAlbum? =
+        albumDetails(libraryId, name, accessibleLibraryIds)?.album
+
+    fun albumDetails(libraryId: Long, name: String, accessibleLibraryIds: Set<Long>? = null): CatalogAlbumDetails? {
         val tracks = tracksForAlbum(libraryId, name, accessibleLibraryIds)
         if (tracks.isEmpty()) return null
-        return summarizeAlbum(libraryId, name, tracks)
+        return CatalogAlbumDetails(summarizeAlbum(libraryId, name, tracks), tracks)
     }
 
-    fun artist(libraryId: Long, name: String, accessibleLibraryIds: Set<Long>? = null): CatalogArtist? {
+    fun artist(libraryId: Long, name: String, accessibleLibraryIds: Set<Long>? = null): CatalogArtist? =
+        artistDetails(libraryId, name, accessibleLibraryIds)?.summary()
+
+    fun artistDetails(libraryId: Long, name: String, accessibleLibraryIds: Set<Long>? = null): CatalogArtistDetails? {
         val performerTracks = tracksForArtist(libraryId, name, accessibleLibraryIds)
         val ownedTracks = tracksForAlbumOwner(libraryId, name, accessibleLibraryIds)
         if (performerTracks.isEmpty() && ownedTracks.isEmpty()) return null
-        return CatalogArtist(
-            libraryId,
-            name,
-            ownedTracks.mapNotNull { it.album?.takeIf(String::isNotBlank) }.distinct().size.toLong(),
-            performerTracks.size.toLong(),
-        )
+        return CatalogArtistDetails(libraryId, name, performerTracks, ownedTracks)
     }
 
     fun albums(
