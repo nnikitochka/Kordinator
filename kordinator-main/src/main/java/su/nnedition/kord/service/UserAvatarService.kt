@@ -10,11 +10,11 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import javax.imageio.ImageIO
 import org.slf4j.LoggerFactory
-import su.nnedition.kord.dao.user.AvatarMigrationDao
+import su.nnedition.kord.repository.user.AvatarMigrationRepository
 
 /** Хранит нормализованный аватар ограниченного размера для каждого локального аккаунта вне прежней базы настроек. */
 class UserAvatarService(private val directory: Path) {
-    fun migrateLegacyAvatars(migrations: AvatarMigrationDao, legacyAvatarRoot: Path) {
+    fun migrateLegacyAvatars(migrations: AvatarMigrationRepository, legacyAvatarRoot: Path) {
         migrations.migrate("legacy-custom-avatars-1") { accounts, legacyAvatars ->
             var pendingAccountMatch = false
             val avatarRoot = legacyAvatarRoot.toAbsolutePath().normalize()

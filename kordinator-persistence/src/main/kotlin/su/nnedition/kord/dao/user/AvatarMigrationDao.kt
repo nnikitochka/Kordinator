@@ -5,12 +5,14 @@ import java.sql.Timestamp
 import java.time.Instant
 import javax.sql.DataSource
 import su.nnedition.kord.dao.writeTransaction
+import su.nnedition.kord.domain.user.LegacyAvatar
+import su.nnedition.kord.repository.user.AvatarMigrationRepository
 
 class AvatarMigrationDao(
     private val coreDataSource: DataSource,
     private val accountDataSource: DataSource,
-) {
-    internal fun migrate(migrationId: String, apply: (Map<String, Long>, List<LegacyAvatar>) -> Boolean) {
+) : AvatarMigrationRepository {
+    override fun migrate(migrationId: String, apply: (Map<String, Long>, List<LegacyAvatar>) -> Boolean) {
         accountDataSource.writeTransaction { connection ->
             val completed = connection.prepareStatement(
                 "SELECT 1 FROM standalone_data_migration WHERE migration_id = ?",
@@ -53,10 +55,4 @@ class AvatarMigrationDao(
             statement.executeUpdate()
         }
     }
-
-    internal data class LegacyAvatar(
-        val username: String,
-        val name: String,
-        val mimeType: String,
-    )
 }
