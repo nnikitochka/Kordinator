@@ -40,7 +40,7 @@ class DocumentFactory {
     }
 
     private val fieldGenre = BiConsumer<Document, String?> { doc, value ->
-        if (!isEmpty(value)) fieldKey.accept(doc, FieldNames.GENRE, value)
+        if (!value.isNullOrEmpty()) fieldKey.accept(doc, FieldNames.GENRE, value)
     }
 
     private val fieldYear = Consumer3<Document, String, Int?> { doc, fieldName, value ->
