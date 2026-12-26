@@ -32,7 +32,9 @@ object Kordinator {
             val server = embeddedServer(Netty, host = host, port = port) {
                 configureApiRouting(api)
             }
-            lifecycle.registerShutdown("ktor-server") { server.stop(1_000, 5_000) }
+            lifecycle.registerShutdown("ktor-server") {
+                server.stop(1_000, 5_000)
+            }
             server.start(wait = true)
         } finally {
             if (!lifecycle.isShuttingDown()) lifecycle.shutdown()
