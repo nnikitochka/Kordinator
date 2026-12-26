@@ -1,18 +1,19 @@
 package su.nnedition.kord.service
 
-import su.nnedition.kord.dao.bookmark.MediaBookmarkDao
 import su.nnedition.kord.domain.MediaFile
+import su.nnedition.kord.domain.bookmark.BookmarkKind
+import su.nnedition.kord.repository.bookmark.MediaBookmarkRepository
 import su.nnedition.kord.service.media.MediaFileService
 
 /** Хранит позиции возобновления воспроизведения видео для каждого аккаунта в основном медиакаталоге. */
 class VideoBookmarkService(
-    dao: MediaBookmarkDao,
+    dao: MediaBookmarkRepository,
     private val mediaFiles: MediaFileService,
 ) {
-    private val bookmarks = dao.videos
+    private val bookmarks = dao
 
     fun list(userId: Long, accessibleLibraryIds: Set<Long>? = null): List<VideoBookmark> {
-        return bookmarks.list(userId).mapNotNull { row ->
+        return bookmarks.list(userId, BookmarkKind.VIDEO).mapNotNull { row ->
             val videoId = row.mediaId.toInt()
             if (accessibleVideo(videoId, accessibleLibraryIds) == null) null else {
                 VideoBookmark(videoId, row.positionMillis, row.comment, row.createdAt, row.updatedAt)
@@ -36,7 +37,7 @@ class VideoBookmarkService(
             return true
         }
 
-        bookmarks.save(userId, videoId.toLong(), positionMillis, comment)
+        bookmarks.save(userId, BookmarkKind.VIDEO, videoId.toLong(), positionMillis, comment)
         return true
     }
 
@@ -45,7 +46,7 @@ class VideoBookmarkService(
         return delete(userId, videoId)
     }
 
-    private fun delete(userId: Long, videoId: Int): Boolean = bookmarks.delete(userId, videoId.toLong())
+    private fun delete(userId: Long, videoId: Int): Boolean = bookmarks.delete(userId, BookmarkKind.VIDEO, videoId.toLong())
 
     private fun accessibleVideo(videoId: Int, accessibleLibraryIds: Set<Long>?): MediaFile? {
         if (videoId < 0) return null

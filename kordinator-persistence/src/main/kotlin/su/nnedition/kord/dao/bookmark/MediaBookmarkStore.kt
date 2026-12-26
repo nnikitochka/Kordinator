@@ -3,12 +3,13 @@ package su.nnedition.kord.dao.bookmark
 import java.sql.Timestamp
 import java.time.Instant
 import javax.sql.DataSource
+import su.nnedition.kord.domain.bookmark.BookmarkPosition
 
 internal class MediaBookmarkStore(
     private val dataSource: DataSource,
     private val mediaType: BookmarkMediaType,
 ) {
-    fun list(userId: Long): List<StoredBookmark> = dataSource.connection.use { connection ->
+    fun list(userId: Long): List<BookmarkPosition> = dataSource.connection.use { connection ->
         connection.prepareStatement(
             "SELECT ${mediaType.mediaIdColumn}, position_ms, comment, created_at, updated_at " +
                 "FROM ${mediaType.table} WHERE user_id = ? ORDER BY updated_at DESC, ${mediaType.mediaIdColumn}",
@@ -18,7 +19,7 @@ internal class MediaBookmarkStore(
                 buildList {
                     while (result.next()) {
                         add(
-                            StoredBookmark(
+                            BookmarkPosition(
                                 result.getLong(mediaType.mediaIdColumn),
                                 result.getLong("position_ms"),
                                 result.getString("comment"),
