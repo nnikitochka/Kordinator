@@ -1,7 +1,6 @@
 package su.nnedition.kord.api.module.admin.audit
 
 import kotlinx.serialization.Serializable
-import su.nnedition.kord.audit.AuditEventRecord
 
 @Serializable
 data class AuditEventResponse(
@@ -19,11 +18,4 @@ data class AuditEventResponse(
     val summary: String?,
     val details: Map<String, String>,
     val operationId: String?,
-) {
-    companion object {
-        fun from(record: AuditEventRecord) = with(record.event) {
-            AuditEventResponse(record.id.toString(), occurredAt.toString(), category, action, initiatorType.name,
-                initiatorId, initiatorName, targetType, targetId, targetName, result.name, summary, details, operationId)
-        }
-    }
-}
+)

@@ -2,8 +2,6 @@ package su.nnedition.kord.api.module.user.profile
 
 import kotlinx.serialization.Serializable
 
-import su.nnedition.kord.domain.user.UserSettings
-
 @Serializable
 data class UserSettingsResponse(
     val username: String?,
@@ -38,8 +36,8 @@ data class UserSettingsResponse(
     val audioBookmarkFrequency: Int,
     val videoBookmarkFrequency: Int,
     val searchCount: Int,
-    val mainVisibility: UserSettings.Visibility,
-    val playlistVisibility: UserSettings.Visibility,
-    val playqueueVisibility: UserSettings.Visibility,
+    val mainVisibility: UserSettingsVisibility,
+    val playlistVisibility: UserSettingsVisibility,
+    val playqueueVisibility: UserSettingsVisibility,
     val changedAt: String,
 )

@@ -12,7 +12,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
-import su.nnedition.kord.command.GeneralSettingsCommand
 import su.nnedition.kord.serialization.KordinatorJson
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.ApiContext
@@ -45,7 +44,7 @@ fun Route.adminSettingsRoutes(
         }
         val service = context.admin.generalSettings
             ?: return@get call.respondUnavailable("General settings are not configured")
-        call.respondJson(withContext(Dispatchers.IO) { service.settings })
+        call.respondJson(withContext(Dispatchers.IO) { service.settings.toResponse() })
     }
     put("/admin/settings/general") {
         val actor = call.principal<LocalUserPrincipal>() ?: return@put call.respond(HttpStatusCode.Unauthorized)
@@ -58,9 +57,9 @@ fun Route.adminSettingsRoutes(
         val body = call.receiveJsonRequest<JsonObject>("Expected a JSON general settings object") ?: return@put
         val command = try {
             KordinatorJson.api.decodeFromJsonElement(
-                GeneralSettingsCommand.serializer(),
+                GeneralSettingsPayload.serializer(),
                 JsonObject(body.filterKeys { it !in RETIRED_PRESENTATION_FIELDS }),
-            )
+            ).toCommand()
         } catch (_: IllegalArgumentException) {
             return@put call.respondInvalidRequest("Expected a JSON general settings object")
         }

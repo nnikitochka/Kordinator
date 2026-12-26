@@ -16,6 +16,7 @@ import su.nnedition.kord.api.error.respondForbidden
 import su.nnedition.kord.api.error.respondInvalidRequest
 import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.support.respondJson
+import su.nnedition.kord.api.support.toResponse
 import su.nnedition.kord.audit.AuditEventFilter
 import su.nnedition.kord.audit.AuditResult
 import su.nnedition.kord.audit.InitiatorType
@@ -29,7 +30,7 @@ fun Route.adminEventJournalRoutes(context: ApiContext) {
         val actor = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") return@get call.respondForbidden("Administrator role required")
         val archive = context.audit.archives ?: return@get call.respondUnavailable("Event journal archive is not configured")
-        call.respondJson(withContext(Dispatchers.IO) { archive.settings() })
+        call.respondJson(withContext(Dispatchers.IO) { archive.settings().toResponse() })
     }
     put("/admin/event-journal/settings") {
         call.response.headers.append(HttpHeaders.CacheControl, "no-store")
@@ -40,7 +41,7 @@ fun Route.adminEventJournalRoutes(context: ApiContext) {
             ?: return@put call.respondInvalidRequest("Invalid archive settings")
         val updated = runCatching { withContext(Dispatchers.IO) { archive.updateSettings(request.archivePath, request.hotDays, actor.id.toString(), actor.username) } }.getOrNull()
             ?: return@put call.respondInvalidRequest("Archive settings are invalid or the path is unavailable")
-        call.respondJson(updated)
+        call.respondJson(updated.toResponse())
     }
     post("/admin/event-journal/archive") {
         call.response.headers.append(HttpHeaders.CacheControl, "no-store")
@@ -48,7 +49,7 @@ fun Route.adminEventJournalRoutes(context: ApiContext) {
         if (actor.role != "ADMIN") return@post call.respondForbidden("Administrator role required")
         val archive = context.audit.archives ?: return@post call.respondUnavailable("Event journal archive is not configured")
         archive.trigger(actor.id.toString(), actor.username)
-        call.respondJson(archive.settings(), HttpStatusCode.Accepted)
+        call.respondJson(archive.settings().toResponse(), HttpStatusCode.Accepted)
     }
     get("/admin/event-journal") {
         call.response.headers.append(HttpHeaders.CacheControl, "no-store")
@@ -82,6 +83,6 @@ fun Route.adminEventJournalRoutes(context: ApiContext) {
             return@get call.respondInvalidRequest("from must not be after to")
         }
         val page = withContext(Dispatchers.IO) { store.list(filter) }
-        call.respondJson(AuditEventPageResponse.from(page))
+        call.respondJson(page.toResponse())
     }
 }

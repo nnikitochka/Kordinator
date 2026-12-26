@@ -2,8 +2,6 @@ package su.nnedition.kord.api.module.user.profile
 
 import kotlinx.serialization.Serializable
 
-import su.nnedition.kord.domain.user.UserSettings
-
 @Serializable
 data class UpdateUserSettingsRequest(
     val themeId: String? = null,
@@ -34,9 +32,9 @@ data class UpdateUserSettingsRequest(
     val audioBookmarkFrequency: Int? = null,
     val videoBookmarkFrequency: Int? = null,
     val searchCount: Int? = null,
-    val mainVisibility: UserSettings.Visibility? = null,
-    val playlistVisibility: UserSettings.Visibility? = null,
-    val playqueueVisibility: UserSettings.Visibility? = null,
+    val mainVisibility: UserSettingsVisibility? = null,
+    val playlistVisibility: UserSettingsVisibility? = null,
+    val playqueueVisibility: UserSettingsVisibility? = null,
 ) {
     fun hasChanges() = listOf(
         themeId, locale, defaultAlbumList, transcodeScheme, showNowPlayingEnabled, showArtistInfoEnabled,

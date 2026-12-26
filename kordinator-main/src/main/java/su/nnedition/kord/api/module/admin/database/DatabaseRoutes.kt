@@ -26,6 +26,8 @@ import su.nnedition.kord.api.module.admin.settings.UpdateDatabaseSettingsRequest
 import su.nnedition.kord.api.support.importDatabaseUpload
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
+import su.nnedition.kord.api.support.toResponse
+import su.nnedition.kord.api.support.toNullableResponse
 import su.nnedition.kord.api.support.recordAdminChange
 import su.nnedition.kord.audit.AuditResult
 import su.nnedition.kord.api.support.updateDatabaseSettings
@@ -89,7 +91,7 @@ fun Route.databaseRoutes(
         try {
             withContext(Dispatchers.IO) { db.backup() }
             context.recordAdminChange(actor, "database", "backup", "database")
-            call.respondJson(db.backupStatus)
+            call.respondJson(db.backupStatus.toResponse())
         } catch (_: Exception) {
             context.recordAdminChange(actor, "database", "backup", "database", result = AuditResult.FAILURE)
             call.respondError("backup_failed", "Database backup failed; check server logs", HttpStatusCode.InternalServerError)
@@ -103,7 +105,9 @@ fun Route.databaseRoutes(
         }
         val db = context.admin.database
             ?: return@get call.respondUnavailable("Database operations are not configured")
-        call.respondJson(DatabaseOperationsResponse(db.backupStatus, db.exportStatus, db.importStatus))
+        call.respondJson(DatabaseOperationsResponse(
+            db.backupStatus.toNullableResponse(), db.exportStatus.toNullableResponse(), db.importStatus.toNullableResponse(),
+        ))
     }
     post("/admin/database/export") {
         val actor = call.principal<LocalUserPrincipal>() ?: return@post call.respond(HttpStatusCode.Unauthorized)
@@ -169,7 +173,7 @@ fun Route.databaseRoutes(
                 details = mapOf("outcome" to if (status.failed) "failed" else "completed"),
                 result = if (status.failed) AuditResult.FAILURE else AuditResult.SUCCESS,
             )
-            call.respondJson(status, HttpStatusCode.Accepted)
+            call.respondJson(status.toResponse(), HttpStatusCode.Accepted)
         } catch (failure: IllegalArgumentException) {
             call.respondError("invalid_import", failure.message ?: "Invalid database import", HttpStatusCode.BadRequest)
         } catch (failure: org.xml.sax.SAXException) {

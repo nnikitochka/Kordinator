@@ -22,6 +22,7 @@ import su.nnedition.kord.domain.user.TransferKind
 import su.nnedition.kord.api.error.respondInvalidRequest
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
+import su.nnedition.kord.api.support.toResponse
 
 fun Route.videoPlaybackRoutes(
     mediaFiles: MediaFileService,
@@ -46,7 +47,7 @@ fun Route.videoPlaybackRoutes(
             val request = call.receiveJsonRequest<CreateVideoPlaybackRequest>("Expected video playback settings as JSON") ?: return@post
             try {
                 val session = playback.create(user.id, file!!, request.bitrateKbps, request.width, request.height, request.audioTrack)
-                call.respondJson(session, HttpStatusCode.Created)
+                call.respondJson(session.toResponse(), HttpStatusCode.Created)
             } catch (failure: IllegalArgumentException) {
                 call.respondInvalidRequest(failure.message ?: "Invalid playback settings")
             }

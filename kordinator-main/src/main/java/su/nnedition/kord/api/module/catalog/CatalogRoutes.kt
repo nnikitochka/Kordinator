@@ -23,6 +23,7 @@ import su.nnedition.kord.api.scanDispatcher
 import su.nnedition.kord.api.support.catalogLibraryScope
 import su.nnedition.kord.api.support.apiJson
 import su.nnedition.kord.api.support.respondJson
+import su.nnedition.kord.api.support.toResponse
 import su.nnedition.kord.api.support.toVideoResponse
 import su.nnedition.kord.domain.metadata.MetadataIssueType
 
@@ -63,7 +64,7 @@ fun Route.catalogRoutes(
             return@get
         }
         val page = withContext(scanDispatcher) { metadataIssueService.findIssues(libraryId, type, limit, offset) }
-        call.respondJson(page)
+        call.respondJson(page.toResponse())
     }
     if (context.playback.video != null && context.library.files != null) {
         videoPlaybackRoutes(context.library.files, context.playback.video, context.accounts.auth?.transferStatistics)

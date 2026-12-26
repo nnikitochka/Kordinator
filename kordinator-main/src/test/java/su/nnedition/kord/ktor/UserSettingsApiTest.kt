@@ -12,6 +12,9 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
+import kotlinx.serialization.json.Json
+import su.nnedition.kord.api.module.user.profile.UserSettingsResponse
+import su.nnedition.kord.api.module.user.profile.UserSettingsVisibility
 import su.nnedition.kord.dao.auth.LocalAuthDao
 import su.nnedition.kord.domain.user.UserSettings
 import su.nnedition.kord.runtime.KordinatorDatabase
@@ -168,6 +171,22 @@ class UserSettingsApiTest {
                 assertEquals(HttpStatusCode.OK, clearedTheme.status)
                 assertNull(userSettings.themeId)
                 assertNull(userSettings.locale)
+
+                userSettings.mainVisibility.genreVisible = true
+                userSettings.playlistVisibility.yearVisible = true
+                val visibility = client.patch("/api/v1/me/settings") {
+                    bearerAuth(adminToken)
+                    contentType(ContentType.Application.Json)
+                    setBody("""{"mainVisibility":{"trackNumberVisible":true,"artistVisible":false}}""")
+                }
+                assertEquals(HttpStatusCode.OK, visibility.status)
+                val wire = Json.decodeFromString<UserSettingsResponse>(visibility.bodyAsText())
+                assertEquals(UserSettingsVisibility(trackNumberVisible = true, artistVisible = false), wire.mainVisibility)
+                assertTrue(userSettings.mainVisibility.trackNumberVisible)
+                assertFalse(userSettings.mainVisibility.artistVisible)
+                assertFalse(userSettings.mainVisibility.genreVisible)
+                assertTrue(userSettings.playlistVisibility.yearVisible)
+                assertTrue(wire.playlistVisibility.yearVisible)
             }
         }
     }

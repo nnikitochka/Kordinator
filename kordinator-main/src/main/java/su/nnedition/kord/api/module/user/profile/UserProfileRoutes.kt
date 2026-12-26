@@ -36,6 +36,7 @@ import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.recordAdminChange
 import su.nnedition.kord.api.support.adminAuditEvent
 import su.nnedition.kord.api.support.toUserSettingsResponse
+import su.nnedition.kord.api.support.toDomain
 import su.nnedition.kord.service.settings.LocalUserSettingsAccountMissingException
 
 fun Route.userProfileRoutes(
@@ -136,9 +137,9 @@ fun Route.userProfileRoutes(
                     request.audioBookmarkFrequency?.let { value.audioBookmarkFrequency = it }
                     request.videoBookmarkFrequency?.let { value.videoBookmarkFrequency = it }
                     request.searchCount?.let { value.searchCount = it }
-                    request.mainVisibility?.let { value.mainVisibility = it }
-                    request.playlistVisibility?.let { value.playlistVisibility = it }
-                    request.playqueueVisibility?.let { value.playqueueVisibility = it }
+                    request.mainVisibility?.let { value.mainVisibility = it.toDomain() }
+                    request.playlistVisibility?.let { value.playlistVisibility = it.toDomain() }
+                    request.playqueueVisibility?.let { value.playqueueVisibility = it.toDomain() }
                     value.changed = Instant.now()
                 } else service.getUserSettings(user.id, user.username)
                 if (scrobblingUpdate) scrobbling!!.updateOptions(user.id, request.lastFmEnabled, request.listenBrainzEnabled, request.listenBrainzUrl)

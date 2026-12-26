@@ -19,6 +19,7 @@ import su.nnedition.kord.api.error.respondInvalidRequest
 import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
+import su.nnedition.kord.api.support.toResponse
 import su.nnedition.kord.api.support.recordAdminChange
 
 fun Route.artworkRoutes(
@@ -34,7 +35,7 @@ fun Route.artworkRoutes(
             return@get call.respondInvalidRequest("Artist or album is required; each must be at most 200 characters")
         }
         val matches = withContext(Dispatchers.IO) { service.search(artist, album) }
-        call.respondJson(matches)
+        call.respondJson(matches.map { it.toResponse() })
     }
     put("/library/directories/{id}/artwork/from-search") {
         val actor = call.principal<LocalUserPrincipal>()
@@ -93,7 +94,7 @@ fun Route.artworkRoutes(
         try {
             val result = withContext(Dispatchers.IO) { managementService.setTrackEmbeddedArtwork(id, bytes) }
             context.recordAdminChange(actor, "artwork", "track_embedded", "track", id.toString())
-            call.respondJson(result)
+            call.respondJson(result.toResponse())
         } catch (failure: IllegalArgumentException) {
             val missingTrack = failure.message == "Audio track does not exist" || failure.message == "Library does not exist"
             call.respondError(
