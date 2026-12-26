@@ -154,6 +154,8 @@ dependencies {
     implementation(project(":kordinator-domain"))
     implementation(project(":kordinator-repositories"))
     implementation(project(":kordinator-persistence"))
+    implementation(project(":kordinator-application"))
+    implementation(project(":kordinator-http"))
 }
 
 sourceSets {
@@ -210,6 +212,15 @@ tasks.withType<KotlinCompile>().configureEach {
         jvmTarget.set(JvmTarget.JVM_25)
         javaParameters.set(true)
     }
+}
+
+// Доступ к внутренним операциям только у интеграционных Kotlin-тестов, не у production-модулей.
+tasks.named<KotlinCompile>("compileTestKotlin") {
+    dependsOn(":kordinator-application:jar")
+    friendPaths.from(project(":kordinator-application").layout.buildDirectory.dir("classes/kotlin/main"))
+    friendPaths.from(provider {
+        project(":kordinator-application").tasks.named<org.gradle.jvm.tasks.Jar>("jar").get().archiveFile.get().asFile
+    })
 }
 
 tasks.test {

@@ -15,3 +15,5 @@ include(":kordinator-repositories")
 include(":kordinator-persistence")
 
 include(":kordinator-model")
+include(":kordinator-application")
+include(":kordinator-http")

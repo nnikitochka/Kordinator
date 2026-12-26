@@ -46,7 +46,9 @@ val expectedModuleDependencies = mapOf(
     ":kordinator-domain" to setOf(":kordinator-model"),
     ":kordinator-repositories" to setOf(":kordinator-domain"),
     ":kordinator-persistence" to setOf(":kordinator-domain", ":kordinator-repositories"),
-    ":kordinator-main" to setOf(":kordinator-api", ":kordinator-domain", ":kordinator-repositories", ":kordinator-persistence"),
+    ":kordinator-application" to setOf(":kordinator-domain", ":kordinator-repositories"),
+    ":kordinator-http" to setOf(":kordinator-api", ":kordinator-domain", ":kordinator-application"),
+    ":kordinator-main" to setOf(":kordinator-api", ":kordinator-domain", ":kordinator-repositories", ":kordinator-persistence", ":kordinator-application", ":kordinator-http"),
 )
 
 val checkModuleDependencies = tasks.register("checkModuleDependencies") {
@@ -65,7 +67,25 @@ gradle.projectsEvaluated {
             check(actual == expectedModuleDependencies) {
                 "Несогласованный граф модулей. Ожидалось: $expectedModuleDependencies; фактически: $actual"
             }
-            logger.lifecycle("Граф межмодульных зависимостей соответствует архитектуре.")
+            // Граф закрывает межмодульные зависимости; отдельно проверяем прямые импорты внешних API.
+            val noStorageImports = setOf(
+                ":kordinator-model", ":kordinator-domain", ":kordinator-repositories",
+                ":kordinator-api", ":kordinator-application", ":kordinator-http",
+            )
+            val noTransportImports = noStorageImports - ":kordinator-http" + ":kordinator-persistence"
+            val storageImport = Regex("""^\s*import\s+(java\.sql|javax\.sql|su\.nnedition\.kord\.dao)\.""")
+            val transportImport = Regex("""^\s*import\s+io\.ktor\.""")
+            val violations = rootProject.subprojects.flatMap { module ->
+                module.fileTree("src/main") { include("**/*.kt", "**/*.java") }.files.flatMap { file ->
+                    file.readLines().mapIndexedNotNull { index, line ->
+                        val forbidden = module.path in noStorageImports && storageImport.containsMatchIn(line) ||
+                            module.path in noTransportImports && transportImport.containsMatchIn(line)
+                        if (forbidden) "${module.path}:${file.relativeTo(module.projectDir)}:${index + 1}" else null
+                    }
+                }
+            }
+            check(violations.isEmpty()) { "Запрещённые импорты в архитектурных слоях: ${violations.joinToString()}" }
+            logger.lifecycle("Граф межмодульных зависимостей и границы импорта соответствуют архитектуре.")
         }
     }
 }
