@@ -1,4 +1,4 @@
-package su.nnedition.kord.service
+package su.nnedition.kord.service.catalog
 
 import java.sql.PreparedStatement
 import java.time.LocalDate
