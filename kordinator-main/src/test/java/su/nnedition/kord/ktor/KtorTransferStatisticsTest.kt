@@ -10,7 +10,7 @@ import io.ktor.server.testing.testApplication
 import su.nnedition.kord.domain.Player
 import su.nnedition.kord.domain.TransferStatus
 import su.nnedition.kord.service.StatusService
-import su.nnedition.kord.service.TransferKind
+import su.nnedition.kord.domain.user.TransferKind
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
 import org.mockito.Mockito

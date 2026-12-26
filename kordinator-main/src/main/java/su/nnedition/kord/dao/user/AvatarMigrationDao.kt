@@ -1,0 +1,62 @@
+package su.nnedition.kord.dao.user
+
+import java.sql.Connection
+import java.sql.Timestamp
+import java.time.Instant
+import javax.sql.DataSource
+import su.nnedition.kord.dao.writeTransaction
+
+class AvatarMigrationDao(
+    private val coreDataSource: DataSource,
+    private val accountDataSource: DataSource,
+) {
+    internal fun migrate(migrationId: String, apply: (Map<String, Long>, List<LegacyAvatar>) -> Boolean) {
+        accountDataSource.writeTransaction { connection ->
+            val completed = connection.prepareStatement(
+                "SELECT 1 FROM standalone_data_migration WHERE migration_id = ?",
+            ).use { statement ->
+                statement.setString(1, migrationId)
+                statement.executeQuery().use { it.next() }
+            }
+            if (completed) return@writeTransaction
+            if (hasTable(coreDataSource, "custom_avatar")) {
+                val accounts = connection.prepareStatement("SELECT id, username FROM local_user").use { statement ->
+                    statement.executeQuery().use { rows -> buildMap { while (rows.next()) put(rows.getString("username"), rows.getLong("id")) } }
+                }
+                val legacyAvatars = coreDataSource.connection.use { coreConnection ->
+                    coreConnection.prepareStatement("SELECT username, name, mime_type FROM custom_avatar").use { statement ->
+                        statement.executeQuery().use { rows ->
+                            buildList {
+                                while (rows.next()) add(LegacyAvatar(rows.getString("username"), rows.getString("name"), rows.getString("mime_type")))
+                            }
+                        }
+                    }
+                }
+                if (!apply(accounts, legacyAvatars)) return@writeTransaction
+            }
+            recordMigration(connection, migrationId)
+        }
+    }
+
+    private fun hasTable(dataSource: DataSource, tableName: String): Boolean = dataSource.connection.use { connection ->
+        connection.metaData.getTables(connection.catalog, null, "%", arrayOf("TABLE")).use { rows ->
+            buildList { while (rows.next()) add(rows.getString("TABLE_NAME")) }.any { it.equals(tableName, ignoreCase = true) }
+        }
+    }
+
+    private fun recordMigration(connection: Connection, migrationId: String) {
+        connection.prepareStatement(
+            "INSERT INTO standalone_data_migration (migration_id, completed_at) VALUES (?, ?)",
+        ).use { statement ->
+            statement.setString(1, migrationId)
+            statement.setTimestamp(2, Timestamp.from(Instant.now()))
+            statement.executeUpdate()
+        }
+    }
+
+    internal data class LegacyAvatar(
+        val username: String,
+        val name: String,
+        val mimeType: String,
+    )
+}

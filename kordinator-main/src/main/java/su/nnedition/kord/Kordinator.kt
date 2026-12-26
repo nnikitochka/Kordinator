@@ -2,6 +2,8 @@ package su.nnedition.kord
 
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
+import su.nnedition.kord.dao.user.AvatarMigrationDao
+import su.nnedition.kord.dao.settings.ScrobblingSettingsDao
 import su.nnedition.kord.dao.listening.ListeningDao
 import su.nnedition.kord.dao.playlist.UserPlaylistDao
 import su.nnedition.kord.dao.sharing.CatalogShareDao
@@ -117,7 +119,7 @@ object Kordinator {
         val shareService = CatalogShareService(CatalogShareDao(database.dataSource), mediaCatalogService)
         val avatarRoot = SettingsService.getKordinatorHome().resolve("avatars")
         val avatarService = UserAvatarService(avatarRoot.resolve("accounts")).also {
-            it.migrateLegacyAvatars(runtime.createDataSource(), database.dataSource, avatarRoot)
+            it.migrateLegacyAvatars(AvatarMigrationDao(runtime.createDataSource(), database.dataSource), avatarRoot)
         }
         val healthContributors = runtime.createHealthContributorRegistry(runtime.createDataSource())
         val healthStatusAggregator = runtime.createStatusAggregator()
@@ -156,7 +158,7 @@ object Kordinator {
         val videoPlaybackService = VideoPlaybackSessionService(mediaFileService, transcodingService)
         val videoBookmarkService = VideoBookmarkService(bookmarks, mediaFileService)
         val playerService = runtime.createPlayerService(runtime.createPlayerDao(), statusService, transcodingService)
-        val scrobblingSettings = ScrobblingSettingsService(database.dataSource, SettingsService.getKordinatorHome())
+        val scrobblingSettings = ScrobblingSettingsService(ScrobblingSettingsDao(database.dataSource), SettingsService.getKordinatorHome())
         val audioScrobblerService = AudioScrobblerService(scrobblingSettings)
         val scrobbleService = ScrobbleService(
             mediaFileService,

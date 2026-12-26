@@ -8,7 +8,7 @@ import io.ktor.server.response.respondOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
-import su.nnedition.kord.service.TransferKind
+import su.nnedition.kord.domain.user.TransferKind
 import su.nnedition.kord.service.UserTransferStatisticsService
 import su.nnedition.kord.service.StatusService
 import su.nnedition.kord.domain.Player

@@ -18,7 +18,7 @@ import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.VideoPlaybackSessionService
 import su.nnedition.kord.service.UserTransferStatisticsService
-import su.nnedition.kord.service.TransferKind
+import su.nnedition.kord.domain.user.TransferKind
 import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson

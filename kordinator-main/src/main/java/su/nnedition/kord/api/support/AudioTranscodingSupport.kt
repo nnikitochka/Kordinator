@@ -21,7 +21,7 @@ import kotlinx.coroutines.withContext
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.AudioTranscodingService
 import su.nnedition.kord.service.UserTransferStatisticsService
-import su.nnedition.kord.service.TransferKind
+import su.nnedition.kord.domain.user.TransferKind
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.error.ApiError
 

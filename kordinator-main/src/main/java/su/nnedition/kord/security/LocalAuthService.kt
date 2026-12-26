@@ -4,6 +4,7 @@ import java.sql.SQLException
 import java.time.Clock
 import java.time.Duration
 import javax.sql.DataSource
+import su.nnedition.kord.dao.user.UserTransferStatisticsDao
 import su.nnedition.kord.audit.AuditEvent
 import su.nnedition.kord.audit.AuditEventRecorder
 import su.nnedition.kord.security.local.AccountAudit
@@ -21,7 +22,7 @@ class LocalAuthService @JvmOverloads constructor(
     sessionDuration: Duration = Duration.ofDays(30),
     auditEventRecorder: AuditEventRecorder? = null,
 ) {
-    val transferStatistics = UserTransferStatisticsService(dataSource)
+    val transferStatistics = UserTransferStatisticsService(UserTransferStatisticsDao(dataSource))
 
     private val audit = AccountAudit(auditEventRecorder)
     private val registration = AccountRegistration(dataSource, clock)

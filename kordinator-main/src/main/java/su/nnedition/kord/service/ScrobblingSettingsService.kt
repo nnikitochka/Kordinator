@@ -4,13 +4,12 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermission
 import java.security.SecureRandom
-import java.sql.ResultSet
 import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
 import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
-import javax.sql.DataSource
+import su.nnedition.kord.dao.settings.ScrobblingSettingsDao
 
 /** User-facing scrobbling settings. Secret values are deliberately never exposed here. */
 data class ScrobblingSettings(
@@ -42,22 +41,18 @@ data class DecryptedScrobblingSettings(
 )
 
 /** Stores per-local-user scrobbling configuration with AES-GCM protected credentials. */
-class ScrobblingSettingsService(private val dataSource: DataSource, private val home: Path) {
+class ScrobblingSettingsService(private val store: ScrobblingSettingsDao, private val home: Path) {
     private val key: ByteArray by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         val path = home.resolve(KEY_FILE)
         if (!Files.exists(path)) {
-            val encryptedDataExists = dataSource.connection.use { connection ->
-                connection.prepareStatement("SELECT 1 FROM local_user_scrobbling_settings WHERE lastfm_password_ciphertext IS NOT NULL OR listenbrainz_token_ciphertext IS NOT NULL").use { statement ->
-                    statement.executeQuery().use { it.next() }
-                }
-            }
+            val encryptedDataExists = store.hasEncryptedData()
             check(!encryptedDataExists) { "Scrobbling encryption key is missing while encrypted data exists" }
         }
         loadOrCreateKey(path)
     }
 
-    fun get(userId: Long): ScrobblingSettings? = readRow(userId)?.let {
-        ScrobblingSettings(it.username, it.password != null, it.lastFmEnabled, it.token != null, it.url, it.listenBrainzEnabled)
+    fun get(userId: Long): ScrobblingSettings? = store.readRow(userId)?.let {
+        ScrobblingSettings(it.username, it.passwordCiphertext != null, it.lastFmEnabled, it.tokenCiphertext != null, it.url, it.listenBrainzEnabled)
     }
 
     @Synchronized
@@ -80,42 +75,18 @@ class ScrobblingSettingsService(private val dataSource: DataSource, private val 
         val url = settings.listenBrainzUrl?.trim()?.takeIf(String::isNotEmpty)
         val encryptedPassword = password?.let(::encrypt)
         val encryptedToken = token?.let(::encrypt)
-        dataSource.connection.use { connection ->
-            val exists = connection.prepareStatement("SELECT 1 FROM local_user_scrobbling_settings WHERE user_id = ?").use {
-                it.setLong(1, userId); it.executeQuery().use(ResultSet::next)
-            }
-            val sql = if (exists) """UPDATE local_user_scrobbling_settings SET lastfm_username=?, lastfm_password_ciphertext=?, lastfm_enabled=?, listenbrainz_token_ciphertext=?, listenbrainz_url=?, listenbrainz_enabled=? WHERE user_id=?"""
-                else """INSERT INTO local_user_scrobbling_settings (lastfm_username,lastfm_password_ciphertext,lastfm_enabled,listenbrainz_token_ciphertext,listenbrainz_url,listenbrainz_enabled,user_id) VALUES (?,?,?,?,?,?,?)"""
-            connection.prepareStatement(sql).use { statement ->
-                statement.setString(1, username); statement.setString(2, encryptedPassword)
-                statement.setBoolean(3, settings.lastFmEnabled); statement.setString(4, encryptedToken)
-                statement.setString(5, url); statement.setBoolean(6, settings.listenBrainzEnabled); statement.setLong(7, userId)
-                statement.executeUpdate()
-            }
-        }
+        store.save(userId, ScrobblingSettingsDao.Stored(
+            username, encryptedPassword, settings.lastFmEnabled, encryptedToken, url, settings.listenBrainzEnabled,
+        ))
     }
 
     /** Removes the user's settings and encrypted secrets, disabling both providers. */
     @Synchronized
-    fun disable(userId: Long) {
-        dataSource.connection.use { connection ->
-            connection.prepareStatement("DELETE FROM local_user_scrobbling_settings WHERE user_id=?").use {
-                it.setLong(1, userId); it.executeUpdate()
-            }
-        }
-    }
+    fun disable(userId: Long) = store.disable(userId)
 
-    internal fun load(userId: Long): DecryptedScrobblingSettings? = readRow(userId)?.let {
-        DecryptedScrobblingSettings(it.username, it.password?.let(::decrypt), it.lastFmEnabled,
-            it.token?.let(::decrypt), it.url, it.listenBrainzEnabled)
-    }
-
-    private fun readRow(userId: Long): Stored? = dataSource.connection.use { connection ->
-        connection.prepareStatement("SELECT lastfm_username,lastfm_password_ciphertext,lastfm_enabled,listenbrainz_token_ciphertext,listenbrainz_url,listenbrainz_enabled FROM local_user_scrobbling_settings WHERE user_id=?").use { statement ->
-            statement.setLong(1, userId)
-            statement.executeQuery().use { rs -> if (!rs.next()) null else Stored(
-                rs.getString(1), rs.getString(2), rs.getBoolean(3), rs.getString(4), rs.getString(5), rs.getBoolean(6)) }
-        }
+    internal fun load(userId: Long): DecryptedScrobblingSettings? = store.readRow(userId)?.let {
+        DecryptedScrobblingSettings(it.username, it.passwordCiphertext?.let(::decrypt), it.lastFmEnabled,
+            it.tokenCiphertext?.let(::decrypt), it.url, it.listenBrainzEnabled)
     }
 
     private fun encrypt(value: String): String {
@@ -132,9 +103,6 @@ class ScrobblingSettingsService(private val dataSource: DataSource, private val 
         cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, bytes, 0, NONCE_BYTES))
         return cipher.doFinal(bytes, NONCE_BYTES, bytes.size - NONCE_BYTES).toString(Charsets.UTF_8)
     }
-
-    private data class Stored(val username: String?, val password: String?, val lastFmEnabled: Boolean,
-                              val token: String?, val url: String?, val listenBrainzEnabled: Boolean)
 
     companion object {
         private const val KEY_FILE = "scrobbling.secret.key"
