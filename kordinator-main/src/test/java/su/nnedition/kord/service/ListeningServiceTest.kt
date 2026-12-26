@@ -4,6 +4,7 @@ import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.junit.jupiter.api.io.TempDir
 import org.mockito.Mockito
+import su.nnedition.kord.dao.listening.ListeningDao
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.domain.catalog.CatalogTrack
 import su.nnedition.kord.service.listening.ListeningConflict
@@ -102,7 +103,7 @@ class ListeningServiceTest {
                 CatalogTrack(TRACK_ID, LIBRARY_ID, "track.flac", "Track", null, null, null, null, null, null, null, 10, 0, Instant.EPOCH),
             )
             Mockito.`when`(catalog.track(TRACK_ID, emptySet())).thenReturn(null)
-            block(ListeningService(dataSource, catalog), userId)
+            block(ListeningService(ListeningDao(dataSource), catalog), userId)
         }
     }
 

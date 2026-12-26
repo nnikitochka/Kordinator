@@ -1,4 +1,4 @@
-package su.nnedition.kord.service.listening
+package su.nnedition.kord.dao.listening
 
 internal data class ListeningExistingEvent(
     val sessionId: String,

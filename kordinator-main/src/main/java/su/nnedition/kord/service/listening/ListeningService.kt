@@ -1,26 +1,22 @@
 package su.nnedition.kord.service.listening
 
-import java.sql.Connection
-import java.sql.SQLException
-import java.sql.Timestamp
-import java.time.Instant
 import java.util.UUID
-import javax.sql.DataSource
-import su.nnedition.kord.domain.listening.ListeningSessionHistory
-import su.nnedition.kord.domain.listening.ListeningIntervalHistory
+import su.nnedition.kord.dao.listening.ListeningDao
+import su.nnedition.kord.dao.listening.ListeningWriter
 import su.nnedition.kord.domain.listening.ListeningIntervalEvent
+import su.nnedition.kord.domain.listening.ListeningSessionHistory
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
 
 /** Durable, idempotent interval log for measuring repeated listening coverage. */
 class ListeningService(
-    private val dataSource: DataSource,
+    private val sessions: ListeningDao,
     private val mediaCatalog: KtorCoreMediaCatalogService,
 ) {
     fun openSession(userId: Long, sessionId: UUID, trackId: Long, accessibleLibraryIds: Set<Long>?): Boolean {
         val track = mediaCatalog.track(trackId, accessibleLibraryIds) ?: return false
-        transactWithRetry { connection ->
-            ensureSession(connection, userId, sessionId, trackId, track.durationSeconds)
-            recompute(connection, userId, sessionId, track.durationSeconds)
+        sessions.write {
+            ensureSession(userId, sessionId, trackId, track.durationSeconds)
+            recompute(userId, sessionId, track.durationSeconds)
         }
         return true
     }
@@ -40,106 +36,44 @@ class ListeningService(
             "A session cannot contain intervals for multiple tracks"
         }
         val sessionTracks = events.map { it.sessionId to it.trackId }.distinct().toMap().toSortedMap()
-        val result = transactWithRetry { connection ->
+        return sessions.write {
             sessionTracks.forEach { (sessionId, trackId) ->
-                ensureSession(connection, userId, sessionId, trackId, tracks.getValue(trackId).durationSeconds)
+                ensureSession(userId, sessionId, trackId, tracks.getValue(trackId).durationSeconds)
             }
             events.forEach { event ->
-                val old = connection.prepareStatement(
-                    "SELECT session_id, track_id, start_ms, end_ms FROM listening_interval WHERE user_id = ? AND event_id = ?",
-                ).use { statement ->
-                    statement.setLong(1, userId)
-                    statement.setString(2, event.eventId.toString())
-                    statement.executeQuery().use { rows ->
-                        if (rows.next()) ListeningExistingEvent(rows.getString(1), rows.getLong(2), rows.getLong(3), rows.getLong(4)) else null
-                    }
-                }
+                val old = existingEvent(userId, event.eventId)
                 if (old != null) {
                     if (old.sessionId != event.sessionId.toString() || old.trackId != event.trackId ||
                         old.startMs != event.startMs || old.endMs != event.endMs
                     ) throw ListeningConflict("Event ID was already used for a different interval")
                 } else {
-                    connection.prepareStatement(
-                        "INSERT INTO listening_interval (user_id, event_id, session_id, track_id, start_ms, end_ms, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                    ).use { statement ->
-                        statement.setLong(1, userId)
-                        statement.setString(2, event.eventId.toString())
-                        statement.setString(3, event.sessionId.toString())
-                        statement.setLong(4, event.trackId)
-                        statement.setLong(5, event.startMs)
-                        statement.setLong(6, event.endMs)
-                        statement.setTimestamp(7, Timestamp.from(Instant.now()))
-                        statement.executeUpdate()
-                    }
+                    insertInterval(userId, event)
                 }
             }
             sessionTracks.forEach { (sessionId, trackId) ->
-                recompute(connection, userId, sessionId, tracks.getValue(trackId).durationSeconds)
+                recompute(userId, sessionId, tracks.getValue(trackId).durationSeconds)
             }
             events.map { it.eventId }
         }
-        return result
     }
 
     fun history(userId: Long, accessibleLibraryIds: Set<Long>?, limit: Int): List<ListeningSessionHistory> {
-        val sessions = dataSource.connection.use { connection ->
-            connection.prepareStatement(
-                "SELECT session_id, track_id, created_at, verified_duration_seconds, completed_listens " +
-                    "FROM listening_session WHERE user_id = ? ORDER BY created_at DESC, session_id DESC LIMIT ?",
-            ).use { statement ->
-                statement.setLong(1, userId)
-                statement.setInt(2, limit.coerceIn(1, MAX_HISTORY_LIMIT))
-                statement.executeQuery().use { rows ->
-                    buildList {
-                        while (rows.next()) {
-                            add(
-                                ListeningSessionRow(
-                                    UUID.fromString(rows.getString("session_id")), rows.getLong("track_id"),
-                                    rows.getTimestamp("created_at").toInstant(),
-                                    rows.getObject("verified_duration_seconds")?.let { rows.getInt("verified_duration_seconds") },
-                                    rows.getLong("completed_listens"),
-                                ),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        return sessions.mapNotNull { session ->
+        val recent = sessions.recent(userId, limit.coerceIn(1, MAX_HISTORY_LIMIT))
+        return recent.mapNotNull { session ->
             val track = mediaCatalog.track(session.trackId, accessibleLibraryIds) ?: return@mapNotNull null
             val currentSession = if (track.durationSeconds > 0) {
-                transactWithRetry { connection ->
-                    ensureSession(connection, userId, session.sessionId, session.trackId, track.durationSeconds)
-                    recompute(connection, userId, session.sessionId, track.durationSeconds)
+                sessions.write {
+                    ensureSession(userId, session.sessionId, session.trackId, track.durationSeconds)
+                    recompute(userId, session.sessionId, track.durationSeconds)
                 }
                 session.copy(
-                    completedListens = completedListens(userId, session.sessionId),
+                    completedListens = sessions.completedListens(userId, session.sessionId),
                     verifiedDurationSeconds = track.durationSeconds,
                 )
             } else {
                 session
             }
-            val intervals = dataSource.connection.use { connection ->
-                connection.prepareStatement(
-                    "SELECT event_id, start_ms, end_ms, created_at FROM listening_interval " +
-                        "WHERE user_id = ? AND session_id = ? ORDER BY created_at, event_id",
-                ).use { statement ->
-                    statement.setLong(1, userId)
-                    statement.setString(2, session.sessionId.toString())
-                    statement.executeQuery().use { rows ->
-                        buildList {
-                            while (rows.next()) {
-                                add(
-                                    ListeningIntervalHistory(
-                                        UUID.fromString(rows.getString("event_id")), rows.getLong("start_ms"),
-                                        rows.getLong("end_ms"), rows.getTimestamp("created_at").toInstant(),
-                                    ),
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+            val intervals = sessions.intervals(userId, session.sessionId)
             val coverage = ListeningCoverage(currentSession.verifiedDurationSeconds?.toLong()?.times(1000L))
             intervals.forEach { coverage.add(it.startMs, it.endMs) }
             val (uniqueCoveredMs, totalCoveredMs) = coverage.totals()
@@ -155,108 +89,25 @@ class ListeningService(
         if (trackIds.isEmpty()) return emptyMap()
         val distinctIds = trackIds.distinct()
         val safeLimit = limit.coerceIn(1, MAX_POPULAR_LIMIT)
-        val counts = distinctIds.chunked(500).flatMap { idChunk ->
-            val placeholders = idChunk.joinToString(",") { "?" }
-            dataSource.connection.use { connection ->
-                connection.prepareStatement(
-                    "SELECT track_id, SUM(completed_listens) AS listens FROM listening_session " +
-                        "WHERE track_id IN ($placeholders) GROUP BY track_id HAVING SUM(completed_listens) > 0 " +
-                        "ORDER BY listens DESC, track_id LIMIT ?",
-                ).use { statement ->
-                    idChunk.forEachIndexed { index, id -> statement.setLong(index + 1, id) }
-                    statement.setInt(idChunk.size + 1, safeLimit)
-                    statement.executeQuery().use { rows ->
-                        buildList { while (rows.next()) add(rows.getLong("track_id") to rows.getLong("listens")) }
-                    }
-                }
-            }
-        }
+        val counts = sessions.popularTrackCounts(distinctIds, safeLimit)
         return counts.sortedWith(compareByDescending<Pair<Long, Long>> { it.second }.thenBy { it.first })
             .take(safeLimit).toMap()
     }
 
-    private fun ensureSession(connection: Connection, userId: Long, sessionId: UUID, trackId: Long, durationSeconds: Int) {
-        val existingTrack = connection.prepareStatement(
-            "SELECT track_id FROM listening_session WHERE user_id = ? AND session_id = ? FOR UPDATE",
-        ).use { statement ->
-            statement.setLong(1, userId)
-            statement.setString(2, sessionId.toString())
-            statement.executeQuery().use { rows -> if (rows.next()) rows.getLong(1) else null }
-        }
+    private fun ListeningWriter.ensureSession(userId: Long, sessionId: UUID, trackId: Long, durationSeconds: Int) {
+        val existingTrack = lockSession(userId, sessionId)
         if (existingTrack != null) {
             if (existingTrack != trackId) throw ListeningConflict("Session ID is already associated with another track")
             return
         }
-        connection.prepareStatement(
-            "INSERT INTO listening_session (user_id, session_id, track_id, created_at, completed_listens, verified_duration_seconds) VALUES (?, ?, ?, ?, 0, ?)",
-        ).use { statement ->
-            statement.setLong(1, userId)
-            statement.setString(2, sessionId.toString())
-            statement.setLong(3, trackId)
-            statement.setTimestamp(4, Timestamp.from(Instant.now()))
-            statement.setObject(5, durationSeconds.takeIf { it > 0 })
-            statement.executeUpdate()
-        }
+        insertSession(userId, sessionId, trackId, durationSeconds)
     }
 
-    private fun completedListens(userId: Long, sessionId: UUID): Long = dataSource.connection.use { connection ->
-        connection.prepareStatement(
-            "SELECT completed_listens FROM listening_session WHERE user_id = ? AND session_id = ?",
-        ).use { statement ->
-            statement.setLong(1, userId)
-            statement.setString(2, sessionId.toString())
-            statement.executeQuery().use { rows -> if (rows.next()) rows.getLong(1) else 0L }
-        }
-    }
-
-    private fun recompute(connection: Connection, userId: Long, sessionId: UUID, durationSeconds: Int) {
+    private fun ListeningWriter.recompute(userId: Long, sessionId: UUID, durationSeconds: Int) {
         if (durationSeconds <= 0) return
         val coverage = ListeningCoverage(durationSeconds.toLong() * 1000L)
-        connection.prepareStatement(
-            "SELECT start_ms, end_ms FROM listening_interval WHERE user_id = ? AND session_id = ?",
-        ).use { statement ->
-            statement.setLong(1, userId)
-            statement.setString(2, sessionId.toString())
-            statement.executeQuery().use { rows ->
-                while (rows.next()) coverage.add(rows.getLong(1), rows.getLong(2))
-            }
-        }
-        val completed = coverage.completedListens()
-        connection.prepareStatement(
-            "UPDATE listening_session SET completed_listens = ?, verified_duration_seconds = ? WHERE user_id = ? AND session_id = ?",
-        ).use { statement ->
-            statement.setLong(1, completed)
-            statement.setInt(2, durationSeconds)
-            statement.setLong(3, userId)
-            statement.setString(4, sessionId.toString())
-            statement.executeUpdate()
-        }
-    }
-
-    private fun <T> transactWithRetry(block: (Connection) -> T): T {
-        var lastFailure: SQLException? = null
-        repeat(3) { attempt ->
-            try {
-                return dataSource.connection.use { connection ->
-                    val oldAutoCommit = connection.autoCommit
-                    connection.autoCommit = false
-                    try {
-                        val result = block(connection)
-                        connection.commit()
-                        result
-                    } catch (failure: Throwable) {
-                        connection.rollback()
-                        throw failure
-                    } finally {
-                        connection.autoCommit = oldAutoCommit
-                    }
-                }
-            } catch (failure: SQLException) {
-                lastFailure = failure
-                if (attempt == 2) throw failure
-            }
-        }
-        throw lastFailure ?: IllegalStateException("Listening transaction did not run")
+        visitIntervals(userId, sessionId, coverage::add)
+        updateCount(userId, sessionId, durationSeconds, coverage.completedListens())
     }
 
     private companion object {

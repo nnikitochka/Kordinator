@@ -2,6 +2,7 @@ package su.nnedition.kord
 
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
+import su.nnedition.kord.dao.listening.ListeningDao
 import su.nnedition.kord.dao.playlist.UserPlaylistDao
 import su.nnedition.kord.dao.sharing.CatalogShareDao
 import su.nnedition.kord.dao.playback.SavedPlayQueueDao
@@ -111,7 +112,7 @@ object Kordinator {
         val bookmarks = MediaBookmarkDao(database.dataSource)
         val bookmarkService = TrackBookmarkService(bookmarks, mediaCatalogService)
         val trackNoteService = TrackNoteService(TrackNoteDao(database.dataSource), mediaCatalogService)
-        val listeningService = ListeningService(database.dataSource, mediaCatalogService)
+        val listeningService = ListeningService(ListeningDao(database.dataSource), mediaCatalogService)
         val passwordRecoveryService = PasswordRecoveryService(authService, PasswordRecoveryService.smtp(settingsService))
         val shareService = CatalogShareService(CatalogShareDao(database.dataSource), mediaCatalogService)
         val avatarRoot = SettingsService.getKordinatorHome().resolve("avatars")
