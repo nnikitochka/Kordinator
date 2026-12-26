@@ -9,6 +9,23 @@ internal class RuntimePersistenceComposition(
     private var catalogSource: DataSource? = null
     private var catalogMigrated = false
     private var graph: PersistenceGraph? = null
+    private var accounts: KordinatorDatabase? = null
+    private var server: ServerPersistence? = null
+
+    override fun createServerPersistence(): ServerPersistence = synchronized(context.lock) {
+        server?.let { return@synchronized it }
+        val database = accounts ?: KordinatorDatabase.connect(context.configuration).also {
+            context.lifecycleRegistry.registerShutdown("database", it)
+            accounts = it
+        }
+        val catalog = createPersistenceGraph()
+        database.migrate()
+        ServerPersistence(catalog, database).also { server = it }
+    }
+
+    fun userSettings() = synchronized(context.lock) {
+        server?.userSettings ?: requireGraph("SettingsService").userSettings
+    }
 
     override fun createDataSource(): DataSource = synchronized(context.lock) {
         catalogSource ?: adopt(RuntimeDataSourceFactory.create(context.configuration))

@@ -11,7 +11,6 @@ import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.media.MediaScannerService
 import su.nnedition.kord.service.MusicFolderAdministrationService
 import su.nnedition.kord.service.SettingsService
-import su.nnedition.kord.dao.settings.LocalUserSettingsStore
 import su.nnedition.kord.service.search.IndexManager
 
 /** Creation boundary for the settings components owned by one runtime. */
@@ -19,7 +18,6 @@ interface RuntimeSettingsComponents {
     fun createConfigurationPropertiesService(): ConfigurationPropertiesService
 
     fun createSettingsService(): SettingsService
-    fun createSettingsService(userSettingsStore: LocalUserSettingsStore): SettingsService
 
     fun createGeneralSettingsAdministrationService(settingsService: SettingsService): GeneralSettingsAdministrationService
 

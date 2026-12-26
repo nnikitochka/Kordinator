@@ -11,5 +11,5 @@ class PersistenceGraph internal constructor(val dataSource: DataSource) {
     val transactionManager = jdbcHelper.getTransactionManager()
     val daos = DaoGraph(jdbcHelper)
     val healthIndicator = DatabaseHealthIndicator(dataSource)
-    internal val userSettings = LocalUserSettingsStore(dataSource)
+    internal val userSettings by lazy { LocalUserSettingsStore(dataSource) }
 }

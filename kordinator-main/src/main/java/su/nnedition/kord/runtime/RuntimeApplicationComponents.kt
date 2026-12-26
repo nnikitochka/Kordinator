@@ -1,6 +1,5 @@
 package su.nnedition.kord.runtime
 
-import javax.sql.DataSource
 import su.nnedition.kord.dao.ArtistDao
 import su.nnedition.kord.dao.DatabaseDao
 import su.nnedition.kord.dao.MediaFileDao
@@ -37,7 +36,6 @@ interface RuntimeApplicationComponents {
         settingsService: SettingsService,
         databaseDao: DatabaseDao,
         taskSchedulingService: TaskSchedulingService,
-        accountSource: DataSource?,
     ): DatabaseService
 
     fun createLastFmService(

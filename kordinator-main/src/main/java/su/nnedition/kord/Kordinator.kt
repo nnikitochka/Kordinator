@@ -2,28 +2,13 @@ package su.nnedition.kord
 
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
-import su.nnedition.kord.dao.auth.LocalAuthDao
-import su.nnedition.kord.dao.user.AvatarMigrationDao
-import su.nnedition.kord.dao.settings.ScrobblingSettingsDao
-import su.nnedition.kord.dao.listening.ListeningDao
-import su.nnedition.kord.dao.playlist.UserPlaylistDao
-import su.nnedition.kord.dao.sharing.CatalogShareDao
-import su.nnedition.kord.dao.playback.SavedPlayQueueDao
-import su.nnedition.kord.dao.user.FavoriteDao
-import su.nnedition.kord.dao.user.UserRatingDao
-import su.nnedition.kord.dao.user.TrackNoteDao
-import su.nnedition.kord.dao.bookmark.MediaBookmarkDao
-import su.nnedition.kord.dao.library.LibraryScanDao
-import su.nnedition.kord.dao.catalog.CatalogQueries
 import su.nnedition.kord.service.issue.MetadataIssueService
 import su.nnedition.kord.service.library.LibraryCatalogService
 import su.nnedition.kord.api.configureApiRouting
-import su.nnedition.kord.dao.audit.AuditEventDao
 import su.nnedition.kord.audit.EventJournalArchiveService
 import su.nnedition.kord.runtime.LifecycleRegistry
 import su.nnedition.kord.runtime.RuntimeCompositionRoot
 import su.nnedition.kord.runtime.RuntimeConfigurationLoader
-import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.security.PasswordRecoveryService
 import su.nnedition.kord.service.library.scan.LibraryScanService
@@ -47,7 +32,6 @@ import su.nnedition.kord.service.ScrobblingSettingsService
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
 import su.nnedition.kord.service.lyrics.LyricsSearchService
 import su.nnedition.kord.service.lyrics.TrackLyricsService
-import su.nnedition.kord.dao.settings.LocalUserSettingsStore
 
 object Kordinator {
     @JvmStatic
@@ -59,23 +43,15 @@ object Kordinator {
         val lifecycle = LifecycleRegistry()
         Runtime.getRuntime().addShutdownHook(Thread({ lifecycle.shutdown() }, "kordinator-shutdown"))
         val runtime = RuntimeCompositionRoot(configuration, lifecycle)
-        var database: KordinatorDatabase
-        try {
-            database = KordinatorDatabase.connect(configuration)
-            lifecycle.registerShutdown("database", database)
-            val legacyDataSource = runtime.createDataSource()
-            runtime.migrateDatabase()
-            runtime.createPersistenceGraph(legacyDataSource)
-            KordinatorDatabase.migrate(database.dataSource)
+        val persistence = try {
+            runtime.createServerPersistence()
         } catch (failure: Throwable) {
             lifecycle.shutdown()
             throw failure
         }
-        val hotAuditEventStore = AuditEventDao(database.dataSource)
-        val auditEventStore = EventJournalArchiveService(hotAuditEventStore, configuration.kordinatorHome)
+        val auditEventStore = EventJournalArchiveService(persistence.audit, configuration.kordinatorHome)
         lifecycle.registerShutdown("event-journal-archive", auditEventStore)
-        val authService = LocalAuthService(LocalAuthDao(database.dataSource, hotAuditEventStore))
-        val libraryScanService: LibraryScanService
+        val authService = LocalAuthService(persistence.auth)
         if (configuration.getBooleanProperty("kordinator.create-admin", false)) {
             try {
                 val console = System.console()
@@ -96,49 +72,46 @@ object Kordinator {
             }
             return
         }
-        val catalog = runtime.createPersistenceGraph()
-        val legacyGraph = catalog.daos
-        val localUserSettingsStore = LocalUserSettingsStore(database.dataSource)
-        val settingsService = runtime.createSettingsService(localUserSettingsStore)
+        val media = persistence.media
+        val settingsService = runtime.createSettingsService()
         val mediaFolderService = runtime.createMediaFolderService()
-        val mediaCatalogService = KtorCoreMediaCatalogService(CatalogQueries(runtime.createDataSource(), database.dataSource))
+        val mediaCatalogService = KtorCoreMediaCatalogService(persistence.catalogQueries)
         val trackLyricsService = TrackLyricsService(
             mediaCatalogService,
             mediaFolderService,
-            legacyGraph.lyricsMetadataDao,
+            media.lyricsMetadataDao,
             LyricsSearchService(runtime.createAnalyzerFactory(), runtime.createIndexManager()),
         )
-        val playlistService = UserPlaylistService(UserPlaylistDao(database.dataSource), mediaCatalogService)
-        val favoriteService = FavoriteService(FavoriteDao(database.dataSource), mediaCatalogService)
-        val playQueueService = SavedPlayQueueService(SavedPlayQueueDao(database.dataSource), mediaCatalogService)
-        val bookmarks = MediaBookmarkDao(database.dataSource)
-        val bookmarkService = TrackBookmarkService(bookmarks, mediaCatalogService)
-        val trackNoteService = TrackNoteService(TrackNoteDao(database.dataSource), mediaCatalogService)
-        val listeningService = ListeningService(ListeningDao(database.dataSource), mediaCatalogService)
+        val playlistService = UserPlaylistService(persistence.playlists, mediaCatalogService)
+        val favoriteService = FavoriteService(persistence.favorites, mediaCatalogService)
+        val playQueueService = SavedPlayQueueService(persistence.savedQueue, mediaCatalogService)
+        val bookmarkService = TrackBookmarkService(persistence.bookmarks, mediaCatalogService)
+        val trackNoteService = TrackNoteService(persistence.notes, mediaCatalogService)
+        val listeningService = ListeningService(persistence.listening, mediaCatalogService)
         val passwordRecoveryService = PasswordRecoveryService(authService, PasswordRecoveryService.smtp(settingsService))
-        val shareService = CatalogShareService(CatalogShareDao(database.dataSource), mediaCatalogService)
+        val shareService = CatalogShareService(persistence.shares, mediaCatalogService)
         val avatarRoot = SettingsService.getKordinatorHome().resolve("avatars")
         val avatarService = UserAvatarService(avatarRoot.resolve("accounts")).also {
-            it.migrateLegacyAvatars(AvatarMigrationDao(runtime.createDataSource(), database.dataSource), avatarRoot)
+            it.migrateLegacyAvatars(persistence.avatarMigration, avatarRoot)
         }
-        val healthContributors = runtime.createHealthContributorRegistry(catalog.healthIndicator)
+        val healthContributors = runtime.createHealthContributorRegistry(persistence.healthIndicator)
         val healthStatusAggregator = runtime.createStatusAggregator()
         val pathWatcherService = runtime.createPathWatcherService()
         val taskSchedulingService = runtime.createTaskSchedulingService()
         val databaseService = runtime.createDatabaseService(
-            settingsService, legacyGraph.databaseDao, taskSchedulingService, database.dataSource,
+            settingsService, persistence.database, taskSchedulingService,
         )
             .also { it.setEventJournalArchiveService(auditEventStore) }
         val cacheManager = runtime.createCacheManager()
         val meterRegistry = runtime.createMeterRegistry()
         val versionService = runtime.createVersionService()
         val serverInfoService = runtime.createServerInfoService(versionService, settingsService)
-        val ratingService = UserRatingService(UserRatingDao(database.dataSource), mediaCatalogService)
-        val coverArtService = runtime.createCoverArtService(legacyGraph.coverArtDao)
+        val ratingService = UserRatingService(persistence.ratings, mediaCatalogService)
+        val coverArtService = runtime.createCoverArtService(media.coverArtDao)
         val mediaFileService = runtime.createMediaFileService(
             settingsService,
-            legacyGraph.mediaFileDao,
-            legacyGraph.albumDao,
+            media.mediaFileDao,
+            media.albumDao,
             runtime.createJaudiotaggerParser(),
             runtime.createMetaDataParserFactory(),
             coverArtService,
@@ -152,13 +125,13 @@ object Kordinator {
             mediaFileService,
             mediaFolderService,
             settingsService,
-            runtime.createTaskSchedulingService(),
+            taskSchedulingService,
         )
-        val transcodingService = runtime.createTranscodingService(legacyGraph.transcodingDao, settingsService, mediaFolderService)
+        val transcodingService = runtime.createTranscodingService(media.transcodingDao, settingsService, mediaFolderService)
         val videoPlaybackService = VideoPlaybackSessionService(mediaFileService, transcodingService)
-        val videoBookmarkService = VideoBookmarkService(bookmarks, mediaFileService)
+        val videoBookmarkService = VideoBookmarkService(persistence.bookmarks, mediaFileService)
         val playerService = runtime.createPlayerService(runtime.createPlayerDao(), statusService, transcodingService)
-        val scrobblingSettings = ScrobblingSettingsService(ScrobblingSettingsDao(database.dataSource), SettingsService.getKordinatorHome())
+        val scrobblingSettings = ScrobblingSettingsService(persistence.scrobbling, SettingsService.getKordinatorHome())
         val audioScrobblerService = AudioScrobblerService(scrobblingSettings)
         val scrobbleService = ScrobbleService(
             mediaFileService,
@@ -168,7 +141,7 @@ object Kordinator {
         )
         val searchIndex = runtime.createIndexManager()
         val randomSearchService = runtime.createSearchService(mediaFileService)
-        val topSongsService = runtime.createLastFmService(legacyGraph.mediaFileDao, mediaFileService, legacyGraph.artistDao)
+        val topSongsService = runtime.createLastFmService(media.mediaFileDao, mediaFileService, media.artistDao)
         val captionService = runtime.createCaptionService(
             mediaFileService,
             mediaFolderService,
@@ -188,14 +161,14 @@ object Kordinator {
             settingsService,
             mediaScannerService,
             mediaFolderService,
-            legacyGraph.artistDao,
-            legacyGraph.albumDao,
-            legacyGraph.mediaFileDao,
+            media.artistDao,
+            media.albumDao,
+            media.mediaFileDao,
             searchIndex,
             coverArtService,
         )
-        libraryScanService = LibraryScanService(
-            LibraryScanDao(database.dataSource),
+        val libraryScanService = LibraryScanService(
+            persistence.scans,
             mediaFolderService,
             mediaFileService,
             mediaScannerService,
@@ -216,8 +189,8 @@ object Kordinator {
                 settingsService.getGenreSeparators(),
                 topSongsService,
                 mediaFileService,
-                LibraryCatalogService(legacyGraph.mediaFileDao, mediaFolderService),
-                MetadataIssueService(legacyGraph.mediaFileDao, mediaFolderService),
+                LibraryCatalogService(media.mediaFileDao, mediaFolderService),
+                MetadataIssueService(media.mediaFileDao, mediaFolderService),
                 captionService,
                 shareService,
                 avatarService,

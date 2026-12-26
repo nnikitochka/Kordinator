@@ -1,6 +1,5 @@
 package su.nnedition.kord.runtime
 
-import javax.sql.DataSource
 import su.nnedition.kord.dao.ArtistDao
 import su.nnedition.kord.dao.DatabaseDao
 import su.nnedition.kord.dao.MediaFileDao
@@ -38,7 +37,7 @@ internal class RuntimeApplicationComposition(private val context: RuntimeComposi
         settingsService: SettingsService,
     ): ServerInfoService = synchronized(context.lock) {
         if (serverInfoService == null) {
-            serverInfoService = RuntimeApplicationServiceFactory.createServerInfoService(versions, settingsService)
+            serverInfoService = ServerInfoService(versions, settingsService)
         }
         return@synchronized serverInfoService!!
     }
@@ -50,7 +49,7 @@ internal class RuntimeApplicationComposition(private val context: RuntimeComposi
         taskSchedulingService: TaskSchedulingService,
     ): StatusService = synchronized(context.lock) {
         if (statusService == null) {
-            statusService = RuntimeApplicationServiceFactory.createStatusService(
+            statusService = StatusService(
                     mediaFileService, mediaFolderService, settingsService, taskSchedulingService)
             statusService!!.cleanup()
         }
@@ -61,12 +60,9 @@ internal class RuntimeApplicationComposition(private val context: RuntimeComposi
         settingsService: SettingsService,
         databaseDao: DatabaseDao,
         taskSchedulingService: TaskSchedulingService,
-        accountSource: DataSource?,
     ): DatabaseService = synchronized(context.lock) {
         if (databaseService == null) {
-            databaseService = RuntimeApplicationServiceFactory.createDatabaseService(
-                    settingsService, databaseDao, taskSchedulingService, accountSource)
-            databaseService!!.init()
+            databaseService = DatabaseService(settingsService, databaseDao, taskSchedulingService).also { it.init() }
         }
         return@synchronized databaseService!!
     }
@@ -77,7 +73,7 @@ internal class RuntimeApplicationComposition(private val context: RuntimeComposi
         artistDao: ArtistDao,
     ): LastFmService = synchronized(context.lock) {
         if (lastFmService == null) {
-            lastFmService = RuntimeApplicationServiceFactory.createLastFmService(mediaFileDao, mediaFileService, artistDao)
+            lastFmService = LastFmService(mediaFileDao, mediaFileService, artistDao)
             lastFmService!!.init()
         }
         return@synchronized lastFmService!!
@@ -90,7 +86,7 @@ internal class RuntimeApplicationComposition(private val context: RuntimeComposi
         metaDataParserFactory: MetaDataParserFactory,
     ): CaptionService = synchronized(context.lock) {
         if (captionService == null) {
-            captionService = RuntimeApplicationServiceFactory.createCaptionService(
+            captionService = CaptionService(
                     mediaFileService, mediaFolderService, settingsService, metaDataParserFactory)
         }
         return@synchronized captionService!!
