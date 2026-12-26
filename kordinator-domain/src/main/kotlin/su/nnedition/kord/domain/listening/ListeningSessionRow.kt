@@ -1,9 +1,9 @@
-package su.nnedition.kord.dao.listening
+package su.nnedition.kord.domain.listening
 
 import java.time.Instant
 import java.util.UUID
 
-internal data class ListeningSessionRow(
+data class ListeningSessionRow(
     val sessionId: UUID,
     val trackId: Long,
     val startedAt: Instant,

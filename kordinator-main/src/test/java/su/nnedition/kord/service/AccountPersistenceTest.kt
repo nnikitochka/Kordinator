@@ -22,6 +22,7 @@ import su.nnedition.kord.dao.playback.SavedPlayQueueDao
 import su.nnedition.kord.dao.playlist.UserPlaylistDao
 import su.nnedition.kord.dao.settings.LocalUserSettingsStore
 import su.nnedition.kord.dao.settings.ScrobblingSettingsDao
+import su.nnedition.kord.domain.user.StoredScrobblingSettings
 import su.nnedition.kord.dao.sharing.CatalogShareDao
 import su.nnedition.kord.dao.user.FavoriteDao
 import su.nnedition.kord.dao.user.TrackNoteDao
@@ -29,6 +30,8 @@ import su.nnedition.kord.dao.user.UserRatingDao
 import su.nnedition.kord.domain.catalog.CatalogTrack
 import su.nnedition.kord.domain.listening.ListeningIntervalEvent
 import su.nnedition.kord.domain.user.TransferKind
+import su.nnedition.kord.repository.listening.ListeningRepository
+import su.nnedition.kord.repository.playlist.UserPlaylistRepository
 import su.nnedition.kord.repository.user.TrackNoteRepository
 import su.nnedition.kord.repository.user.UserRatingRepository
 import su.nnedition.kord.runtime.KordinatorDatabase
@@ -61,6 +64,18 @@ class AccountPersistenceTest {
     @AfterAll
     fun shutdown() {
         source.connection.use { it.createStatement().use { statement -> statement.execute("SHUTDOWN") } }
+    }
+
+    @Test
+    fun accountRepositoryScopesExpireWhenTheirCallbackReturns() {
+        val playlists: UserPlaylistRepository = UserPlaylistDao(source)
+        val escapedRead = playlists.read { this }
+        val escapedWrite = playlists.write { this }
+        val sessions: ListeningRepository = ListeningDao(source)
+        val escapedListeningWrite = sessions.write { this }
+        assertFailsWith<IllegalStateException> { escapedRead.trackIds(-1) }
+        assertFailsWith<IllegalStateException> { escapedWrite.owns(owner, -1) }
+        assertFailsWith<IllegalStateException> { escapedListeningWrite.lockSession(owner, UUID.randomUUID()) }
     }
 
     @Test
@@ -203,7 +218,7 @@ class AccountPersistenceTest {
         assertFalse(settings.get(owner, "owner").showNowPlayingEnabled)
         assertTrue(settings.get(reader, "reader").showNowPlayingEnabled)
         val scrobbling = ScrobblingSettingsDao(source)
-        val credentials = ScrobblingSettingsDao.Stored("owner", "ciphertext", true, null, null, false)
+        val credentials = StoredScrobblingSettings("owner", "ciphertext", true, null, null, false)
         scrobbling.save(owner, credentials)
         assertEquals(credentials, scrobbling.readRow(owner))
         assertNull(scrobbling.readRow(reader))

@@ -1,13 +1,16 @@
 package su.nnedition.kord.dao.playlist
 
-import java.sql.Connection
+import su.nnedition.kord.dao.AccountWorkScope
+import su.nnedition.kord.domain.playlist.StoredPlaylist
+import su.nnedition.kord.repository.playlist.PlaylistWriteScope
 import java.sql.Timestamp
 import java.time.Instant
 
-internal class PlaylistWriter(private val connection: Connection) {
-    fun owns(ownerId: Long, playlistId: Long): Boolean = PlaylistAccess.owns(connection, ownerId, playlistId)
+internal class PlaylistWriter(private val scope: AccountWorkScope) : PlaylistWriteScope {
+    private val connection get() = scope.connection
+    override fun owns(ownerId: Long, playlistId: Long): Boolean = PlaylistAccess.owns(connection, ownerId, playlistId)
 
-    fun create(ownerId: Long, name: String, visibility: String, description: String?, trackIds: List<Long>): StoredPlaylist {
+    override fun create(ownerId: Long, name: String, visibility: String, description: String?, trackIds: List<Long>): StoredPlaylist {
         val now = Instant.now()
         val playlistId = connection.prepareStatement(
             "INSERT INTO user_playlist (owner_id, name, created_at, updated_at, visibility, description) VALUES (?, ?, ?, ?, ?, ?)",
@@ -26,10 +29,10 @@ internal class PlaylistWriter(private val connection: Connection) {
             }
         }
         replaceTracks(playlistId, trackIds)
-        return checkNotNull(PlaylistQueries(connection).get(ownerId, playlistId)) { "Created playlist is not visible to its owner" }
+        return checkNotNull(PlaylistQueries(scope).get(ownerId, playlistId)) { "Created playlist is not visible to its owner" }
     }
 
-    fun update(
+    override fun update(
         ownerId: Long, playlistId: Long, name: String, visibility: String, description: String?, trackIds: List<Long>,
     ): StoredPlaylist? {
         connection.prepareStatement(
@@ -44,7 +47,7 @@ internal class PlaylistWriter(private val connection: Connection) {
             check(statement.executeUpdate() == 1)
         }
         replaceTracks(playlistId, trackIds)
-        return PlaylistQueries(connection).get(ownerId, playlistId)
+        return PlaylistQueries(scope).get(ownerId, playlistId)
     }
 
     private fun replaceTracks(playlistId: Long, trackIds: List<Long>) {

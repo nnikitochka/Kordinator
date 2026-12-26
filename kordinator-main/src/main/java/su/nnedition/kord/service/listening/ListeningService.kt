@@ -1,15 +1,15 @@
 package su.nnedition.kord.service.listening
 
 import java.util.UUID
-import su.nnedition.kord.dao.listening.ListeningDao
-import su.nnedition.kord.dao.listening.ListeningWriter
+import su.nnedition.kord.repository.listening.ListeningRepository
+import su.nnedition.kord.repository.listening.ListeningWriteScope
 import su.nnedition.kord.domain.listening.ListeningIntervalEvent
 import su.nnedition.kord.domain.listening.ListeningSessionHistory
 import su.nnedition.kord.service.MediaCatalogService
 
 /** Долговечный идемпотентный журнал интервалов для измерения повторных прослушиваний. */
 class ListeningService(
-    private val sessions: ListeningDao,
+    private val sessions: ListeningRepository,
     private val mediaCatalog: MediaCatalogService,
 ) {
     fun openSession(userId: Long, sessionId: UUID, trackId: Long, accessibleLibraryIds: Set<Long>?): Boolean {
@@ -94,7 +94,7 @@ class ListeningService(
             .take(safeLimit).toMap()
     }
 
-    private fun ListeningWriter.ensureSession(userId: Long, sessionId: UUID, trackId: Long, durationSeconds: Int) {
+    private fun ListeningWriteScope.ensureSession(userId: Long, sessionId: UUID, trackId: Long, durationSeconds: Int) {
         val existingTrack = lockSession(userId, sessionId)
         if (existingTrack != null) {
             if (existingTrack != trackId) throw ListeningConflict("Session ID is already associated with another track")
@@ -103,7 +103,7 @@ class ListeningService(
         insertSession(userId, sessionId, trackId, durationSeconds)
     }
 
-    private fun ListeningWriter.recompute(userId: Long, sessionId: UUID, durationSeconds: Int) {
+    private fun ListeningWriteScope.recompute(userId: Long, sessionId: UUID, durationSeconds: Int) {
         if (durationSeconds <= 0) return
         val coverage = ListeningCoverage(durationSeconds.toLong() * 1000L)
         visitIntervals(userId, sessionId, coverage::add)

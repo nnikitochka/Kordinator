@@ -1,13 +1,16 @@
 package su.nnedition.kord.dao.listening
 
-import java.sql.Connection
+import su.nnedition.kord.dao.AccountWorkScope
+import su.nnedition.kord.domain.listening.ListeningExistingEvent
+import su.nnedition.kord.repository.listening.ListeningWriteScope
 import java.sql.Timestamp
 import java.time.Instant
 import java.util.UUID
 import su.nnedition.kord.domain.listening.ListeningIntervalEvent
 
-internal class ListeningWriter(private val connection: Connection) {
-    fun lockSession(userId: Long, sessionId: UUID): Long? =
+internal class ListeningWriter(private val scope: AccountWorkScope) : ListeningWriteScope {
+    private val connection get() = scope.connection
+    override fun lockSession(userId: Long, sessionId: UUID): Long? =
         connection.prepareStatement(
             "SELECT track_id FROM listening_session WHERE user_id = ? AND session_id = ? FOR UPDATE",
         ).use { statement ->
@@ -16,7 +19,7 @@ internal class ListeningWriter(private val connection: Connection) {
             statement.executeQuery().use { rows -> if (rows.next()) rows.getLong(1) else null }
         }
 
-    fun insertSession(userId: Long, sessionId: UUID, trackId: Long, durationSeconds: Int) {
+    override fun insertSession(userId: Long, sessionId: UUID, trackId: Long, durationSeconds: Int) {
         connection.prepareStatement(
             "INSERT INTO listening_session (user_id, session_id, track_id, created_at, completed_listens, verified_duration_seconds) VALUES (?, ?, ?, ?, 0, ?)",
         ).use { statement ->
@@ -29,7 +32,7 @@ internal class ListeningWriter(private val connection: Connection) {
         }
     }
 
-    fun existingEvent(userId: Long, eventId: UUID): ListeningExistingEvent? =
+    override fun existingEvent(userId: Long, eventId: UUID): ListeningExistingEvent? =
         connection.prepareStatement(
             "SELECT session_id, track_id, start_ms, end_ms FROM listening_interval WHERE user_id = ? AND event_id = ?",
         ).use { statement ->
@@ -40,7 +43,7 @@ internal class ListeningWriter(private val connection: Connection) {
             }
         }
 
-    fun insertInterval(userId: Long, event: ListeningIntervalEvent) {
+    override fun insertInterval(userId: Long, event: ListeningIntervalEvent) {
         connection.prepareStatement(
             "INSERT INTO listening_interval (user_id, event_id, session_id, track_id, start_ms, end_ms, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
         ).use { statement ->
@@ -55,7 +58,7 @@ internal class ListeningWriter(private val connection: Connection) {
         }
     }
 
-    fun visitIntervals(userId: Long, sessionId: UUID, visit: (Long, Long) -> Unit) {
+    override fun visitIntervals(userId: Long, sessionId: UUID, visit: (Long, Long) -> Unit) {
         connection.prepareStatement(
             "SELECT start_ms, end_ms FROM listening_interval WHERE user_id = ? AND session_id = ?",
         ).use { statement ->
@@ -67,7 +70,7 @@ internal class ListeningWriter(private val connection: Connection) {
         }
     }
 
-    fun updateCount(userId: Long, sessionId: UUID, durationSeconds: Int, completed: Long) {
+    override fun updateCount(userId: Long, sessionId: UUID, durationSeconds: Int, completed: Long) {
         connection.prepareStatement(
             "UPDATE listening_session SET completed_listens = ?, verified_duration_seconds = ? WHERE user_id = ? AND session_id = ?",
         ).use { statement ->

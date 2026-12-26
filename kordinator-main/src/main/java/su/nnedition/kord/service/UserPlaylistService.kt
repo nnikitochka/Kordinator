@@ -1,13 +1,13 @@
 package su.nnedition.kord.service
 
-import su.nnedition.kord.dao.playlist.StoredPlaylist
-import su.nnedition.kord.dao.playlist.UserPlaylistDao
+import su.nnedition.kord.domain.playlist.StoredPlaylist
+import su.nnedition.kord.repository.playlist.UserPlaylistRepository
 import su.nnedition.kord.domain.playlist.UserPlaylist
 import su.nnedition.kord.domain.playlist.UserPlaylistSummary
 
 /** Хранит упорядоченные плейлисты и права чтения на уровне аккаунта для API Ktor. */
 class UserPlaylistService(
-    private val playlists: UserPlaylistDao,
+    private val playlists: UserPlaylistRepository,
     private val mediaCatalog: MediaCatalogService,
 ) {
     fun getForRuntime(id: Long): UserPlaylist? = playlists.read { getForRuntime(id)?.resolve(null) }

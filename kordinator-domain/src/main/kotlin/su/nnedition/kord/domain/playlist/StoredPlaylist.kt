@@ -1,8 +1,8 @@
-package su.nnedition.kord.dao.playlist
+package su.nnedition.kord.domain.playlist
 
 import java.time.Instant
 
-internal data class StoredPlaylist(
+data class StoredPlaylist(
     val id: Long,
     val name: String,
     val createdAt: Instant,

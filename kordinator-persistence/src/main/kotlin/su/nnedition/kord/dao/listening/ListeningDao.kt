@@ -4,21 +4,25 @@ import java.sql.SQLException
 import java.util.UUID
 import javax.sql.DataSource
 import su.nnedition.kord.dao.writeTransaction
+import su.nnedition.kord.dao.AccountWorkScope
 import su.nnedition.kord.domain.listening.ListeningIntervalHistory
+import su.nnedition.kord.domain.listening.ListeningSessionRow
+import su.nnedition.kord.repository.listening.ListeningRepository
+import su.nnedition.kord.repository.listening.ListeningWriteScope
 
-class ListeningDao(private val dataSource: DataSource) {
-    internal fun <T> write(block: ListeningWriter.() -> T): T {
+class ListeningDao(private val dataSource: DataSource) : ListeningRepository {
+    override fun <T> write(block: ListeningWriteScope.() -> T): T {
         repeat(2) {
             try {
-                return dataSource.writeTransaction { ListeningWriter(it).block() }
+                return dataSource.writeTransaction { AccountWorkScope(it).use { scope -> ListeningWriter(scope).block() } }
             } catch (_: SQLException) {
                 // Повторяем весь пакет на новом соединении, включая все блокировки сеансов.
             }
         }
-        return dataSource.writeTransaction { ListeningWriter(it).block() }
+        return dataSource.writeTransaction { AccountWorkScope(it).use { scope -> ListeningWriter(scope).block() } }
     }
 
-    internal fun recent(userId: Long, limit: Int): List<ListeningSessionRow> =
+    override fun recent(userId: Long, limit: Int): List<ListeningSessionRow> =
         dataSource.connection.use { connection ->
             connection.prepareStatement(
                 "SELECT session_id, track_id, created_at, verified_duration_seconds, completed_listens " +
@@ -43,7 +47,7 @@ class ListeningDao(private val dataSource: DataSource) {
             }
         }
 
-    fun intervals(userId: Long, sessionId: UUID): List<ListeningIntervalHistory> =
+    override fun intervals(userId: Long, sessionId: UUID): List<ListeningIntervalHistory> =
         dataSource.connection.use { connection ->
             connection.prepareStatement(
                 "SELECT event_id, start_ms, end_ms, created_at FROM listening_interval " +
@@ -66,7 +70,7 @@ class ListeningDao(private val dataSource: DataSource) {
             }
         }
 
-    fun completedListens(userId: Long, sessionId: UUID): Long = dataSource.connection.use { connection ->
+    override fun completedListens(userId: Long, sessionId: UUID): Long = dataSource.connection.use { connection ->
         connection.prepareStatement(
             "SELECT completed_listens FROM listening_session WHERE user_id = ? AND session_id = ?",
         ).use { statement ->
@@ -76,7 +80,7 @@ class ListeningDao(private val dataSource: DataSource) {
         }
     }
 
-    fun popularTrackCounts(distinctIds: List<Long>, safeLimit: Int): List<Pair<Long, Long>> =
+    override fun popularTrackCounts(distinctIds: List<Long>, safeLimit: Int): List<Pair<Long, Long>> =
         distinctIds.chunked(500).flatMap { idChunk ->
             val placeholders = idChunk.joinToString(",") { "?" }
             dataSource.connection.use { connection ->

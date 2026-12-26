@@ -1,6 +1,6 @@
-package su.nnedition.kord.dao.listening
+package su.nnedition.kord.domain.listening
 
-internal data class ListeningExistingEvent(
+data class ListeningExistingEvent(
     val sessionId: String,
     val trackId: Long,
     val startMs: Long,
