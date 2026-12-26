@@ -1,5 +1,6 @@
 package su.nnedition.kord.ktor
 
+import su.nnedition.kord.dao.playlist.UserPlaylistDao
 import su.nnedition.kord.dao.user.FavoriteDao
 import su.nnedition.kord.dao.library.LibraryScanDao
 import su.nnedition.kord.dao.catalog.CatalogQueries
@@ -66,7 +67,7 @@ class KtorFileDatabaseCopyTest {
             val catalog = KtorCoreMediaCatalogService(CatalogQueries(source.coreDataSource, database.dataSource))
             val track = catalog.tracks(libraryId, null, 10, 0, setOf(libraryId)).single()
             trackId = track.id
-            val playlistService = UserPlaylistService(database.dataSource, catalog)
+            val playlistService = UserPlaylistService(UserPlaylistDao(database.dataSource), catalog)
             playlistId = playlistService.create(userId, "Saved", listOf(trackId), setOf(libraryId)).id
             val favorites = FavoriteService(FavoriteDao(database.dataSource), catalog)
             assertTrue(favorites.set(userId, trackId, true, setOf(libraryId)))
@@ -107,7 +108,7 @@ class KtorFileDatabaseCopyTest {
                 val catalog = KtorCoreMediaCatalogService(CatalogQueries(restored.coreDataSource, database.dataSource))
                 val track = assertNotNull(catalog.track(trackId, setOf(libraryId)))
                 assertEquals("piano.mp3", track.relativePath)
-                assertEquals(1, UserPlaylistService(database.dataSource, catalog)
+                assertEquals(1, UserPlaylistService(UserPlaylistDao(database.dataSource), catalog)
                     .get(userId, playlistId, setOf(libraryId))?.tracks?.size)
                 assertEquals(1, FavoriteService(FavoriteDao(database.dataSource), catalog)
                     .count(userId, setOf(libraryId)))

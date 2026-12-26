@@ -2,6 +2,7 @@ package su.nnedition.kord
 
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
+import su.nnedition.kord.dao.playlist.UserPlaylistDao
 import su.nnedition.kord.dao.sharing.CatalogShareDao
 import su.nnedition.kord.dao.playback.SavedPlayQueueDao
 import su.nnedition.kord.dao.user.FavoriteDao
@@ -104,7 +105,7 @@ object Kordinator {
             LyricsMetadataDao(runtime.createDataSource()),
             LyricsSearchService(runtime.createAnalyzerFactory(), runtime.createIndexManager()),
         )
-        val playlistService = UserPlaylistService(database.dataSource, mediaCatalogService)
+        val playlistService = UserPlaylistService(UserPlaylistDao(database.dataSource), mediaCatalogService)
         val favoriteService = FavoriteService(FavoriteDao(database.dataSource), mediaCatalogService)
         val playQueueService = SavedPlayQueueService(SavedPlayQueueDao(database.dataSource), mediaCatalogService)
         val bookmarks = MediaBookmarkDao(database.dataSource)

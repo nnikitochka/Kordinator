@@ -1,38 +1,37 @@
 package su.nnedition.kord.service
 
-import java.sql.Connection
-import java.sql.Timestamp
-import java.time.Instant
-import javax.sql.DataSource
-import su.nnedition.kord.domain.playlist.UserPlaylistSummary
+import su.nnedition.kord.dao.playlist.StoredPlaylist
+import su.nnedition.kord.dao.playlist.UserPlaylistDao
 import su.nnedition.kord.domain.playlist.UserPlaylist
-import su.nnedition.kord.service.playlist.PlaylistAccess
-import su.nnedition.kord.service.playlist.PlaylistQueries
+import su.nnedition.kord.domain.playlist.UserPlaylistSummary
 
 /** Stores ordered playlists and account-scoped read access for the Ktor API. */
 class UserPlaylistService(
-    private val dataSource: DataSource,
+    private val playlists: UserPlaylistDao,
     private val mediaCatalog: KtorCoreMediaCatalogService,
 ) {
-    private val queries = PlaylistQueries(dataSource, mediaCatalog::tracksByCoreIds)
+    fun getForRuntime(id: Long): UserPlaylist? = playlists.read { getForRuntime(id)?.resolve(null) }
 
-    fun getForRuntime(id: Long): UserPlaylist? =
-        queries.getForRuntime(id)
+    fun runtimeTrackIds(id: Long): List<Long> = playlists.read { trackIds(id) }
 
-    fun runtimeTrackIds(id: Long): List<Long> =
-        queries.runtimeTrackIds(id)
+    fun runtimeOwner(id: Long): String? = playlists.read { owner(id) }
 
-    fun runtimeOwner(id: Long): String? =
-        queries.runtimeOwner(id)
-
-    fun importedSource(id: Long): String? =
-        queries.importedSource(id)
+    fun importedSource(id: Long): String? = playlists.read { importedSource(id) }
 
     fun list(ownerId: Long, accessibleLibraryIds: Set<Long>? = null): List<UserPlaylistSummary> =
-        queries.list(ownerId, accessibleLibraryIds)
+        playlists.read {
+            list(ownerId) { row ->
+                val count = mediaCatalog.tracksByCoreIds(row.trackIds, accessibleLibraryIds).size
+                UserPlaylistSummary(row.id, row.name, row.createdAt, row.updatedAt, count, row.visibility, row.description)
+            }
+        }
 
     fun get(ownerId: Long, playlistId: Long, accessibleLibraryIds: Set<Long>? = null): UserPlaylist? =
-        queries.get(ownerId, playlistId, accessibleLibraryIds)
+        playlists.read { get(ownerId, playlistId)?.resolve(accessibleLibraryIds) }
+
+    private fun StoredPlaylist.resolve(scope: Set<Long>?) = UserPlaylist(
+        id, name, createdAt, updatedAt, mediaCatalog.tracksByCoreIds(trackIds, scope), visibility, description,
+    )
 
     fun create(
         ownerId: Long,
@@ -44,27 +43,10 @@ class UserPlaylistService(
     ): UserPlaylist {
         val normalizedName = validate(name, trackIds)
         val normalizedVisibility = validateVisibility(visibility)
-        return transaction { connection ->
+        return playlists.write {
             requireTracksExist(trackIds, accessibleLibraryIds)
-            val now = Instant.now()
-            val playlistId = connection.prepareStatement(
-                "INSERT INTO user_playlist (owner_id, name, created_at, updated_at, visibility, description) VALUES (?, ?, ?, ?, ?, ?)",
-                arrayOf("id"),
-            ).use { statement ->
-                statement.setLong(1, ownerId)
-                statement.setString(2, normalizedName)
-                statement.setTimestamp(3, Timestamp.from(now))
-                statement.setTimestamp(4, Timestamp.from(now))
-                statement.setString(5, normalizedVisibility)
-                statement.setString(6, validateDescription(description))
-                statement.executeUpdate()
-                statement.generatedKeys.use { keys ->
-                    check(keys.next()) { "Database did not return a playlist ID" }
-                    keys.getLong(1)
-                }
-            }
-            replaceTracks(connection, playlistId, trackIds)
-            queries.get(connection, ownerId, playlistId, accessibleLibraryIds) ?: error("Created playlist is not visible to its owner")
+            create(ownerId, normalizedName, normalizedVisibility, validateDescription(description), trackIds)
+                .resolve(accessibleLibraryIds)
         }
     }
 
@@ -79,43 +61,22 @@ class UserPlaylistService(
     ): UserPlaylist? {
         val normalizedName = validate(name, trackIds)
         val normalizedVisibility = validateVisibility(visibility)
-        return transaction { connection ->
-            if (!PlaylistAccess.owns(connection, ownerId, playlistId)) return@transaction null
+        return playlists.write {
+            if (!owns(ownerId, playlistId)) return@write null
             requireTracksExist(trackIds, accessibleLibraryIds)
-            connection.prepareStatement(
-                "UPDATE user_playlist SET name = ?, updated_at = ?, visibility = ?, description = ? WHERE id = ? AND owner_id = ?",
-            ).use { statement ->
-                statement.setString(1, normalizedName)
-                statement.setTimestamp(2, Timestamp.from(Instant.now()))
-                statement.setString(3, normalizedVisibility)
-                statement.setString(4, validateDescription(description))
-                statement.setLong(5, playlistId)
-                statement.setLong(6, ownerId)
-                check(statement.executeUpdate() == 1)
-            }
-            replaceTracks(connection, playlistId, trackIds)
-            queries.get(connection, ownerId, playlistId, accessibleLibraryIds)
+            update(ownerId, playlistId, normalizedName, normalizedVisibility, validateDescription(description), trackIds)
+                ?.resolve(accessibleLibraryIds)
         }
     }
 
-    fun delete(ownerId: Long, playlistId: Long): Boolean = dataSource.connection.use { connection ->
-        connection.prepareStatement("DELETE FROM user_playlist WHERE id = ? AND owner_id = ?").use { statement ->
-            statement.setLong(1, playlistId)
-            statement.setLong(2, ownerId)
-            statement.executeUpdate() == 1
-        }
-    }
+    fun delete(ownerId: Long, playlistId: Long): Boolean = playlists.delete(ownerId, playlistId)
 
-    fun readers(ownerId: Long, playlistId: Long): List<Long>? = dataSource.connection.use { connection ->
-        PlaylistAccess.readers(connection, ownerId, playlistId)
-    }
+    fun readers(ownerId: Long, playlistId: Long): List<Long>? = playlists.readers(ownerId, playlistId)
 
     fun setReaders(ownerId: Long, playlistId: Long, userIds: List<Long>): List<Long>? {
         require(userIds.size <= 1000) { "Too many playlist readers" }
         require(userIds.all { it > 0 } && userIds.distinct().size == userIds.size) { "Reader IDs must be unique positive user IDs" }
-        return transaction { connection ->
-            PlaylistAccess.setReaders(connection, ownerId, playlistId, userIds)
-        }
+        return playlists.setReaders(ownerId, playlistId, userIds)
     }
 
     private fun validate(name: String, trackIds: List<Long>): String {
@@ -138,33 +99,6 @@ class UserPlaylistService(
     private fun requireTracksExist(trackIds: List<Long>, accessibleLibraryIds: Set<Long>?) {
         require(mediaCatalog.tracksByCoreIds(trackIds, accessibleLibraryIds).size == trackIds.size) {
             "Track does not exist or is not accessible"
-        }
-    }
-
-    private fun replaceTracks(connection: Connection, playlistId: Long, trackIds: List<Long>) {
-        connection.prepareStatement("DELETE FROM user_playlist_track WHERE playlist_id = ?").use { statement ->
-            statement.setLong(1, playlistId)
-            statement.executeUpdate()
-        }
-        if (trackIds.isEmpty()) return
-        connection.prepareStatement("INSERT INTO user_playlist_track (playlist_id, position, track_id) VALUES (?, ?, ?)").use { statement ->
-            trackIds.forEachIndexed { position, trackId ->
-                statement.setLong(1, playlistId)
-                statement.setInt(2, position)
-                statement.setLong(3, trackId)
-                statement.addBatch()
-            }
-            statement.executeBatch()
-        }
-    }
-
-    private fun <T> transaction(action: (Connection) -> T): T = dataSource.connection.use { connection ->
-        connection.autoCommit = false
-        try {
-            action(connection).also { connection.commit() }
-        } catch (failure: Throwable) {
-            connection.rollback()
-            throw failure
         }
     }
 

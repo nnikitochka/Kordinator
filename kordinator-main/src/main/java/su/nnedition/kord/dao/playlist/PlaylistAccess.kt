@@ -1,4 +1,4 @@
-package su.nnedition.kord.service.playlist
+package su.nnedition.kord.dao.playlist
 
 import java.sql.Connection
 

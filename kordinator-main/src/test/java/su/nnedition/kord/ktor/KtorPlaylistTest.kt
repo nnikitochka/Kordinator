@@ -17,6 +17,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.server.testing.testApplication
+import su.nnedition.kord.dao.playlist.UserPlaylistDao
 import su.nnedition.kord.dao.playback.SavedPlayQueueDao
 import su.nnedition.kord.dao.user.FavoriteDao
 import su.nnedition.kord.dao.user.UserRatingDao
@@ -70,7 +71,7 @@ class KtorPlaylistTest {
                 auth.createInitialAdmin("owner", "a strong password for tests")
                 val ownerToken = auth.login("owner", "a strong password for tests")!!.token
                 val mediaCatalogService = su.nnedition.kord.service.KtorCoreMediaCatalogService(CatalogQueries(runtime.coreDataSource, dataSource))
-                val playlists = UserPlaylistService(dataSource, mediaCatalogService)
+                val playlists = UserPlaylistService(UserPlaylistDao(dataSource), mediaCatalogService)
 
                 testApplication {
                     application {
@@ -131,7 +132,7 @@ class KtorPlaylistTest {
                 val mediaCatalogService = su.nnedition.kord.service.KtorCoreMediaCatalogService(CatalogQueries(runtime.coreDataSource, dataSource))
                 val scan = scans.enqueue(libraryId.toLong())
                 scans.run(scan.id)
-                val playlists = UserPlaylistService(dataSource, mediaCatalogService)
+                val playlists = UserPlaylistService(UserPlaylistDao(dataSource), mediaCatalogService)
                 val playQueue = SavedPlayQueueService(SavedPlayQueueDao(dataSource), mediaCatalogService)
                 val favorites = FavoriteService(FavoriteDao(dataSource), mediaCatalogService)
                 val bookmarks = TrackBookmarkService(MediaBookmarkDao(dataSource), mediaCatalogService)

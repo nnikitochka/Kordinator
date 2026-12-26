@@ -20,6 +20,7 @@ import java.sql.SQLException
 import java.util.zip.ZipInputStream
 import org.junit.jupiter.api.io.TempDir
 import org.mockito.Mockito.mock
+import su.nnedition.kord.dao.playlist.UserPlaylistDao
 import su.nnedition.kord.dao.playback.SavedPlayQueueDao
 import su.nnedition.kord.dao.user.FavoriteDao
 import su.nnedition.kord.dao.catalog.CatalogQueries
@@ -75,7 +76,7 @@ class KtorDatabaseArchiveTest {
                 mockCoreCatalog(source, library, "song.mp3", "NULL", 1, artist = "Автор", album = "Альбом")
                 val sourceCatalog = KtorCoreMediaCatalogService(CatalogQueries(source.coreDataSource, source.coreDataSource))
                 val trackId = sourceCatalog.tracks(libraryId = libraryId, query = null, limit = 10, offset = 0).single().id
-                val playlist = UserPlaylistService(source.coreDataSource, sourceCatalog)
+                val playlist = UserPlaylistService(UserPlaylistDao(source.coreDataSource), sourceCatalog)
                     .create(listener, "Плейлист", listOf(trackId, trackId))
                 assertTrue(FavoriteService(FavoriteDao(source.coreDataSource), sourceCatalog).set(listener, trackId, true))
                 SavedPlayQueueService(SavedPlayQueueDao(source.coreDataSource), sourceCatalog)
@@ -140,7 +141,7 @@ class KtorDatabaseArchiveTest {
 
                 val targetCatalog = KtorCoreMediaCatalogService(CatalogQueries(target.coreDataSource, target.coreDataSource))
                 assertEquals("NULL", targetCatalog.track(trackId)?.title)
-                val targetPlaylists = UserPlaylistService(target.coreDataSource, targetCatalog)
+                val targetPlaylists = UserPlaylistService(UserPlaylistDao(target.coreDataSource), targetCatalog)
                 assertEquals("Плейлист", targetPlaylists.get(listener, playlist.id)?.name)
                 assertEquals(listOf(trackId, trackId), targetPlaylists.runtimeTrackIds(playlist.id))
                 assertEquals(listOf(trackId), FavoriteService(FavoriteDao(target.coreDataSource), targetCatalog).list(listener, 10, 0).map { it.id })
