@@ -39,14 +39,11 @@ class LyricsSearchService(
             builder.add(IntPoint.newSetQuery(FieldNames.FOLDER_ID, *ids.toIntArray()), Occur.FILTER)
         }
         val luceneQuery = builder.build()
-        val searcher = indexManager.getSearcher(IndexType.LYRICS) ?: return Result(0, emptyList())
-        try {
+        return indexManager.withSearcher(IndexType.LYRICS) { searcher ->
             val total = searcher.count(luceneQuery).toLong()
-            if (total == 0L || offset.toLong() >= total) return Result(total, emptyList())
-            return Result(total, collectPage(searcher, luceneQuery, offset, limit))
-        } finally {
-            indexManager.release(IndexType.LYRICS, searcher)
-        }
+            if (total == 0L || offset.toLong() >= total) return@withSearcher Result(total, emptyList())
+            Result(total, collectPage(searcher, luceneQuery, offset, limit))
+        } ?: Result(0, emptyList())
     }
 
     private fun collectPage(searcher: IndexSearcher, query: Query, offset: Int, limit: Int): List<Int> {

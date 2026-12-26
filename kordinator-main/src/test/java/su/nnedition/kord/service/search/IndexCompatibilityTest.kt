@@ -12,11 +12,16 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.verifyNoInteractions
+import org.mockito.Mockito.`when` as whenever
 import su.nnedition.kord.dao.AlbumDao
 import su.nnedition.kord.dao.ArtistDao
 import su.nnedition.kord.dao.MediaFileDao
 import su.nnedition.kord.repository.lyrics.LyricsMetadataRepository
+import su.nnedition.kord.domain.Album
 import su.nnedition.kord.domain.MediaFile
+import su.nnedition.kord.domain.RandomSearchCriteria
+import su.nnedition.kord.domain.SearchCriteria
+import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.domain.MediaLibraryStatistics
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.runtime.RuntimeCompositionRoot
@@ -63,10 +68,10 @@ class IndexCompatibilityTest {
             val firstManager = firstRuntime.createIndexManager()
             val secondManager = secondRuntime.createIndexManager()
             firstManager.initializeIndexDirectory()
-            assertNull(firstManager.getSearcher(IndexType.SONG))
+            assertNull(firstManager.withSearcher(IndexType.SONG) { it.indexReader })
             assertFalse(Files.exists(second.resolve("index20")))
             secondManager.initializeIndexDirectory()
-            assertNull(secondManager.getSearcher(IndexType.SONG))
+            assertNull(secondManager.withSearcher(IndexType.SONG) { it.indexReader })
             commitTrack(firstManager, first)
             assertFalse(Files.exists(second.resolve("index20/song")))
             assertEquals(1, songCommit(first).first)
@@ -88,6 +93,88 @@ class IndexCompatibilityTest {
                 else System.setProperty("kordinator.home", oldHome)
             }
         }
+    }
+
+    @Test
+    fun readingStatisticsDoesNotPinAnyIndexReader() {
+        val manager = manager(home)
+        commitTrack(manager, home)
+        val readers = IndexType.entries.associateWith { type ->
+            requireNotNull(manager.withSearcher(type) { it.indexReader })
+        }
+        repeat(3) { assertEquals(1, manager.getStatistics()?.getSongCount()) }
+        readers.forEach { (type, reader) -> assertEquals(1, reader.refCount, type.name) }
+        assertFailsWith<IllegalStateException> {
+            manager.withSearcher<Unit>(IndexType.SONG) { error("Query failed") }
+        }
+        assertEquals(1, readers.getValue(IndexType.SONG).refCount)
+
+        manager.startIndexing()
+        manager.index(track(2), folder(home))
+        manager.stopIndexing(MediaLibraryStatistics().apply { setSongCount(2) })
+        assertEquals(0, readers.getValue(IndexType.SONG).refCount)
+        assertEquals(2, manager.getStatistics()?.getSongCount())
+    }
+
+    @Test
+    fun catalogQueriesKeepFolderFiltersAndReleaseSearchers() {
+        val manager = manager(home)
+        val library = folder(home)
+        val folders = listOf(library)
+        val song = track(1)
+        val directory = track(2).apply {
+            mediaType = MediaFile.MediaType.ALBUM
+            albumName = "Test album"
+        }
+        val album = Album().apply {
+            id = 3
+            folderId = library.id
+            name = "Test album"
+            artist = "A band"
+        }
+        manager.startIndexing()
+        manager.index(song, library)
+        manager.index(directory, library)
+        manager.index(album)
+        manager.stopIndexing(MediaLibraryStatistics())
+
+        val files = mock(MediaFileService::class.java)
+        val albums = mock(AlbumDao::class.java)
+        whenever(files.getMediaFile(1)).thenReturn(song)
+        whenever(files.getMediaFile(2)).thenReturn(directory)
+        whenever(albums.getAlbum(3)).thenReturn(album)
+        val search = SearchServiceImpl(
+            QueryFactory(AnalyzerFactory()), manager, SearchServiceUtilities(mock(ArtistDao::class.java), albums, files),
+        )
+        val criteria = SearchCriteria().apply {
+            query = "track"
+            count = 10
+        }
+        assertEquals(listOf(song), search.search(criteria, folders, IndexType.SONG).mediaFiles)
+        assertEquals(listOf(song), search.getRandomSongs(RandomSearchCriteria(1, null, null, null, folders)))
+        assertEquals(listOf(directory), search.getRandomAlbums(1, folders))
+        assertEquals(listOf(album), search.getRandomAlbumsId3(1, folders))
+        assertTrue(search.getRandomAlbums(1, emptyList()).isEmpty())
+        assertTrue(search.getRandomAlbumsId3(1, emptyList()).isEmpty())
+        for (type in listOf(IndexType.SONG, IndexType.ALBUM, IndexType.ALBUM_ID3)) {
+            assertEquals(2, manager.withSearcher(type) { it.indexReader.refCount }, type.name)
+        }
+    }
+
+    @Test
+    fun invalidCommitDataDoesNotPinTheReaderOrReturnPartialStatistics() {
+        val manager = manager(home)
+        commitTrack(manager, home)
+        FSDirectory.open(home.resolve("index20/song")).use { directory ->
+            StandardAnalyzer().use { analyzer ->
+                IndexWriter(directory, IndexWriterConfig(analyzer)).use { writer ->
+                    writer.setLiveCommitData(mapOf("songCount" to "invalid").entries)
+                }
+            }
+        }
+        repeat(2) { assertNull(manager.getStatistics()) }
+        val reader = requireNotNull(manager.withSearcher(IndexType.SONG) { it.indexReader })
+        assertEquals(1, reader.refCount)
     }
 
     @Test

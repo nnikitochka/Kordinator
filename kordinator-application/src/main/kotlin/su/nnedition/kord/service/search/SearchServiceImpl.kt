@@ -9,7 +9,6 @@ import su.nnedition.kord.domain.SearchCriteria
 import su.nnedition.kord.domain.SearchResult
 import su.nnedition.kord.service.SearchService
 import org.apache.commons.lang3.StringUtils.isEmpty
-import org.apache.lucene.document.Document
 import org.apache.lucene.search.IndexSearcher
 import org.apache.lucene.search.Query
 import org.apache.lucene.search.Sort
@@ -18,10 +17,7 @@ import org.apache.lucene.search.TopDocs
 import org.slf4j.LoggerFactory
 import java.io.IOException
 import java.util.ArrayList
-import java.util.Arrays
-import java.util.Collections
 import java.util.Random
-import java.util.function.BiConsumer
 
 class SearchServiceImpl(
     private val queryFactory: QueryFactory,
@@ -45,8 +41,7 @@ class SearchServiceImpl(
         result.offset = offset
         if (count <= 0) return result
 
-        val searcher = indexManager.getSearcher(type) ?: return result
-        try {
+        readIndex(type) { searcher ->
             val query = queryFactory.search(searchCriteria, folders, type)
             val topDocs = searcher.search(query, offset + count)
             val totalHits = util.round.apply(topDocs.totalHits.value)
@@ -56,78 +51,38 @@ class SearchServiceImpl(
             for (index in start until end) {
                 util.addIfAnyMatch(result, type, searcher.doc(topDocs.scoreDocs[index].doc))
             }
-        } catch (error: IOException) {
-            LOG.error("Failed to execute Lucene search.", error)
-        } finally {
-            indexManager.release(type, searcher)
         }
         return result
     }
 
-    @Throws(IOException::class)
-    private fun <D> createRandomDocsList(
-        count: Int,
-        searcher: IndexSearcher,
-        query: Query,
-        idToListCallback: BiConsumer<MutableList<D>, Int>
-    ): List<D> {
-        val docs = Arrays.stream(searcher.search(query, Int.MAX_VALUE).scoreDocs)
-            .map { it.doc }
-            .toList()
-            .toMutableList()
-        val result = ArrayList<D>()
-        while (docs.isNotEmpty() && result.size < count) {
-            val randomPosition = random.nextInt(docs.size)
-            val document: Document = searcher.doc(docs.removeAt(randomPosition))
-            idToListCallback.accept(result, util.getId.apply(document))
-        }
-        return result
+    private fun <T> readIndex(type: IndexType, action: (IndexSearcher) -> T): T? = try {
+        indexManager.withSearcher(type, action)
+    } catch (error: IOException) {
+        LOG.error("Failed to search Lucene index {}.", type, error)
+        null
     }
+
+    private fun <D> randomItems(type: IndexType, count: Int, query: () -> Query): List<D> =
+        readIndex(type) { searcher ->
+            val docs = searcher.search(query(), Int.MAX_VALUE).scoreDocs.mapTo(ArrayList()) { it.doc }
+            val result = ArrayList<D>()
+            while (docs.isNotEmpty() && result.size < count) {
+                val document = searcher.doc(docs.removeAt(random.nextInt(docs.size)))
+                util.addIgnoreNull(result, type, util.getId.apply(document))
+            }
+            result
+        }.orEmpty()
 
     override fun getRandomSongs(criteria: RandomSearchCriteria?): List<MediaFile> {
-        val searcher = indexManager.getSearcher(IndexType.SONG) ?: return Collections.emptyList()
-        try {
-            val query = queryFactory.getRandomSongs(criteria!!)
-            return createRandomDocsList(criteria.count, searcher, query) { destination, id ->
-                util.addIgnoreNull(destination, IndexType.SONG, id)
-            }
-        } catch (error: IOException) {
-            LOG.error("Failed to search or random songs.", error)
-        } finally {
-            indexManager.release(IndexType.SONG, searcher)
-        }
-        return Collections.emptyList()
+        if (criteria == null) return emptyList()
+        return randomItems(IndexType.SONG, criteria.count) { queryFactory.getRandomSongs(criteria) }
     }
 
-    override fun getRandomAlbums(count: Int, musicFolders: List<MusicFolder>?): List<MediaFile> {
-        val searcher = indexManager.getSearcher(IndexType.ALBUM) ?: return Collections.emptyList()
-        val query = queryFactory.getRandomAlbums(musicFolders!!)
-        try {
-            return createRandomDocsList(count, searcher, query) { destination, id ->
-                util.addIgnoreNull(destination, IndexType.ALBUM, id)
-            }
-        } catch (error: IOException) {
-            LOG.error("Failed to search for random albums.", error)
-        } finally {
-            indexManager.release(IndexType.ALBUM, searcher)
-        }
-        return Collections.emptyList()
-    }
+    override fun getRandomAlbums(count: Int, musicFolders: List<MusicFolder>?): List<MediaFile> =
+        randomItems(IndexType.ALBUM, count) { queryFactory.getRandomAlbums(musicFolders!!) }
 
-    override fun getRandomAlbumsId3(count: Int, musicFolders: List<MusicFolder>?): List<Album> {
-        val searcher = indexManager.getSearcher(IndexType.ALBUM_ID3) ?: return Collections.emptyList()
-        val query = queryFactory.getRandomAlbumsId3(musicFolders!!)
-        try {
-            return createRandomDocsList(count, searcher, query) { destination, id ->
-                util.addIgnoreNull(destination, IndexType.ALBUM_ID3, id)
-            }
-        } catch (error: IOException) {
-            LOG.error("Failed to search for random albums.", error)
-        } finally {
-            indexManager.release(IndexType.ALBUM_ID3, searcher)
-        }
-        return Collections.emptyList()
-    }
+    override fun getRandomAlbumsId3(count: Int, musicFolders: List<MusicFolder>?): List<Album> =
+        randomItems(IndexType.ALBUM_ID3, count) { queryFactory.getRandomAlbumsId3(musicFolders!!) }
 
     override fun <T : Any?> searchByName(
         name: String?,
@@ -143,8 +98,7 @@ class SearchServiceImpl(
         result.offset = offset
         if (indexType == null || isEmpty(fieldName) || count <= 0) return result
 
-        val searcher = indexManager.getSearcher(indexType) ?: return result
-        try {
+        readIndex(indexType) { searcher ->
             val query = queryFactory.searchByName(fieldName!!, name!!)
             val sortFields = indexType.getFields().map { SortField(it, SortField.Type.STRING) }.toTypedArray()
             val topDocs: TopDocs = searcher.search(query, offset + count, Sort(*sortFields))
@@ -156,10 +110,6 @@ class SearchServiceImpl(
                 val document = searcher.doc(topDocs.scoreDocs[index].doc)
                 util.addIgnoreNull(result, indexType, util.getId.apply(document), assignableClass)
             }
-        } catch (error: IOException) {
-            LOG.error("Failed to execute Lucene search.", error)
-        } finally {
-            indexManager.release(indexType, searcher)
         }
         return result
     }

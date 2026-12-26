@@ -25,10 +25,8 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.util.EnumMap
 import java.util.EnumSet
-import java.util.Optional
 import java.util.concurrent.ConcurrentHashMap
 import java.util.function.Function
-import java.util.stream.Collectors
 
 /** Управляет объектами записи и поиска Lucene и жизненным циклом индекса на диске. */
 class IndexManager @JvmOverloads constructor(
@@ -208,51 +206,49 @@ class IndexManager @JvmOverloads constructor(
 
     /** Возвращает зафиксированную статистику библиотеки только при согласованности всех индексов. */
     fun getStatistics(): MediaLibraryStatistics? {
-        val stats: Set<MediaLibraryStatistics?> = EnumSet.allOf(IndexType::class.java).parallelStream()
-            .map { type ->
-                val searcher = getSearcher(type)
-                if (searcher == null) {
-                    LOG.trace("No index for type {}", type)
-                    return@map null
-                }
-                val reader = searcher.indexReader
-                if (reader !is DirectoryReader) {
-                    LOG.warn("Unexpected index type {} for {}", reader.javaClass, type)
-                    return@map null
-                }
-                try {
-                    Util.stringMapToValidObject(MediaLibraryStatistics::class.java, reader.indexCommit.userData)
-                } catch (error: IOException) {
-                    LOG.debug("Exception encountered while fetching index commit data for {}", type, error)
-                    null
-                } catch (error: IllegalArgumentException) {
-                    LOG.debug("Exception encountered while fetching index commit data for {}", type, error)
-                    null
-                }
-            }
-            .distinct()
-            .collect(Collectors.toSet())
-
+        val stats = IndexType.entries.parallelStream().map(::readStatistics).toList().toSet()
         if (stats.size > 1) {
-            LOG.warn(
-                "Differing stats data for different indices: {}",
-                stats.stream().map { Util.objectToStringMap(it) }.collect(Collectors.toSet())
-            )
-            return null
+            LOG.warn("Differing stats data for different indices: {}", stats.map(Util::objectToStringMap))
         }
-        return stats.stream().map { Optional.ofNullable(it) }.findAny().flatMap { it }.orElse(null)
+        return stats.singleOrNull()
     }
 
-    /** Возвращает полученный объект поиска или null, если индекс ещё не построен. */
-    fun getSearcher(indexType: IndexType): IndexSearcher? {
+    private fun readStatistics(type: IndexType): MediaLibraryStatistics? = withSearcher(type) { searcher ->
+        val reader = searcher.indexReader
+        if (reader !is DirectoryReader) {
+            LOG.warn("Unexpected index type {} for {}", reader.javaClass, type)
+            return@withSearcher null
+        }
+        try {
+            Util.stringMapToValidObject(MediaLibraryStatistics::class.java, reader.indexCommit.userData)
+        } catch (error: IOException) {
+            LOG.debug("Failed to read index commit data for {}", type, error)
+            null
+        } catch (error: IllegalArgumentException) {
+            LOG.debug("Invalid index commit data for {}", type, error)
+            null
+        }
+    }
+
+    /** Возвращает поисковик тому же менеджеру даже при ошибке запроса или обновлении индекса. */
+    internal fun <T> withSearcher(indexType: IndexType, action: (IndexSearcher) -> T): T? {
         val manager = searchers[indexType] ?: synchronized(searchers) {
             searchers[indexType] ?: createSearcherManager(indexType)?.also { searchers[indexType] = it }
         } ?: return null
-        return try {
+        val searcher = try {
             manager.acquire()
         } catch (error: IOException) {
             LOG.warn("Failed to acquire IndexSearcher for {}.", indexType, error)
-            null
+            return null
+        }
+        try {
+            return action(searcher)
+        } finally {
+            try {
+                manager.release(searcher)
+            } catch (error: IOException) {
+                LOG.error("Failed to release IndexSearcher for {}.", indexType, error)
+            }
         }
     }
 
@@ -268,26 +264,6 @@ class IndexManager @JvmOverloads constructor(
         } catch (error: IOException) {
             LOG.error("Failed to initialize SearcherManager for {}", indexType, error)
             null
-        }
-    }
-
-    fun release(indexType: IndexType, indexSearcher: IndexSearcher) {
-        searchers.compute(indexType) { type, manager ->
-            if (manager == null) {
-                try {
-                    indexSearcher.indexReader.close()
-                } catch (error: Exception) {
-                    LOG.warn("Failed to release {} because it wasn't found. IndexSearcher has been closed.", type, error)
-                }
-                return@compute null
-            }
-            try {
-                manager.release(indexSearcher)
-                manager
-            } catch (error: IOException) {
-                LOG.error("Failed to release IndexSearcher for {}.", type, error)
-                null
-            }
         }
     }
 
