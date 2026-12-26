@@ -11,9 +11,10 @@ internal class SettingsRateLimitPreferences(private val values: SettingsValueSto
         getDownloadBitrateLimit()
     }
 
+    @Synchronized
     override fun setDownloadBitrateLimit(limit: Long) {
         values.setProperty(KEY_DOWNLOAD_BITRATE_LIMIT, limit)
-        getDownloadBitrateLimiter().setRate(adjustBitrateLimit(limit.toDouble()))
+        getDownloadBitrateLimiter().setRate(adjustBitrateLimit(getDownloadBitrateLimit().toDouble()))
     }
 
     override fun getUploadBitrateLimit(): Long = values.getLong(KEY_UPLOAD_BITRATE_LIMIT, DEFAULT_BITRATE_LIMIT)
@@ -22,9 +23,10 @@ internal class SettingsRateLimitPreferences(private val values: SettingsValueSto
         getUploadBitrateLimit()
     }
 
+    @Synchronized
     override fun setUploadBitrateLimit(limit: Long) {
         values.setProperty(KEY_UPLOAD_BITRATE_LIMIT, limit)
-        getUploadBitrateLimiter().setRate(adjustBitrateLimit(limit.toDouble()))
+        getUploadBitrateLimiter().setRate(adjustBitrateLimit(getUploadBitrateLimit().toDouble()))
     }
 
     private fun limiter(key: String, currentLimit: () -> Long): RateLimiter =

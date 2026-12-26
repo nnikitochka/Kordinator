@@ -2,7 +2,7 @@ package su.nnedition.kord.service.settings
 
 import su.nnedition.kord.repository.settings.LocalUserSettingsRepository
 import su.nnedition.kord.service.ConfigurationPropertiesService
-import java.util.function.Function
+import su.nnedition.kord.runtime.RuntimeConfiguration
 
 /** Создаёт общее хранилище настроек и специализированные адаптеры настроек. */
 internal class SettingsServiceComponents private constructor(
@@ -20,13 +20,12 @@ internal class SettingsServiceComponents private constructor(
     companion object {
         fun create(
             userSettingsStore: LocalUserSettingsRepository,
-            propertyLookup: Function<String, String?>,
+            configuration: RuntimeConfiguration,
             properties: ConfigurationPropertiesService,
         ): SettingsServiceComponents {
-            val propertyService = requireNotNull(properties)
-            val values = SettingsValueStore(propertyService, requireNotNull(propertyLookup))
+            val values = SettingsValueStore(properties, configuration)
             return SettingsServiceComponents(
-                propertyService,
+                properties,
                 values,
                 SettingsUserPreferences(userSettingsStore),
                 SettingsCatalogPreferences(values),

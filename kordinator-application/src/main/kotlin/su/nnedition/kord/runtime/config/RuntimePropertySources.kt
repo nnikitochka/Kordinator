@@ -48,7 +48,9 @@ internal class RuntimePropertySources(
                 put(key, value)
             }
         }
-        return RuntimeConfiguration(values)
+        return RuntimeConfiguration(values, null, null) { key, fileValue ->
+            lookup(key) ?: fileValue() ?: defaults[key]
+        }
     }
 
     private fun normalize(

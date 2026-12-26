@@ -1,5 +1,6 @@
 package su.nnedition.kord.service.settings
 
+import su.nnedition.kord.runtime.RuntimeConfiguration
 import su.nnedition.kord.service.ConfigurationPropertiesService
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
@@ -8,9 +9,9 @@ import java.util.function.Function
 /** Читает, записывает и кэширует настроенные значения, общие для [su.nnedition.kord.service.SettingsService]. */
 internal class SettingsValueStore(
     private val properties: ConfigurationPropertiesService,
-    propertyLookup: Function<String, String?>,
+    private val configuration: RuntimeConfiguration,
 ) {
-    private var propertyLookup: Function<String, String?> = propertyLookup
+    private val writtenKeys = ConcurrentHashMap.newKeySet<String>()
     private val settingsCache = ConcurrentHashMap<String, Any>()
     private val derivativeSettingsCache = ConcurrentHashMap<String, Any>()
 
@@ -20,6 +21,7 @@ internal class SettingsValueStore(
         } else {
             properties.setProperty(key, value)
         }
+        writtenKeys.add(key)
         settingsCache.remove(key)
     }
 
@@ -50,12 +52,13 @@ internal class SettingsValueStore(
         derivativeSettingsCache.remove(key)
     }
 
-    fun setPropertyLookup(propertyLookup: Function<String, String?>) {
-        this.propertyLookup = requireNotNull(propertyLookup)
-    }
-
     private fun cached(key: String, defaultValue: (String?) -> Any?): Any? =
         settingsCache.computeIfAbsent(key, Function { lookupKey ->
-            defaultValue(propertyLookup.apply(lookupKey))
+            val value = configuration.resolveSetting(lookupKey) {
+                // Удалённое значение нельзя восстанавливать из снимка, сделанного до записи.
+                if (lookupKey in writtenKeys) properties.getProperty(lookupKey)?.toString()
+                else configuration.getProperty(lookupKey) ?: properties.getProperty(lookupKey)?.toString()
+            }
+            defaultValue(value)
         })
 }

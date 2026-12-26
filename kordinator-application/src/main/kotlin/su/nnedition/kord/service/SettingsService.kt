@@ -1,7 +1,6 @@
 package su.nnedition.kord.service
 
 import java.util.HashMap
-import java.util.function.Function
 import java.util.function.Supplier
 import su.nnedition.kord.repository.settings.LocalUserSettingsRepository
 import su.nnedition.kord.runtime.RuntimeConfiguration
@@ -40,7 +39,7 @@ class SettingsService private constructor(
     ) : this(
         SettingsServiceComponents.create(
             userSettingsStore,
-            { key -> configuration.getProperty(key) },
+            configuration,
             properties,
         ),
     )
@@ -73,10 +72,6 @@ class SettingsService private constructor(
         SettingsContextExpressionResolver.resolve(value, contextSupplier)
 
     fun getRememberMeKey(): String? = values.getString(KEY_REMEMBER_ME_KEY, null)
-
-    fun setPropertyLookup(propertyLookup: Function<String, String?>) {
-        values.setPropertyLookup(requireNotNull(propertyLookup))
-    }
 
     fun getPlaylistExportFormat(): String =
         requireNotNull(values.getString(KEY_EXPORT_PLAYLIST_FORMAT, DEFAULT_EXPORT_PLAYLIST_FORMAT))

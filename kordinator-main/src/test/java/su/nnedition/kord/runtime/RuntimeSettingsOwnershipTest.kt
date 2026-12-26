@@ -7,6 +7,7 @@ import javax.sql.DataSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -65,6 +66,7 @@ class RuntimeSettingsOwnershipTest {
             assertEquals("first title", firstProperties.getString("WelcomeTitle"))
             assertEquals("second title", secondProperties.getString("WelcomeTitle"))
             firstSettings.setWelcomeTitle("first updated")
+            assertEquals("first updated", firstSettings.getWelcomeTitle())
             firstSettings.save()
 
             // Используем загрузчик запуска для проверки реальных файлов на диске, а не изменяемого снимка.
@@ -85,6 +87,85 @@ class RuntimeSettingsOwnershipTest {
                 if (oldHome == null) System.clearProperty("kordinator.home")
                 else System.setProperty("kordinator.home", oldHome)
             }
+        }
+    }
+
+    @Test
+    fun readsUpdatedAndClearedValuesWithoutChangingTheStartupSnapshot() {
+        val home = Files.createDirectory(temp.resolve("live"))
+        Files.writeString(home.resolve("kordinator.properties"), """
+            WelcomeSubtitle=before
+            MusicFileTypes=mp3 wav
+            CoverArtQuality=81
+            FullScan=true
+            ExcludePattern=old
+            kordinator.database.url=jdbc:hsqldb:mem:original
+        """.trimIndent())
+        val config = reload(home)
+        val root = RuntimeCompositionRoot(config)
+        root.lifecycleRegistry.use {
+            root.createPersistenceGraph(mock(DataSource::class.java))
+            val settings = root.createSettingsService()
+            assertEquals("before", settings.getWelcomeSubtitle())
+            assertEquals(setOf("mp3", "wav"), settings.getMusicFileTypesSet())
+            assertEquals(81, settings.getCoverArtQuality())
+            assertTrue(settings.getFullScan())
+            assertEquals("old", settings.getExcludePattern()?.pattern())
+            settings.setWelcomeSubtitle(null)
+            settings.setMusicFileTypes("FLAC Opus")
+            settings.setCoverArtQuality(92)
+            settings.setFullScan(null)
+            settings.setExcludePatternString("new")
+            settings.setDatabaseUrl(null)
+            settings.save()
+            assertNull(settings.getWelcomeSubtitle())
+            assertEquals(setOf("flac", "opus"), settings.getMusicFileTypesSet())
+            assertEquals(92, settings.getCoverArtQuality())
+            assertFalse(settings.getFullScan())
+            assertEquals("new", settings.getExcludePattern()?.pattern())
+            assertTrue(settings.getSettingsChanged() > 0)
+            assertEquals("before", config.getProperty("WelcomeSubtitle"))
+            assertEquals("jdbc:hsqldb:mem:original", config.databaseUrl)
+            val disk = reload(home)
+            assertNull(disk.getProperty("WelcomeSubtitle"))
+            assertEquals("FLAC Opus", disk.getProperty("MusicFileTypes"))
+            assertEquals(disk.databaseUrl, settings.getDatabaseUrl())
+        }
+    }
+
+    @Test
+    fun higherPrioritySettingsRemainEffectiveWhileTheFileGetsTheSavedValues() {
+        val home = Files.createDirectory(temp.resolve("priority"))
+        val config = RuntimeConfigurationLoader().load(
+            arrayOf("--kordinator.home=$home", "--WelcomeTitle=cli"),
+            Properties().apply {
+                setProperty("WelcomeTitle", "jvm")
+                setProperty("CoverArtQuality", "78")
+            },
+            mapOf("WELCOMETITLE" to "unused", "COVERARTQUALITY" to "70", "DOWNLOADBITRATELIMIT" to "12"),
+            Properties().apply { setProperty("MusicFileTypes", "wav") },
+        )
+        val root = RuntimeCompositionRoot(config)
+        root.lifecycleRegistry.use {
+            root.createPersistenceGraph(mock(DataSource::class.java))
+            val settings = root.createSettingsService()
+            val limiter = settings.getDownloadBitrateLimiter()
+            settings.setWelcomeTitle("saved")
+            settings.setMusicFileTypes("flac")
+            settings.setCoverArtQuality(93)
+            settings.setDownloadBitrateLimit(4)
+            settings.save()
+            assertEquals("cli", settings.getWelcomeTitle())
+            assertEquals(setOf("wav"), settings.getMusicFileTypesSet())
+            assertEquals(78, settings.getCoverArtQuality())
+            assertEquals(12L, settings.getDownloadBitrateLimit())
+            assertSame(limiter, settings.getDownloadBitrateLimiter())
+            assertEquals(12 * 1024.0, limiter.rate)
+            val disk = reload(home)
+            assertEquals("saved", disk.getProperty("WelcomeTitle"))
+            assertEquals("flac", disk.getProperty("MusicFileTypes"))
+            assertEquals("93", disk.getProperty("CoverArtQuality"))
+            assertEquals("4", disk.getProperty("DownloadBitrateLimit"))
         }
     }
 

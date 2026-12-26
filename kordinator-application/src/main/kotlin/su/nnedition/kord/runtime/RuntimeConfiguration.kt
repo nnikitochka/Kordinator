@@ -9,9 +9,13 @@ import java.util.regex.Pattern
 import su.nnedition.kord.runtime.config.RuntimeDefaults
 
 /** Не зависящая от фреймворка конфигурация среды выполнения приложения. */
-class RuntimeConfiguration {
+class RuntimeConfiguration internal constructor(
+    properties: Map<String, String>?,
+    private val dynamicResolver: Function<String, String>?,
+    healthStatusOrder: String?,
+    private val settingsResolver: ((String, () -> String?) -> String?)?,
+) {
     private val properties: Map<String, String>
-    private val dynamicResolver: Function<String, String>?
     private val healthStatusOrder: List<String>
 
     constructor(healthStatusOrder: String) : this(
@@ -36,13 +40,14 @@ class RuntimeConfiguration {
         properties: Map<String, String>?,
         dynamicResolver: Function<String, String>?,
         healthStatusOrder: String?,
-    ) {
+    ) : this(properties, dynamicResolver, healthStatusOrder, null)
+
+    init {
         this.properties = if (properties == null) {
             emptyMap()
         } else {
             Collections.unmodifiableMap(LinkedHashMap(properties))
         }
-        this.dynamicResolver = dynamicResolver
 
         val configuredOrder = healthStatusOrder
             ?.takeIf { it.isNotBlank() }
@@ -55,6 +60,10 @@ class RuntimeConfiguration {
     }
 
     fun getProperty(key: String): String? = properties[key] ?: dynamicResolver?.apply(key)
+
+    /** Подменяет только файловый слой настроек, сохраняя снимок запуска для инфраструктуры. */
+    internal fun resolveSetting(key: String, fileValue: () -> String?): String? =
+        if (settingsResolver != null) settingsResolver(key, fileValue) else getProperty(key) ?: fileValue()
 
     fun getProperty(key: String, defaultValue: String?): String? = getProperty(key) ?: defaultValue
 

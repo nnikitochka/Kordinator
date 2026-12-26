@@ -68,15 +68,7 @@ internal fun <T> ApiRuntimeFixture.useWithSettingsHome(block: (ApiRuntimeFixture
     val home = runtime.configuration.kordinatorHome
     val previousHome = System.setProperty("kordinator.home", home.toString())
     return try {
-        use {
-            val properties = runtime.createConfigurationPropertiesService()
-            val settings = runtime.createSettingsService()
-            // Эти фикстуры проверяют разные значения настроек в одном экземпляре runtime без его перезапуска.
-            settings.setPropertyLookup { key ->
-                properties.getProperty(key)?.toString() ?: runtime.configuration.getProperty(key)
-            }
-            block(it)
-        }
+        use(block)
     } finally {
         if (previousHome == null) System.clearProperty("kordinator.home")
         else System.setProperty("kordinator.home", previousHome)
