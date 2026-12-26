@@ -3,10 +3,10 @@ package su.nnedition.kord.service
 import java.time.LocalDate
 import javax.sql.DataSource
 import su.nnedition.kord.domain.catalog.CatalogGenre
-import su.nnedition.kord.service.catalog.AlbumQueries
-import su.nnedition.kord.service.catalog.ArtistQueries
-import su.nnedition.kord.service.catalog.GenreQueries
-import su.nnedition.kord.service.catalog.TrackQueries
+import su.nnedition.kord.dao.catalog.AlbumQueries
+import su.nnedition.kord.dao.catalog.ArtistQueries
+import su.nnedition.kord.dao.catalog.GenreQueries
+import su.nnedition.kord.dao.catalog.TrackQueries
 import su.nnedition.kord.domain.catalog.CatalogAlbum
 import su.nnedition.kord.domain.catalog.CatalogArtist
 import su.nnedition.kord.domain.catalog.CatalogTrack

@@ -1,4 +1,4 @@
-package su.nnedition.kord.service.catalog
+package su.nnedition.kord.dao.catalog
 
 import javax.sql.DataSource
 import org.apache.commons.lang3.StringUtils
