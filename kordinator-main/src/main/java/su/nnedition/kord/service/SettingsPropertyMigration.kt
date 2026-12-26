@@ -2,7 +2,6 @@ package su.nnedition.kord.service
 
 import org.apache.commons.lang3.StringUtils
 import su.nnedition.kord.runtime.RuntimeConfiguration
-import su.nnedition.kord.util.Util
 import org.slf4j.LoggerFactory
 import java.util.HashMap
 import java.util.LinkedHashMap
@@ -23,8 +22,7 @@ object SettingsPropertyMigration {
         RuntimeConfiguration.DATABASE_MIGRATION_MYSQL_VARCHAR_LIMIT_KEY
     private const val KEY_DATABASE_MIGRATION_PARAMETER_DEFAULT_MUSIC_FOLDER =
         RuntimeConfiguration.DATABASE_MIGRATION_DEFAULT_MUSIC_FOLDER_KEY
-    private const val KEY_PROPERTIES_FILE_RETAIN_OBSOLETE_KEYS = "PropertiesFileRetainObsoleteKeys"
-    private const val LOG_FILE_NAME_PROPERTY = "logging.file.name"
+    const val KEY_PROPERTIES_FILE_RETAIN_OBSOLETE_KEYS = "PropertiesFileRetainObsoleteKeys"
 
     private val obsoleteKeys = listOf(
         "PortForwardingPublicPort", "PortForwardingLocalPort", "DownsamplingCommand", "DownsamplingCommand2",
@@ -122,31 +120,5 @@ object SettingsPropertyMigration {
         }
 
         properties.save()
-    }
-
-    @JvmStatic
-    fun setDefaultConstants(propertyLookup: Function<String, String?>, defaultConstants: MutableMap<String, Any?>) {
-        if (StringUtils.isBlank(propertyLookup.apply(KEY_DATABASE_URL))) {
-            defaultConstants[KEY_DATABASE_URL] = SettingsService.getDefaultJDBCUrl()
-        }
-        if (StringUtils.isBlank(propertyLookup.apply(KEY_DATABASE_USERNAME))) {
-            defaultConstants[KEY_DATABASE_USERNAME] = SettingsService.getDefaultJDBCUsername()
-        }
-        if (StringUtils.isBlank(propertyLookup.apply(KEY_DATABASE_PASSWORD))) {
-            defaultConstants[KEY_DATABASE_PASSWORD] = SettingsService.getDefaultJDBCPassword()
-        }
-        if (StringUtils.isBlank(propertyLookup.apply(KEY_DATABASE_MIGRATION_ROLLBACK_FILE))) {
-            defaultConstants[KEY_DATABASE_MIGRATION_ROLLBACK_FILE] =
-                SettingsService.getKordinatorHome().toAbsolutePath().resolve("rollback.sql").toFile()
-        }
-        if (StringUtils.isBlank(propertyLookup.apply(KEY_DATABASE_MIGRATION_PARAMETER_MYSQL_VARCHAR_MAXLENGTH))) {
-            defaultConstants[KEY_DATABASE_MIGRATION_PARAMETER_MYSQL_VARCHAR_MAXLENGTH] = "384"
-        }
-        if (StringUtils.isBlank(propertyLookup.apply(KEY_DATABASE_MIGRATION_PARAMETER_DEFAULT_MUSIC_FOLDER))) {
-            defaultConstants[KEY_DATABASE_MIGRATION_PARAMETER_DEFAULT_MUSIC_FOLDER] = Util.getDefaultMusicFolder()
-        }
-        if (StringUtils.isBlank(propertyLookup.apply(LOG_FILE_NAME_PROPERTY))) {
-            defaultConstants[LOG_FILE_NAME_PROPERTY] = SettingsService.getDefaultLogFile()
-        }
     }
 }

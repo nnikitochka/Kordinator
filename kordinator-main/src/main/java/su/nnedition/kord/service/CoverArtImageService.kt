@@ -204,7 +204,7 @@ class CoverArtImageService(
 
     @Synchronized
     private fun getImageCacheDirectory(size: Int): Path {
-        val directory = SettingsService.getKordinatorHome().resolve("thumbs").resolve(size.toString())
+        val directory = SettingsEnvironment.getKordinatorHome().resolve("thumbs").resolve(size.toString())
         if (!Files.exists(directory)) {
             try {
                 Files.createDirectories(directory)

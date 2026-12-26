@@ -20,6 +20,15 @@ internal class SettingsDatabasePreferences(private val values: SettingsValueStor
     )
     override fun setDatabaseMysqlVarcharMaxlength(maxlength: Int) = values.setProperty(RuntimeConfiguration.DATABASE_MIGRATION_MYSQL_VARCHAR_LIMIT_KEY, maxlength)
 
+    override fun resetDatabaseToDefault() {
+        setDatabaseDriver(null)
+        setDatabasePassword(null)
+        setDatabaseUrl(null)
+        setDatabaseUsername(null)
+        setDatabaseJNDIName(null)
+        setDatabaseMysqlVarcharMaxlength(DEFAULT_MYSQL_VARCHAR_MAXLENGTH)
+    }
+
     private companion object {
         const val DEFAULT_MYSQL_VARCHAR_MAXLENGTH = 384
     }

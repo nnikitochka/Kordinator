@@ -1,5 +1,6 @@
 package su.nnedition.kord.runtime.migrations
 
+import su.nnedition.kord.service.SettingsEnvironment
 import java.io.ByteArrayInputStream
 import java.nio.file.Files
 import java.sql.SQLException
@@ -13,7 +14,6 @@ import liquibase.exception.ValidationErrors
 import liquibase.resource.ResourceAccessor
 import liquibase.statement.SqlStatement
 import org.apache.commons.lang3.StringUtils
-import su.nnedition.kord.service.SettingsService
 import org.slf4j.LoggerFactory
 
 class ExtractCustomAvatars : CustomSqlChange {
@@ -35,7 +35,7 @@ class ExtractCustomAvatars : CustomSqlChange {
                     while (rows.next()) {
                         val username = rows.getString("username")
                         try {
-                            val folder = SettingsService.getKordinatorHome().resolve("avatars").resolve(username)
+                            val folder = SettingsEnvironment.getKordinatorHome().resolve("avatars").resolve(username)
                             Files.createDirectories(folder)
                             val extension = StringUtils.substringAfter(rows.getString("mime_type"), "/")
                             val file = folder.resolve(rows.getString("name") + "." + extension)

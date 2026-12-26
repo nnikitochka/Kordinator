@@ -1,5 +1,6 @@
 package su.nnedition.kord.runtime
 
+import su.nnedition.kord.service.SettingsEnvironment
 import io.micrometer.core.instrument.MeterRegistry
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import su.nnedition.kord.health.DefaultHealthContributorRegistry
@@ -10,7 +11,6 @@ import su.nnedition.kord.health.PingHealthIndicator
 import su.nnedition.kord.health.SimpleStatusAggregator
 import su.nnedition.kord.health.StatusAggregator
 import su.nnedition.kord.monitor.MetricsManager
-import su.nnedition.kord.service.SettingsService
 
 /** Creates health, metrics and server-status infrastructure. */
 object RuntimeHealthFactory {
@@ -21,7 +21,7 @@ object RuntimeHealthFactory {
     fun createHealthContributorRegistry(database: HealthIndicator): HealthContributorRegistry =
         DefaultHealthContributorRegistry().apply {
             registerContributor("db", database)
-            registerContributor("diskSpace", DiskSpaceHealthIndicator(SettingsService.getKordinatorHome()))
+            registerContributor("diskSpace", DiskSpaceHealthIndicator(SettingsEnvironment.getKordinatorHome()))
             registerContributor("ping", PingHealthIndicator())
         }
 

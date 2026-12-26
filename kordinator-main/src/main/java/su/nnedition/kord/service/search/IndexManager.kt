@@ -1,5 +1,6 @@
 package su.nnedition.kord.service.search
 
+import su.nnedition.kord.service.SettingsEnvironment
 import su.nnedition.kord.dao.AlbumDao
 import su.nnedition.kord.dao.ArtistDao
 import su.nnedition.kord.dao.MediaFileDao
@@ -8,7 +9,6 @@ import su.nnedition.kord.domain.Artist
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MediaLibraryStatistics
 import su.nnedition.kord.domain.MusicFolder
-import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.lyrics.LyricsIndexLifecycle
 import su.nnedition.kord.service.lyrics.LyricsFileReader
 import su.nnedition.kord.dao.lyrics.LyricsMetadataDao
@@ -42,7 +42,7 @@ class IndexManager @JvmOverloads constructor(
     lyricsReader: LyricsFileReader = LyricsFileReader(),
     lyricsMetadataDao: LyricsMetadataDao? = null,
 ) {
-    private var rootIndexDirectory: Path = SettingsService.getKordinatorHome().resolve(INDEX_ROOT_DIR_NAME + INDEX_VERSION)
+    private var rootIndexDirectory: Path = SettingsEnvironment.getKordinatorHome().resolve(INDEX_ROOT_DIR_NAME + INDEX_VERSION)
     private val getIndexDirectory = Function<IndexType, Path> { rootIndexDirectory.resolve(it.toString().lowercase()) }
     private val searchers = ConcurrentHashMap<IndexType, SearcherManager>()
     private val writers = ConcurrentHashMap<IndexType, IndexWriter>()

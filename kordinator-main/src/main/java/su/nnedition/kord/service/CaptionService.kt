@@ -29,7 +29,7 @@ open class CaptionService(
         val split = StringUtils.split(settingsService.getSubtitlesExtractionCommand())!!
         val command = split.map { argument ->
             when {
-                argument == split[0] -> SettingsService.resolveTranscodeExecutable(argument, argument)
+                argument == split[0] -> SettingsEnvironment.resolveTranscodeExecutable(argument, argument)
                 argument.contains("%s") -> argument.replace("%s", inputFile.toString())
                 argument.contains("%i") -> argument.replace("%i", identifier)
                 argument.contains("%f") -> argument.replace("%f", getForceFormat(format))

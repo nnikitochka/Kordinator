@@ -1,5 +1,6 @@
 package su.nnedition.kord.api.module.admin.database
 
+import su.nnedition.kord.service.SettingsEnvironment
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -14,7 +15,6 @@ import java.nio.file.Files
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
-import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.module.admin.settings.DatabaseOperationsResponse
@@ -41,9 +41,9 @@ fun Route.databaseRoutes(
         val db = context.admin.database
         val type = when {
             settings.getDatabaseJNDIName() != null -> "JNDI"
-            settings.getDatabaseUrl() == SettingsService.getDefaultJDBCUrl() &&
-            settings.getDatabaseUsername() == SettingsService.getDefaultJDBCUsername() &&
-            settings.getDatabasePassword() == SettingsService.getDefaultJDBCPassword() -> "BUILTIN"
+            settings.getDatabaseUrl() == SettingsEnvironment.getDefaultJDBCUrl() &&
+            settings.getDatabaseUsername() == SettingsEnvironment.getDefaultJDBCUsername() &&
+            settings.getDatabasePassword() == SettingsEnvironment.getDefaultJDBCPassword() -> "BUILTIN"
             else -> "EXTERNAL"
         }
         call.respondJson(DatabaseSettingsResponse(

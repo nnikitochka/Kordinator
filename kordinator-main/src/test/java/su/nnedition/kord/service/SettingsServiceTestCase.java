@@ -60,7 +60,7 @@ public class SettingsServiceTestCase {
 
     @Test
     public void testKordinatorHome() {
-        assertEquals("Wrong Kordinator home.", TestCaseUtils.kordinatorHomePathForTest(), SettingsService.getKordinatorHome().toString());
+        assertEquals("Wrong Kordinator home.", TestCaseUtils.kordinatorHomePathForTest(), SettingsEnvironment.getKordinatorHome().toString());
     }
 
     @Test
@@ -222,7 +222,7 @@ public class SettingsServiceTestCase {
         Map<String, String> keyMaps = new LinkedHashMap<>();
         keyMaps.put("bla", "bla2");
         keyMaps.put("bla2", "bla3");
-        SettingsService.migratePropFileKeys(keyMaps, ConfigurationPropertiesService.getInstance());
+        SettingsPropertyMigration.migratePropertyFileKeys(keyMaps, ConfigurationPropertiesService.getInstance());
 
         assertNull(configurationProperty("bla"));
         assertNull(configurationProperty("bla2"));
@@ -237,7 +237,7 @@ public class SettingsServiceTestCase {
         keyMaps.put("bla", "bla2");
         keyMaps.put("bla2", "bla3");
         keyMaps.put("bla3", null);
-        SettingsService.migratePropFileKeys(keyMaps, ConfigurationPropertiesService.getInstance());
+        SettingsPropertyMigration.migratePropertyFileKeys(keyMaps, ConfigurationPropertiesService.getInstance());
 
         assertEquals("hello", configurationProperty("bla"));
         assertEquals("hello", configurationProperty("bla2"));
@@ -246,14 +246,14 @@ public class SettingsServiceTestCase {
 
     @Test
     public void migratePropFileKeys_deleteKeys_NonBackwardsCompatible() {
-        ConfigurationPropertiesService.getInstance().setProperty(SettingsService.KEY_PROPERTIES_FILE_RETAIN_OBSOLETE_KEYS, "false");
+        ConfigurationPropertiesService.getInstance().setProperty(SettingsPropertyMigration.KEY_PROPERTIES_FILE_RETAIN_OBSOLETE_KEYS, "false");
         ConfigurationPropertiesService.getInstance().setProperty("bla", "hello");
 
         Map<String, String> keyMaps = new LinkedHashMap<>();
         keyMaps.put("bla", "bla2");
         keyMaps.put("bla2", "bla3");
         keyMaps.put("bla3", null);
-        SettingsService.migratePropFileKeys(keyMaps, ConfigurationPropertiesService.getInstance());
+        SettingsPropertyMigration.migratePropertyFileKeys(keyMaps, ConfigurationPropertiesService.getInstance());
 
         assertNull(configurationProperty("bla"));
         assertNull(configurationProperty("bla2"));
@@ -262,7 +262,7 @@ public class SettingsServiceTestCase {
 
     @Test
     public void migratePropFileKeys_withKeys_ExplicitlyBackwardsCompatible() {
-        ConfigurationPropertiesService.getInstance().setProperty(SettingsService.KEY_PROPERTIES_FILE_RETAIN_OBSOLETE_KEYS, "true");
+        ConfigurationPropertiesService.getInstance().setProperty(SettingsPropertyMigration.KEY_PROPERTIES_FILE_RETAIN_OBSOLETE_KEYS, "true");
         ConfigurationPropertiesService.getInstance().setProperty("bla", "hello");
         ConfigurationPropertiesService.getInstance().setProperty("bla3", "hello2");
 
@@ -271,7 +271,7 @@ public class SettingsServiceTestCase {
         keyMaps.put("bla2", "bla3");
         keyMaps.put("bla3", "bla4");
         keyMaps.put("bla4", "bla5");
-        SettingsService.migratePropFileKeys(keyMaps, ConfigurationPropertiesService.getInstance());
+        SettingsPropertyMigration.migratePropertyFileKeys(keyMaps, ConfigurationPropertiesService.getInstance());
 
         assertEquals("hello", configurationProperty("bla"));
         assertEquals("hello", configurationProperty("bla2"));
@@ -290,7 +290,7 @@ public class SettingsServiceTestCase {
         keyMaps.put("bla2", "bla3");
         keyMaps.put("bla3", "bla4");
         keyMaps.put("bla4", "bla5");
-        SettingsService.migratePropFileKeys(keyMaps, ConfigurationPropertiesService.getInstance());
+        SettingsPropertyMigration.migratePropertyFileKeys(keyMaps, ConfigurationPropertiesService.getInstance());
 
         assertEquals("hello", configurationProperty("bla"));
         assertEquals("hello", configurationProperty("bla2"));
@@ -301,7 +301,7 @@ public class SettingsServiceTestCase {
 
     @Test
     public void migratePropFileKeys_withKeys_NonBackwardsCompatible() {
-        ConfigurationPropertiesService.getInstance().setProperty(SettingsService.KEY_PROPERTIES_FILE_RETAIN_OBSOLETE_KEYS, "false");
+        ConfigurationPropertiesService.getInstance().setProperty(SettingsPropertyMigration.KEY_PROPERTIES_FILE_RETAIN_OBSOLETE_KEYS, "false");
         ConfigurationPropertiesService.getInstance().setProperty("bla", "hello");
         ConfigurationPropertiesService.getInstance().setProperty("bla3", "hello2");
 
@@ -310,7 +310,7 @@ public class SettingsServiceTestCase {
         keyMaps.put("bla2", "bla3");
         keyMaps.put("bla3", "bla4");
         keyMaps.put("bla4", "bla5");
-        SettingsService.migratePropFileKeys(keyMaps, ConfigurationPropertiesService.getInstance());
+        SettingsPropertyMigration.migratePropertyFileKeys(keyMaps, ConfigurationPropertiesService.getInstance());
 
         assertNull(configurationProperty("bla"));
         assertNull(configurationProperty("bla2"));
@@ -383,6 +383,6 @@ public class SettingsServiceTestCase {
 
     private static void migratePropertySourceKeys(Map<String, String> keyMaps,
             Map<String, ?> source, Map<String, Object> migrated) {
-        SettingsService.migrateKeys(keyMaps, source::get, "test properties", migrated);
+        SettingsPropertyMigration.migrateKeys(keyMaps, source::get, "test properties", migrated);
     }
 }

@@ -1,6 +1,6 @@
 package su.nnedition.kord.service.search
 
-import su.nnedition.kord.service.SettingsService
+import su.nnedition.kord.service.SettingsEnvironment
 import su.nnedition.kord.util.FileUtil
 import java.io.IOException
 import java.nio.file.Files
@@ -12,14 +12,14 @@ import org.slf4j.LoggerFactory
 class IndexDirectoryMaintenance(private val currentDirectory: Path) {
     @Throws(IOException::class)
     fun deleteOldIndexFiles() {
-        Files.list(SettingsService.getKordinatorHome()).use { files ->
+        Files.list(SettingsEnvironment.getKordinatorHome()).use { files ->
             files.filter { LEGACY_INDEX_PATTERN.matcher(it.fileName.toString()).matches() }
                 .forEach { path ->
                     LOG.info("Found legacy index file. Try to delete : {}", path)
                     FileUtil.delete(path)
                 }
         }
-        Files.list(SettingsService.getKordinatorHome()).use { files ->
+        Files.list(SettingsEnvironment.getKordinatorHome()).use { files ->
             files.filter { NON_CURRENT_INDEX_PATTERN.matcher(it.fileName.toString()).matches() }
                 .filter { it != currentDirectory }
                 .forEach { path ->

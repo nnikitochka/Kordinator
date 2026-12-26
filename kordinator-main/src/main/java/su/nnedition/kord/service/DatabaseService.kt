@@ -205,12 +205,12 @@ class DatabaseService(
         @JvmStatic
         fun getImportDBFolder(): Path {
             val timestamp = LocalDateTime.now().format(DATE_TIME_FORMATTER)
-            return SettingsService.getKordinatorHome().resolve("backups").resolve("kordinator.importDB.$timestamp")
+            return SettingsEnvironment.getKordinatorHome().resolve("backups").resolve("kordinator.importDB.$timestamp")
         }
 
         private fun getChangeLogFolder(): Path {
             val timestamp = LocalDateTime.now().format(DATE_TIME_FORMATTER)
-            val parent = Files.createDirectories(SettingsService.getKordinatorHome().resolve("backups"))
+            val parent = Files.createDirectories(SettingsEnvironment.getKordinatorHome().resolve("backups"))
             // Экспорт содержит хэши паролей. Закрытая временная папка создаётся атомарно.
             return Files.createTempDirectory(parent, "kordinator.exportDB.$timestamp.")
         }

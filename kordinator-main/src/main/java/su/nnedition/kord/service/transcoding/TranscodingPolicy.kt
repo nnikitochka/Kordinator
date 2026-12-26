@@ -1,5 +1,6 @@
 package su.nnedition.kord.service.transcoding
 
+import su.nnedition.kord.service.SettingsEnvironment
 import su.nnedition.kord.dao.TranscodingDao
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.Player
@@ -124,7 +125,7 @@ internal class TranscodingPolicy(
     private fun isTranscodingStepInstalled(step: String?): Boolean {
         if (StringUtils.isEmpty(step)) return true
         val executable = StringUtil.split(step)[0]
-        return SettingsService.resolveTranscodeExecutable(executable, null) != null
+        return SettingsEnvironment.resolveTranscodeExecutable(executable, null) != null
     }
 
     companion object {

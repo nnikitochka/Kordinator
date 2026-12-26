@@ -1,5 +1,6 @@
 package su.nnedition.kord.service;
 
+import su.nnedition.kord.runtime.RuntimeConfiguration;
 import su.nnedition.kord.TestCaseUtils;
 import su.nnedition.kord.runtime.RuntimeCompositionRoot;
 import su.nnedition.kord.runtime.RuntimeConfigurationLoader;
@@ -32,10 +33,10 @@ public class LegacyDatabaseStartupTestCase {
         // The fixture uses the database basename from before the Kordinator rename.
         Properties properties = new Properties();
         properties.putAll(System.getProperties());
-        properties.setProperty(SettingsService.KEY_DATABASE_URL,
-                SettingsService.getDefaultJDBCUrl().replace("kordinator;", "libresonic;"));
-        properties.setProperty(SettingsService.KEY_DATABASE_USERNAME, "sa");
-        properties.setProperty(SettingsService.KEY_DATABASE_PASSWORD, "");
+        properties.setProperty(RuntimeConfiguration.DATABASE_URL_KEY,
+                SettingsEnvironment.getDefaultJDBCUrl().replace("kordinator;", "libresonic;"));
+        properties.setProperty(RuntimeConfiguration.DATABASE_USERNAME_KEY, "sa");
+        properties.setProperty(RuntimeConfiguration.DATABASE_PASSWORD_KEY, "");
 
         RuntimeCompositionRoot runtime = new RuntimeCompositionRoot(new RuntimeConfigurationLoader()
                 .load(new String[0], properties, System.getenv(), null, Map.of()));

@@ -1,11 +1,11 @@
 package su.nnedition.kord.service.hls
 
+import su.nnedition.kord.service.SettingsEnvironment
 import com.google.common.io.MoreFiles
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.VideoTranscodingSettings
 import su.nnedition.kord.io.InputStreamReaderThread
 import su.nnedition.kord.io.TranscodeInputStream
-import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.transcoding.TranscodingService
 import su.nnedition.kord.util.FileUtil
 import su.nnedition.kord.util.Util
@@ -156,6 +156,6 @@ class HlsSession(
     companion object {
         private val EXECUTOR = Executors.newSingleThreadScheduledExecutor(Util.getDaemonThreadfactory("hls-destroy-session"))
         private const val SESSION_TIMEOUT_SECONDS = 120L
-        @JvmStatic fun getHlsRootDirectory(): Path = SettingsService.getKordinatorHome().resolve("hls")
+        @JvmStatic fun getHlsRootDirectory(): Path = SettingsEnvironment.getKordinatorHome().resolve("hls")
     }
 }

@@ -1,8 +1,8 @@
 package su.nnedition.kord.service.transcoding
 
+import su.nnedition.kord.service.SettingsEnvironment
 import su.nnedition.kord.util.StringUtil
 import org.apache.commons.lang3.StringUtils
-import su.nnedition.kord.service.SettingsService
 import java.awt.Dimension
 import java.util.stream.Collectors
 import java.util.stream.IntStream
@@ -27,7 +27,7 @@ internal object TranscodingCommandSupport {
     }
 
     fun substitute(index: Int, segment: String, keys: Array<String>, values: Array<String>): String =
-        if (index == 0) requireNotNull(SettingsService.resolveTranscodeExecutable(segment, segment))
+        if (index == 0) requireNotNull(SettingsEnvironment.resolveTranscodeExecutable(segment, segment))
         else StringUtils.replaceEach(segment, keys, values)
 
     fun substitutionMap(

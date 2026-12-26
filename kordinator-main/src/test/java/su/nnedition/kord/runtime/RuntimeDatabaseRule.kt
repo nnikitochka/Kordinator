@@ -1,7 +1,6 @@
 package su.nnedition.kord.runtime
 
 import su.nnedition.kord.service.ConfigurationPropertiesService
-import su.nnedition.kord.service.SettingsService
 import org.junit.rules.ExternalResource
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.Description
@@ -32,7 +31,7 @@ class RuntimeDatabaseRule : ExternalResource() {
                 val options = url.substringAfter(';', "")
                 val isolatedUrl = "jdbc:hsqldb:mem:${home.root.name};$options"
                 loader.load(
-                    arrayOf("--${SettingsService.KEY_DATABASE_URL}=$isolatedUrl"),
+                    arrayOf("--${RuntimeConfiguration.DATABASE_URL_KEY}=$isolatedUrl"),
                     System.getProperties(), System.getenv(), null, emptyMap(),
                 )
             } else {

@@ -18,7 +18,7 @@ class ConfigurationPropertiesService private constructor() {
     private val config: Configuration
 
     init {
-        val propertyFile = SettingsService.getPropertyFile()
+        val propertyFile = SettingsEnvironment.getPropertyFile()
         if (!Files.exists(propertyFile)) {
             try {
                 MoreFiles.touch(propertyFile)

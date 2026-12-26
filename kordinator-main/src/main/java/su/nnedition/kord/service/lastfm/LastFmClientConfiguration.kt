@@ -1,7 +1,7 @@
 package su.nnedition.kord.service.lastfm
 
+import su.nnedition.kord.service.SettingsEnvironment
 import de.umass.lastfm.Caller
-import su.nnedition.kord.service.SettingsService
 
 /** Initializes Last.fm's shared HTTP client and disk cache. */
 internal object LastFmClientConfiguration {
@@ -10,7 +10,7 @@ internal object LastFmClientConfiguration {
     fun initialize() {
         val caller = Caller.getInstance()
         caller.setUserAgent("Kordinator")
-        val cacheDir = SettingsService.getKordinatorHome().resolve("lastfmcache")
+        val cacheDir = SettingsEnvironment.getKordinatorHome().resolve("lastfmcache")
         caller.setCache(LastFmCache(cacheDir, CACHE_TIME_TO_LIVE_MILLIS))
     }
 }

@@ -1,12 +1,12 @@
 package su.nnedition.kord.service.metadata
 
+import su.nnedition.kord.service.SettingsEnvironment
 import su.nnedition.kord.model.ReleaseDate
 
 import kotlinx.serialization.json.*
 import su.nnedition.kord.serialization.KordinatorJson
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.service.media.MediaFolderService
-import su.nnedition.kord.service.SettingsService
 import org.apache.commons.lang3.math.NumberUtils
 import org.slf4j.LoggerFactory
 import java.io.BufferedInputStream
@@ -18,7 +18,7 @@ class FFmpegParser(private val mediaFolders: MediaFolderService) : MetaDataParse
     override fun getRawMetaData(file: Path): MetaData {
         val metadata = MetaData()
         try {
-            val ffprobe = SettingsService.resolveTranscodeExecutable("ffprobe", "ffprobe")
+            val ffprobe = SettingsEnvironment.resolveTranscodeExecutable("ffprobe", "ffprobe")
             val command = listOf(ffprobe, "-v", "quiet", "-print_format", "json", "-show_format", "-show_streams", file.toAbsolutePath().toString())
             val process = Runtime.getRuntime().exec(command.toTypedArray())
             val result = process.inputStream.use { input ->

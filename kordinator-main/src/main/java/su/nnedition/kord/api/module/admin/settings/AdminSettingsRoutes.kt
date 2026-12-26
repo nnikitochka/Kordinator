@@ -1,5 +1,6 @@
 package su.nnedition.kord.api.module.admin.settings
 
+import su.nnedition.kord.service.SettingsEnvironment
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.principal
 import io.ktor.server.response.respond
@@ -12,7 +13,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.command.GeneralSettingsCommand
 import su.nnedition.kord.security.LocalUserPrincipal
-import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.support.receiveJsonRequest
@@ -83,7 +83,7 @@ fun Route.adminSettingsRoutes(
         call.respondJson(withContext(Dispatchers.IO) {
                 TranscodingSettingsResponse(
                     settings.getBrand(),
-                    SettingsService.getTranscodeDirectory().toString(),
+                    SettingsEnvironment.getTranscodeDirectory().toString(),
                     settings.getDownsamplingCommand().orEmpty(), settings.getHlsCommand().orEmpty(),
                     settings.getVideoImageCommand().orEmpty(),
                     settings.getSubtitlesExtractionCommand().orEmpty(), settings.getTranscodeEstimateTimePadding(),
