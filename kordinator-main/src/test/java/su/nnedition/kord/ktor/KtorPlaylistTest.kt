@@ -17,6 +17,8 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.server.testing.testApplication
+import su.nnedition.kord.dao.library.LibraryScanDao
+import su.nnedition.kord.dao.catalog.CatalogQueries
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.domain.AlbumNotes
 import su.nnedition.kord.domain.ArtistBio
@@ -62,7 +64,7 @@ class KtorPlaylistTest {
                 val auth = LocalAuthService(dataSource)
                 auth.createInitialAdmin("owner", "a strong password for tests")
                 val ownerToken = auth.login("owner", "a strong password for tests")!!.token
-                val mediaCatalogService = su.nnedition.kord.service.KtorCoreMediaCatalogService(runtime.coreDataSource, dataSource)
+                val mediaCatalogService = su.nnedition.kord.service.KtorCoreMediaCatalogService(CatalogQueries(runtime.coreDataSource, dataSource))
                 val playlists = UserPlaylistService(dataSource, mediaCatalogService)
 
                 testApplication {
@@ -116,12 +118,12 @@ class KtorPlaylistTest {
                     genre = "Rock",
                 )
                 val scans = LibraryScanService(
-                    dataSource,
+                    LibraryScanDao(dataSource),
                     runtime.mediaFolderService,
                     coreCatalog.mediaFileService,
                     coreCatalog.mediaScannerService,
                 )
-                val mediaCatalogService = su.nnedition.kord.service.KtorCoreMediaCatalogService(runtime.coreDataSource, dataSource)
+                val mediaCatalogService = su.nnedition.kord.service.KtorCoreMediaCatalogService(CatalogQueries(runtime.coreDataSource, dataSource))
                 val scan = scans.enqueue(libraryId.toLong())
                 scans.run(scan.id)
                 val playlists = UserPlaylistService(dataSource, mediaCatalogService)

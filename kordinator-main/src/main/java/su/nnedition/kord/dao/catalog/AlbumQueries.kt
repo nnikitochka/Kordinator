@@ -10,7 +10,7 @@ internal class AlbumQueries(
     private val coreDataSource: DataSource,
     private val ratingsDataSource: DataSource,
 ) {
-    fun albums(
+    fun list(
         libraryId: Long?,
         limit: Int,
         offset: Int,
@@ -139,7 +139,7 @@ internal class AlbumQueries(
             var currentOffset = 0
             while (currentOffset < total) {
                 val pageSize = minOf(ALBUM_PAGE_SIZE, (total - currentOffset).toInt())
-                addAll(albums(
+                addAll(list(
                     libraryId, pageSize, currentOffset, accessibleLibraryIds,
                     "name", genre, fromYear, toYear,
                 ))

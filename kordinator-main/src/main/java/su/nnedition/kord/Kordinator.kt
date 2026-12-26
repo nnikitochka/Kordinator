@@ -2,6 +2,8 @@ package su.nnedition.kord
 
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
+import su.nnedition.kord.dao.library.LibraryScanDao
+import su.nnedition.kord.dao.catalog.CatalogQueries
 import su.nnedition.kord.service.issue.MetadataIssueService
 import su.nnedition.kord.service.library.LibraryCatalogService
 import su.nnedition.kord.api.configureApiRouting
@@ -89,7 +91,7 @@ object Kordinator {
         val localUserSettingsStore = LocalUserSettingsStore(database.dataSource)
         val settingsService = runtime.createSettingsService(localUserSettingsStore)
         val mediaFolderService = runtime.createMediaFolderService()
-        val mediaCatalogService = KtorCoreMediaCatalogService(runtime.createDataSource(), database.dataSource)
+        val mediaCatalogService = KtorCoreMediaCatalogService(CatalogQueries(runtime.createDataSource(), database.dataSource))
         val trackLyricsService = TrackLyricsService(
             mediaCatalogService,
             mediaFolderService,
@@ -182,7 +184,7 @@ object Kordinator {
             coverArtService,
         )
         libraryScanService = LibraryScanService(
-            database.dataSource,
+            LibraryScanDao(database.dataSource),
             mediaFolderService,
             mediaFileService,
             mediaScannerService,

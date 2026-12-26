@@ -10,6 +10,8 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import su.nnedition.kord.dao.library.LibraryScanDao
+import su.nnedition.kord.dao.catalog.CatalogQueries
 import su.nnedition.kord.api.configureApiRouting
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
@@ -72,7 +74,7 @@ class KtorTrackLyricsTest {
             val folder = runtime.mediaFolderService.getAllMusicFolders(true, true).single()
             val mediaServices = createRealMediaServices(runtime)
             val scans = LibraryScanService(
-                dataSource,
+                LibraryScanDao(dataSource),
                 runtime.mediaFolderService,
                 mediaServices.mediaFileService,
                 mediaServices.mediaScannerService,
@@ -84,7 +86,7 @@ class KtorTrackLyricsTest {
             }
             scan()
 
-            val catalog = KtorCoreMediaCatalogService(dataSource, dataSource)
+            val catalog = KtorCoreMediaCatalogService(CatalogQueries(dataSource, dataSource))
             val metadata = LyricsMetadataDao(dataSource)
             val trackLyrics = TrackLyricsService(
                 catalog,

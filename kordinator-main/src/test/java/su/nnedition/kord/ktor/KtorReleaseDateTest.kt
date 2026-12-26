@@ -16,6 +16,8 @@ import org.jaudiotagger.audio.AudioFileIO
 import org.jaudiotagger.audio.mp3.MP3File
 import org.jaudiotagger.tag.id3.ID3v24Tag
 import org.jaudiotagger.tag.FieldKey
+import su.nnedition.kord.dao.library.LibraryScanDao
+import su.nnedition.kord.dao.catalog.CatalogQueries
 import su.nnedition.kord.api.configureApiRouting
 import su.nnedition.kord.api.module.album.AlbumPage
 import su.nnedition.kord.api.support.kordinatorCatalogId
@@ -69,7 +71,7 @@ class KtorReleaseDateTest {
             add("Year", "2023-02-27")
             add("Year", "2023-03-27")
             assertEquals(first.releaseDate, dao.getMediaFile(first.id!!)!!.releaseDate)
-            val catalog = KtorCoreMediaCatalogService(ds, ds)
+            val catalog = KtorCoreMediaCatalogService(CatalogQueries(ds, ds))
             val albums = catalog.albums(folder.id!!.toLong(), 100, 0).associateBy { it.name }
             assertEquals("2026-02-27", albums.getValue("Majority").releaseDate.toString())
             assertNull(albums.getValue("Tied").releaseDate)
@@ -127,7 +129,7 @@ class KtorReleaseDateTest {
             )
             for ((album, date) in dates) dao.createOrUpdateMediaFile(releaseTrack(libraryId, album, date)) {}
 
-            val catalog = KtorCoreMediaCatalogService(ds, ds)
+            val catalog = KtorCoreMediaCatalogService(CatalogQueries(ds, ds))
             val completeMonth = month.atDay(1)..month.atEndOfMonth()
             val cutMonth = month.atDay(1)..month.atEndOfMonth().minusDays(1)
             assertTrue(catalog.albums(null, 100, 0, releaseWindow = completeMonth).any {
@@ -179,7 +181,7 @@ class KtorReleaseDateTest {
             first.comment = "Keep me"
             dao.createOrUpdateMediaFile(first) {}
             KordinatorDatabase.migrate(runtime.coreDataSource)
-            val catalog = KtorCoreMediaCatalogService(runtime.coreDataSource, runtime.coreDataSource)
+            val catalog = KtorCoreMediaCatalogService(CatalogQueries(runtime.coreDataSource, runtime.coreDataSource))
             val accountId = LocalAuthService(runtime.coreDataSource).createInitialAdmin("admin", "a strong password for tests")
             val playlists = su.nnedition.kord.service.UserPlaylistService(runtime.coreDataSource, catalog)
             val playlist = playlists.create(accountId, "Keep this playlist", listOf(first.id!!.toLong()))
@@ -192,7 +194,7 @@ class KtorReleaseDateTest {
                 }
             }
             val scans = su.nnedition.kord.service.library.scan.LibraryScanService(
-                runtime.coreDataSource, runtime.mediaFolderService, services.mediaFileService, services.mediaScannerService,
+                LibraryScanDao(runtime.coreDataSource), runtime.mediaFolderService, services.mediaFileService, services.mediaScannerService,
             )
             val job = scans.enqueue(folder.id!!.toLong())
             scans.run(job.id)

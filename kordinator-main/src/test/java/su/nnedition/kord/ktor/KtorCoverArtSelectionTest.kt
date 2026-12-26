@@ -4,6 +4,7 @@ import org.jaudiotagger.audio.AudioFileIO
 import org.jaudiotagger.tag.images.ArtworkFactory
 import org.jaudiotagger.tag.reference.PictureTypes
 import org.junit.jupiter.api.io.TempDir
+import su.nnedition.kord.dao.library.LibraryScanDao
 import su.nnedition.kord.domain.CoverArtSource
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.service.library.scan.LibraryScanService
@@ -46,7 +47,7 @@ class KtorCoverArtSelectionTest {
             val media = createRealMediaServices(runtime)
             val folders = runtime.mediaFolderService
             val folder = folders.getAllMusicFolders().single()
-            val scan = LibraryScanService(dataSource, folders, media.mediaFileService, media.mediaScannerService)
+            val scan = LibraryScanService(LibraryScanDao(dataSource), folders, media.mediaFileService, media.mediaScannerService)
             fun scanArtworkPath() = media.mediaFileService.metadata.createMediaFile(Path.of("Album"), folder, null)?.art?.path
             fun httpArtwork() = requireNotNull(scan.artwork(folder.id!!.toLong(), "Album/track.mp3"))
 

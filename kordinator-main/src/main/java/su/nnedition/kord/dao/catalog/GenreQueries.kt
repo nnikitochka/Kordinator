@@ -7,7 +7,7 @@ import su.nnedition.kord.domain.catalog.CatalogGenre
 internal class GenreQueries(
     private val coreDataSource: DataSource,
 ) {
-    fun genres(accessibleLibraryIds: Set<Long>?, separators: String): List<CatalogGenre> {
+    fun list(accessibleLibraryIds: Set<Long>?, separators: String): List<CatalogGenre> {
         val rawGenres = coreDataSource.connection.use { connection ->
             connection.prepareStatement(
                 "SELECT type, genre FROM media_file WHERE present AND genre IS NOT NULL " +

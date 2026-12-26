@@ -18,6 +18,8 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
 import kotlinx.coroutines.delay
+import su.nnedition.kord.dao.library.LibraryScanDao
+import su.nnedition.kord.dao.catalog.CatalogQueries
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.service.library.scan.LibraryScanService
@@ -81,12 +83,12 @@ class KtorScanTest {
                     }
                 }
                 val scanService = LibraryScanService(
-                    dataSource,
+                    LibraryScanDao(dataSource),
                     runtime.mediaFolderService,
                     coreCatalog.mediaFileService,
                     coreCatalog.mediaScannerService,
                 )
-                val mediaCatalogService = su.nnedition.kord.service.KtorCoreMediaCatalogService(runtime.coreDataSource, dataSource)
+                val mediaCatalogService = su.nnedition.kord.service.KtorCoreMediaCatalogService(CatalogQueries(runtime.coreDataSource, dataSource))
                 org.mockito.Mockito.`when`(coreCatalog.mediaFileService.getMediaFile(coreTrackId.toInt())).thenAnswer {
                     (runtime.runtime.createPersistenceGraph().daos.mediaFileDao.getMediaFile(coreTrackId.toInt())
                         ?: error("Expected seeded track to be available in the media-file DAO")).apply { duration = 30.0 }

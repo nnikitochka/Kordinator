@@ -20,6 +20,8 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
 import kotlinx.coroutines.delay
+import su.nnedition.kord.dao.library.LibraryScanDao
+import su.nnedition.kord.dao.catalog.CatalogQueries
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
@@ -67,12 +69,12 @@ class KtorLibraryCreationTest {
                 val mediaFiles = Mockito.mock(MediaFileService::class.java)
                 val mediaScanner = Mockito.mock(MediaScannerService::class.java)
                 val scanService = LibraryScanService(
-                    dataSource,
+                    LibraryScanDao(dataSource),
                     runtime.mediaFolderService,
                     mediaFiles,
                     mediaScanner,
                 )
-                val mediaCatalog = KtorCoreMediaCatalogService(runtime.coreDataSource, dataSource)
+                val mediaCatalog = KtorCoreMediaCatalogService(CatalogQueries(runtime.coreDataSource, dataSource))
                 val mapper = jacksonObjectMapper()
 
                 testApplication {

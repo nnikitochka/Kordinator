@@ -3,6 +3,7 @@ package su.nnedition.kord.ktor
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import kotlinx.coroutines.delay
 import org.junit.jupiter.api.io.TempDir
+import su.nnedition.kord.dao.library.LibraryScanDao
 import su.nnedition.kord.api.module.admin.settings.UpdateMusicFolderEntry
 import su.nnedition.kord.api.module.admin.settings.UpdateMusicFolderSettingsRequest
 import su.nnedition.kord.domain.MusicFolder
@@ -120,7 +121,7 @@ class KtorMusicFolderSettingsTest {
                 settings, scanner, folders, daos.artistDao, daos.albumDao, daos.mediaFileDao,
                 runtime.createIndexManager(), runtime.createCoverArtService(daos.coverArtDao),
             )
-            val scans = LibraryScanService(dataSource, folders, real.mediaFileService, scanner)
+            val scans = LibraryScanService(LibraryScanDao(dataSource), folders, real.mediaFileService, scanner)
             val mapper = jacksonObjectMapper()
             fun snapshot(firstEntry: UpdateMusicFolderEntry, secondEntry: UpdateMusicFolderEntry) =
                 UpdateMusicFolderSettingsRequest(

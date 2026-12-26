@@ -14,6 +14,7 @@ import io.ktor.server.testing.testApplication
 import kotlinx.coroutines.delay
 import org.junit.jupiter.api.io.TempDir
 import org.mockito.Mockito
+import su.nnedition.kord.dao.library.LibraryScanDao
 import su.nnedition.kord.api.configureApiRouting
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.runtime.KordinatorDatabase
@@ -58,7 +59,7 @@ class KtorLibraryScanRegressionTest {
                 runtime.createCoverArtService(daos.coverArtDao), daos.mediaFileDao, daos.artistDao, daos.albumDao,
                 runtime.createTaskSchedulingService(), 1,
             )
-            val scans = LibraryScanService(dataSource, fixture.mediaFolderService, real.mediaFileService, scanner)
+            val scans = LibraryScanService(LibraryScanDao(dataSource), fixture.mediaFolderService, real.mediaFileService, scanner)
             val auth = LocalAuthService(dataSource)
             auth.createInitialAdmin("admin", "an administrator password")
             val token = auth.login("admin", "an administrator password")!!.token

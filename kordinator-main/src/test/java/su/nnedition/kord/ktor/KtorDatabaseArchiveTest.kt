@@ -20,6 +20,7 @@ import java.sql.SQLException
 import java.util.zip.ZipInputStream
 import org.junit.jupiter.api.io.TempDir
 import org.mockito.Mockito.mock
+import su.nnedition.kord.dao.catalog.CatalogQueries
 import su.nnedition.kord.api.configureApiRouting
 import su.nnedition.kord.dao.DatabaseDao
 import su.nnedition.kord.dao.JdbcHelper
@@ -70,7 +71,7 @@ class KtorDatabaseArchiveTest {
                 val libraryId = requireNotNull(library.id).toLong()
                 assertTrue(sourceAuth.setAllowedLibraries(listener, setOf(libraryId)))
                 mockCoreCatalog(source, library, "song.mp3", "NULL", 1, artist = "Автор", album = "Альбом")
-                val sourceCatalog = KtorCoreMediaCatalogService(source.coreDataSource, source.coreDataSource)
+                val sourceCatalog = KtorCoreMediaCatalogService(CatalogQueries(source.coreDataSource, source.coreDataSource))
                 val trackId = sourceCatalog.tracks(libraryId = libraryId, query = null, limit = 10, offset = 0).single().id
                 val playlist = UserPlaylistService(source.coreDataSource, sourceCatalog)
                     .create(listener, "Плейлист", listOf(trackId, trackId))
@@ -135,7 +136,7 @@ class KtorDatabaseArchiveTest {
                 assertEquals(listener, assertNotNull(targetAuth.authenticate(restored.token)).id)
                 assertEquals(setOf(libraryId), targetAuth.allowedLibraries(listener))
 
-                val targetCatalog = KtorCoreMediaCatalogService(target.coreDataSource, target.coreDataSource)
+                val targetCatalog = KtorCoreMediaCatalogService(CatalogQueries(target.coreDataSource, target.coreDataSource))
                 assertEquals("NULL", targetCatalog.track(trackId)?.title)
                 val targetPlaylists = UserPlaylistService(target.coreDataSource, targetCatalog)
                 assertEquals("Плейлист", targetPlaylists.get(listener, playlist.id)?.name)

@@ -19,6 +19,8 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
 import kotlinx.coroutines.delay
+import su.nnedition.kord.dao.library.LibraryScanDao
+import su.nnedition.kord.dao.catalog.CatalogQueries
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
@@ -84,7 +86,7 @@ class KtorRealScanIsolationTest {
                 val firstLibrary = runtime.mediaFolderService.getAllMusicFolders(true, true).single()
                 val realServices = createRealMediaServices(runtime)
                 val originalScanService = LibraryScanService(
-                    dataSource,
+                    LibraryScanDao(dataSource),
                     runtime.mediaFolderService,
                     realServices.mediaFileService,
                     realServices.mediaScannerService,
@@ -97,14 +99,14 @@ class KtorRealScanIsolationTest {
                     }
                 }
                 val scanService = LibraryScanService(
-                    dataSource,
+                    LibraryScanDao(dataSource),
                     runtime.mediaFolderService,
                     realServices.mediaFileService,
                     realServices.mediaScannerService,
                 )
                 assertEquals("FAILED", scanService.latestScan(firstLibrary.id!!.toLong())?.state)
                 assertTrue(scanService.latestScan(firstLibrary.id!!.toLong())?.finishedAt != null)
-                val mediaCatalog = KtorCoreMediaCatalogService(runtime.coreDataSource, dataSource)
+                val mediaCatalog = KtorCoreMediaCatalogService(CatalogQueries(runtime.coreDataSource, dataSource))
                 val shareService = CatalogShareService(dataSource, mediaCatalog)
                 val mapper = jacksonObjectMapper()
 

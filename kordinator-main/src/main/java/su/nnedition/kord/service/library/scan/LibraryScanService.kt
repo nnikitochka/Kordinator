@@ -2,20 +2,17 @@ package su.nnedition.kord.service.library.scan
 
 import java.io.InputStream
 import java.nio.file.Files
-import java.sql.Connection
-import java.sql.ResultSet
-import java.sql.Timestamp
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
-import javax.sql.DataSource
 import org.slf4j.LoggerFactory
-import su.nnedition.kord.domain.library.UploadedLibraryFile
-import su.nnedition.kord.domain.library.LibraryScan
-import su.nnedition.kord.domain.library.CatalogTrackFile
-import su.nnedition.kord.domain.library.CatalogArtwork
+import su.nnedition.kord.dao.library.LibraryScanDao
 import su.nnedition.kord.domain.MusicFolder
+import su.nnedition.kord.domain.library.CatalogArtwork
+import su.nnedition.kord.domain.library.CatalogTrackFile
+import su.nnedition.kord.domain.library.LibraryScan
+import su.nnedition.kord.domain.library.UploadedLibraryFile
 import su.nnedition.kord.service.library.files.LibraryArtworkReader
 import su.nnedition.kord.service.library.files.LibraryFiles
 import su.nnedition.kord.service.media.MediaFileService
@@ -24,7 +21,7 @@ import su.nnedition.kord.service.media.MediaScannerService
 
 /** Хранит задания сканирования для API и делегирует работу единственному исполнителю. */
 class LibraryScanService(
-    private val dataSource: DataSource,
+    private val jobs: LibraryScanDao,
     private val mediaFolderService: MediaFolderService,
     mediaFileService: MediaFileService,
     private val mediaScannerService: MediaScannerService,
@@ -33,7 +30,7 @@ class LibraryScanService(
     private val artworkReader = LibraryArtworkReader(mediaFileService)
 
     init {
-        recoverInterruptedScans()
+        jobs.recoverInterruptedScans()
     }
 
     @Synchronized
@@ -45,18 +42,7 @@ class LibraryScanService(
 
         val id = UUID.randomUUID().toString()
         val now = Instant.now()
-        dataSource.connection.use { connection ->
-            require(!connection.hasActiveJob(libraryId)) { "Library scan is already running" }
-            connection.prepareStatement(
-                "INSERT INTO library_scan_job (id, library_id, state, tracks_scanned, error_count, started_at) " +
-                    "VALUES (?, ?, 'QUEUED', 0, 0, ?)",
-            ).use { statement ->
-                statement.setString(1, id)
-                statement.setLong(2, libraryId)
-                statement.setTimestamp(3, Timestamp.from(now))
-                statement.executeUpdate()
-            }
-        }
+        jobs.enqueue(id, libraryId, now)
         return LibraryScan(id, libraryId, "QUEUED", 0, 0, now, null)
     }
 
@@ -65,30 +51,11 @@ class LibraryScanService(
     internal fun <T> withMutationLock(action: () -> T): T = synchronized(mediaScannerService, action)
 
     internal fun hasActiveScan(libraryId: Int): Boolean = mediaScannerService.isScanning(libraryId) ||
-        dataSource.connection.use { it.hasActiveJob(libraryId.toLong()) }
-
-    private fun Connection.hasActiveJob(libraryId: Long): Boolean = prepareStatement(
-        "SELECT 1 FROM library_scan_job WHERE library_id = ? AND state IN ('QUEUED', 'RUNNING')",
-    ).use { statement ->
-        statement.setLong(1, libraryId)
-        statement.executeQuery().use { it.next() }
-    }
-
-    private fun recoverInterruptedScans() {
-        dataSource.connection.use { connection ->
-            connection.prepareStatement(
-                "UPDATE library_scan_job SET state = 'FAILED', error_count = error_count + 1, finished_at = ? " +
-                    "WHERE state IN ('QUEUED', 'RUNNING')",
-            ).use { statement ->
-                statement.setTimestamp(1, Timestamp.from(Instant.now()))
-                statement.executeUpdate()
-            }
-        }
-    }
+        jobs.hasActiveJob(libraryId.toLong())
 
     fun run(scanId: String): LibraryScan? {
-        if (!claim(scanId)) return null
-        val scan = findScan(scanId) ?: return null
+        if (!jobs.claim(scanId)) return null
+        val scan = jobs.findScan(scanId) ?: return null
         val folderId = scan.libraryId.toInt()
         var progress = 0L to 0L
         var state = "COMPLETED"
@@ -115,7 +82,7 @@ class LibraryScanService(
                     } catch (_: TimeoutException) {
                         val current = coreScan.progress(folderId)
                         if (current != progress) {
-                            updateProgress(scanId, current.first, current.second)
+                            jobs.updateProgress(scanId, current.first, current.second)
                             progress = current
                         }
                     }
@@ -131,8 +98,8 @@ class LibraryScanService(
         }
 
         try {
-            finish(scanId, state, progress.first, progress.second + if (state == "FAILED") 1 else 0)
-            return findScan(scanId)
+            jobs.finish(scanId, state, progress.first, progress.second + if (state == "FAILED") 1 else 0)
+            return jobs.findScan(scanId)
         } finally {
             if (interrupted) Thread.currentThread().interrupt()
         }
@@ -142,15 +109,7 @@ class LibraryScanService(
         check(it > 0) { "Media library scan did not finish before timeout" }
     }
 
-    fun latestScan(libraryId: Long): LibraryScan? = dataSource.connection.use { connection ->
-        connection.prepareStatement(
-            "SELECT id, library_id, state, tracks_scanned, error_count, started_at, finished_at " +
-                "FROM library_scan_job WHERE library_id = ? ORDER BY started_at DESC",
-        ).use { statement ->
-            statement.setLong(1, libraryId)
-            statement.executeQuery().use { rows -> if (rows.next()) rows.toScan() else null }
-        }
-    }
+    fun latestScan(libraryId: Long): LibraryScan? = jobs.latestScan(libraryId)
 
     fun streamFile(libraryId: Long, relativePath: String): CatalogTrackFile? =
         files.streamFile(libraryId, relativePath)
@@ -161,63 +120,10 @@ class LibraryScanService(
     fun artwork(libraryId: Long, relativePath: String): CatalogArtwork? =
         files.streamFile(libraryId, relativePath)?.let { artworkReader.read(it, relativePath) }
 
-    private fun findScan(scanId: String): LibraryScan? = dataSource.connection.use { connection ->
-        connection.prepareStatement(
-            "SELECT id, library_id, state, tracks_scanned, error_count, started_at, finished_at " +
-                "FROM library_scan_job WHERE id = ?",
-        ).use { statement ->
-            statement.setString(1, scanId)
-            statement.executeQuery().use { rows -> if (rows.next()) rows.toScan() else null }
-        }
-    }
-
     private fun findLibrary(libraryId: Long): MusicFolder? = libraryId
         .takeIf { it in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong() }
         ?.toInt()
         ?.let { mediaFolderService.getMusicFolderById(it, true, true) }
-
-    private fun updateProgress(scanId: String, count: Long, errors: Long) {
-        dataSource.connection.use { connection ->
-            connection.prepareStatement(
-                "UPDATE library_scan_job SET tracks_scanned = ?, error_count = ? WHERE id = ?",
-            ).use { statement ->
-                statement.setLong(1, count)
-                statement.setLong(2, errors)
-                statement.setString(3, scanId)
-                statement.executeUpdate()
-            }
-        }
-    }
-
-    private fun claim(scanId: String): Boolean = dataSource.connection.use { connection ->
-        connection.prepareStatement(
-            "UPDATE library_scan_job SET state = 'RUNNING', started_at = ? WHERE id = ? AND state = 'QUEUED'",
-        ).use { statement ->
-            statement.setTimestamp(1, Timestamp.from(Instant.now()))
-            statement.setString(2, scanId)
-            statement.executeUpdate() == 1
-        }
-    }
-
-    private fun finish(scanId: String, state: String, count: Long, errors: Long) {
-        dataSource.connection.use { connection ->
-            connection.prepareStatement(
-                "UPDATE library_scan_job SET state = ?, tracks_scanned = ?, error_count = ?, finished_at = ? WHERE id = ?",
-            ).use { statement ->
-                statement.setString(1, state)
-                statement.setLong(2, count)
-                statement.setLong(3, errors)
-                statement.setTimestamp(4, Timestamp.from(Instant.now()))
-                statement.setString(5, scanId)
-                statement.executeUpdate()
-            }
-        }
-    }
-
-    private fun ResultSet.toScan() = LibraryScan(
-        getString("id"), getLong("library_id"), getString("state"), getLong("tracks_scanned"), getLong("error_count"),
-        getTimestamp("started_at").toInstant(), getTimestamp("finished_at")?.toInstant(),
-    )
 
     private companion object {
         val LOG = LoggerFactory.getLogger(LibraryScanService::class.java)!!

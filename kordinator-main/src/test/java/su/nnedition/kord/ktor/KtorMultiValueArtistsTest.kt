@@ -8,6 +8,7 @@ import io.ktor.server.testing.testApplication
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.mockito.Mockito
+import su.nnedition.kord.dao.catalog.CatalogQueries
 import su.nnedition.kord.api.configureApiRouting
 import su.nnedition.kord.api.support.kordinatorCatalogId
 import su.nnedition.kord.domain.MediaFile
@@ -45,7 +46,7 @@ class KtorMultiValueArtistsTest {
             val restored = dao.getMediaFile(first.id!!)!!
             assertEquals(listOf("Lead", "Guest; with punctuation"), restored.artists)
 
-            val catalog = KtorCoreMediaCatalogService(dataSource, dataSource)
+            val catalog = KtorCoreMediaCatalogService(CatalogQueries(dataSource, dataSource))
             val (items, total) = catalog.artistPage(libraryId.toLong(), 100, 0)
             val summaries = items.associateBy { it.name }
             assertEquals(3L, total)

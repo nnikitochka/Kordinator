@@ -10,7 +10,7 @@ import su.nnedition.kord.domain.catalog.CatalogTrack
 internal class TrackQueries(
     private val coreDataSource: DataSource,
 ) {
-    fun tracks(
+    fun list(
         libraryId: Long?,
         query: String?,
         limit: Int,
