@@ -12,14 +12,14 @@ import java.time.Instant
 class ArtistDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper), ArtistRepository {
     private val rowMapper = ArtistRowMapper()
 
-    override fun getArtist(artistName: String): Artist? = queryOne(
-        "select $QUERY_COLUMNS from artist where name=?", rowMapper, artistName
+    override fun getArtist(artistName: String, folderId: Int): Artist? = queryOne(
+        "select $QUERY_COLUMNS from artist where name=? and folder_id=?", rowMapper, artistName, folderId
     )
 
     override fun getArtist(artistName: String, musicFolders: List<MusicFolder>): Artist? {
         if (musicFolders.isEmpty()) return null
         return namedQueryOne(
-            "select $QUERY_COLUMNS from artist where name = :name and folder_id in (:folders)",
+            "select $QUERY_COLUMNS from artist where name = :name and folder_id in (:folders) order by id limit 1",
             rowMapper,
             mapOf("name" to artistName, "folders" to MusicFolder.toIdList(musicFolders))
         )
@@ -32,7 +32,7 @@ class ArtistDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper), ArtistReposit
     override fun createOrUpdateArtist(artist: Artist) {
         inTransaction(TransactionManager.ISOLATION_READ_COMMITTED) {
             val updated = update(
-                "update artist set album_count=?, last_scanned=?, present=?, folder_id=? where name=?",
+                "update artist set album_count=?, last_scanned=?, present=? where folder_id=? and name=?",
                 artist.albumCount, artist.lastScanned, artist.isPresent, artist.folderId, artist.name
             )
             if (updated == 0) {
@@ -41,7 +41,7 @@ class ArtistDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper), ArtistReposit
                     artist.name, artist.albumCount, artist.lastScanned, artist.isPresent, artist.folderId
                 )
             }
-            artist.id = queryForInt("select id from artist where name=?", null, artist.name)!!
+            artist.id = queryForInt("select id from artist where folder_id=? and name=?", null, artist.folderId, artist.name)!!
         }
     }
 
@@ -72,18 +72,21 @@ class ArtistDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper), ArtistReposit
         )
     }
 
-    override fun markPresent(artistName: String, lastScanned: Instant) {
-        update("update artist set present=?, last_scanned = ? where name=?", true, lastScanned, artistName)
+    override fun markPresent(artistId: Int, lastScanned: Instant) {
+        update("update artist set present=?, last_scanned = ? where id=?", true, lastScanned, artistId)
     }
 
     override fun markNonPresent(lastScanned: Instant) {
         update("update artist set present=false where last_scanned < ? and present", lastScanned)
     }
 
-    override fun getExpungeCandidates(): List<Int> = queryForInts("select id from artist where not present")
+    private val unused = "not present and not exists (select 1 from media_file_artist c " +
+        "join media_file m on m.id=c.track_id where c.artist_id=artist.id and m.present)"
+
+    override fun getExpungeCandidates(): List<Int> = queryForInts("select id from artist where $unused")
 
     override fun expunge() {
-        update("delete from artist where not present")
+        update("delete from artist where $unused")
     }
 
     override fun starArtist(artistId: Int, username: String) {

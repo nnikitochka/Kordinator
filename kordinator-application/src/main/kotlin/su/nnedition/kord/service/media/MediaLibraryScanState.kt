@@ -9,8 +9,8 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /** Потокобезопасные значения, накопленные за одно сканирование библиотеки. */
 internal class MediaLibraryScanState(val statistics: MediaLibraryStatistics) {
-    val albumCounts = ConcurrentHashMap<String, AtomicInteger>()
-    val artists = ConcurrentHashMap<String, Artist>()
+    val albumCounts = ConcurrentHashMap<Pair<Int, String>, AtomicInteger>()
+    val artists = ConcurrentHashMap<Pair<Int, String>, Artist>()
     val albums = ConcurrentHashMap<Int, Album>()
     val encountered = ConcurrentHashMap<Int, MutableSet<String>>()
     val genres = Genres()

@@ -34,8 +34,9 @@ internal class MediaLibraryScanPersistence(
         }, pool).thenRunAsync({ log.info("Album persistence complete") }, pool)
 
         log.info("Persisting artists")
-        val artistPersistence = CompletableFuture.allOf(*state.artists.values.map { artist ->
+        val artistPersistence = CompletableFuture.allOf(*state.artists.map { (key, artist) ->
             CompletableFuture.supplyAsync({
+                artist.albumCount = state.albumCounts[key]?.get() ?: 0
                 artistDao.createOrUpdateArtist(artist)
                 indexManager.index(artist, foldersById[artist.folderId!!]!!)
                 artist

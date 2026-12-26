@@ -1,0 +1,29 @@
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.1.xsd">
+    <changeSet id="artist-library-key" author="kordinator">
+        <dropIndex tableName="artist" indexName="idx_artist_name"/>
+        <createIndex tableName="artist" indexName="idx_artist_library_name" unique="true">
+            <column name="folder_id"/>
+            <column name="name"/>
+        </createIndex>
+        <createTable tableName="media_file_artist">
+            <column name="track_id" type="INT"><constraints nullable="false"/></column>
+            <column name="artist_id" type="INT"><constraints nullable="false"/></column>
+            <column name="performer_order" type="INT"/>
+            <column name="album_owner" type="BOOLEAN"><constraints nullable="false"/></column>
+        </createTable>
+        <addPrimaryKey tableName="media_file_artist" columnNames="track_id,artist_id" constraintName="pk_media_file_artist"/>
+        <addForeignKeyConstraint baseTableName="media_file_artist" baseColumnNames="track_id"
+            constraintName="fk_track_artist_track" referencedTableName="media_file" referencedColumnNames="id" onDelete="CASCADE"/>
+        <addForeignKeyConstraint baseTableName="media_file_artist" baseColumnNames="artist_id"
+            constraintName="fk_track_artist_artist" referencedTableName="artist" referencedColumnNames="id" onDelete="CASCADE"/>
+        <createIndex tableName="media_file_artist" indexName="idx_track_artist_artist">
+            <column name="artist_id"/>
+        </createIndex>
+    </changeSet>
+    <changeSet id="link-existing-track-artists" author="kordinator">
+        <customChange class="su.nnedition.kord.runtime.migrations.LinkTrackArtists"/>
+    </changeSet>
+</databaseChangeLog>

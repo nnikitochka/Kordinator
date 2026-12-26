@@ -96,10 +96,13 @@ internal class MediaFileDaoAlbumQueries(jdbcHelper: JdbcHelper) : AbstractDao(jd
         )
     }
 
+    private val byPerformer = "id in (select c.track_id from media_file_artist c join artist a on a.id = c.artist_id " +
+        "where a.name = :artist and c.performer_order is not null)"
+
     fun getSongsByArtist(artist: String, offset: Int, count: Int, musicFolders: List<MusicFolder>): List<MediaFile> {
         if (musicFolders.isEmpty()) return emptyList()
         return namedQuery(
-            "select ${MediaFileDaoSql.QUERY_COLUMNS} from media_file where type in (:types) and artist = :artist " +
+            "select ${MediaFileDaoSql.QUERY_COLUMNS} from media_file where type in (:types) and $byPerformer " +
                 "and present and folder_id in (:folders) order by id limit :count offset :offset",
             rowMapper,
             mapOf(
@@ -121,8 +124,8 @@ internal class MediaFileDaoAlbumQueries(jdbcHelper: JdbcHelper) : AbstractDao(jd
             "folders" to MusicFolder.toIdList(musicFolders)
         )
         return namedQueryOne(
-            "select ${MediaFileDaoSql.QUERY_COLUMNS} from media_file where artist = :artist and title = :title " +
-                "and type = :type and present and folder_id in (:folders)", rowMapper, args
+            "select ${MediaFileDaoSql.QUERY_COLUMNS} from media_file where $byPerformer and title = :title " +
+                "and type = :type and present and folder_id in (:folders) order by id limit 1", rowMapper, args
         )
     }
 

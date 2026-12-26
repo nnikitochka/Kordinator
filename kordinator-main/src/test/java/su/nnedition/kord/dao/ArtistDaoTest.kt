@@ -46,7 +46,7 @@ class ArtistDaoTest : DaoTestCase() {
     fun `create lookup update scan state and listing retain artist DAO behavior`() {
         val dao = daos().artistDao
         val id = artist.id
-        assertEquals(id, dao.getArtist(artist.name!!)?.id)
+        assertEquals(id, dao.getArtist(artist.name!!, folder.id!!)?.id)
         assertEquals(artist.name, dao.getArtist(id)?.name)
         assertEquals(id, dao.getArtist(artist.name!!, listOf(folder))?.id)
         assertNull(dao.getArtist(artist.name!!, emptyList()))
@@ -61,7 +61,7 @@ class ArtistDaoTest : DaoTestCase() {
         assertTrue(id in dao.getExpungeCandidates())
         assertFalse(dao.getAlphabetialArtists(0, 100, listOf(folder)).any { it.id == id })
 
-        dao.markPresent(artist.name!!, Instant.now())
+        dao.markPresent(id, Instant.now())
         assertFalse(id in dao.getExpungeCandidates())
         assertEquals(id, assertNotNull(dao.getArtist(artist.name!!, listOf(folder))).id)
     }

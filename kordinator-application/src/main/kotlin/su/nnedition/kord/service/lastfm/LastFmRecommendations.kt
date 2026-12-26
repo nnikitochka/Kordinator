@@ -78,7 +78,7 @@ internal class LastFmRecommendations(
             }
             if (includeNotPresent) {
                 for (lastFmArtist in similarArtists) {
-                    if (artistDao.getArtist(lastFmArtist.name!!) == null) {
+                    if (artistDao.getArtist(lastFmArtist.name, musicFolders) == null) {
                         result.add(Artist(id = -1, name = lastFmArtist.name))
                         if (result.size == count) return result
                     }
@@ -98,7 +98,6 @@ internal class LastFmRecommendations(
     ): List<Long> {
         if (count <= 0 || musicFolders.isEmpty()) return emptyList()
 
-        // В каталоге есть гостевые исполнители, которых старый ArtistRepository не хранит.
         val trackIds = seedTrackIds.toMutableSet()
         val similarArtists = getSimilarArtists(artistName, 100, false, musicFolders).mapNotNull { it.name }
         for (name in (listOf(artistName) + similarArtists).distinct()) {

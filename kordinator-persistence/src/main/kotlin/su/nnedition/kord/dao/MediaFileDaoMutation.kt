@@ -3,21 +3,31 @@ package su.nnedition.kord.dao
 import com.google.common.util.concurrent.Striped
 import java.time.Instant
 import java.util.function.Consumer
-import kotlin.concurrent.withLock
 import su.nnedition.kord.domain.AlbumKey
+import su.nnedition.kord.domain.ArtistCredits
 import su.nnedition.kord.domain.ArtistNames
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.model.ReleaseDate
 
 /** Записывает метаданные медиафайлов и применяет изменения состояния их наличия по результатам сканирования. */
 internal class MediaFileDaoMutation(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
-    private val albumLocks = Striped.lock(128)
+    private val locks = Striped.lock(256)
 
     fun createOrUpdateMediaFile(file: MediaFile, preInsertionCallback: Consumer<MediaFile>) {
         val key = if (file.isAudio) AlbumKey.from(file) else null
-        // Параллельные треки одного релиза должны увидеть ID после фиксации первой транзакции.
-        if (key == null) save(file, null, preInsertionCallback)
-        else albumLocks.get(key).withLock { save(file, key, preInsertionCallback) }
+        val credits = if (file.isAudio) ArtistCredits.from(file) else null
+        // Фиксированный порядок блокировок для параллельной записи совместных треков.
+        val keys = buildList<Any> {
+            key?.let(::add)
+            credits?.names?.forEach { add(file.folderId to it) }
+        }
+        val acquired = locks.bulkGet(keys).toList()
+        acquired.forEach { it.lock() }
+        try {
+            save(file, key, credits, preInsertionCallback)
+        } finally {
+            acquired.asReversed().forEach { it.unlock() }
+        }
     }
 
     private fun albumId(key: AlbumKey, file: MediaFile): Int {
@@ -33,10 +43,11 @@ internal class MediaFileDaoMutation(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHe
         return checkNotNull(lookup())
     }
 
-    private fun save(file: MediaFile, key: AlbumKey?, preInsertionCallback: Consumer<MediaFile>) {
+    private fun save(file: MediaFile, key: AlbumKey?, credits: ArtistCredits?, preInsertionCallback: Consumer<MediaFile>) {
         file.albumId = inTransaction(TransactionManager.ISOLATION_READ_COMMITTED) {
             val albumId = key?.let { albumId(it, file) }
             val hasId = file.id != null
+            val artistNames = ArtistNames.encode(credits?.performers ?: file.artists.ifEmpty { listOfNotNull(file.artist) })
             val fields = listOf(
                 "type" to "type", "format" to "format", "title" to "title", "album" to "album",
                 "artist" to "artist", "album_artist" to "albumartist", "disc_number" to "dn",
@@ -89,7 +100,7 @@ internal class MediaFileDaoMutation(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHe
                 "ver" to MediaFileDao.VERSION,
                 "mbrelid" to file.musicBrainzReleaseId,
                 "mbrecid" to file.musicBrainzRecordingId,
-                "artistNames" to ArtistNames.encode(file.artists.ifEmpty { listOfNotNull(file.artist) }),
+                "artistNames" to artistNames,
             )
             val changed = namedUpdate("update media_file set ${assignments.joinToString(",")} where $where", args)
             if (changed == 0) {
@@ -105,12 +116,23 @@ internal class MediaFileDaoMutation(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHe
                         file.lastScanned, file.childrenLastUpdated, file.isPresent, MediaFileDao.VERSION,
                         file.musicBrainzReleaseId, file.musicBrainzRecordingId,
                         (file.releaseDate ?: ReleaseDate.fromYear(file.year))?.toString(),
-                        ArtistNames.encode(file.artists.ifEmpty { listOfNotNull(file.artist) }), albumId
+                        artistNames, albumId
                     )
                 )
             }
             if (file.id == null) {
                 file.id = queryForInt("select id from media_file where path=? and folder_id=?", null, file.path, file.folderId)
+            }
+            if (credits != null || changed != 0) {
+                val manager = getJdbcHelper().getTransactionManager()
+                val connection = manager.getConnection()
+                try {
+                    TrackArtistWriter(connection).use {
+                        it.replace(requireNotNull(file.id), requireNotNull(file.folderId), credits, file.isPresent)
+                    }
+                } finally {
+                    manager.releaseConnection(connection)
+                }
             }
             albumId
         }

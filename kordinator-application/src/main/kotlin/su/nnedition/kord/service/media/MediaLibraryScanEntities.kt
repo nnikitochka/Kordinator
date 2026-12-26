@@ -2,7 +2,7 @@ package su.nnedition.kord.service.media
 
 import su.nnedition.kord.repository.media.AlbumRepository
 import su.nnedition.kord.repository.media.ArtistRepository
-import su.nnedition.kord.domain.Artist
+import su.nnedition.kord.domain.ArtistCredits
 import su.nnedition.kord.domain.CoverArt
 import su.nnedition.kord.domain.CoverArt.EntityType
 import su.nnedition.kord.domain.Genres
@@ -11,7 +11,6 @@ import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.service.CoverArtService
 import su.nnedition.kord.service.SettingsService
 import java.time.Instant
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
 /** Формирует сводные данные об исполнителях, альбомах и жанрах, собранные при сканировании. */
@@ -47,7 +46,7 @@ internal class MediaLibraryScanEntities(
                 this.lastScanned = lastScanned
                 isPresent = true
                 artist?.takeIf { it.isNotBlank() }?.let { owner ->
-                    state.albumCounts.computeIfAbsent(owner) { AtomicInteger(0) }.incrementAndGet()
+                    state.albumCounts.computeIfAbsent(requireNotNull(folderId) to owner) { AtomicInteger(0) }.incrementAndGet()
                 }
             }
         }
@@ -71,29 +70,24 @@ internal class MediaLibraryScanEntities(
     }
 
     private fun updateArtist(file: MediaFile, musicFolder: MusicFolder, lastScanned: Instant, state: MediaLibraryScanState) {
-        val albumArtist = file.albumArtist
-        if (albumArtist.isNullOrBlank() || !file.isAudio) return
-
-        val firstEncounter = AtomicBoolean(false)
-        val artist = state.artists.compute(albumArtist) { key, existing ->
-            var result = existing ?: artistDao.getArtist(key)
-            if (result == null) result = Artist().apply { name = key }
-            val currentCount = result.name?.let { state.albumCounts[it]?.get() } ?: 0
-            result.albumCount = maxOf(currentCount, result.albumCount ?: 0)
-            firstEncounter.set(lastScanned != result.lastScanned)
-            result.lastScanned = lastScanned
-            result.isPresent = true
-            result
-        }!!
-
-        if (artist.art == null) {
-            mediaFileService.getParentOf(file, true)?.let { parent ->
-                val art = coverArtService.get(EntityType.MEDIA_FILE, parent.id!!)
-                if (CoverArt.NULL_ART != art) {
-                    artist.art = CoverArt(-1, EntityType.ARTIST, art.path, art.folderId, false)
+        if (!file.isAudio) return
+        val folderId = requireNotNull(musicFolder.id)
+        val credits = ArtistCredits.from(file)
+        for (name in credits.names) {
+            val artist = state.artists.computeIfAbsent(folderId to name) {
+                checkNotNull(artistDao.getArtist(name, folderId)).apply {
+                    this.lastScanned = lastScanned
+                    isPresent = true
+                }
+            }
+            if (name == credits.albumOwner && artist.art == null) {
+                mediaFileService.getParentOf(file, true)?.let { parent ->
+                    val art = coverArtService.get(EntityType.MEDIA_FILE, parent.id!!)
+                    if (CoverArt.NULL_ART != art) {
+                        artist.art = CoverArt(-1, EntityType.ARTIST, art.path, art.folderId, false)
+                    }
                 }
             }
         }
-        if (firstEncounter.get()) artist.folderId = musicFolder.id
     }
 }
