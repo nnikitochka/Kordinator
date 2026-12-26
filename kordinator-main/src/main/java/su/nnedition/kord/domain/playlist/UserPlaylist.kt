@@ -12,13 +12,3 @@ data class UserPlaylist(
     val visibility: String = "PRIVATE",
     val description: String? = null,
 )
-
-data class UserPlaylistSummary(
-    val id: Long,
-    val name: String,
-    val createdAt: Instant,
-    val updatedAt: Instant,
-    val trackCount: Int,
-    val visibility: String = "PRIVATE",
-    val description: String? = null,
-)

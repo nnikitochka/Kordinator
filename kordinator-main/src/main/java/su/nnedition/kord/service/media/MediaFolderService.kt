@@ -211,5 +211,3 @@ class MediaFolderService @JvmOverloads constructor(
         }
     }
 }
-
-internal class FolderOverlapException(message: String) : IllegalArgumentException(message)

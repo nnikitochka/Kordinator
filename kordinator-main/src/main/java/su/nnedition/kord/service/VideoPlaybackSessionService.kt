@@ -1,30 +1,14 @@
 package su.nnedition.kord.service
 
-import kotlinx.serialization.Serializable
-
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.service.hls.HlsSession
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.transcoding.TranscodingService
-import java.io.InputStream
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
-
-@Serializable
-data class VideoPlaybackSession(
-    val id: String,
-    val videoId: Int,
-    val playlistUrl: String,
-    val expiresAt: String,
-)
-
-data class VideoPlaybackSegment(
-    val stream: InputStream,
-    val contentLength: Long,
-)
 
 /** Owns bearer-scoped, short lived HLS sessions for video playback. */
 class VideoPlaybackSessionService(

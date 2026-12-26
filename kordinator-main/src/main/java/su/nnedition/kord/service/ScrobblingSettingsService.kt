@@ -11,35 +11,6 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 import su.nnedition.kord.dao.settings.ScrobblingSettingsDao
 
-/** User-facing scrobbling settings. Secret values are deliberately never exposed here. */
-data class ScrobblingSettings(
-    val lastFmUsername: String?,
-    val hasLastFmPassword: Boolean,
-    val lastFmEnabled: Boolean,
-    val hasListenBrainzToken: Boolean,
-    val listenBrainzUrl: String?,
-    val listenBrainzEnabled: Boolean,
-)
-
-data class ScrobblingSettingsInput(
-    val lastFmUsername: String?,
-    val lastFmPassword: String?,
-    val lastFmEnabled: Boolean,
-    val listenBrainzToken: String?,
-    val listenBrainzUrl: String?,
-    val listenBrainzEnabled: Boolean,
-)
-
-/** Plaintext-bearing value intended only for the server's outbound scrobbling path. */
-data class DecryptedScrobblingSettings(
-    val lastFmUsername: String?,
-    val lastFmPassword: String?,
-    val lastFmEnabled: Boolean,
-    val listenBrainzToken: String?,
-    val listenBrainzUrl: String?,
-    val listenBrainzEnabled: Boolean,
-)
-
 /** Stores per-local-user scrobbling configuration with AES-GCM protected credentials. */
 class ScrobblingSettingsService(private val store: ScrobblingSettingsDao, private val home: Path) {
     private val key: ByteArray by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {

@@ -12,17 +12,11 @@ import su.nnedition.kord.domain.user.TransferKind
 import su.nnedition.kord.service.UserTransferStatisticsService
 import su.nnedition.kord.service.StatusService
 import su.nnedition.kord.domain.Player
-import su.nnedition.kord.domain.TransferStatus
 import su.nnedition.kord.domain.library.CatalogTrackFile
-import java.io.FilterOutputStream
-import java.io.OutputStream
 import java.nio.file.Files
 import java.nio.file.LinkOption
-import java.nio.file.Path
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
-
-internal data class ArchiveFile(val path: Path?, val name: String, val bytes: ByteArray? = null)
 
 internal suspend fun ApplicationCall.respondDownloadFile(
     file: CatalogTrackFile,
@@ -89,23 +83,5 @@ internal suspend fun ApplicationCall.respondArchive(
                 statistics.record(userId, TransferKind.DOWNLOAD, counted.count)
             }
         }
-    }
-}
-
-private class ArchiveOutput(output: OutputStream, private val limiter: RateLimiter?, private val status: TransferStatus?) : FilterOutputStream(output) {
-    var count: Long = 0
-        private set
-    override fun write(value: Int) {
-        limiter?.acquire()
-        out.write(value)
-        count++
-        status?.addBytesTransferred(1)
-    }
-    override fun write(bytes: ByteArray, offset: Int, length: Int) {
-        if (length == 0) return
-        limiter?.acquire(length)
-        out.write(bytes, offset, length)
-        count += length
-        status?.addBytesTransferred(length.toLong())
     }
 }

@@ -7,5 +7,3 @@ data class LocalUserAccount(
     val enabled: Boolean,
     val email: String? = null,
 )
-
-class AccountConflictException(cause: Throwable) : IllegalStateException("Account details conflict", cause)

@@ -13,8 +13,6 @@ data class CatalogAlbum(
     val releaseDate: ReleaseDate? = ReleaseDate.fromYear(year),
 )
 
-data class CatalogAlbumDetails(val album: CatalogAlbum, val tracks: List<CatalogTrack>)
-
 /** Собирает сводку из уже отобранных треков, сохраняя их порядок и область доступа. */
 internal fun summarizeAlbum(libraryId: Long, name: String, tracks: List<CatalogTrack>): CatalogAlbum {
     val first = tracks.first()

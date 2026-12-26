@@ -11,13 +11,3 @@ data class ScrobblingSettingsRequest(
     val listenBrainzToken: String? = null,
     val listenBrainzUrl: String? = null,
 )
-
-@Serializable
-data class ScrobblingSettingsResponse(
-    val lastFmEnabled: Boolean,
-    val lastFmUsername: String?,
-    val hasLastFmPassword: Boolean,
-    val listenBrainzEnabled: Boolean,
-    val hasListenBrainzToken: Boolean,
-    val listenBrainzUrl: String?,
-)

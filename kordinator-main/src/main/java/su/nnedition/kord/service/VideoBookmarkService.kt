@@ -1,17 +1,8 @@
 package su.nnedition.kord.service
 
-import java.time.Instant
 import su.nnedition.kord.dao.bookmark.MediaBookmarkDao
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.service.media.MediaFileService
-
-data class VideoBookmark(
-    val videoId: Int,
-    val positionMillis: Long,
-    val comment: String?,
-    val createdAt: Instant,
-    val updatedAt: Instant,
-)
 
 /** Stores per-account resume positions for videos in the core media catalog. */
 class VideoBookmarkService(

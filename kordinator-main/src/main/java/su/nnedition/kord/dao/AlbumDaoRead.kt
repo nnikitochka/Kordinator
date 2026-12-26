@@ -3,37 +3,6 @@ package su.nnedition.kord.dao
 import su.nnedition.kord.domain.Album
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
-import java.sql.ResultSet
-import java.sql.Timestamp
-import java.time.Instant
-
-internal object AlbumDaoSql {
-    const val INSERT_COLUMNS = "path, name, artist, song_count, duration, year, genre, play_count, last_played, comment, " +
-        "created, last_scanned, present, folder_id, mb_release_id"
-    const val QUERY_COLUMNS = "id, $INSERT_COLUMNS"
-}
-
-/** Maps album table rows without relying on Spring JDBC. */
-class AlbumRowMapper : RowMapper<Album> {
-    override fun mapRow(rs: ResultSet, rowNum: Int): Album = Album(
-        rs.getInt("id"),
-        rs.getString("path"),
-        rs.getString("name"),
-        rs.getString("artist"),
-        rs.getInt("song_count"),
-        rs.getDouble("duration"),
-        rs.getInt("year").takeIf { it != 0 },
-        rs.getString("genre"),
-        rs.getInt("play_count"),
-        rs.getTimestamp("last_played").toInstantOrNull(),
-        rs.getString("comment"),
-        rs.getTimestamp("created").toInstantOrNull(),
-        rs.getTimestamp("last_scanned").toInstantOrNull(),
-        rs.getBoolean("present"),
-        rs.getInt("folder_id"),
-        rs.getString("mb_release_id")
-    )
-}
 
 /** Album lookups, lists, and count queries. */
 class AlbumDaoRead(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
@@ -168,5 +137,3 @@ class AlbumDaoRead(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
         "offset" to offset
     )
 }
-
-private fun Timestamp?.toInstantOrNull(): Instant? = this?.toInstant()

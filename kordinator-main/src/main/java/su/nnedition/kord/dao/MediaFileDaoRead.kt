@@ -1,78 +1,7 @@
 package su.nnedition.kord.dao
 
-import su.nnedition.kord.model.ReleaseDate
-
-import su.nnedition.kord.domain.Genre
-import su.nnedition.kord.domain.ArtistNames
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
-import java.sql.ResultSet
-import java.sql.Timestamp
-import java.time.Instant
-
-internal object MediaFileDaoSql {
-    const val INSERT_COLUMNS = "path, folder_id, type, format, title, album, artist, album_artist, disc_number, " +
-        "track_number, year, genre, bit_rate, variable_bit_rate, duration, file_size, width, height, " +
-        "parent_path, play_count, last_played, comment, created, changed, last_scanned, children_last_updated, present, " +
-        "version, mb_release_id, mb_recording_id, release_date, artist_names"
-    const val QUERY_COLUMNS = "id, $INSERT_COLUMNS"
-    const val GENRE_COLUMNS = "name, song_count, album_count"
-}
-
-/** JDBC row mapper for the complete media-file projection. */
-class MediaFileRowMapper : RowMapper<MediaFile> {
-    override fun mapRow(rs: ResultSet, rowNum: Int): MediaFile = MediaFile(
-        rs.getInt("id"),
-        rs.getString("path"),
-        rs.getInt("folder_id"),
-        MediaFile.MediaType.valueOf(rs.getString("type")),
-        rs.getString("format"),
-        rs.getString("title"),
-        rs.getString("album"),
-        rs.getString("artist"),
-        rs.getString("album_artist"),
-        rs.getInt("disc_number").takeIf { it != 0 },
-        rs.getInt("track_number").takeIf { it != 0 },
-        rs.getInt("year").takeIf { it != 0 },
-        rs.getString("genre"),
-        rs.getInt("bit_rate").takeIf { it != 0 },
-        rs.getBoolean("variable_bit_rate"),
-        rs.getDouble("duration"),
-        rs.getLong("file_size").takeIf { it != 0L },
-        rs.getInt("width").takeIf { it != 0 },
-        rs.getInt("height").takeIf { it != 0 },
-        rs.getString("parent_path"),
-        rs.getInt("play_count"),
-        rs.getTimestamp("last_played").toInstantOrNull(),
-        rs.getString("comment"),
-        rs.getTimestamp("created").toInstantOrNull(),
-        rs.getTimestamp("changed").toInstantOrNull(),
-        rs.getTimestamp("last_scanned").toInstantOrNull(),
-        rs.getTimestamp("children_last_updated").toInstantOrNull(),
-        rs.getBoolean("present"),
-        rs.getInt("version"),
-        rs.getString("mb_release_id"),
-        rs.getString("mb_recording_id")
-    ).apply {
-        releaseDate = ReleaseDate.parse(rs.getString("release_date"))
-            ?: ReleaseDate.fromYear(year)
-        artists = ArtistNames.decode(rs.getString("artist_names"), artist)
-    }
-}
-
-/** Mapper for the optional play-count information projection. */
-class MusicFileInfoRowMapper : RowMapper<MediaFile> {
-    override fun mapRow(rs: ResultSet, rowNum: Int): MediaFile = MediaFile().apply {
-        playCount = rs.getInt(1)
-        lastPlayed = rs.getTimestamp(2).toInstantOrNull()
-        comment = rs.getString(3)
-    }
-}
-
-/** Mapper for aggregated genre rows. */
-class GenreRowMapper : RowMapper<Genre> {
-    override fun mapRow(rs: ResultSet, rowNum: Int): Genre = Genre(rs.getString(1), rs.getInt(2), rs.getInt(3))
-}
 
 /** Read-only media-file lookups shared by the public DAO facade. */
 class MediaFileDaoRead(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
@@ -158,5 +87,3 @@ class MediaFileDaoRead(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
         MediaFile.MediaType.AUDIOBOOK.name,
     ) ?: 0
 }
-
-private fun Timestamp?.toInstantOrNull(): Instant? = this?.toInstant()
