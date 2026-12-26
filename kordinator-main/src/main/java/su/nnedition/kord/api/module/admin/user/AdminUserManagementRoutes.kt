@@ -7,6 +7,7 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.delete
 import io.ktor.server.routing.put
 import kotlinx.coroutines.withContext
+import su.nnedition.kord.security.AccountConflictException
 import su.nnedition.kord.security.LastEnabledAdministratorException
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.ApiContext
@@ -49,16 +50,12 @@ fun Route.adminUserManagementRoutes(
                     "invalid_username",
                     "Username must contain 3 to 64 letters, digits, dots, underscores or hyphens"
                 ), HttpStatusCode.BadRequest)
-        } catch (failure: java.sql.SQLException) {
-            if (failure.sqlState?.startsWith("23") == true) {
-                call.respondJson(
-                    ApiError(
-                        "username_exists",
-                        "An account with that username already exists"
-                    ), HttpStatusCode.Conflict)
-            } else {
-                throw failure
-            }
+        } catch (_: AccountConflictException) {
+            call.respondJson(
+                ApiError(
+                    "username_exists",
+                    "An account with that username already exists"
+                ), HttpStatusCode.Conflict)
         }
     }
     delete("/admin/users/{id}") {
@@ -215,12 +212,8 @@ fun Route.adminUserManagementRoutes(
             }
         } catch (_: IllegalArgumentException) {
             call.respondJson(ApiError("invalid_email", "Email address is invalid"), HttpStatusCode.BadRequest)
-        } catch (failure: java.sql.SQLException) {
-            if (failure.sqlState?.startsWith("23") == true) {
-                call.respondJson(ApiError("email_exists", "An account already uses that email address"), HttpStatusCode.Conflict)
-            } else {
-                throw failure
-            }
+        } catch (_: AccountConflictException) {
+            call.respondJson(ApiError("email_exists", "An account already uses that email address"), HttpStatusCode.Conflict)
         }
     }
 }

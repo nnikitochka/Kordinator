@@ -7,6 +7,7 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import kotlinx.coroutines.withContext
+import su.nnedition.kord.security.AccountConflictException
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.error.ApiError
@@ -70,16 +71,12 @@ fun Route.adminUserRoutes(
             )
         } catch (_: IllegalArgumentException) {
             call.respondJson(ApiError("invalid_account", "Username, password or role is invalid"), HttpStatusCode.BadRequest)
-        } catch (failure: java.sql.SQLException) {
-            if (failure.sqlState?.startsWith("23") == true) {
-                call.respondJson(
-                    ApiError(
-                        "account_exists",
-                        "That username or email address is already in use"
-                    ), HttpStatusCode.Conflict)
-            } else {
-                throw failure
-            }
+        } catch (_: AccountConflictException) {
+            call.respondJson(
+                ApiError(
+                    "account_exists",
+                    "That username or email address is already in use"
+                ), HttpStatusCode.Conflict)
         }
     }
 }

@@ -1,5 +1,6 @@
 package su.nnedition.kord.security
 
+import java.sql.SQLException
 import java.time.Clock
 import java.time.Duration
 import javax.sql.DataSource
@@ -30,7 +31,7 @@ class LocalAuthService @JvmOverloads constructor(
     private val libraries = LibraryAccess(dataSource)
 
     fun createUser(username: String, password: String, role: String = "USER", email: String? = null): Long =
-        registration.createUser(username, password, role, email)
+        accountWrite { registration.createUser(username, password, role, email) }
 
     fun requiresInitialAdmin(): Boolean =
         registration.requiresInitialAdmin()
@@ -52,7 +53,7 @@ class LocalAuthService @JvmOverloads constructor(
         passwords.resetPassword(userId, newPassword, auditEvent)
 
     fun setUserEmail(userId: Long, email: String?): Boolean =
-        accounts.setUserEmail(userId, email)
+        accountWrite { accounts.setUserEmail(userId, email) }
 
     fun createPasswordRecovery(email: String, lifetime: Duration = Duration.ofMinutes(30)): PasswordRecoveryDelivery? =
         passwords.createPasswordRecovery(email, lifetime)
@@ -73,7 +74,7 @@ class LocalAuthService @JvmOverloads constructor(
         accounts.users()
 
     fun renameUser(userId: Long, username: String): Boolean =
-        accounts.renameUser(userId, username)
+        accountWrite { accounts.renameUser(userId, username) }
 
     fun deleteUser(userId: Long): Boolean =
         deleteUser(userId, null)
@@ -104,4 +105,13 @@ class LocalAuthService @JvmOverloads constructor(
 
     fun logout(token: String) =
         sessions.logout(token)
+
+    private inline fun <T> accountWrite(action: () -> T): T = try {
+        action()
+    } catch (failure: SQLException) {
+        if (failure.sqlState?.startsWith("23") == true) throw AccountConflictException(failure)
+        throw failure
+    }
 }
+
+class AccountConflictException(cause: Throwable) : IllegalStateException("Account details conflict", cause)
