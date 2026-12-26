@@ -50,8 +50,8 @@ internal fun saveTranscodingSettings(
     settings: SettingsService,
     request: UpdateTranscodingSettingsRequest,
 ) {
-    require(request.estimateTimePadding == null || request.estimateTimePadding >= 0) { "Time padding must be non-negative" }
-    require(request.estimateBytePadding == null || request.estimateBytePadding >= 0) { "Byte padding must be non-negative" }
+    require(request.estimateTimePadding?.let { it >= 0 } != false) { "Time padding must be non-negative" }
+    require(request.estimateBytePadding?.let { it >= 0 } != false) { "Byte padding must be non-negative" }
     val current = service.allTranscodings.associateBy { requireNotNull(it.id) }
     val requestedIds = request.profiles.mapNotNull { it.id }
     require(requestedIds.distinct().size == requestedIds.size) { "Duplicate transcoding profile ID" }

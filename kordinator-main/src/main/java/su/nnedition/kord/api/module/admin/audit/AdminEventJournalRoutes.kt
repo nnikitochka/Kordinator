@@ -79,7 +79,9 @@ fun Route.adminEventJournalRoutes(context: ApiContext) {
         } catch (_: Exception) {
             return@get call.respondInvalidRequest("Invalid event journal filter")
         }
-        if (filter.from != null && filter.to != null && filter.from > filter.to) {
+        val from = filter.from
+        val to = filter.to
+        if (from != null && to != null && from > to) {
             return@get call.respondInvalidRequest("from must not be after to")
         }
         val page = withContext(Dispatchers.IO) { store.list(filter) }

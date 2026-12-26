@@ -67,7 +67,7 @@ fun Route.trackTagRoutes(
                 (body["releaseDate"]?.jsonPrimitive?.isString != true || date == null)) ||
             hasYear && body["year"] != JsonNull &&
                 ((body["year"]?.jsonPrimitive?.isString != false || body["year"]?.jsonPrimitive?.longOrNull == null) || request.year !in 1..9999) ||
-            request.track != null && request.track < 0
+            request.track?.let { it < 0 } == true
         ) {
             call.respondInvalidRequest("Invalid releaseDate, year, or track number; supply only one date field")
             return

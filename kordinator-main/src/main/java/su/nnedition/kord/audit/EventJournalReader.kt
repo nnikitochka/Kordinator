@@ -12,9 +12,11 @@ internal class EventJournalReader(private val journal: JournalRepository, privat
         val limit = filter.limit.coerceIn(1, 200)
         val unavailable = mutableListOf<UnavailableArchiveRange>()
         val candidates = mutableListOf<AuditEventRecord>()
+        val from = filter.from
+        val to = filter.to
         for (archive in journal.archives.entries()) {
-            if (filter.from != null && filter.from >= archive.to) continue
-            if (filter.to != null && filter.to < archive.from) continue
+            if (from != null && from >= archive.to) continue
+            if (to != null && to < archive.from) continue
             try {
                 candidates += archiveFiles.query(Path.of(archive.path), filter, limit + 1)
             } catch (_: Exception) {

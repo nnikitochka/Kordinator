@@ -42,10 +42,10 @@ fun Route.scrobbleRoutes(
         val settings = service?.settings ?: return@put call.respond(HttpStatusCode.ServiceUnavailable)
         val request = call.receiveJsonRequest<ScrobblingSettingsRequest>("Expected scrobbling settings") ?: return@put
         try {
-            require(request.lastFmUsername == null || request.lastFmUsername.length <= 255) { "Last.fm username is too long" }
+            require((request.lastFmUsername?.length ?: 0) <= 255) { "Last.fm username is too long" }
             require(listOf(request.lastFmPassword, request.listenBrainzToken)
                 .all { it == null || it.toByteArray(Charsets.UTF_8).size <= 1000 }) { "Secret is too long" }
-            require(request.listenBrainzUrl == null || request.listenBrainzUrl.length <= 2048) { "URL is too long" }
+            require((request.listenBrainzUrl?.length ?: 0) <= 2048) { "URL is too long" }
             require(!request.lastFmEnabled || !request.lastFmUsername.isNullOrBlank() && !request.lastFmPassword.isNullOrBlank()) {
                 "Last.fm username and password are required"
             }
