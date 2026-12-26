@@ -43,9 +43,12 @@ public class LegacyDatabaseStartupTestCase {
             var persistence = runtime.createPersistenceGraph();
             try (var connection = persistence.getDataSource().getConnection()) {
                 assertThat(connection.getMetaData().getURL()).contains("libresonic");
+                try (var columns = connection.getMetaData().getColumns(null, "PUBLIC", "MEDIA_FILE", "ARTIST_NAMES")) {
+                    assertThat(columns.next()).as("track artists column added to the legacy catalog").isTrue();
+                }
             }
             assertThat(persistence.getJdbcHelper().queryForList(
-                    "select count(*) from databasechangelog where id=?", Integer.class, "create-kordinator-api-sessions"))
+                    "select count(*) from databasechangelog where id=?", Integer.class, "persist-track-artist-values"))
                     .containsExactly(1);
         }
     }
