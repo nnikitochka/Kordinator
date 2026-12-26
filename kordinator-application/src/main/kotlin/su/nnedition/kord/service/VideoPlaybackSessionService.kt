@@ -4,6 +4,7 @@ import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.service.hls.HlsSession
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.transcoding.TranscodingService
+import java.nio.file.Path
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
@@ -14,6 +15,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 class VideoPlaybackSessionService(
     private val mediaFileService: MediaFileService,
     private val transcodingService: TranscodingService,
+    private val hlsRoot: Path,
 ) : AutoCloseable {
     private data class Session(
         val ownerId: Long,
@@ -40,7 +42,7 @@ class VideoPlaybackSessionService(
         }
         val id = UUID.randomUUID().toString()
         val key = HlsSession.Key(mediaFile.id!!, id, bitrate, "${width}x$height", SEGMENT_SECONDS, audioTrack)
-        val session = Session(ownerId, mediaFile, HlsSession(key, mediaFile, transcodingService),
+        val session = Session(ownerId, mediaFile, HlsSession(key, mediaFile, transcodingService, hlsRoot),
             id, expiresAt = Instant.now().plus(SESSION_TTL))
         sessions[id] = session
         return session.toResponse()

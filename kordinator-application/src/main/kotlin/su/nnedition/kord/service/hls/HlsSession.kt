@@ -1,6 +1,5 @@
 package su.nnedition.kord.service.hls
 
-import su.nnedition.kord.service.SettingsEnvironment
 import com.google.common.io.MoreFiles
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.VideoTranscodingSettings
@@ -27,7 +26,9 @@ class HlsSession(
     private val sessionKey: Key,
     private val mediaFile: MediaFile,
     private val transcodingService: TranscodingService,
+    hlsRoot: Path,
 ) {
+    private val directory = hlsRoot.resolve(sessionKey.id())
     private val logger = LoggerFactory.getLogger(HlsSession::class.java.toString() + "-" + sessionKey.id())
     private var process: Process? = null
     private var destroySessionFuture: ScheduledFuture<*>? = null
@@ -37,6 +38,7 @@ class HlsSession(
     @Throws(Exception::class)
     fun waitForSegment(segmentIndex: Int, timeoutMillis: Long): Path? {
         logger.debug("Requesting hls segment {}", segmentIndex)
+        Files.createDirectories(directory)
         scheduleSessionDestruction()
         var segment = getSegment(segmentIndex)
         if (segment != null) {
@@ -48,7 +50,8 @@ class HlsSession(
         } else {
             val latest = getLatestCompletedSegmentIndex()
             if (latest != null && (segmentIndex < latest || segmentIndex > latest + 2)) {
-                destroySession()
+                clearSegments()
+                Files.createDirectories(directory)
                 startProcess(segmentIndex)
             }
         }
@@ -70,19 +73,26 @@ class HlsSession(
         destroySessionFuture = EXECUTOR.schedule({ destroySession() }, SESSION_TIMEOUT_SECONDS, TimeUnit.SECONDS)
     }
 
+    @Synchronized
     fun destroySession() {
-        logger.debug("Destroying hls session")
+        destroySessionFuture?.cancel(false)
+        destroySessionFuture = null
+        clearSegments()
+    }
+
+    private fun clearSegments() {
         killProcess()
-        FileUtil.delete(getDirectory())
+        process = null
+        if (Files.exists(directory)) FileUtil.delete(directory)
     }
 
     private fun getSegment(segmentIndex: Int): Path? =
-        if (getCompletedSegmentIndexes().contains(segmentIndex)) getDirectory().resolve("$segmentIndex.ts") else null
+        if (getCompletedSegmentIndexes().contains(segmentIndex)) directory.resolve("$segmentIndex.ts") else null
 
     private fun getLatestCompletedSegmentIndex(): Int? = getCompletedSegmentIndexes().let { if (it.isEmpty()) null else it.last() }
 
     private fun getCompletedSegmentIndexes(): SortedSet<Int> = try {
-        Files.list(getDirectory()).use { children ->
+        Files.list(directory).use { children ->
             val result = children.filter(Files::isRegularFile).filter { MoreFiles.getFileExtension(it) == "ts" }
                 .map { MoreFiles.getNameWithoutExtension(it).toInt() }
                 .collect(Collectors.toCollection { TreeSet<Int>() })
@@ -90,21 +100,8 @@ class HlsSession(
             result
         }
     } catch (failure: IOException) {
-        logger.warn("Could not retrieve directory list for {} to find segment files", getDirectory(), failure)
+        logger.warn("Could not retrieve directory list for {} to find segment files", directory, failure)
         Collections.emptySortedSet()
-    }
-
-    private fun getDirectory(): Path {
-        var dir = getHlsRootDirectory().resolve(sessionKey.id())
-        if (!Files.exists(dir)) {
-            try {
-                dir = Files.createDirectories(dir)
-                logger.info("Created hls cache {}", dir)
-            } catch (failure: Exception) {
-                logger.error("Failed to create hls cache {}", dir, failure)
-            }
-        }
-        return dir
     }
 
     private fun startProcess(segmentIndex: Int) {
@@ -112,8 +109,8 @@ class HlsSession(
         val duration = sessionKey.duration!!
         val settings = VideoTranscodingSettings(
             size[0].toInt(), size[1].toInt(), segmentIndex * duration, duration.toDouble(),
-            sessionKey.audioTrack ?: 1, segmentIndex, getDirectory().resolve("%d.ts").toString(),
-            getDirectory().resolve("out.m3u8").toString(),
+            sessionKey.audioTrack ?: 1, segmentIndex, directory.resolve("%d.ts").toString(),
+            directory.resolve("out.m3u8").toString(),
         )
         val parameters = transcodingService.getParameters(mediaFile, null, sessionKey.maxBitRate, "ts", settings)
         val input = transcodingService.getTranscodedInputStream(parameters) as TranscodeInputStream
@@ -156,6 +153,5 @@ class HlsSession(
     companion object {
         private val EXECUTOR = Executors.newSingleThreadScheduledExecutor(Util.getDaemonThreadfactory("hls-destroy-session"))
         private const val SESSION_TIMEOUT_SECONDS = 120L
-        @JvmStatic fun getHlsRootDirectory(): Path = SettingsEnvironment.getKordinatorHome().resolve("hls")
     }
 }

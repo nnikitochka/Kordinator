@@ -124,7 +124,7 @@ internal class ServerApiFactory(
             queue = SavedPlayQueueService(persistence.savedQueue, catalog),
             bookmarks = TrackBookmarkService(persistence.bookmarks, catalog),
             videoBookmarks = VideoBookmarkService(persistence.bookmarks, files),
-            video = VideoPlaybackSessionService(files, transcoding),
+            video = VideoPlaybackSessionService(files, transcoding, runtime.configuration.kordinatorHome.resolve("hls")),
             captions = runtime.createCaptionService(files, folders, settings, parsers),
             listening = ListeningService(persistence.listening, catalog),
             scrobbling = ScrobbleService(files, status, AudioScrobblerService(scrobbling), scrobbling),

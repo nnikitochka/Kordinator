@@ -67,7 +67,7 @@ class VideoApiTest {
                 present = true
             }
             Mockito.`when`(mediaFiles.getMediaFile(7)).thenReturn(video)
-            val playback = VideoPlaybackSessionService(mediaFiles, Mockito.mock(TranscodingService::class.java))
+            val playback = VideoPlaybackSessionService(mediaFiles, Mockito.mock(TranscodingService::class.java), home.resolve("hls"))
             val bookmarks = Mockito.mock(VideoBookmarkService::class.java)
             testApplication {
                 application {
@@ -129,12 +129,10 @@ class VideoApiTest {
                 val mediaFileService = Mockito.mock(MediaFileService::class.java)
                 videos.forEach { video -> Mockito.`when`(mediaFileService.getMediaFile(video.id!!)).thenReturn(video) }
                 val avatarService = UserAvatarService(home.resolve("avatars").resolve("accounts"))
-                val playbackService = VideoPlaybackSessionService(mediaFileService, Mockito.mock(TranscodingService::class.java))
+                val playbackService = VideoPlaybackSessionService(
+                    mediaFileService, Mockito.mock(TranscodingService::class.java), home.resolve("hls"),
+                )
                 val videoBookmarkService = VideoBookmarkService(MediaBookmarkDao(dataSource), mediaFileService)
-                val previousHome = System.getProperty("kordinator.home")
-                System.setProperty("kordinator.home", home.resolve("kordinator-home").toString())
-
-                try {
                 testApplication {
                     application {
                         val api = ApiContext(
@@ -238,10 +236,7 @@ class VideoApiTest {
                     assertEquals(HttpStatusCode.BadRequest, invalidOffset.status)
                     assertFalse(jacksonObjectMapper().readTree(invalidLimit.bodyAsText()).get("message").asText().isBlank())
                 }
-                } finally {
-                    playbackService.close()
-                    if (previousHome == null) System.clearProperty("kordinator.home") else System.setProperty("kordinator.home", previousHome)
-                }
+                assertFalse(Files.exists(home.resolve("hls")))
             }
         } finally {
             runtime.close()
