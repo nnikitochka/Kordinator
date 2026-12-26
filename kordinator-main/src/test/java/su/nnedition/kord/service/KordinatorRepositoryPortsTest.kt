@@ -20,7 +20,7 @@ class KordinatorRepositoryPortsTest {
     private val userId = 1L
     private val access = setOf(libraryId)
     private val track = CatalogTrack(trackId, libraryId, "song.flac", "Song", null, null, null, null, null, null, null, 180, 0, null)
-    private val album = CatalogAlbum(libraryId, "Album", null, null, null, 1, 180)
+    private val album = CatalogAlbum(3L, libraryId, "Album", null, null, null, 1, 180)
 
     @Test
     fun noteServiceValidatesAccessBeforeWritingThroughThePort() {
@@ -48,25 +48,25 @@ class KordinatorRepositoryPortsTest {
         val service = UserRatingService(ratings, catalog)
 
         assertFailsWith<IllegalArgumentException> { service.set(userId, trackId, 6, access) }
-        assertFailsWith<IllegalArgumentException> { service.setAlbum(userId, -1, album.name, 5, access) }
-        assertFailsWith<IllegalArgumentException> { service.setAlbum(userId, libraryId, " ", 5, access) }
+        assertFailsWith<IllegalArgumentException> { service.setAlbum(userId, -1, 5, access) }
+        assertFailsWith<IllegalArgumentException> { service.setAlbum(userId, album.id, 6, access) }
         assertFalse(service.set(userId, trackId, 4, emptySet()))
-        assertFalse(service.setAlbum(userId, libraryId, album.name, 4, emptySet()))
+        assertFalse(service.setAlbum(userId, album.id, 4, emptySet()))
         verifyNoInteractions(ratings)
 
         doReturn(track).`when`(catalog).track(trackId, access)
-        doReturn(album).`when`(catalog).album(libraryId, album.name, access)
+        doReturn(album).`when`(catalog).album(album.id, access)
         doReturn(true).`when`(ratings).save(userId, trackId, 4)
         doReturn(true).`when`(ratings).save(userId, trackId, null)
-        doReturn(true).`when`(ratings).saveAlbum(userId, libraryId, album.name, 5)
-        doReturn(true).`when`(ratings).saveAlbum(userId, libraryId, album.name, null)
+        doReturn(true).`when`(ratings).saveAlbum(userId, album.id, 5)
+        doReturn(true).`when`(ratings).saveAlbum(userId, album.id, null)
         assertTrue(service.set(userId, trackId, 4, access))
         assertTrue(service.set(userId, trackId, 0, access))
-        assertTrue(service.setAlbum(userId, libraryId, album.name, 5, access))
-        assertTrue(service.setAlbum(userId, libraryId, album.name, 0, access))
+        assertTrue(service.setAlbum(userId, album.id, 5, access))
+        assertTrue(service.setAlbum(userId, album.id, 0, access))
         verify(ratings).save(userId, trackId, 4)
         verify(ratings).save(userId, trackId, null)
-        verify(ratings).saveAlbum(userId, libraryId, album.name, 5)
-        verify(ratings).saveAlbum(userId, libraryId, album.name, null)
+        verify(ratings).saveAlbum(userId, album.id, 5)
+        verify(ratings).saveAlbum(userId, album.id, null)
     }
 }

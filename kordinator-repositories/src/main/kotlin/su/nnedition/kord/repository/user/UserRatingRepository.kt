@@ -4,6 +4,6 @@ package su.nnedition.kord.repository.user
 interface UserRatingRepository {
     fun get(userId: Long, trackId: Long): Int?
     fun save(userId: Long, trackId: Long, rating: Int?): Boolean
-    fun getAlbum(userId: Long, libraryId: Long, albumName: String): Int?
-    fun saveAlbum(userId: Long, libraryId: Long, albumName: String, rating: Int?): Boolean
+    fun getAlbum(userId: Long, albumId: Long): Int?
+    fun saveAlbum(userId: Long, albumId: Long, rating: Int?): Boolean
 }

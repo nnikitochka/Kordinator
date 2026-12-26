@@ -3,6 +3,7 @@ package su.nnedition.kord.domain.catalog
 import su.nnedition.kord.model.ReleaseDate
 
 data class CatalogAlbum(
+    val id: Long,
     val libraryId: Long,
     val name: String,
     val artist: String?,
@@ -14,13 +15,14 @@ data class CatalogAlbum(
 )
 
 /** Собирает сводку из уже отобранных треков, сохраняя их порядок и область доступа. */
-fun summarizeAlbum(libraryId: Long, name: String, tracks: List<CatalogTrack>): CatalogAlbum {
+fun summarizeAlbum(tracks: List<CatalogTrack>): CatalogAlbum {
     val first = tracks.first()
     val releaseDate = ReleaseDate.mostCommon(tracks.map { it.releaseDate })
     return CatalogAlbum(
-        libraryId = libraryId,
-        name = name,
-        artist = first.albumArtist ?: first.artist,
+        id = requireNotNull(first.albumId),
+        libraryId = first.libraryId,
+        name = requireNotNull(first.album),
+        artist = first.albumArtist?.trim()?.ifEmpty { null } ?: first.artist?.trim()?.ifEmpty { null },
         year = releaseDate?.year,
         genre = tracks.firstNotNullOfOrNull { it.genre },
         trackCount = tracks.size.toLong(),

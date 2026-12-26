@@ -56,11 +56,11 @@ class CatalogContractSerializationTest {
         "artist":"Artist","album":"Album","albumArtist":null,"durationSeconds":180,
         "sizeBytes":5000000000,"modifiedAt":null,"discNumber":null,"trackNumber":null,
         "year":1999,"genre":null,"releaseDate":"1999-03","accentColor":null,
-        "artists":["Artist","Guest"]
+        "artists":["Artist","Guest"],"albumId":"17"
     }"""
 
     private val albumJson = """{
-        "id":"album:1","libraryId":1,"name":"Album","artist":"Artist","year":1999,
+        "id":"17","libraryId":1,"name":"Album","artist":"Artist","year":1999,
         "genre":null,"trackCount":1,"durationSeconds":180,"releaseDate":"1999-03"
     }"""
 
@@ -90,7 +90,7 @@ class CatalogContractSerializationTest {
         golden<TrackPage>("""{"items":[$trackJson],"count":1,"total":4000000002,"limit":10,"offset":0}""")
         golden<AlbumSummaryResponse>(albumJson)
         golden<AlbumPage>("""{"items":[$albumJson],"count":1,"total":1,"limit":10,"offset":0}""")
-        golden<AlbumDetailsResponse>("""{"id":"album:1","name":"Album","artist":"Artist","year":1999,
+        golden<AlbumDetailsResponse>("""{"id":"17","name":"Album","artist":"Artist","year":1999,
             "genre":null,"trackCount":1,"durationSeconds":180,"tracks":[$trackJson],"releaseDate":"1999-03"}""")
         golden<ArtistSummaryResponse>(artistJson)
         golden<ArtistPage>("""{"items":[$artistJson],"count":1,"total":1,"limit":10,"offset":0}""")
@@ -108,7 +108,8 @@ class CatalogContractSerializationTest {
 
     @Test
     fun trackDefaultsAndRequiredFieldsAreCompatible() {
-        val old = json.parseToJsonElement(trackJson).jsonObject - "artists"
+        val old = json.parseToJsonElement(trackJson).jsonObject - "artists" - "albumId"
+        assertEquals(null, json.decodeFromString<TrackResponse>(JsonObject(old).toString()).albumId)
         assertEquals(listOf("Artist"), json.decodeFromString<TrackResponse>(JsonObject(old).toString()).artists)
         val missingArtist = JsonObject(old + ("artist" to JsonNull))
         assertEquals(emptyList(), json.decodeFromString<TrackResponse>(missingArtist.toString()).artists)

@@ -10,8 +10,7 @@ import su.nnedition.kord.api.error.respondInvalidRequest
 import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.scanDispatcher
 import su.nnedition.kord.api.support.catalogLibraryScope
-import su.nnedition.kord.api.support.decodeKordinatorCatalogId
-import su.nnedition.kord.api.support.kordinatorCatalogId
+import su.nnedition.kord.api.support.decodeAlbumId
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.toResponse
 import java.time.LocalDate
@@ -76,8 +75,8 @@ fun Route.albumRoutes(
         call.respondJson(AlbumPage(albums.map { it.toResponse() }, albums.size, total, limit, offset))
     }
     get("/albums/{id}") {
-        val selector = call.parameters["id"]?.decodeKordinatorCatalogId()
-        if (selector == null) {
+        val albumId = call.parameters["id"]?.decodeAlbumId()
+        if (albumId == null) {
             call.respondInvalidRequest("Album ID is invalid")
             return@get
         }
@@ -87,17 +86,13 @@ fun Route.albumRoutes(
             return@get
         }
         val accessibleLibraries = call.catalogLibraryScope()
-        if (accessibleLibraries?.contains(selector.first) == false) {
-            call.respond(HttpStatusCode.NotFound)
-            return@get
-        }
         val details = withContext(scanDispatcher) {
-            service.albumDetails(selector.first, selector.second, accessibleLibraries)
+            service.albumDetails(albumId, accessibleLibraries)
         } ?: return@get call.respond(HttpStatusCode.NotFound)
         val (album, tracks) = details
         call.respondJson(
             AlbumDetailsResponse(
-                kordinatorCatalogId(album.libraryId, album.name), album.name,
+                album.id.toString(), album.name,
                 album.artist,
                 album.year,
                 album.genre,

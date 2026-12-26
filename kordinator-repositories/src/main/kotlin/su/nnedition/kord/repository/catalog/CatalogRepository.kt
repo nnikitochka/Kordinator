@@ -20,7 +20,7 @@ interface CatalogRepository {
 
     fun tracksByRelativePaths(paths: Set<String>, accessibleLibraryIds: Set<Long>?): Map<String, List<CatalogTrack>>
 
-    fun tracksForAlbum(libraryId: Long, album: String, accessibleLibraryIds: Set<Long>?): List<CatalogTrack>
+    fun tracksForAlbum(albumId: Long, accessibleLibraryIds: Set<Long>?): List<CatalogTrack>
 
     fun tracksForArtist(libraryId: Long, artist: String, accessibleLibraryIds: Set<Long>?): List<CatalogTrack>
 

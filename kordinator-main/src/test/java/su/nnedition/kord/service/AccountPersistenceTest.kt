@@ -132,7 +132,7 @@ class AccountPersistenceTest {
         val notes: TrackNoteRepository = TrackNoteDao(source)
         val ratings: UserRatingRepository = UserRatingDao(source)
         val trackId = track.id + 1
-        val albumName = "Repository contract album"
+        val albumId = 24L
 
         assertTrue(notes.save(owner, trackId, "first"))
         val createdAt = requireNotNull(notes.get(owner, trackId)).createdAt
@@ -156,15 +156,15 @@ class AccountPersistenceTest {
         assertEquals(5, ratings.get(reader, trackId))
         assertTrue(ratings.save(reader, trackId, null))
 
-        assertTrue(ratings.saveAlbum(owner, track.libraryId, albumName, 1))
-        assertTrue(ratings.saveAlbum(owner, track.libraryId, albumName, 3))
-        assertEquals(3, ratings.getAlbum(owner, track.libraryId, albumName))
-        assertNull(ratings.getAlbum(reader, track.libraryId, albumName))
-        assertTrue(ratings.saveAlbum(reader, track.libraryId, albumName, 5))
-        assertTrue(ratings.saveAlbum(owner, track.libraryId, albumName, null))
-        assertNull(ratings.getAlbum(owner, track.libraryId, albumName))
-        assertEquals(5, ratings.getAlbum(reader, track.libraryId, albumName))
-        assertTrue(ratings.saveAlbum(reader, track.libraryId, albumName, null))
+        assertTrue(ratings.saveAlbum(owner, albumId, 1))
+        assertTrue(ratings.saveAlbum(owner, albumId, 3))
+        assertEquals(3, ratings.getAlbum(owner, albumId))
+        assertNull(ratings.getAlbum(reader, albumId))
+        assertTrue(ratings.saveAlbum(reader, albumId, 5))
+        assertTrue(ratings.saveAlbum(owner, albumId, null))
+        assertNull(ratings.getAlbum(owner, albumId))
+        assertEquals(5, ratings.getAlbum(reader, albumId))
+        assertTrue(ratings.saveAlbum(reader, albumId, null))
     }
 
     @Test

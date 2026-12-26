@@ -21,4 +21,5 @@ data class CatalogTrack(
     val releaseDate: ReleaseDate? = ReleaseDate.fromYear(year),
     val accentColor: String? = null,
     val artists: List<String> = listOfNotNull(artist),
+    val albumId: Long? = null,
 )

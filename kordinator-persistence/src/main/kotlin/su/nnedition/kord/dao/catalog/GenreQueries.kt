@@ -8,29 +8,33 @@ internal class GenreQueries(
     private val coreDataSource: DataSource,
 ) {
     fun list(accessibleLibraryIds: Set<Long>?, separators: String): List<CatalogGenre> {
-        val rawGenres = coreDataSource.connection.use { connection ->
+        data class Counts(var tracks: Int = 0, val albums: MutableSet<Int> = mutableSetOf())
+        val counts = linkedMapOf<String, Counts>()
+        coreDataSource.connection.use { connection ->
             connection.prepareStatement(
-                "SELECT type, genre FROM media_file WHERE present AND genre IS NOT NULL " +
-                    "AND type IN ('ALBUM', 'MUSIC', 'AUDIOBOOK')" + libraryScope(accessibleLibraryIds),
+                "SELECT album_id, genre FROM media_file WHERE present AND genre IS NOT NULL " +
+                    "AND type IN ('MUSIC', 'AUDIOBOOK')" + libraryScope(accessibleLibraryIds),
             ).use { statement ->
                 bindLibraryScope(statement, 1, accessibleLibraryIds)
                 statement.executeQuery().use { rows ->
-                    buildList { while (rows.next()) add(rows.getString("type") to rows.getString("genre")) }
+                    while (rows.next()) {
+                        val albumId = rows.getObject("album_id")?.let { rows.getInt("album_id") }
+                        for (genre in genres(rows.getString("genre"), separators)) {
+                            val aggregate = counts.getOrPut(genre) { Counts() }
+                            aggregate.tracks++
+                            if (albumId != null) aggregate.albums.add(albumId)
+                        }
+                    }
                 }
             }
         }
-        data class Counts(var tracks: Int = 0, var albums: Int = 0)
-        val counts = linkedMapOf<String, Counts>()
-        rawGenres.forEach { (type, name) ->
-            val targets = mutableListOf(name)
-            val split = StringUtils.split(name, separators)
-            if (split.size > 1) targets += split.map(String::trim).filter(String::isNotBlank)
-            targets.forEach { genre ->
-                val aggregate = counts.getOrPut(genre) { Counts() }
-                if (type == "ALBUM") aggregate.albums++ else aggregate.tracks++
-            }
-        }
-        return counts.map { (name, value) -> CatalogGenre(name, value.tracks, value.albums) }
+        return counts.map { (name, value) -> CatalogGenre(name, value.tracks, value.albums.size) }
             .sortedBy { it.name.lowercase() }
+    }
+
+    private fun genres(name: String, separators: String): Set<String> = buildSet {
+        add(name)
+        val split = StringUtils.split(name, separators)
+        if (split.size > 1) addAll(split.map(String::trim).filter(String::isNotBlank))
     }
 }

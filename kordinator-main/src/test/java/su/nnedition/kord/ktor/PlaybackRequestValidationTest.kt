@@ -76,7 +76,7 @@ class PlaybackRequestValidationTest {
             Triple("PUT", "/api/v1/tracks/1/note", "Expected a non-empty note"),
             Triple("PUT", "/api/v1/tracks/1/bookmark", "Expected non-negative positionMillis and optional comment"),
             Triple("PUT", "/api/v1/tracks/1/rating", "Expected rating from 0 to 5"),
-            Triple("PUT", "/api/v1/albums/0.QWxidW0/rating", "Expected rating from 0 to 5"),
+            Triple("PUT", "/api/v1/albums/0/rating", "Expected rating from 0 to 5"),
             Triple("POST", "/api/v1/tracks/1/scrobble", "Expected optional ISO-8601 time and submission flag"),
         )
         for ((method, path, expectedMessage) in endpoints) {

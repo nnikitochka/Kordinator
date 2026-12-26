@@ -15,21 +15,17 @@ class UserRatingService(
         return ratings.save(userId, trackId, rating.takeUnless { it == 0 })
     }
 
-    fun getAlbum(userId: Long, libraryId: Long, albumName: String): Int? = ratings.getAlbum(userId, libraryId, albumName)
+    fun getAlbum(userId: Long, albumId: Long): Int? = ratings.getAlbum(userId, albumId)
 
     fun setAlbum(
         userId: Long,
-        libraryId: Long,
-        albumName: String,
+        albumId: Long,
         rating: Int,
         accessibleLibraryIds: Set<Long>? = null,
     ): Boolean {
         require(rating in 0..5) { "Rating must be between 0 and 5" }
-        require(libraryId >= 0) { "Library ID must be non-negative" }
-        require(albumName.isNotBlank() && albumName.length <= 512) { "Album name must contain 1 to 512 characters" }
-        if (accessibleLibraryIds?.contains(libraryId) == false || mediaCatalog.album(libraryId, albumName, accessibleLibraryIds) == null) {
-            return false
-        }
-        return ratings.saveAlbum(userId, libraryId, albumName, rating.takeUnless { it == 0 })
+        require(albumId >= 0) { "Album ID must be non-negative" }
+        if (mediaCatalog.album(albumId, accessibleLibraryIds) == null) return false
+        return ratings.saveAlbum(userId, albumId, rating.takeUnless { it == 0 })
     }
 }

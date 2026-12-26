@@ -44,8 +44,8 @@ class MediaCatalogService(
     fun tracksByRelativePaths(paths: Set<String>, accessibleLibraryIds: Set<Long>? = null): Map<String, List<CatalogTrack>> =
         repository.tracksByRelativePaths(paths, accessibleLibraryIds)
 
-    fun tracksForAlbum(libraryId: Long, album: String, accessibleLibraryIds: Set<Long>? = null): List<CatalogTrack> =
-        repository.tracksForAlbum(libraryId, album, accessibleLibraryIds)
+    fun tracksForAlbum(albumId: Long, accessibleLibraryIds: Set<Long>? = null): List<CatalogTrack> =
+        repository.tracksForAlbum(albumId, accessibleLibraryIds)
 
     fun tracksForArtist(libraryId: Long, artist: String, accessibleLibraryIds: Set<Long>? = null): List<CatalogTrack> =
         repository.tracksForArtist(libraryId, artist, accessibleLibraryIds)
@@ -53,13 +53,13 @@ class MediaCatalogService(
     fun tracksForAlbumOwner(libraryId: Long, artist: String, accessibleLibraryIds: Set<Long>? = null): List<CatalogTrack> =
         repository.tracksForAlbumOwner(libraryId, artist, accessibleLibraryIds)
 
-    fun album(libraryId: Long, name: String, accessibleLibraryIds: Set<Long>? = null): CatalogAlbum? =
-        albumDetails(libraryId, name, accessibleLibraryIds)?.album
+    fun album(albumId: Long, accessibleLibraryIds: Set<Long>? = null): CatalogAlbum? =
+        albumDetails(albumId, accessibleLibraryIds)?.album
 
-    fun albumDetails(libraryId: Long, name: String, accessibleLibraryIds: Set<Long>? = null): CatalogAlbumDetails? {
-        val tracks = tracksForAlbum(libraryId, name, accessibleLibraryIds)
+    fun albumDetails(albumId: Long, accessibleLibraryIds: Set<Long>? = null): CatalogAlbumDetails? {
+        val tracks = tracksForAlbum(albumId, accessibleLibraryIds)
         if (tracks.isEmpty()) return null
-        return CatalogAlbumDetails(summarizeAlbum(libraryId, name, tracks), tracks)
+        return CatalogAlbumDetails(summarizeAlbum(tracks), tracks)
     }
 
     fun artist(libraryId: Long, name: String, accessibleLibraryIds: Set<Long>? = null): CatalogArtist? =

@@ -216,10 +216,10 @@ internal class DatabaseChangeLogSupport(
         private val LEGACY_GROUPS = listOf(
             listOf("users", "music_folder", "transcoding", "player"),
             listOf("music_folder_user", "user_credentials", "user_settings", "player_transcoding"),
+            listOf("album", "artist", "genre"),
             listOf("media_file", "music_file_info"),
             listOf("playlist", "play_queue"),
             listOf("playlist_file", "playlist_user", "play_queue_file"),
-            listOf("album", "artist", "genre"),
             listOf("share"),
             listOf("cover_art"),
             listOf("bookmark", "share_file", "sonoslink"),
@@ -233,6 +233,7 @@ internal class DatabaseChangeLogSupport(
             "user_playlist", "user_playlist_track", "user_playlist_access", "legacy_playlist_import",
             "user_play_queue", "user_play_queue_track", "favorite_track", "favorite_album", "favorite_artist",
             "track_bookmark", "video_bookmark", "track_rating", "album_rating", "user_track_note",
+            "legacy_favorite_album", "legacy_album_rating",
             "shared_link", "shared_link_track", "listening_session", "listening_interval",
         )
     }

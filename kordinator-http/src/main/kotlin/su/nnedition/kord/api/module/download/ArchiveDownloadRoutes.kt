@@ -9,7 +9,7 @@ import kotlinx.coroutines.withContext
 import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.scanDispatcher
 import su.nnedition.kord.api.support.catalogLibraryScope
-import su.nnedition.kord.api.support.decodeKordinatorCatalogId
+import su.nnedition.kord.api.support.decodeAlbumId
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.domain.catalog.CatalogTrack
 import java.nio.file.Files
@@ -62,8 +62,8 @@ fun Route.archiveDownloadRoutes(context: ApiContext) {
         val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
         val catalog = context.catalog.media ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
         if (context.library.scans == null) return@get call.respond(HttpStatusCode.ServiceUnavailable)
-        val selector = call.parameters["id"]?.decodeKordinatorCatalogId() ?: return@get call.respond(HttpStatusCode.BadRequest)
-        val tracks = withContext(scanDispatcher) { catalog.tracksForAlbum(selector.first, selector.second, user.catalogLibraryScope()) }
+        val albumId = call.parameters["id"]?.decodeAlbumId() ?: return@get call.respond(HttpStatusCode.BadRequest)
+        val tracks = withContext(scanDispatcher) { catalog.tracksForAlbum(albumId, user.catalogLibraryScope()) }
         if (tracks.isEmpty()) return@get call.respond(HttpStatusCode.NotFound)
         val files = filesForTracks(tracks) ?: return@get call.respond(HttpStatusCode.NotFound)
         val indices = call.request.queryParameters.getAll("index")
@@ -78,7 +78,7 @@ fun Route.archiveDownloadRoutes(context: ApiContext) {
             else -> "jpg"
         }
         val entries = if (artwork == null) selected else selected + ArchiveFile(null, "cover.$extension", artwork.bytes)
-        call.respondArchive(selector.second, entries, user.id, user.username, context.accounts.auth?.transferStatistics, context.monitoring.status, context.admin.settings?.getDownloadBitrateLimiter())
+        call.respondArchive(requireNotNull(tracks.first().album), entries, user.id, user.username, context.accounts.auth?.transferStatistics, context.monitoring.status, context.admin.settings?.getDownloadBitrateLimiter())
     }
 
     get("/playlists/{id}/download") {

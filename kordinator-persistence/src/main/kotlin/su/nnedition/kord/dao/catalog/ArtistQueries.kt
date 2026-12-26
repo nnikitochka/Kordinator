@@ -25,10 +25,10 @@ internal class ArtistQueries(
     }
 
     private fun catalogArtists(folderId: Int?, accessibleLibraryIds: Set<Long>?): List<CatalogArtist> {
-        val sql = "SELECT folder_id, artist, album_artist, album, artist_names FROM media_file " +
+        val sql = "SELECT folder_id, artist, album_artist, album_id, artist_names FROM media_file " +
             "WHERE present AND type IN ('MUSIC', 'AUDIOBOOK') AND (? IS NULL OR folder_id = ?)" +
             libraryScope(accessibleLibraryIds)
-        data class Aggregate(val albums: MutableSet<String> = linkedSetOf(), var tracks: Long = 0)
+        data class Aggregate(val albums: MutableSet<Long> = linkedSetOf(), var tracks: Long = 0)
         val aggregates = linkedMapOf<Pair<Int, String>, Aggregate>()
         coreDataSource.connection.use { connection ->
             connection.prepareStatement(sql).use { statement ->
@@ -45,9 +45,9 @@ internal class ArtistQueries(
                             aggregate.tracks++
                         }
                         val albumOwnerName = albumOwner ?: rows.getString("artist")?.trim()?.takeIf(String::isNotEmpty)
-                        val albumName = rows.getString("album")?.trim()?.takeIf(String::isNotEmpty)
-                        if (albumOwnerName != null && albumName != null) {
-                            aggregates.getOrPut(rows.getInt("folder_id") to albumOwnerName) { Aggregate() }.albums.add(albumName)
+                        val albumId = rows.getObject("album_id")?.let { rows.getLong("album_id") }
+                        if (albumOwnerName != null && albumId != null) {
+                            aggregates.getOrPut(rows.getInt("folder_id") to albumOwnerName) { Aggregate() }.albums.add(albumId)
                         }
                     }
                 }

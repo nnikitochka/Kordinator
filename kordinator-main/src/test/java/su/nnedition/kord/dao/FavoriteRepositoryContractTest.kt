@@ -3,7 +3,6 @@ package su.nnedition.kord.dao
 import org.junit.jupiter.api.Test
 import su.nnedition.kord.dao.user.FavoriteDao
 import su.nnedition.kord.domain.user.FavoriteEntry
-import su.nnedition.kord.domain.user.FavoriteTarget
 import su.nnedition.kord.repository.user.FavoriteRepository
 import java.sql.Timestamp
 import java.time.Instant
@@ -37,19 +36,18 @@ class FavoriteRepositoryContractTest {
         assertEquals(listOf(30L, 20L), favorites.trackIds(owner, ordered = true))
         assertEquals(listOf(10L), favorites.trackIds(reader, ordered = true))
 
-        repeat(2) { assertTrue(favorites.setEntry(owner, 1, "Shared name", true, FavoriteTarget.ALBUM)) }
-        assertTrue(favorites.setEntry(owner, 2, "Shared name", true, FavoriteTarget.ALBUM))
-        assertTrue(favorites.setEntry(owner, 1, "Shared name", true, FavoriteTarget.ARTIST))
-        assertTrue(favorites.setEntry(reader, 1, "Shared name", true, FavoriteTarget.ALBUM))
+        repeat(2) { assertTrue(favorites.setAlbum(owner, 1, true)) }
+        assertTrue(favorites.setAlbum(owner, 2, true))
+        assertTrue(favorites.setArtist(owner, 1, "Shared name", true))
+        assertTrue(favorites.setAlbum(reader, 1, true))
         val firstEntry = FavoriteEntry(1, "Shared name")
-        val secondEntry = FavoriteEntry(2, "Shared name")
-        val albums = favorites.entries(owner, FavoriteTarget.ALBUM)
+        val albums = favorites.albumIds(owner)
         assertEquals(2, albums.size)
-        assertEquals(setOf(firstEntry, secondEntry), albums.toSet())
-        assertEquals(listOf(firstEntry), favorites.entries(owner, FavoriteTarget.ARTIST))
-        assertTrue(favorites.setEntry(owner, 1, "Shared name", false, FavoriteTarget.ALBUM))
-        assertEquals(listOf(secondEntry), favorites.entries(owner, FavoriteTarget.ALBUM))
-        assertEquals(listOf(firstEntry), favorites.entries(owner, FavoriteTarget.ARTIST))
-        assertEquals(listOf(firstEntry), favorites.entries(reader, FavoriteTarget.ALBUM))
+        assertEquals(setOf(1L, 2L), albums.toSet())
+        assertEquals(listOf(firstEntry), favorites.artists(owner))
+        assertTrue(favorites.setAlbum(owner, 1, false))
+        assertEquals(listOf(2L), favorites.albumIds(owner))
+        assertEquals(listOf(firstEntry), favorites.artists(owner))
+        assertEquals(listOf(1L), favorites.albumIds(reader))
     }
 }

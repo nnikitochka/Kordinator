@@ -671,4 +671,39 @@
             <column name="last_run_message" type="VARCHAR(256)"/>
         </createTable>
     </changeSet>
+    <changeSet id="album-preferences-by-id" author="kordinator">
+        <renameTable oldTableName="favorite_album" newTableName="legacy_favorite_album"/>
+        <addColumn tableName="legacy_favorite_album">
+            <column name="unresolved" type="BOOLEAN" defaultValueBoolean="false"><constraints nullable="false"/></column>
+        </addColumn>
+        <createTable tableName="favorite_album">
+            <column name="user_id" type="BIGINT">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_favorite_album_id"/>
+            </column>
+            <column name="album_id" type="BIGINT">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_favorite_album_id"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP"><constraints nullable="false"/></column>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="favorite_album" baseColumnNames="user_id"
+                                 constraintName="fk_favorite_album_id_user" referencedTableName="local_user"
+                                 referencedColumnNames="id" onDelete="CASCADE"/>
+        <renameTable oldTableName="album_rating" newTableName="legacy_album_rating"/>
+        <addColumn tableName="legacy_album_rating">
+            <column name="unresolved" type="BOOLEAN" defaultValueBoolean="false"><constraints nullable="false"/></column>
+        </addColumn>
+        <createTable tableName="album_rating">
+            <column name="user_id" type="BIGINT">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_album_rating_id"/>
+            </column>
+            <column name="album_id" type="BIGINT">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_album_rating_id"/>
+            </column>
+            <column name="rating" type="INT"><constraints nullable="false" checkConstraint="rating BETWEEN 1 AND 5"/></column>
+            <column name="updated_at" type="TIMESTAMP"><constraints nullable="false"/></column>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="album_rating" baseColumnNames="user_id"
+                                 constraintName="fk_album_rating_id_user" referencedTableName="local_user"
+                                 referencedColumnNames="id" onDelete="CASCADE"/>
+    </changeSet>
 </databaseChangeLog>

@@ -26,8 +26,8 @@ class CatalogQueries(core: DataSource, ratings: DataSource) : CatalogRepository 
     override fun tracksByRelativePaths(paths: Set<String>, accessibleLibraryIds: Set<Long>?) =
         tracks.tracksByRelativePaths(paths, accessibleLibraryIds)
 
-    override fun tracksForAlbum(libraryId: Long, album: String, accessibleLibraryIds: Set<Long>?) =
-        tracks.tracksForAlbum(libraryId, album, accessibleLibraryIds)
+    override fun tracksForAlbum(albumId: Long, accessibleLibraryIds: Set<Long>?) =
+        tracks.tracksForAlbum(albumId, accessibleLibraryIds)
 
     override fun tracksForArtist(libraryId: Long, artist: String, accessibleLibraryIds: Set<Long>?) =
         tracks.tracksForArtist(libraryId, artist, accessibleLibraryIds)

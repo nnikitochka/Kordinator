@@ -90,7 +90,7 @@ class ReleaseDateCatalogApiTest {
             assertEquals(1L, catalog.countAlbums(null, releaseWindow = fullYear))
             val cutYear = fullYear.start.plusDays(1)..fullYear.endInclusive
             assertEquals(0L, catalog.countAlbums(null, releaseWindow = cutYear))
-            assertEquals(catalog.album(folder.id!!.toLong(), "Majority")!!.releaseDate,
+            assertEquals(catalog.album(albums.getValue("Majority").id)!!.releaseDate,
                 albums.getValue("Majority").releaseDate)
             val auth = LocalAuthService(LocalAuthDao(ds))
             auth.createInitialAdmin("admin", "a strong password for tests")
@@ -107,7 +107,7 @@ class ReleaseDateCatalogApiTest {
                 val response = client.get("/api/v1/tracks/${first.id}") { bearerAuth(token) }
                 assertEquals(200, response.status.value, response.bodyAsText())
                 assertEquals("2026-02-27", mapper.readTree(response.bodyAsText())["releaseDate"].asText())
-                val albumId = "${folder.id!!.toLong()}.TWFqb3JpdHk"
+                val albumId = albums.getValue("Majority").id
                 val detail = client.get("/api/v1/albums/$albumId") { bearerAuth(token) }
                 assertEquals(200, detail.status.value, detail.bodyAsText())
                 assertEquals("2026-02-27", mapper.readTree(detail.bodyAsText())["releaseDate"].asText())

@@ -352,7 +352,7 @@ class PlaylistApiTest {
                 assertEquals(404, client.put("/api/v1/artists/$artistId/favorite") {
                     bearerAuth(otherToken)
                 }.status.value)
-                assertEquals(404, client.put("/api/v1/albums/${libraryId}.bm9uZXhpc3RlbnQ/favorite") {
+                assertEquals(404, client.put("/api/v1/albums/2147483647/favorite") {
                     bearerAuth(ownerToken)
                 }.status.value)
                 assertEquals(204, client.delete("/api/v1/albums/$albumId/favorite") { bearerAuth(ownerToken) }.status.value)

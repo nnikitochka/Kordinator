@@ -80,9 +80,9 @@ class MultiArtistCatalogApiTest {
             val favorites = FavoriteService(FavoriteDao(dataSource), catalog)
             val bookmarks = TrackBookmarkService(MediaBookmarkDao(dataSource), catalog)
             val firstId = requireNotNull(first.id).toLong()
-            val albumName = requireNotNull(first.albumName)
+            val albumId = requireNotNull(catalog.track(firstId)?.albumId)
             assertTrue(favorites.set(admin.id, firstId, true))
-            assertTrue(favorites.setAlbum(admin.id, libraryId.toLong(), albumName, true))
+            assertTrue(favorites.setAlbum(admin.id, albumId, true))
             assertTrue(bookmarks.set(admin.id, firstId, 200, null))
 
             val restrictedId = auth.createUser("restricted", "a strong password for tests")

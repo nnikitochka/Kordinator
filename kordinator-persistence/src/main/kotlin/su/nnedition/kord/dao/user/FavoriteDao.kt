@@ -5,45 +5,43 @@ import java.sql.Timestamp
 import java.time.Instant
 import javax.sql.DataSource
 import su.nnedition.kord.domain.user.FavoriteEntry
-import su.nnedition.kord.domain.user.FavoriteTarget
 import su.nnedition.kord.repository.user.FavoriteRepository
 
 class FavoriteDao(private val dataSource: DataSource) : FavoriteRepository {
-    private enum class TargetTable(val table: String, val column: String) {
-        ALBUM("favorite_album", "album_name"),
-        ARTIST("favorite_artist", "artist_name"),
-    }
+    override fun trackIds(userId: Long, ordered: Boolean) = ids("favorite_track", "track_id", userId, ordered)
+    override fun albumIds(userId: Long) = ids("favorite_album", "album_id", userId, true)
 
-    private fun tableFor(target: FavoriteTarget): TargetTable = when (target) {
-        FavoriteTarget.ALBUM -> TargetTable.ALBUM
-        FavoriteTarget.ARTIST -> TargetTable.ARTIST
-    }
+    override fun setTrack(userId: Long, trackId: Long, favorite: Boolean) =
+        set("favorite_track", "track_id", userId, trackId, favorite)
 
-    override fun trackIds(userId: Long, ordered: Boolean): List<Long> = dataSource.connection.use { connection ->
-        val order = if (ordered) " ORDER BY created_at DESC, track_id" else ""
-        connection.prepareStatement("SELECT track_id FROM favorite_track WHERE user_id = ?" + order).use { statement ->
+    override fun setAlbum(userId: Long, albumId: Long, favorite: Boolean) =
+        set("favorite_album", "album_id", userId, albumId, favorite)
+
+    private fun ids(table: String, column: String, userId: Long, ordered: Boolean) = dataSource.connection.use { connection ->
+        val order = if (ordered) " ORDER BY created_at DESC, $column" else ""
+        connection.prepareStatement("SELECT $column FROM $table WHERE user_id = ?" + order).use { statement ->
             statement.setLong(1, userId)
             statement.executeQuery().use { rows -> buildList { while (rows.next()) add(rows.getLong(1)) } }
         }
     }
 
-    override fun setTrack(userId: Long, trackId: Long, favorite: Boolean): Boolean {
+    private fun set(table: String, column: String, userId: Long, id: Long, favorite: Boolean): Boolean {
         return dataSource.connection.use { connection ->
             if (favorite) {
                 val alreadyFavorite = connection.prepareStatement(
-                    "SELECT 1 FROM favorite_track WHERE user_id = ? AND track_id = ?",
+                    "SELECT 1 FROM $table WHERE user_id = ? AND $column = ?",
                 ).use { statement ->
                     statement.setLong(1, userId)
-                    statement.setLong(2, trackId)
+                    statement.setLong(2, id)
                     statement.executeQuery().use { it.next() }
                 }
                 if (!alreadyFavorite) {
                     try {
                         connection.prepareStatement(
-                            "INSERT INTO favorite_track (user_id, track_id, created_at) VALUES (?, ?, ?)",
+                            "INSERT INTO $table (user_id, $column, created_at) VALUES (?, ?, ?)",
                         ).use { statement ->
                             statement.setLong(1, userId)
-                            statement.setLong(2, trackId)
+                            statement.setLong(2, id)
                             statement.setTimestamp(3, Timestamp.from(Instant.now()))
                             statement.executeUpdate()
                         }
@@ -52,9 +50,9 @@ class FavoriteDao(private val dataSource: DataSource) : FavoriteRepository {
                     }
                 }
             } else {
-                connection.prepareStatement("DELETE FROM favorite_track WHERE user_id = ? AND track_id = ?").use { statement ->
+                connection.prepareStatement("DELETE FROM $table WHERE user_id = ? AND $column = ?").use { statement ->
                     statement.setLong(1, userId)
-                    statement.setLong(2, trackId)
+                    statement.setLong(2, id)
                     statement.executeUpdate()
                 }
             }
@@ -62,31 +60,25 @@ class FavoriteDao(private val dataSource: DataSource) : FavoriteRepository {
         }
     }
 
-    override fun entries(userId: Long, target: FavoriteTarget): List<FavoriteEntry> = dataSource.connection.use { connection ->
-        val targetTable = tableFor(target)
-        val table = targetTable.table
-        val nameColumn = targetTable.column
+    override fun artists(userId: Long): List<FavoriteEntry> = dataSource.connection.use { connection ->
         connection.prepareStatement(
-            "SELECT library_id, $nameColumn FROM $table WHERE user_id = ? ORDER BY created_at DESC, library_id, $nameColumn",
+            "SELECT library_id, artist_name FROM favorite_artist WHERE user_id = ? ORDER BY created_at DESC, library_id, artist_name",
         ).use { statement ->
             statement.setLong(1, userId)
             statement.executeQuery().use { rows ->
                 buildList {
                     while (rows.next()) {
-                        add(FavoriteEntry(rows.getLong("library_id"), rows.getString(nameColumn)))
+                        add(FavoriteEntry(rows.getLong("library_id"), rows.getString("artist_name")))
                     }
                 }
             }
         }
     }
 
-    override fun setEntry(userId: Long, libraryId: Long, name: String, favorite: Boolean, target: FavoriteTarget): Boolean {
-        val targetTable = tableFor(target)
-        val table = targetTable.table
-        val nameColumn = targetTable.column
+    override fun setArtist(userId: Long, libraryId: Long, name: String, favorite: Boolean): Boolean {
         if (!favorite) {
             dataSource.connection.use { connection ->
-                connection.prepareStatement("DELETE FROM $table WHERE user_id = ? AND library_id = ? AND $nameColumn = ?").use { statement ->
+                connection.prepareStatement("DELETE FROM favorite_artist WHERE user_id = ? AND library_id = ? AND artist_name = ?").use { statement ->
                     statement.setLong(1, userId)
                     statement.setLong(2, libraryId)
                     statement.setString(3, name)
@@ -98,7 +90,7 @@ class FavoriteDao(private val dataSource: DataSource) : FavoriteRepository {
         try {
             dataSource.connection.use { connection ->
                 connection.prepareStatement(
-                    "INSERT INTO $table (user_id, library_id, $nameColumn, created_at) VALUES (?, ?, ?, ?)",
+                    "INSERT INTO favorite_artist (user_id, library_id, artist_name, created_at) VALUES (?, ?, ?, ?)",
                 ).use { statement ->
                     statement.setLong(1, userId)
                     statement.setLong(2, libraryId)

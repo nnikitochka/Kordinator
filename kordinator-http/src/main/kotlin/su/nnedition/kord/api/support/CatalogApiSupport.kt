@@ -78,7 +78,7 @@ internal fun ShareRecord.toResponse(token: String?, tracks: List<TrackResponse>)
     tracks,
 )
 internal fun CatalogAlbum.toResponse() = AlbumSummaryResponse(
-    kordinatorCatalogId(libraryId, name), libraryId, name, artist, year, genre, trackCount, durationSeconds, releaseDate?.toString(),
+    id.toString(), libraryId, name, artist, year, genre, trackCount, durationSeconds, releaseDate?.toString(),
 )
 
 internal fun CatalogArtist.toResponse() = ArtistSummaryResponse(
@@ -87,7 +87,7 @@ internal fun CatalogArtist.toResponse() = ArtistSummaryResponse(
 
 internal fun CatalogTrack.toResponse() = TrackResponse(
     id, libraryId, relativePath, title, artist, album, albumArtist, durationSeconds, sizeBytes, modifiedAt?.toString(),
-    discNumber, trackNumber, year, genre, releaseDate?.toString(), accentColor, artists,
+    discNumber, trackNumber, year, genre, releaseDate?.toString(), accentColor, artists, albumId?.toString(),
 )
 
 internal fun MediaFile.toVideoResponse() = VideoResponse(
@@ -101,6 +101,8 @@ internal fun MediaFile.toVideoResponse() = VideoResponse(
     height = height,
     format = format,
 )
+
+internal fun String.decodeAlbumId(): Long? = toIntOrNull()?.takeIf { it >= 0 }?.toLong()
 
 internal fun kordinatorCatalogId(libraryId: Long, name: String): String =
     "$libraryId.${Base64.getUrlEncoder().withoutPadding().encodeToString(name.toByteArray(Charsets.UTF_8))}"
@@ -158,17 +160,18 @@ internal suspend fun respondCatalogEntityArtwork(
         call.respondUnavailable("Catalog artwork is not configured")
         return
     }
-    val selector = call.parameters["id"]?.decodeKordinatorCatalogId()
-    if (selector == null) {
-        call.respondInvalidRequest("Catalog ID is invalid")
-        return
-    }
-    val tracks = withContext(scanDispatcher) {
-        if (artist) {
-            catalog.tracksForArtist(selector.first, selector.second, call.catalogLibraryScope()).ifEmpty {
-                catalog.tracksForAlbumOwner(selector.first, selector.second, call.catalogLibraryScope())
+    val id = call.parameters["id"]
+    val scope = call.catalogLibraryScope()
+    val tracks = if (artist) {
+        val selector = id?.decodeKordinatorCatalogId() ?: return call.respondInvalidRequest("Artist ID is invalid")
+        withContext(scanDispatcher) {
+            catalog.tracksForArtist(selector.first, selector.second, scope).ifEmpty {
+                catalog.tracksForAlbumOwner(selector.first, selector.second, scope)
             }
-        } else catalog.tracksForAlbum(selector.first, selector.second, call.catalogLibraryScope())
+        }
+    } else {
+        val albumId = id?.decodeAlbumId() ?: return call.respondInvalidRequest("Album ID is invalid")
+        withContext(scanDispatcher) { catalog.tracksForAlbum(albumId, scope) }
     }
     val track = tracks.firstOrNull()
     if (track == null) {

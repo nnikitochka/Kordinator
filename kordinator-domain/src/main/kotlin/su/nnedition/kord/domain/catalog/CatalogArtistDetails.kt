@@ -7,11 +7,11 @@ class CatalogArtistDetails(
     val tracks: List<CatalogTrack>,
     ownedTracks: List<CatalogTrack>,
 ) {
-    private val byAlbum = ownedTracks.filter { !it.album.isNullOrBlank() }.groupBy { requireNotNull(it.album) }
+    private val byAlbum = ownedTracks.filter { it.albumId != null }.groupBy { it.albumId }
 
     fun summary() = CatalogArtist(libraryId, name, byAlbum.size.toLong(), tracks.size.toLong())
 
     fun albums(): List<CatalogAlbum> = byAlbum
-        .map { (album, entries) -> summarizeAlbum(libraryId, album, entries) }
+        .values.map(::summarizeAlbum)
         .sortedBy { it.name.lowercase() }
 }

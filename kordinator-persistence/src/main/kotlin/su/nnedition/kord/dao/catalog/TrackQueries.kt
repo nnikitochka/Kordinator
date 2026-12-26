@@ -128,46 +128,34 @@ internal class TrackQueries(
         }.groupBy { it.relativePath }
     }
 
-    fun tracksForAlbum(libraryId: Long, album: String, accessibleLibraryIds: Set<Long>? = null): List<CatalogTrack> = tracksForCatalogEntry(
-        libraryId,
-        "album = ?",
-        album,
-        accessibleLibraryIds,
-    )
+    fun tracksForAlbum(albumId: Long, accessibleLibraryIds: Set<Long>?): List<CatalogTrack> =
+        tracksForCatalogEntry("album_id = ?", albumId, accessibleLibraryIds)
 
-    fun tracksForArtist(libraryId: Long, artist: String, accessibleLibraryIds: Set<Long>? = null): List<CatalogTrack> = tracksForCatalogEntry(
-        libraryId,
-        "1 = 1",
-        artist,
-        accessibleLibraryIds,
-        matchAll = true,
-    ).filter { track ->
-        track.artists.any { it.equals(artist, ignoreCase = true) }
-    }
+    fun tracksForArtist(libraryId: Long, artist: String, accessibleLibraryIds: Set<Long>?): List<CatalogTrack> =
+        tracksForCatalogEntry("folder_id = ?", libraryId, accessibleLibraryIds).filter { track ->
+            track.artists.any { it.equals(artist, ignoreCase = true) }
+        }
 
-    fun tracksForAlbumOwner(libraryId: Long, artist: String, accessibleLibraryIds: Set<Long>? = null): List<CatalogTrack> =
+    fun tracksForAlbumOwner(libraryId: Long, artist: String, accessibleLibraryIds: Set<Long>?): List<CatalogTrack> =
         tracksForCatalogEntry(
-            libraryId,
-            "COALESCE(NULLIF(TRIM(album_artist), ''), TRIM(artist)) = ?",
-            artist,
-            accessibleLibraryIds,
+            "folder_id = ? AND COALESCE(NULLIF(TRIM(album_artist), ''), TRIM(artist)) = ?",
+            libraryId, accessibleLibraryIds, artist,
         )
 
     private fun tracksForCatalogEntry(
-        libraryId: Long,
         predicate: String,
-        value: String,
+        id: Long,
         accessibleLibraryIds: Set<Long>?,
-        matchAll: Boolean = false,
+        artist: String? = null,
     ): List<CatalogTrack> {
-        val sql = "SELECT $TRACK_COLUMNS FROM media_file WHERE folder_id = ? AND present " +
-            "AND type IN ('MUSIC', 'AUDIOBOOK') AND $predicate" + libraryScope(accessibleLibraryIds) + " " +
+        val sql = "SELECT $TRACK_COLUMNS FROM media_file WHERE present AND type IN ('MUSIC', 'AUDIOBOOK') " +
+            "AND $predicate" + libraryScope(accessibleLibraryIds) + " " +
             "ORDER BY COALESCE(disc_number, 0), COALESCE(track_number, 0), LOWER(COALESCE(title, '')), id"
         return coreDataSource.connection.use { connection ->
             connection.prepareStatement(sql).use { statement ->
-                statement.setLong(1, libraryId)
-                if (!matchAll) statement.setString(2, value)
-                bindLibraryScope(statement, if (matchAll) 2 else 3, accessibleLibraryIds)
+                statement.setLong(1, id)
+                if (artist != null) statement.setString(2, artist)
+                bindLibraryScope(statement, if (artist == null) 2 else 3, accessibleLibraryIds)
                 statement.executeQuery().use { result -> buildList { while (result.next()) add(result.toCatalogTrack()) } }
             }
         }
@@ -183,10 +171,11 @@ internal class TrackQueries(
             ?: ReleaseDate.fromYear(getObject("year")?.let { getInt("year") }),
         getString("accent_color"),
         ArtistNames.decode(getString("artist_names"), getString("artist")),
+        getObject("album_id")?.let { getLong("album_id") },
     )
 
     private companion object {
-        const val TRACK_COLUMNS = "id, folder_id, path, title, artist, album, album_artist, disc_number, " +
+        const val TRACK_COLUMNS = "id, folder_id, path, title, artist, album, album_artist, album_id, disc_number, " +
             "track_number, year, genre, duration, file_size, changed, release_date, artist_names, " +
             "(SELECT ca.accent_color FROM cover_art ca WHERE ca.entity_id = media_file.id " +
             "AND ca.entity_type = 'MEDIA_FILE') AS accent_color"

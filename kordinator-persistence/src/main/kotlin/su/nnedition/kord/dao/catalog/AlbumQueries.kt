@@ -29,7 +29,7 @@ internal class AlbumQueries(
             return albumsByRating(libraryId, limit, offset, accessibleLibraryIds, genre, fromYear, toYear)
         }
         val order = if (releaseWindow == null) albumOrder(sort) else AlbumReleaseDateSql.NEWEST_FIRST
-        val sql = AlbumReleaseDateSql.ctes + " SELECT folder_id, album, MAX(COALESCE(NULLIF(TRIM(album_artist), ''), TRIM(artist))) AS album_artist, " +
+        val sql = AlbumReleaseDateSql.ctes + " SELECT album_id, folder_id, album, MAX(COALESCE(NULLIF(TRIM(album_artist), ''), TRIM(artist))) AS album_artist, " +
             "MAX(release_year) AS year, MAX(release_month) AS release_month, MAX(release_day) AS release_day, MAX(genre) AS genre, COUNT(*) AS track_count, " +
             "CAST(SUM(COALESCE(duration, 0)) AS BIGINT) AS duration_seconds " + filter.sql + " ORDER BY $order LIMIT ? OFFSET ?"
         return coreDataSource.connection.use { connection ->
@@ -41,7 +41,7 @@ internal class AlbumQueries(
                     buildList {
                         while (rows.next()) add(
                             CatalogAlbum(
-                                rows.getLong("folder_id"), rows.getString("album"), rows.getString("album_artist"),
+                                rows.getLong("album_id"), rows.getLong("folder_id"), rows.getString("album"), rows.getString("album_artist"),
                                 rows.getObject("year")?.let { rows.getInt("year") }, rows.getString("genre"),
                                 rows.getLong("track_count"), rows.getLong("duration_seconds"),
                                 rows.getObject("year")?.let {
@@ -69,7 +69,7 @@ internal class AlbumQueries(
         val filter = AlbumFilter(libraryId, accessibleLibraryIds, genre, fromYear, toYear, releaseWindow)
         require((fromYear == null) == (toYear == null)) { "Both year bounds must be provided" }
         require(fromYear == null || fromYear <= requireNotNull(toYear)) { "Year range is reversed" }
-        val sql = AlbumReleaseDateSql.ctes + " SELECT COUNT(*) FROM (SELECT folder_id, album " + filter.sql + ") catalog_albums"
+        val sql = AlbumReleaseDateSql.ctes + " SELECT COUNT(*) FROM (SELECT album_id " + filter.sql + ") catalog_albums"
         return coreDataSource.connection.use { connection ->
             connection.prepareStatement(sql).use { statement ->
                 filter.bind(statement)
@@ -87,10 +87,10 @@ internal class AlbumQueries(
         private val releaseWindow: ClosedRange<LocalDate>?,
     ) {
         private val folderId = libraryId?.toCoreFolderId()
-        val sql = "FROM media_file LEFT JOIN album_release_dates USING (folder_id, album) " +
+        val sql = "FROM media_file LEFT JOIN album_release_dates USING (album_id) " +
             "WHERE present AND type IN ('MUSIC', 'AUDIOBOOK') AND (? IS NULL OR folder_id = ?) " +
-            "AND album IS NOT NULL AND TRIM(album) <> ''" + libraryScope(accessibleLibraryIds) + " " +
-            "GROUP BY folder_id, album HAVING (? IS NULL OR MAX(genre) = ?) " +
+            "AND album_id IS NOT NULL" + libraryScope(accessibleLibraryIds) + " " +
+            "GROUP BY album_id, folder_id, album HAVING (? IS NULL OR MAX(genre) = ?) " +
             "AND (? IS NULL OR MAX(release_year) >= ?) AND (? IS NULL OR MAX(release_year) <= ?)" +
             (if (releaseWindow == null) "" else AlbumReleaseDateSql.WINDOW_FILTER)
 
@@ -109,12 +109,12 @@ internal class AlbumQueries(
     }
 
     private fun albumOrder(sort: String): String = when (sort) {
-        "name" -> "LOWER(album), album, folder_id"
-        "artist" -> "LOWER(album_artist), album_artist, LOWER(album), album, folder_id"
-        "year" -> "MAX(release_year), LOWER(album), album, folder_id"
-        "newest" -> "MAX(created) DESC, LOWER(album), album, folder_id"
-        "most-played" -> "SUM(COALESCE(play_count, 0)) DESC, LOWER(album), album, folder_id"
-        "recently-played" -> "MAX(last_played) DESC, LOWER(album), album, folder_id"
+        "name" -> "LOWER(album), album, folder_id, album_id"
+        "artist" -> "LOWER(album_artist), album_artist, LOWER(album), album, folder_id, album_id"
+        "year" -> "MAX(release_year), LOWER(album), album, folder_id, album_id"
+        "newest" -> "MAX(created) DESC, LOWER(album), album, folder_id, album_id"
+        "most-played" -> "SUM(COALESCE(play_count, 0)) DESC, LOWER(album), album, folder_id, album_id"
+        "recently-played" -> "MAX(last_played) DESC, LOWER(album), album, folder_id, album_id"
         "random" -> when (coreDataSource.connection.use { it.metaData.databaseProductName.lowercase() }) {
             "hsql database engine", "h2" -> "RAND()"
             "postgresql" -> "RANDOM()"
@@ -148,29 +148,22 @@ internal class AlbumQueries(
         }
         if (candidates.isEmpty()) return emptyList()
 
-        val libraryFilter = when {
-            accessibleLibraryIds == null -> ""
-            accessibleLibraryIds.isEmpty() -> " WHERE 1 = 0"
-            else -> " WHERE library_id IN (${accessibleLibraryIds.joinToString(",") { "?" }})"
-        }
         val ratings = ratingsDataSource.connection.use { connection ->
             connection.prepareStatement(
-                "SELECT library_id, album_name, AVG(rating) AS average_rating FROM album_rating" +
-                    libraryFilter + " GROUP BY library_id, album_name",
+                "SELECT album_id, AVG(CAST(rating AS DOUBLE PRECISION)) AS average_rating FROM album_rating GROUP BY album_id",
             ).use { statement ->
-                accessibleLibraryIds?.sorted()?.forEachIndexed { index, id -> statement.setLong(index + 1, id) }
                 statement.executeQuery().use { rows ->
                     buildMap {
                         while (rows.next()) {
-                            put(rows.getLong("library_id") to rows.getString("album_name"), rows.getDouble("average_rating"))
+                            put(rows.getLong("album_id"), rows.getDouble("average_rating"))
                         }
                     }
                 }
             }
         }
         return candidates.sortedWith(
-            compareByDescending<CatalogAlbum> { ratings[it.libraryId to it.name] ?: -1.0 }
-                .thenBy { it.name.lowercase() }.thenBy { it.libraryId },
+            compareByDescending<CatalogAlbum> { ratings[it.id] ?: -1.0 }
+                .thenBy { it.name.lowercase() }.thenBy { it.libraryId }.thenBy { it.id },
         ).drop(offset.coerceAtLeast(0)).take(limit.coerceIn(1, 100))
     }
 

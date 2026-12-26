@@ -12,6 +12,7 @@ import su.nnedition.kord.api.error.respondInvalidRequest
 import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.scanDispatcher
 import su.nnedition.kord.api.support.catalogLibraryScope
+import su.nnedition.kord.api.support.decodeAlbumId
 import su.nnedition.kord.api.support.decodeKordinatorCatalogId
 import su.nnedition.kord.api.support.respondJson
 
@@ -96,13 +97,13 @@ fun Route.metadataRoutes(
             call.respondUnavailable("Album metadata lookup is not configured")
             return@get
         }
-        val album = call.parameters["id"]?.decodeKordinatorCatalogId()
-        if (album == null) {
+        val albumId = call.parameters["id"]?.decodeAlbumId()
+        if (albumId == null) {
             call.respondInvalidRequest("Album ID is invalid")
             return@get
         }
         val tracks = withContext(scanDispatcher) {
-            catalog.tracksForAlbum(album.first, album.second, call.catalogLibraryScope())
+            catalog.tracksForAlbum(albumId, call.catalogLibraryScope())
         }
         val firstTrack = tracks.firstOrNull() ?: return@get call.respond(HttpStatusCode.NotFound)
         val mediaFile = withContext(Dispatchers.IO) { files.getMediaFile(firstTrack.relativePath, firstTrack.libraryId.toInt()) }
