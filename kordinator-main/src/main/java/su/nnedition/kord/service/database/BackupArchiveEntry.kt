@@ -1,4 +1,4 @@
-package su.nnedition.kord.service
+package su.nnedition.kord.service.database
 
 import kotlinx.serialization.Serializable
 
