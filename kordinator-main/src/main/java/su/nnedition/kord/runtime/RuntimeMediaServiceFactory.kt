@@ -13,6 +13,7 @@ import su.nnedition.kord.service.metadata.DefaultMetaDataParser
 import su.nnedition.kord.service.metadata.FFmpegParser
 import su.nnedition.kord.service.metadata.JaudiotaggerParser
 import su.nnedition.kord.service.metadata.MetaDataParserFactory
+import java.nio.file.Path
 import javax.cache.CacheManager
 import su.nnedition.kord.repository.media.AlbumRepository
 import su.nnedition.kord.repository.media.ArtistRepository
@@ -90,8 +91,9 @@ object RuntimeMediaServiceFactory {
         artistDao: ArtistRepository,
         albumDao: AlbumRepository,
         jaudiotaggerParser: JaudiotaggerParser,
+        thumbnailRoot: Path,
     ): CoverArtImageService = CoverArtImageService(
         mediaFileService, coverArtService, transcodingService, settingsService, playlistService,
-        artistDao, albumDao, jaudiotaggerParser,
+        artistDao, albumDao, jaudiotaggerParser, thumbnailRoot,
     )
 }

@@ -51,6 +51,7 @@ class CoverArtImageService(
     private val artistDao: ArtistRepository,
     private val albumDao: AlbumRepository,
     private val jaudiotaggerParser: JaudiotaggerParser,
+    private val thumbnailRoot: Path,
 ) {
     private lateinit var semaphore: Semaphore
 
@@ -138,7 +139,8 @@ class CoverArtImageService(
     private fun getCachedImage(request: CoverArtRequest, size: Int): Path {
         val hash = DigestUtils.md5Hex(request.getKey())
         val encoding = if (request.coverArt != null) "jpeg" else "png"
-        val cachedImage = getImageCacheDirectory(size).resolve("$hash.$encoding")
+        val directory = Files.createDirectories(thumbnailRoot.resolve(size.toString()))
+        val cachedImage = directory.resolve("$hash.$encoding")
 
         synchronized(hash.intern()) {
             if (!Files.exists(cachedImage) || request.lastModified()!!.isAfter(FileUtil.lastModified(cachedImage))) {
@@ -200,20 +202,6 @@ class CoverArtImageService(
         val parameters = TranscodingService.Parameters(mediaFile, videoSettings)
         parameters.transcoding = Transcoding(null, null, null, null, settingsService.getVideoImageCommand(), null, null, false)
         return transcodingService.getTranscodedInputStream(parameters)
-    }
-
-    @Synchronized
-    private fun getImageCacheDirectory(size: Int): Path {
-        val directory = SettingsEnvironment.getKordinatorHome().resolve("thumbs").resolve(size.toString())
-        if (!Files.exists(directory)) {
-            try {
-                Files.createDirectories(directory)
-                LOG.info("Created thumbnail cache {}", directory)
-            } catch (failure: Exception) {
-                LOG.error("Failed to create thumbnail cache {}", directory, failure)
-            }
-        }
-        return directory
     }
 
     companion object {

@@ -7,9 +7,9 @@ import su.nnedition.kord.domain.MediaFile;
 import su.nnedition.kord.service.media.MediaFileService;
 import su.nnedition.kord.service.metadata.JaudiotaggerParser;
 import su.nnedition.kord.service.transcoding.TranscodingService;
-import su.nnedition.kord.util.HomeRule;
 import org.jaudiotagger.tag.images.Artwork;
-import org.junit.ClassRule;
+import org.junit.Rule;
+import org.junit.rules.TemporaryFolder;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -17,6 +17,7 @@ import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 
@@ -25,7 +26,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 public class CoverArtImageServiceTest {
-    @ClassRule public static final HomeRule home = new HomeRule();
+    @Rule public final TemporaryFolder home = new TemporaryFolder();
 
     @Test public void extractsEmbeddedImageWithoutResizing() throws Exception {
         MediaFileService files = mock(MediaFileService.class);
@@ -62,7 +63,7 @@ public class CoverArtImageServiceTest {
         when(video.isVideo()).thenReturn(true);
         when(video.getFolderId()).thenReturn(1);
         when(video.getPath()).thenReturn("sample-video-for-test.mp4");
-        when(video.getChanged()).thenReturn(Instant.now());
+        when(video.getChanged()).thenReturn(Instant.EPOCH);
         when(settings.getCoverArtConcurrency()).thenReturn(1);
         when(settings.getCoverArtQuality()).thenReturn(80);
         when(settings.getVideoImageCommand()).thenReturn("ffmpeg");
@@ -76,6 +77,13 @@ public class CoverArtImageServiceTest {
             assertNotNull(image);
             assertEquals(56, image.getWidth());
             assertEquals(32, image.getHeight());
+        }
+        Path directory = home.getRoot().toPath().resolve("thumbs/32");
+        try (var thumbnails = Files.list(directory)) {
+            assertEquals(1, thumbnails.count());
+        }
+        try (var cached = service.getImage("4", 32, "123")) {
+            assertEquals(56, ImageIO.read(cached.stream()).getWidth());
         }
         ArgumentCaptor<TranscodingService.Parameters> parameters = ArgumentCaptor.forClass(TranscodingService.Parameters.class);
         verify(transcoder).getTranscodedInputStream(parameters.capture());
@@ -100,6 +108,6 @@ public class CoverArtImageServiceTest {
     private CoverArtImageService create(MediaFileService files, CoverArtService art, JaudiotaggerParser parser,
             SettingsService settings, TranscodingService transcoder) {
         return new CoverArtImageService(files, art, transcoder, settings, mock(PlaylistService.class),
-                mock(ArtistDao.class), mock(AlbumDao.class), parser);
+                mock(ArtistDao.class), mock(AlbumDao.class), parser, home.getRoot().toPath().resolve("thumbs"));
     }
 }

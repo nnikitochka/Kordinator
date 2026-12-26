@@ -116,8 +116,9 @@ internal class RuntimeMediaComposition(private val context: RuntimeCompositionCo
     ): CoverArtImageService = synchronized(context.lock) {
         if (coverArtImageService == null) {
             coverArtImageService = RuntimeMediaServiceFactory.createCoverArtImageService(
-                    mediaFileService, coverArtService, transcodingService, settingsService, playlistService,
-                    artistDao, albumDao, createJaudiotaggerParser())
+                mediaFileService, coverArtService, transcodingService, settingsService, playlistService,
+                artistDao, albumDao, createJaudiotaggerParser(), context.configuration.kordinatorHome.resolve("thumbs"),
+            )
             coverArtImageService!!.init()
         }
         return@synchronized coverArtImageService!!
