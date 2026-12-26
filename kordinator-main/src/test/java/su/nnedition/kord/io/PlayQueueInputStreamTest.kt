@@ -1,7 +1,6 @@
 package su.nnedition.kord.io
 
 import su.nnedition.kord.domain.MediaFile
-import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.domain.PlayQueue
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.Test
@@ -44,7 +43,7 @@ class PlayQueueInputStreamTest {
     }
 
     private class TestPlayQueue(private val tracks: List<MediaFile>) :
-        PlayQueue(Function<Int, MusicFolder> { throw UnsupportedOperationException("Folder lookup is unused") }) {
+        PlayQueue({ throw UnsupportedOperationException("Media availability check is unused") }) {
         var position = 0
             private set
 

@@ -1,6 +1,5 @@
 package su.nnedition.kord.domain
 
-import su.nnedition.kord.util.StringUtil
 import kotlin.jvm.JvmName
 
 /** Конфигурация, описывающая до трёх этапов транскодирования медиаформата. */
@@ -15,7 +14,7 @@ class Transcoding(
     @get:JvmName("isDefaultActive")
     var defaultActive: Boolean,
 ) {
-    fun getSourceFormatsAsArray(): Array<String> = StringUtil.split(sourceFormats)
+    fun getSourceFormatsAsArray(): Array<String> = QuotedWords.split(sourceFormats)
 
     override fun equals(other: Any?): Boolean =
         this === other || (other != null && javaClass == other.javaClass && id == (other as Transcoding).id)

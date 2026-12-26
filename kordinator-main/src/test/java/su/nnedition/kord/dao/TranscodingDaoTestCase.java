@@ -2,6 +2,7 @@ package su.nnedition.kord.dao;
 
 import su.nnedition.kord.domain.Player;
 import su.nnedition.kord.domain.Transcoding;
+import su.nnedition.kord.repository.playback.PlayerRepository;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -16,7 +17,7 @@ import static org.junit.Assert.assertEquals;
  */
 public class TranscodingDaoTestCase extends DaoTestCase {
 
-    private PlayerDao playerDao;
+    private PlayerRepository playerDao;
 
     @Before
     public void setUp() throws Exception {

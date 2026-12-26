@@ -1,7 +1,7 @@
 package su.nnedition.kord.service.transcoding
 
 import su.nnedition.kord.service.SettingsEnvironment
-import su.nnedition.kord.dao.TranscodingDao
+import su.nnedition.kord.repository.playback.TranscodingRepository
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.Player
 import su.nnedition.kord.domain.TranscodeScheme
@@ -14,7 +14,7 @@ import su.nnedition.kord.service.SettingsService
 
 /** Учитывает настройки проигрывателя и включённые профили при выборе транскодирования и формировании метаданных ответа. */
 internal class TranscodingPolicy(
-    private val transcodingDao: TranscodingDao,
+    private val transcodingDao: TranscodingRepository,
     private val settingsService: SettingsService,
 ) {
     fun isRequired(mediaFile: MediaFile, player: Player?) =

@@ -1,11 +1,13 @@
 package su.nnedition.kord.dao
 
+import su.nnedition.kord.repository.playback.TranscodingRepository
+
 import su.nnedition.kord.domain.Transcoding
 import org.slf4j.LoggerFactory
 import java.sql.ResultSet
 
 /** Предоставляет операции базы данных для конфигураций транскодирования. */
-class TranscodingDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
+class TranscodingDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper), TranscodingRepository {
     private val rowMapper = TranscodingRowMapper()
 
     @Throws(Exception::class)
@@ -13,10 +15,10 @@ class TranscodingDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
         registerInserts("transcoding", "id", INSERT_COLUMNS.split(", "), Transcoding::class.java)
     }
 
-    val allTranscodings: List<Transcoding>
+    override val allTranscodings: List<Transcoding>
         get() = query("select $QUERY_COLUMNS from transcoding", rowMapper)
 
-    fun getTranscodingsForPlayer(playerId: Int?): List<Transcoding> = query(
+    override fun getTranscodingsForPlayer(playerId: Int?): List<Transcoding> = query(
         "select $QUERY_COLUMNS from transcoding, player_transcoding " +
             "where player_transcoding.player_id = ? " +
             "and   player_transcoding.transcoding_id = transcoding.id",
@@ -24,7 +26,7 @@ class TranscodingDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
         playerId
     )
 
-    fun setTranscodingsForPlayer(playerId: Int?, transcodingIds: IntArray) {
+    override fun setTranscodingsForPlayer(playerId: Int?, transcodingIds: IntArray) {
         inTransaction {
             update("delete from player_transcoding where player_id = ?", playerId)
             val sql = "insert into player_transcoding(player_id, transcoding_id) values (?, ?)"
@@ -32,17 +34,17 @@ class TranscodingDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
         }
     }
 
-    fun createTranscoding(transcoding: Transcoding) {
+    override fun createTranscoding(transcoding: Transcoding) {
         transcoding.id = insert("transcoding", transcoding)
         LOG.info("Created transcoding {}", transcoding.name)
     }
 
-    fun deleteTranscoding(id: Int?) {
+    override fun deleteTranscoding(id: Int?) {
         update("delete from transcoding where id=?", id)
         LOG.info("Deleted transcoding with ID {}", id)
     }
 
-    fun updateTranscoding(transcoding: Transcoding) {
+    override fun updateTranscoding(transcoding: Transcoding) {
         update(
             "update transcoding set name=?, source_formats=?, target_format=?, " +
                 "step1=?, step2=?, step3=?, default_active=? where id=?",

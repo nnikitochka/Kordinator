@@ -1,14 +1,13 @@
 package su.nnedition.kord.domain
 
-import java.nio.file.Files
 import java.util.ArrayList
 import java.util.Arrays
 import java.util.Collections
-import java.util.function.Function
+import java.util.function.Predicate
 import java.util.stream.IntStream
 
 /** Список музыкальных файлов, связанных с удалённым проигрывателем. */
-open class PlayQueue(private val folderIdToFolder: Function<Int, MusicFolder>) {
+open class PlayQueue(private val isAvailable: Predicate<MediaFile>) {
     private var queueFiles: MutableList<MediaFile> = ArrayList()
 
     private var filesBackup: MutableList<MediaFile> = ArrayList()
@@ -46,8 +45,7 @@ open class PlayQueue(private val folderIdToFolder: Function<Int, MusicFolder>) {
         }
 
         val file = queueFiles[currentIndex]
-        val folder = folderIdToFolder.apply(file.folderId!!)
-        if (!Files.exists(file.getFullPath(folder.path))) {
+        if (!isAvailable.test(file)) {
             queueFiles.removeAt(currentIndex)
             currentIndex = maxOf(0, minOf(currentIndex, size() - 1))
             return getCurrentFile()

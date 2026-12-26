@@ -1,6 +1,5 @@
 package su.nnedition.kord.domain;
 
-import su.nnedition.kord.domain.MusicFolder.Type;
 import su.nnedition.kord.domain.PlayQueue.RepeatStatus;
 import org.junit.BeforeClass;
 import org.junit.ClassRule;
@@ -9,7 +8,6 @@ import org.junit.rules.TemporaryFolder;
 
 import java.io.IOException;
 import java.nio.file.Files;
-import java.time.Instant;
 import java.util.Arrays;
 import java.util.Objects;
 
@@ -39,7 +37,7 @@ public class PlayQueueTestCase {
 
     @Test
     public void testEmpty() {
-        PlayQueue playQueue = new PlayQueue(i -> null);
+        PlayQueue playQueue = new PlayQueue(file -> false);
         assertEquals(0, playQueue.size());
         assertTrue(playQueue.isEmpty());
         assertEquals(0, playQueue.getFiles().size());
@@ -48,7 +46,7 @@ public class PlayQueueTestCase {
 
     @Test
     public void testStatus() {
-        PlayQueue playQueue = new PlayQueue(i -> null);
+        PlayQueue playQueue = new PlayQueue(file -> false);
         assertEquals(PlayQueue.Status.PLAYING, playQueue.getStatus());
 
         playQueue.setStatus(PlayQueue.Status.STOPPED);
@@ -274,7 +272,7 @@ public class PlayQueueTestCase {
     }
 
     private PlayQueue createPlaylist(int index, String... songs) {
-        PlayQueue playQueue = new PlayQueue(i -> new MusicFolder(i, temporaryFolder.getRoot().toPath(), "meh", Type.MEDIA, true, Instant.now()));
+        PlayQueue playQueue = new PlayQueue(file -> Files.exists(file.getFullPath(temporaryFolder.getRoot().toPath())));
         for (String song : songs) {
             playQueue.addFiles(true, new TestMediaFile(song));
         }

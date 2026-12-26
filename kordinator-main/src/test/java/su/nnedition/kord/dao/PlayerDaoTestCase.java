@@ -1,9 +1,9 @@
 package su.nnedition.kord.dao;
 
-import su.nnedition.kord.domain.PlayQueue;
 import su.nnedition.kord.domain.Player;
 import su.nnedition.kord.domain.PlayerTechnology;
 import su.nnedition.kord.domain.TranscodeScheme;
+import su.nnedition.kord.repository.playback.PlayerRepository;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -20,7 +20,7 @@ import static org.junit.Assert.*;
  */
 public class PlayerDaoTestCase extends DaoTestCase {
 
-    private PlayerDao playerDao;
+    private PlayerRepository playerDao;
 
     @Before
     public void setUp() throws Exception {
@@ -80,15 +80,12 @@ public class PlayerDaoTestCase extends DaoTestCase {
     }
 
     @Test
-    public void testPlaylist() {
+    public void testRepositoryDoesNotOwnRuntimeQueue() {
         Player player = new Player();
         playerDao.createPlayer(player);
-        PlayQueue playQueue = player.getPlayQueue();
-        assertNotNull("Missing playlist.", playQueue);
-
-        playerDao.deletePlayer(player.getId());
-        playerDao.createPlayer(player);
-        assertNotSame("Wrong playlist.", playQueue, player.getPlayQueue());
+        assertNull(player.getPlayQueue());
+        assertNull(playerDao.getPlayerById(player.getId()).getPlayQueue());
+        assertNull(playerDao.getAllPlayers().getFirst().getPlayQueue());
     }
 
     @Test

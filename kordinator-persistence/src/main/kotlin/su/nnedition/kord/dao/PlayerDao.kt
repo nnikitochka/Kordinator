@@ -1,41 +1,36 @@
 package su.nnedition.kord.dao
 
-import su.nnedition.kord.domain.PlayQueue
 import su.nnedition.kord.domain.Player
 import su.nnedition.kord.domain.PlayerTechnology
 import su.nnedition.kord.domain.TranscodeScheme
+import su.nnedition.kord.repository.playback.PlayerRepository
 import org.slf4j.LoggerFactory
 import java.sql.ResultSet
 import java.sql.Timestamp
 import java.time.Instant
 import java.time.temporal.ChronoUnit
-import java.util.Collections
 
-/** Обеспечивает сохранение проигрывателей и привязывает каждый к его очереди воспроизведения в памяти. */
-class PlayerDao(
-    private val playerDaoPlayQueueFactory: PlayerDaoPlayQueueFactory,
-    jdbcHelper: JdbcHelper
-) : AbstractDao(jdbcHelper) {
+/** Сохраняет настройки проигрывателей независимо от состояния их текущих очередей. */
+class PlayerDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper), PlayerRepository {
     private val rowMapper = PlayerRowMapper()
-    private val playlists: MutableMap<Int?, PlayQueue> = Collections.synchronizedMap(HashMap())
 
     @Throws(Exception::class)
     fun register() {
         registerInserts("player", "id", INSERT_COLUMNS.split(", "), Player::class.java)
     }
 
-    fun getAllPlayers(): List<Player> = query("select $QUERY_COLUMNS from player", rowMapper)
+    override fun getAllPlayers(): List<Player> = query("select $QUERY_COLUMNS from player", rowMapper)
 
-    fun getPlayersForUserAndClientId(username: String?, clientId: String?): List<Player> =
+    override fun getPlayersForUserAndClientId(username: String?, clientId: String?): List<Player> =
         if (clientId != null) {
             query("select $QUERY_COLUMNS from player where username=? and client_id=?", rowMapper, username, clientId)
         } else {
             query("select $QUERY_COLUMNS from player where username=? and client_id is null", rowMapper, username)
         }
 
-    fun getPlayerById(id: Int): Player? = queryOne("select $QUERY_COLUMNS from player where id=?", rowMapper, id)
+    override fun getPlayerById(id: Int): Player? = queryOne("select $QUERY_COLUMNS from player where id=?", rowMapper, id)
 
-    fun createPlayer(player: Player?) {
+    override fun createPlayer(player: Player?) {
         val player = player!!
         var id = insert("player", player)
         // Сохраняем историческую защиту от Player 0 (см. Kordinator issue 646).
@@ -44,16 +39,14 @@ class PlayerDao(
             id = insert("player", player)
         }
         player.id = id
-        addPlaylist(player)
         LOG.info("Created player {}", id)
     }
 
-    fun deletePlayer(id: Int?) {
+    override fun deletePlayer(id: Int?) {
         update("delete from player where id=?", id)
-        playlists.remove(id)
     }
 
-    fun deleteOldPlayers(days: Int) {
+    override fun deleteOldPlayers(days: Int) {
         val lastSeen = Instant.now().minus(days.toLong(), ChronoUnit.DAYS)
         val deleted = update(
             "delete from player where name is null and client_id is null and (last_seen is null or last_seen < ?)",
@@ -62,7 +55,7 @@ class PlayerDao(
         if (deleted > 0) LOG.info("Deleted {} player(s) that haven't been used after {}", deleted, lastSeen)
     }
 
-    fun updatePlayer(player: Player) {
+    override fun updatePlayer(player: Player) {
         update(
             "update player set name=?, type=?, username=?, ip_address=?, auto_control_enabled=?, " +
                 "m3u_bom_enabled=?, last_seen=?, transcode_scheme=?, dynamic_ip=?, technology=?, client_id=? " +
@@ -73,16 +66,7 @@ class PlayerDao(
         )
     }
 
-    private fun addPlaylist(player: Player) {
-        var playQueue = playlists[player.id]
-        if (playQueue == null) {
-            playQueue = playerDaoPlayQueueFactory.createPlayQueue()
-            playlists[player.id] = playQueue
-        }
-        player.playQueue = playQueue
-    }
-
-    private inner class PlayerRowMapper : RowMapper<Player> {
+    private class PlayerRowMapper : RowMapper<Player> {
         override fun mapRow(rs: ResultSet, rowNum: Int): Player = Player().apply {
             id = rs.getInt("id")
             name = rs.getString("name")
@@ -96,7 +80,6 @@ class PlayerDao(
             dynamicIp = rs.getBoolean("dynamic_ip")
             technology = PlayerTechnology.entries.firstOrNull { it.name == rs.getString("technology") } ?: PlayerTechnology.WEB
             clientId = rs.getString("client_id")
-            addPlaylist(this)
         }
     }
 

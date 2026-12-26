@@ -1,6 +1,6 @@
 package su.nnedition.kord.service.transcoding
 
-import su.nnedition.kord.dao.TranscodingDao
+import su.nnedition.kord.repository.playback.TranscodingRepository
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.Player
 import su.nnedition.kord.domain.Transcoding
@@ -16,7 +16,7 @@ import java.util.function.Supplier
 
 /** Координирует профили транскодирования, решения о его применении и входные потоки внешних процессов. */
 class TranscodingService(
-    private var transcodingDao: TranscodingDao,
+    private var transcodingDao: TranscodingRepository,
     private var settingsService: SettingsService,
     private val mediaFolderService: MediaFolderService,
     private var playerServiceSupplier: Supplier<PlayerService>,
@@ -103,7 +103,7 @@ class TranscodingService(
 
     fun isDownsamplingSupported(mediaFile: MediaFile?): Boolean = policy.isDownsamplingSupported(mediaFile)
 
-    fun setTranscodingDao(transcodingDao: TranscodingDao) {
+    fun setTranscodingDao(transcodingDao: TranscodingRepository) {
         this.transcodingDao = transcodingDao
         policy = TranscodingPolicy(this.transcodingDao, settingsService)
     }

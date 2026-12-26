@@ -1,12 +1,14 @@
 package su.nnedition.kord.dao
 
+import su.nnedition.kord.repository.playback.LegacyPlayQueueRepository
+
 import su.nnedition.kord.domain.SavedPlayQueue
 import java.sql.ResultSet
 import java.sql.Timestamp
 import java.time.Instant
 
 /** Сохраняет очередь воспроизведения пользователя и упорядоченные идентификаторы треков. */
-class PlayQueueDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
+class PlayQueueDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper), LegacyPlayQueueRepository {
     private val rowMapper = PlayQueueMapper()
 
     @Throws(Exception::class)
@@ -14,7 +16,7 @@ class PlayQueueDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
         registerInserts("play_queue", "id", INSERT_COLUMNS.split(", "), SavedPlayQueue::class.java)
     }
 
-    fun getPlayQueue(username: String): SavedPlayQueue? = inTransaction {
+    override fun getPlayQueue(username: String): SavedPlayQueue? = inTransaction {
         val playQueue = queryOne("select $QUERY_COLUMNS from play_queue where username=?", rowMapper, username)
             ?: return@inTransaction null
         playQueue.mediaFileIds = queryForInts(
@@ -23,7 +25,7 @@ class PlayQueueDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
         playQueue
     }
 
-    fun savePlayQueue(playQueue: SavedPlayQueue) {
+    override fun savePlayQueue(playQueue: SavedPlayQueue) {
         inTransaction {
             update("delete from play_queue where username=?", playQueue.username)
             val id = insert("play_queue", playQueue)

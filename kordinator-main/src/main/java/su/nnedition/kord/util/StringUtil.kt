@@ -1,5 +1,7 @@
 package su.nnedition.kord.util
 
+import su.nnedition.kord.domain.QuotedWords
+
 import org.apache.commons.codec.DecoderException
 import org.apache.commons.codec.binary.Hex
 import org.apache.commons.lang.StringUtils
@@ -20,13 +22,11 @@ import java.text.NumberFormat
 import java.util.ArrayList
 import java.util.Arrays
 import java.util.Locale
-import java.util.regex.Pattern
 
 /** Различные вспомогательные методы для работы со строками. */
 object StringUtil {
     const val ENCODING_UTF8 = "UTF-8"
 
-    private val SPLIT_PATTERN = Pattern.compile("\"([^\"]*)\"|(\\S+)")
     private val MIME_TYPES = arrayOf(
         arrayOf("mp3", "audio/mpeg"), arrayOf("ogg", "audio/ogg"), arrayOf("oga", "audio/ogg"),
         arrayOf("opus", "audio/ogg"), arrayOf("ogx", "application/ogg"), arrayOf("aac", "audio/mp4"),
@@ -85,13 +85,7 @@ object StringUtil {
     fun formatDuration(millis: Long): String = formatDuration(millis, null)
 
     @JvmStatic
-    fun split(input: String?): Array<String> {
-        if (input == null) return emptyArray()
-        val result = ArrayList<String>()
-        val matcher = SPLIT_PATTERN.matcher(input)
-        while (matcher.find()) result.add(matcher.group(1) ?: matcher.group(2))
-        return result.toTypedArray()
-    }
+    fun split(input: String?): Array<String> = QuotedWords.split(input)
 
     @JvmStatic
     @Throws(IOException::class)
