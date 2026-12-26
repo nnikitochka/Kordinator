@@ -91,6 +91,9 @@ class LibraryRegistrationApiTest {
                 val userToken = auth.login("listener", "listener password for tests")!!.token
                 val listenerId = requireNotNull(auth.authenticate(userToken)).id
                 val scans = Mockito.mock(LibraryScanService::class.java)
+                // The scan lock in production executes the mutation; an unstubbed mock returns null instead.
+                Mockito.doAnswer { invocation -> invocation.getArgument<() -> Any?>(0).invoke() }
+                    .`when`(scans).withMutationLock(Mockito.any<() -> Any?>() ?: { null })
                 val movedRoot = Files.createDirectories(musicRoot.resolveSibling("moved-${musicRoot.fileName}"))
 
                 testApplication {
