@@ -19,6 +19,8 @@ import liquibase.diff.output.DiffOutputControl
 import liquibase.diff.output.StandardObjectChangeFilter
 import liquibase.integration.commandline.CommandLineUtils
 import liquibase.resource.DirectoryResourceAccessor
+import su.nnedition.kord.domain.database.DatabaseArchiveFormat.ACCOUNTS_FILE
+import su.nnedition.kord.domain.database.DatabaseArchiveFormat.CATALOG_FILE
 
 /** Логические архивы данных для устаревшего каталога и текущего Kordinator API. */
 internal class DatabaseChangeLogSupport(
@@ -204,8 +206,6 @@ internal class DatabaseChangeLogSupport(
     private fun fullArchiveEntries(): Set<String> = legacyArchiveEntries() - "0.xml" + CATALOG_FILE + ACCOUNTS_FILE
 
     companion object {
-        const val ACCOUNTS_FILE = "kordinator-accounts-v2.xml"
-        const val CATALOG_FILE = "kordinator-catalog-v2.xml"
         private const val EXPORT_AUTHOR = "kordinator-data"
         private const val EMPTY_CHANGELOG = "<databaseChangeLog xmlns=\"http://www.liquibase.org/xml/ns/dbchangelog\" " +
             "xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" " +

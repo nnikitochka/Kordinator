@@ -5,12 +5,12 @@ import java.nio.file.Path
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
-import su.nnedition.kord.dao.database.DatabaseChangeLogSupport
+import su.nnedition.kord.domain.database.DatabaseArchiveFormat
 import su.nnedition.kord.util.FileUtil
 
 internal object DatabaseExportArchive {
     fun scope(path: Path): String? = ZipFile(path.toFile()).use { archive ->
-        if (archive.getEntry(DatabaseChangeLogSupport.ACCOUNTS_FILE) != null) "catalog-and-accounts" else "catalog-only"
+        if (archive.getEntry(DatabaseArchiveFormat.ACCOUNTS_FILE) != null) "catalog-and-accounts" else "catalog-only"
     }
 
     fun cleanup(path: Path) {

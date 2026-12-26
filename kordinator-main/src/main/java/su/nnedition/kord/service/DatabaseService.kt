@@ -13,14 +13,14 @@ import su.nnedition.kord.audit.AuditEvent
 import su.nnedition.kord.audit.AuditResult
 import su.nnedition.kord.audit.EventJournalArchiveService
 import su.nnedition.kord.audit.InitiatorType
-import su.nnedition.kord.dao.DatabaseDao
+import su.nnedition.kord.repository.database.DatabaseRepository
 import su.nnedition.kord.service.database.DatabaseBackupFiles
 import su.nnedition.kord.service.database.DatabaseExportArchive
 import su.nnedition.kord.util.LegacyHsqlMigrationUtil
 
 class DatabaseService(
     private val settingsService: SettingsService,
-    private val databaseDao: DatabaseDao,
+    private val databaseDao: DatabaseRepository,
     private val taskService: TaskSchedulingService,
 ) {
     @Volatile private var eventJournalArchiveService: EventJournalArchiveService? = null
