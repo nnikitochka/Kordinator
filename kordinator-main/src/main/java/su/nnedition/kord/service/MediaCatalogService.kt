@@ -1,7 +1,7 @@
 package su.nnedition.kord.service
 
 import java.time.LocalDate
-import su.nnedition.kord.dao.catalog.CatalogQueries
+import su.nnedition.kord.repository.catalog.CatalogRepository
 import su.nnedition.kord.domain.catalog.CatalogAlbum
 import su.nnedition.kord.domain.catalog.CatalogAlbumDetails
 import su.nnedition.kord.domain.catalog.CatalogArtist
@@ -12,10 +12,10 @@ import su.nnedition.kord.domain.catalog.summarizeAlbum
 
 /** Читает метаданные каталога и стабильные идентификаторы треков из основных медиатаблиц Kordinator. */
 class MediaCatalogService(
-    private val queries: CatalogQueries,
+    private val repository: CatalogRepository,
 ) {
     fun genres(accessibleLibraryIds: Set<Long>?, separators: String): List<CatalogGenre> =
-        queries.genres.list(accessibleLibraryIds, separators)
+        repository.genres(accessibleLibraryIds, separators)
 
     fun tracks(
         libraryId: Long?,
@@ -25,7 +25,7 @@ class MediaCatalogService(
         accessibleLibraryIds: Set<Long>? = null,
         genre: String? = null,
     ): List<CatalogTrack> =
-        queries.tracks.list(libraryId, query, limit, offset, accessibleLibraryIds, genre)
+        repository.tracks(libraryId, query, limit, offset, accessibleLibraryIds, genre)
 
     fun countTracks(
         libraryId: Long?,
@@ -33,25 +33,25 @@ class MediaCatalogService(
         accessibleLibraryIds: Set<Long>? = null,
         genre: String? = null,
     ): Long =
-        queries.tracks.countTracks(libraryId, query, accessibleLibraryIds, genre)
+        repository.countTracks(libraryId, query, accessibleLibraryIds, genre)
 
     fun track(trackId: Long, accessibleLibraryIds: Set<Long>? = null): CatalogTrack? =
-        queries.tracks.track(trackId, accessibleLibraryIds)
+        repository.track(trackId, accessibleLibraryIds)
 
     fun tracksByCoreIds(coreTrackIds: List<Long>, accessibleLibraryIds: Set<Long>? = null): List<CatalogTrack> =
-        queries.tracks.tracksByCoreIds(coreTrackIds, accessibleLibraryIds)
+        repository.tracksByCoreIds(coreTrackIds, accessibleLibraryIds)
 
     fun tracksByRelativePaths(paths: Set<String>, accessibleLibraryIds: Set<Long>? = null): Map<String, List<CatalogTrack>> =
-        queries.tracks.tracksByRelativePaths(paths, accessibleLibraryIds)
+        repository.tracksByRelativePaths(paths, accessibleLibraryIds)
 
     fun tracksForAlbum(libraryId: Long, album: String, accessibleLibraryIds: Set<Long>? = null): List<CatalogTrack> =
-        queries.tracks.tracksForAlbum(libraryId, album, accessibleLibraryIds)
+        repository.tracksForAlbum(libraryId, album, accessibleLibraryIds)
 
     fun tracksForArtist(libraryId: Long, artist: String, accessibleLibraryIds: Set<Long>? = null): List<CatalogTrack> =
-        queries.tracks.tracksForArtist(libraryId, artist, accessibleLibraryIds)
+        repository.tracksForArtist(libraryId, artist, accessibleLibraryIds)
 
     fun tracksForAlbumOwner(libraryId: Long, artist: String, accessibleLibraryIds: Set<Long>? = null): List<CatalogTrack> =
-        queries.tracks.tracksForAlbumOwner(libraryId, artist, accessibleLibraryIds)
+        repository.tracksForAlbumOwner(libraryId, artist, accessibleLibraryIds)
 
     fun album(libraryId: Long, name: String, accessibleLibraryIds: Set<Long>? = null): CatalogAlbum? =
         albumDetails(libraryId, name, accessibleLibraryIds)?.album
@@ -83,7 +83,7 @@ class MediaCatalogService(
         toYear: Int? = null,
         releaseWindow: ClosedRange<LocalDate>? = null,
     ): List<CatalogAlbum> =
-        queries.albums.list(libraryId, limit, offset, accessibleLibraryIds, sort, genre, fromYear, toYear, releaseWindow)
+        repository.albums(libraryId, limit, offset, accessibleLibraryIds, sort, genre, fromYear, toYear, releaseWindow)
 
     fun countAlbums(
         libraryId: Long?,
@@ -93,7 +93,7 @@ class MediaCatalogService(
         toYear: Int? = null,
         releaseWindow: ClosedRange<LocalDate>? = null,
     ): Long =
-        queries.albums.countAlbums(libraryId, accessibleLibraryIds, genre, fromYear, toYear, releaseWindow)
+        repository.countAlbums(libraryId, accessibleLibraryIds, genre, fromYear, toYear, releaseWindow)
 
     fun artistPage(
         libraryId: Long?,
@@ -102,5 +102,5 @@ class MediaCatalogService(
         accessibleLibraryIds: Set<Long>? = null,
         prefix: String? = null,
     ): Pair<List<CatalogArtist>, Long> =
-        queries.artists.artistPage(libraryId, limit, offset, accessibleLibraryIds, prefix)
+        repository.artistPage(libraryId, limit, offset, accessibleLibraryIds, prefix)
 }

@@ -12,6 +12,7 @@ import su.nnedition.kord.dao.auth.LocalAuthDao
 import su.nnedition.kord.dao.user.FavoriteDao
 import su.nnedition.kord.dao.bookmark.MediaBookmarkDao
 import su.nnedition.kord.dao.catalog.CatalogQueries
+import su.nnedition.kord.repository.catalog.CatalogRepository
 import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.configureApiRouting
 import su.nnedition.kord.api.services.AccountServices
@@ -55,7 +56,8 @@ class MultiArtistCatalogApiTest {
             val restored = dao.getMediaFile(first.id!!)!!
             assertEquals(listOf("Lead", "Guest; with punctuation"), restored.artists)
 
-            val catalog = MediaCatalogService(CatalogQueries(dataSource, dataSource))
+            val repository: CatalogRepository = CatalogQueries(dataSource, dataSource)
+            val catalog = MediaCatalogService(repository)
             val (items, total) = catalog.artistPage(libraryId.toLong(), 100, 0)
             val summaries = items.associateBy { it.name }
             assertEquals(3L, total)
@@ -96,6 +98,10 @@ class MultiArtistCatalogApiTest {
             val hidden = track(hiddenLibraryId, "1.mp3", "Guest; with punctuation", listOf("Guest; with punctuation"))
             dao.createOrUpdateMediaFile(hidden) { }
             val hiddenId = requireNotNull(hidden.id).toLong()
+            val selected = setOf(libraryId.toLong())
+            assertEquals(listOf(firstId, firstId), repository.tracksByCoreIds(listOf(firstId, hiddenId, firstId), selected).map { it.id })
+            assertTrue(repository.tracksByCoreIds(listOf(firstId, hiddenId), emptySet()).isEmpty())
+            assertEquals(setOf(firstId, hiddenId), repository.tracksByCoreIds(listOf(firstId, hiddenId), null).map { it.id }.toSet())
 
             val recommendations = Mockito.mock(LastFmService::class.java)
             Mockito.`when`(recommendations.getSimilarTrackIds(

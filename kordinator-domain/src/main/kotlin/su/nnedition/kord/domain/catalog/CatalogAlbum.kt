@@ -14,7 +14,7 @@ data class CatalogAlbum(
 )
 
 /** Собирает сводку из уже отобранных треков, сохраняя их порядок и область доступа. */
-internal fun summarizeAlbum(libraryId: Long, name: String, tracks: List<CatalogTrack>): CatalogAlbum {
+fun summarizeAlbum(libraryId: Long, name: String, tracks: List<CatalogTrack>): CatalogAlbum {
     val first = tracks.first()
     val releaseDate = ReleaseDate.mostCommon(tracks.map { it.releaseDate })
     return CatalogAlbum(
