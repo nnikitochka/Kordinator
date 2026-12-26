@@ -11,9 +11,11 @@ import kotlin.test.assertNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.io.TempDir
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.verifyNoInteractions
+import su.nnedition.kord.service.media.MediaFileService
 
 class RuntimeSettingsOwnershipTest {
     @TempDir
@@ -166,6 +168,41 @@ class RuntimeSettingsOwnershipTest {
             assertEquals("flac", disk.getProperty("MusicFileTypes"))
             assertEquals("93", disk.getProperty("CoverArtQuality"))
             assertEquals("4", disk.getProperty("DownloadBitrateLimit"))
+        }
+    }
+
+    @Test
+    fun metadataAndCaptionsUseTheToolsFromEachRuntime() {
+        assumeTrue(Files.isExecutable(Path.of("/bin/sh")))
+        val first = runtime(temp.resolve("first server"))
+        val second = runtime(temp.resolve("second server"))
+        first.lifecycleRegistry.use {
+            second.lifecycleRegistry.use {
+                for ((server, name) in listOf(first to "first", second to "second")) {
+                    server.createPersistenceGraph(mock(DataSource::class.java))
+                    val tools = Files.createDirectories(server.configuration.kordinatorHome.resolve("transcode"))
+                    val probe = Files.writeString(
+                        tools.resolve("ffprobe"),
+                        "#!/bin/sh\necho '{\"format\":{\"tags\":{\"title\":\"$name\"}}}'\n",
+                    )
+                    val encoder = Files.writeString(
+                        tools.resolve("ffmpeg"),
+                        "#!/bin/sh\nprintf '$name:%s:%s:%s' \"$1\" \"$2\" \"$3\"\n",
+                    )
+                    assertTrue(probe.toFile().setExecutable(true))
+                    assertTrue(encoder.toFile().setExecutable(true))
+                    val input = temp.resolve("track with spaces.mp4")
+                    assertEquals(name, server.createFFmpegParser().getRawMetaData(input).title)
+                    val settings = server.createSettingsService()
+                    settings.setSubtitlesExtractionCommand("ffmpeg %s %i %f")
+                    val captions = server.createCaptionService(
+                        mock(MediaFileService::class.java), server.createMediaFolderService(),
+                        settings, server.createMetaDataParserFactory(),
+                    )
+                    val result = captions.openConverted(input, "3", "vtt").bufferedReader().use { it.readText() }
+                    assertEquals("$name:$input:3:webvtt", result)
+                }
+            }
         }
     }
 
