@@ -7,9 +7,10 @@ import java.time.Instant
 import javax.sql.DataSource
 import su.nnedition.kord.dao.writeTransaction
 import su.nnedition.kord.domain.sharing.ShareRecord
+import su.nnedition.kord.repository.sharing.CatalogShareRepository
 
-class CatalogShareDao(private val dataSource: DataSource) {
-    fun create(
+class CatalogShareDao(private val dataSource: DataSource) : CatalogShareRepository {
+    override fun create(
         ownerId: Long,
         trackIds: List<Long>,
         description: String?,
@@ -46,7 +47,7 @@ class CatalogShareDao(private val dataSource: DataSource) {
         }
     }
 
-    fun list(ownerId: Long): List<ShareRecord> = dataSource.connection.use { connection ->
+    override fun list(ownerId: Long): List<ShareRecord> = dataSource.connection.use { connection ->
         connection.prepareStatement("SELECT id FROM shared_link WHERE owner_id = ? ORDER BY created_at DESC, id DESC").use { statement ->
             statement.setLong(1, ownerId)
             statement.executeQuery().use { rows ->
@@ -55,9 +56,9 @@ class CatalogShareDao(private val dataSource: DataSource) {
         }
     }
 
-    fun get(ownerId: Long, shareId: Long): ShareRecord? = dataSource.connection.use { get(it, shareId, ownerId) }
+    override fun get(ownerId: Long, shareId: Long): ShareRecord? = dataSource.connection.use { get(it, shareId, ownerId) }
 
-    fun update(ownerId: Long, shareId: Long, description: String?, expiresAt: Instant?): Boolean {
+    override fun update(ownerId: Long, shareId: Long, description: String?, expiresAt: Instant?): Boolean {
         return dataSource.connection.use { connection ->
             connection.prepareStatement(
                 "UPDATE shared_link SET description = ?, expires_at = ? WHERE id = ? AND owner_id = ?",
@@ -71,7 +72,7 @@ class CatalogShareDao(private val dataSource: DataSource) {
         }
     }
 
-    fun delete(ownerId: Long, shareId: Long): Boolean = dataSource.connection.use { connection ->
+    override fun delete(ownerId: Long, shareId: Long): Boolean = dataSource.connection.use { connection ->
         connection.prepareStatement("DELETE FROM shared_link WHERE id = ? AND owner_id = ?").use { statement ->
             statement.setLong(1, shareId)
             statement.setLong(2, ownerId)
@@ -79,7 +80,7 @@ class CatalogShareDao(private val dataSource: DataSource) {
         }
     }
 
-    fun visit(tokenHash: String): ShareRecord? = dataSource.connection.use { connection ->
+    override fun visit(tokenHash: String): ShareRecord? = dataSource.connection.use { connection ->
         val now = Timestamp.from(Instant.now())
         val id = connection.prepareStatement(
             "UPDATE shared_link SET visit_count = visit_count + 1, last_visited_at = ? " +

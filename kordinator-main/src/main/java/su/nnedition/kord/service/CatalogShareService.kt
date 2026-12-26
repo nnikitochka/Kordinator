@@ -4,12 +4,12 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import java.time.Instant
 import java.util.Base64
-import su.nnedition.kord.dao.sharing.CatalogShareDao
+import su.nnedition.kord.repository.sharing.CatalogShareRepository
 import su.nnedition.kord.domain.sharing.ShareRecord
 
 /** Хранит отзывные публичные ссылки на треки каталога Kordinator с ограниченным сроком действия. */
 class CatalogShareService(
-    private val shares: CatalogShareDao,
+    private val shares: CatalogShareRepository,
     private val catalog: MediaCatalogService,
 ) {
     fun create(
