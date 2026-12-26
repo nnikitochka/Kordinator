@@ -14,6 +14,10 @@ kotlin {
 }
 
 dependencies {
+    constraints {
+        // Версия из ранее проверенного полного графа зависимостей Kordinator.
+        implementation("com.google.errorprone:error_prone_annotations:2.40.0")
+    }
     api(project(":kordinator-repositories"))
     api(project(":kordinator-domain"))
     implementation("com.google.guava:guava:30.1-jre") {

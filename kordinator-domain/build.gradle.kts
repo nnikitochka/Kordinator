@@ -15,6 +15,10 @@ kotlin {
 }
 
 dependencies {
+    constraints {
+        // Версия из ранее проверенного полного графа зависимостей Kordinator.
+        implementation("com.google.errorprone:error_prone_annotations:2.40.0")
+    }
     api(project(":kordinator-model"))
     api("org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.11.0")
     implementation("com.google.guava:guava:30.1-jre") {
