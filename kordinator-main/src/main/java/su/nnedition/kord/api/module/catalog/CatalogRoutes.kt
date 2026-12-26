@@ -2,7 +2,6 @@ package su.nnedition.kord.api.module.catalog
 
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
-import io.ktor.server.application.ApplicationStopped
 import io.ktor.server.auth.principal
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
@@ -29,7 +28,6 @@ import su.nnedition.kord.domain.metadata.MetadataIssueType
 fun Route.catalogRoutes(
     context: ApiContext,
 ) {
-    val monitor = context.application.monitor
     if (context.mediaFileService != null && context.mediaFolderService != null) {
         libraryRoutes(context.mediaFileService, context.mediaFolderService,
             currentUser = { applicationCall: ApplicationCall -> applicationCall.principal<LocalUserPrincipal>() },
@@ -68,7 +66,6 @@ fun Route.catalogRoutes(
     }
     if (context.videoPlaybackService != null && context.mediaFileService != null) {
         videoPlaybackRoutes(context.mediaFileService, context.videoPlaybackService, context.authService?.transferStatistics)
-        monitor.subscribe(ApplicationStopped) { context.videoPlaybackService.close() }
     }
     videoBookmarkRoutes(context.videoBookmarkService, apiJson, scanDispatcher)
     get("/libraries") {

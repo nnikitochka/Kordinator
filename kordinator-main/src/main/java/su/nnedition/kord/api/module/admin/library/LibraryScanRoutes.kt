@@ -10,6 +10,7 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.utils.io.jvm.javaio.toInputStream
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
@@ -25,6 +26,7 @@ import su.nnedition.kord.api.support.toResponse
 
 fun Route.libraryScanRoutes(
     context: ApiContext,
+    scanScope: CoroutineScope?,
 ) {
     post("/admin/libraries/{id}/files") {
         val actor = call.principal<LocalUserPrincipal>()
@@ -107,7 +109,7 @@ fun Route.libraryScanRoutes(
             call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
             return@post
         }
-        if (context.libraryScanService == null || context.scanScope == null) {
+        if (context.libraryScanService == null || scanScope == null) {
             call.respondJson(ApiError("unavailable", "Library scanning is not configured"), HttpStatusCode.ServiceUnavailable)
             return@post
         }
@@ -128,7 +130,7 @@ fun Route.libraryScanRoutes(
             return@post
         }
         context.recordAdminChange(actor, "scan", "started", "library", libraryId.toString(), details = mapOf("scanId" to scan.id), operationId = scan.id)
-        context.launchLibraryScan(actor, scan)
+        context.launchLibraryScan(scanScope, actor, scan)
         call.respondJson(scan.toResponse(), HttpStatusCode.Accepted)
     }
     get("/admin/libraries/{id}/scan") {

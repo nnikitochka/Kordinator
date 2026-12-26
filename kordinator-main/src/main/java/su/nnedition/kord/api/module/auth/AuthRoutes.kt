@@ -9,6 +9,7 @@ import io.ktor.server.routing.get
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.api.ApiContext
+import su.nnedition.kord.security.LoginRateLimiter
 import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.support.MAX_PASSWORD_LENGTH
@@ -23,6 +24,9 @@ fun Route.authRoutes(
     context: ApiContext
 ) {
     val authService = requireNotNull(context.authService)
+    val loginRateLimiter = LoginRateLimiter()
+    val recoveryRateLimiter = LoginRateLimiter(maxFailures = 5)
+
     get("/auth/setup") {
         call.response.headers.append(HttpHeaders.CacheControl, "no-store")
         val required = withContext(authDispatcher) { authService.requiresInitialAdmin() }
@@ -57,16 +61,16 @@ fun Route.authRoutes(
             return@post
         }
         val source = call.request.local.remoteHost
-        if (context.loginRateLimiter.isLimited(source)) {
+        if (loginRateLimiter.isLimited(source)) {
             call.respondJson(ApiError("login_rate_limited", "Too many attempts; try again later"), HttpStatusCode.TooManyRequests)
             return@post
         }
         val session = withContext(authDispatcher) { authService.login(request.username, request.password) }
         if (session == null) {
-            context.loginRateLimiter.recordFailure(source)
+            loginRateLimiter.recordFailure(source)
             call.respondJson(ApiError("invalid_credentials", "Invalid username or password"), HttpStatusCode.Unauthorized)
         } else {
-            context.loginRateLimiter.clear(source)
+            loginRateLimiter.clear(source)
             call.respondJson(LoginResponse(session.token, expiresAt = session.expiresAt.toString()))
         }
     }
@@ -74,8 +78,8 @@ fun Route.authRoutes(
         call.response.headers.append(HttpHeaders.CacheControl, "no-store")
         val request = call.receiveJsonRequest<PasswordRecoveryRequest>("Expected an email address", catchOtherExceptions = false) ?: return@post
         val source = call.request.local.remoteHost
-        if (!context.recoveryRateLimiter.isLimited(source)) {
-            context.recoveryRateLimiter.recordFailure(source)
+        if (!recoveryRateLimiter.isLimited(source)) {
+            recoveryRateLimiter.recordFailure(source)
             withContext(Dispatchers.IO) { context.passwordRecoveryService?.request(request.email) }
         }
         call.respondJson(PasswordRecoveryAcceptedResponse(), HttpStatusCode.Accepted)

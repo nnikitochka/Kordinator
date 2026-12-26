@@ -27,7 +27,6 @@ import su.nnedition.kord.audit.EventJournalArchiveService
 import su.nnedition.kord.health.HealthContributorRegistry
 import su.nnedition.kord.health.StatusAggregator
 import su.nnedition.kord.security.LocalAuthService
-import su.nnedition.kord.security.LoginRateLimiter
 import su.nnedition.kord.security.PasswordRecoveryService
 import su.nnedition.kord.service.ArtworkManagementService
 import su.nnedition.kord.service.CaptionService
@@ -145,11 +144,12 @@ fun Application.configureApiRouting(
     eventJournalArchiveService: EventJournalArchiveService? = null,
 ) {
     val audioTranscoding = transcodingService?.let(::AudioTranscodingService)
-    val loginRateLimiter = LoginRateLimiter()
-    val recoveryRateLimiter = LoginRateLimiter(maxFailures = 5)
     val scanScope = libraryScanService?.let { CoroutineScope(SupervisorJob() + scanDispatcher) }
     if (scanScope != null) monitor.subscribe(ApplicationStopped) { scanScope.cancel() }
     if (passwordRecoveryService != null) monitor.subscribe(ApplicationStopped) { passwordRecoveryService.close() }
+    if (authService != null && videoPlaybackService != null && mediaFileService != null) {
+        monitor.subscribe(ApplicationStopped) { videoPlaybackService.close() }
+    }
     install(ContentNegotiation) {
         json(KordinatorJson.api)
     }
@@ -161,7 +161,6 @@ fun Application.configureApiRouting(
         }
     }
     val api = ApiContext(
-        application = this,
         authService = authService,
         libraryScanService = libraryScanService,
         playlistService = playlistService,
@@ -204,9 +203,6 @@ fun Application.configureApiRouting(
         artworkManagementService = artworkManagementService,
         videoBookmarkService = videoBookmarkService,
         audioTranscoding = audioTranscoding,
-        loginRateLimiter = loginRateLimiter,
-        recoveryRateLimiter = recoveryRateLimiter,
-        scanScope = scanScope,
         trackLyricsService = trackLyricsService,
         auditEventRecorder = auditEventRecorder,
         auditEventStore = auditEventStore,
@@ -236,14 +232,14 @@ fun Application.configureApiRouting(
                     favoriteRoutes(api)
                     adminStatusRoutes(api)
                     adminEventJournalRoutes(api)
-                    adminSettingsRoutes(api)
+                    adminSettingsRoutes(api, scanScope)
                     adminPlayerRoutes(api)
                     databaseRoutes(api)
                     adminUserRoutes(api)
                     adminUserManagementRoutes(api)
                     adminUserLibrariesRoutes(api)
-                    adminLibraryRoutes(api)
-                    libraryScanRoutes(api)
+                    adminLibraryRoutes(api, scanScope)
+                    libraryScanRoutes(api, scanScope)
                 }
             }
         }

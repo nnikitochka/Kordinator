@@ -1,5 +1,6 @@
 package su.nnedition.kord.api.support
 
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
@@ -11,7 +12,7 @@ import su.nnedition.kord.domain.library.LibraryScan
 // Ожидание исполнителя не занимает диспетчер коротких запросов к статусу задания.
 private val scanJobsDispatcher = Dispatchers.IO.limitedParallelism(2)
 
-internal fun ApiContext.launchLibraryScan(actor: LocalUserPrincipal, scan: LibraryScan) {
+internal fun ApiContext.launchLibraryScan(scanScope: CoroutineScope?, actor: LocalUserPrincipal, scan: LibraryScan) {
     val service = requireNotNull(libraryScanService)
     requireNotNull(scanScope).launch {
         val finalScan = runInterruptible(scanJobsDispatcher) { service.run(scan.id) } ?: return@launch

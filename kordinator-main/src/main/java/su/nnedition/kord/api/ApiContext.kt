@@ -1,9 +1,7 @@
 package su.nnedition.kord.api
 
-import io.ktor.server.application.Application
 import io.micrometer.core.instrument.MeterRegistry
 import javax.cache.CacheManager
-import kotlinx.coroutines.CoroutineScope
 import su.nnedition.kord.service.issue.MetadataIssueService
 import su.nnedition.kord.service.library.LibraryCatalogService
 import su.nnedition.kord.audit.AuditEventRecorder
@@ -12,7 +10,6 @@ import su.nnedition.kord.audit.EventJournalArchiveService
 import su.nnedition.kord.health.HealthContributorRegistry
 import su.nnedition.kord.health.StatusAggregator
 import su.nnedition.kord.security.LocalAuthService
-import su.nnedition.kord.security.LoginRateLimiter
 import su.nnedition.kord.security.PasswordRecoveryService
 import su.nnedition.kord.service.ArtworkManagementService
 import su.nnedition.kord.service.CaptionService
@@ -51,7 +48,6 @@ import su.nnedition.kord.service.TaskSchedulingService
 import su.nnedition.kord.service.transcoding.TranscodingService
 
 class ApiContext(
-    val application: Application,
     val authService: LocalAuthService?,
     val libraryScanService: LibraryScanService?,
     val playlistService: UserPlaylistService?,
@@ -94,15 +90,12 @@ class ApiContext(
     val artworkManagementService: ArtworkManagementService?,
     val videoBookmarkService: VideoBookmarkService?,
     val audioTranscoding: AudioTranscodingService?,
-    val loginRateLimiter: LoginRateLimiter,
-    val recoveryRateLimiter: LoginRateLimiter,
-    val scanScope: CoroutineScope?,
     val trackLyricsService: TrackLyricsService? = null,
     val auditEventRecorder: AuditEventRecorder? = null,
     val auditEventStore: AuditEventStore? = null,
     val eventJournalArchiveService: EventJournalArchiveService? = null,
 ) {
     internal val libraryAdministration = mediaFolderService?.let {
-        LibraryAdministrationService(it, authService, libraryScanService.takeIf { scanScope != null })
+        LibraryAdministrationService(it, authService, libraryScanService)
     }
 }

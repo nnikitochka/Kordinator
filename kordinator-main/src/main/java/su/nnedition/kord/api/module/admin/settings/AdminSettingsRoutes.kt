@@ -7,6 +7,7 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.put
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.command.GeneralSettingsCommand
@@ -27,6 +28,7 @@ import su.nnedition.kord.api.support.validateGeneralSettings
 
 fun Route.adminSettingsRoutes(
     context: ApiContext,
+    scanScope: CoroutineScope?,
 ) {
     get("/admin/settings/general") {
         val actor = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
@@ -183,7 +185,7 @@ fun Route.adminSettingsRoutes(
         try {
             withContext(Dispatchers.IO) {
                 service.save(request.toCommand(service.settings), context.libraryAdministration) { scan ->
-                    context.launchLibraryScan(actor, scan)
+                    context.launchLibraryScan(scanScope, actor, scan)
                 }
             }
             context.recordAdminChange(actor, "settings", "music_folders_updated", "server")

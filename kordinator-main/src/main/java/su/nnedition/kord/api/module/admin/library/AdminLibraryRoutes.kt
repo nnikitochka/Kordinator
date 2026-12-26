@@ -9,6 +9,7 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.put
 import io.ktor.server.application.ApplicationCall
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.library.LibraryAdministrationService.UpdateException
@@ -24,6 +25,7 @@ import su.nnedition.kord.api.support.toLibraryResponse
 
 fun Route.adminLibraryRoutes(
     context: ApiContext,
+    scanScope: CoroutineScope?,
 ) {
 
     get("/admin/libraries") {
@@ -72,7 +74,7 @@ fun Route.adminLibraryRoutes(
                 ApiError("invalid_library", failure.message ?: "Library update is invalid"), HttpStatusCode.BadRequest,
             )
         }
-        update.scan?.let { context.launchLibraryScan(actor, it) }
+        update.scan?.let { context.launchLibraryScan(scanScope, actor, it) }
         if (update.nameChanged || update.pathChanged) {
             context.recordAdminChange(
                 actor, "library", "updated", "library", libraryId.toString(), update.folder.name,
