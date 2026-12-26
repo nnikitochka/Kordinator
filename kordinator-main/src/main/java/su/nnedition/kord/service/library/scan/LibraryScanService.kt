@@ -1,37 +1,33 @@
 package su.nnedition.kord.service.library.scan
 
-import su.nnedition.kord.domain.MusicFolder
-import su.nnedition.kord.service.media.MediaFileService
-import su.nnedition.kord.service.media.MediaFolderService
-import su.nnedition.kord.service.media.MediaScannerService
-import su.nnedition.kord.service.media.selectCoverArt
-import su.nnedition.kord.service.metadata.JaudiotaggerParser
-import org.slf4j.LoggerFactory
-import java.nio.file.Files
-import java.nio.file.Path
-import java.nio.file.Paths
-import java.io.ByteArrayInputStream
 import java.io.InputStream
-import java.io.IOException
-import java.nio.file.FileAlreadyExistsException
-import java.nio.file.LinkOption
+import java.nio.file.Files
 import java.sql.Connection
 import java.sql.ResultSet
-import javax.imageio.ImageIO
 import java.sql.Timestamp
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import javax.sql.DataSource
+import org.slf4j.LoggerFactory
+import su.nnedition.kord.domain.MusicFolder
+import su.nnedition.kord.service.library.files.LibraryArtworkReader
+import su.nnedition.kord.service.library.files.LibraryFiles
+import su.nnedition.kord.service.media.MediaFileService
+import su.nnedition.kord.service.media.MediaFolderService
+import su.nnedition.kord.service.media.MediaScannerService
 
 /** Хранит задания сканирования для API и делегирует работу единственному исполнителю. */
 class LibraryScanService(
     private val dataSource: DataSource,
     private val mediaFolderService: MediaFolderService,
-    private val mediaFileService: MediaFileService,
+    mediaFileService: MediaFileService,
     private val mediaScannerService: MediaScannerService,
 ) {
+    private val files = LibraryFiles(mediaFolderService)
+    private val artworkReader = LibraryArtworkReader(mediaFileService)
+
     init {
         recoverInterruptedScans()
     }
@@ -152,141 +148,14 @@ class LibraryScanService(
         }
     }
 
-    fun streamFile(libraryId: Long, relativePath: String): CatalogTrackFile? {
-        return try {
-            if (libraryId !in 0..Int.MAX_VALUE.toLong()) return null
-            val folderId = libraryId.toInt()
-            val musicFolder = mediaFolderService.getMusicFolderById(folderId, true, true) ?: return null
-            val root = musicFolder.path.toRealPath()
-            val candidate = root.resolve(relativePath).normalize()
-            if (!candidate.startsWith(root) || Files.isSymbolicLink(candidate)) return null
-            val file = candidate.toRealPath()
-            if (!file.startsWith(root) || !Files.isRegularFile(file)) return null
-            val contentType = Files.probeContentType(file) ?: MIME_TYPES[file.fileName.toString().substringAfterLast('.', "").lowercase()]
-                ?: "application/octet-stream"
-            CatalogTrackFile(file, Files.size(file), contentType)
-        } catch (_: Exception) {
-            null
-        }
-    }
+    fun streamFile(libraryId: Long, relativePath: String): CatalogTrackFile? =
+        files.streamFile(libraryId, relativePath)
 
-    fun uploadFile(libraryId: Long, relativePath: String, input: InputStream): UploadedLibraryFile {
-        require(libraryId in 0..Int.MAX_VALUE.toLong()) { "Library ID is invalid" }
-        val rawPath = Paths.get(relativePath.replace('\\', '/'))
-        require(!rawPath.isAbsolute && !Regex("^[A-Za-z]:").containsMatchIn(relativePath) && rawPath.nameCount > 0 &&
-            rawPath.none { it.toString() == ".." || it.toString().isBlank() }
-        ) { "Upload path must be relative to the library" }
-        val requestedPath = rawPath.normalize()
-        require(requestedPath.nameCount > 0 && requestedPath.none { it.toString() == "." || it.toString().isBlank() }) {
-            "Upload path must name a file inside the library"
-        }
-        val folder = requireNotNull(mediaFolderService.getMusicFolderById(libraryId.toInt(), true, true)) {
-            "Library does not exist"
-        }
-        val root = folder.path.toRealPath()
-        var parent = root
-        val parentSegments = requestedPath.parent?.toList().orEmpty()
-        parentSegments.forEach { segment ->
-            parent = parent.resolve(segment.toString())
-            if (Files.exists(parent, LinkOption.NOFOLLOW_LINKS)) {
-                require(!Files.isSymbolicLink(parent) && Files.isDirectory(parent, LinkOption.NOFOLLOW_LINKS)) {
-                    "Upload path contains a non-directory or symbolic link"
-                }
-            } else {
-                Files.createDirectory(parent)
-            }
-            require(parent.toRealPath().startsWith(root)) { "Upload path is outside the library" }
-        }
-        val target = parent.resolve(requestedPath.fileName.toString()).normalize()
-        require(target.startsWith(root) && !Files.isSymbolicLink(target)) { "Upload path is outside the library" }
-        if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
-            throw FileAlreadyExistsException(target.toString())
-        }
-        val temporary = Files.createTempFile(parent, ".kordinator-upload-", ".tmp")
-        try {
-            var total = 0L
-            input.use { source ->
-                Files.newOutputStream(temporary).use { output ->
-                    val buffer = ByteArray(64 * 1024)
-                    while (true) {
-                        val count = source.read(buffer)
-                        if (count < 0) break
-                        total += count
-                        require(total <= MAX_UPLOAD_BYTES) { "Upload exceeds the 2 GiB limit" }
-                        output.write(buffer, 0, count)
-                    }
-                }
-            }
-            require(parent.toRealPath().startsWith(root) && !Files.isSymbolicLink(target)) {
-                "Upload path changed while writing"
-            }
-            Files.move(temporary, target)
-            return UploadedLibraryFile(root.relativize(target).toString().replace('\\', '/'), total)
-        } finally {
-            Files.deleteIfExists(temporary)
-        }
-    }
+    fun uploadFile(libraryId: Long, relativePath: String, input: InputStream): UploadedLibraryFile =
+        files.uploadFile(libraryId, relativePath, input)
 
-    fun artwork(libraryId: Long, relativePath: String): CatalogArtwork? {
-        val track = streamFile(libraryId, relativePath) ?: return null
-        val settings = mediaFileService.settingsService
-        val cover = selectCoverArt(
-            settings.getCoverArtSource(),
-            settings.getCoverArtFileTypesSet(),
-            files = {
-                try {
-                    Files.list(track.path.parent).use { it.toList() }
-                } catch (_: IOException) {
-                    emptyList()
-                }
-            },
-            tagCandidates = { sequenceOf(track.path) },
-            fromFile = ::readCoverFile,
-            fromTag = { file ->
-                try {
-                    JaudiotaggerParser.getArtwork(file)?.binaryData?.let(::validateArtwork)
-                } catch (failure: Exception) {
-                    LOG.debug("Could not read embedded cover art for {}", relativePath, failure)
-                    null
-                }
-            },
-        )
-        return cover ?: DEFAULT_COVER_BYTES?.let { CatalogArtwork(it.copyOf(), "image/jpeg") }
-    }
-
-    private fun readCoverFile(file: Path): CatalogArtwork? = try {
-        if (Files.size(file) > MAX_ARTWORK_BYTES) null else {
-            Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS).use { input ->
-                validateArtwork(input.readNBytes(MAX_ARTWORK_BYTES.toInt() + 1))
-            }
-        }
-    } catch (_: IOException) {
-        null
-    }
-
-    private fun validateArtwork(bytes: ByteArray): CatalogArtwork? {
-        if (bytes.isEmpty() || bytes.size > MAX_ARTWORK_BYTES) return null
-        return imageContentType(bytes)?.let { CatalogArtwork(bytes, it) }
-    }
-
-    private fun imageContentType(bytes: ByteArray): String? = try {
-        ImageIO.createImageInputStream(ByteArrayInputStream(bytes)).use { imageInput ->
-            val reader = ImageIO.getImageReaders(imageInput).asSequence().firstOrNull() ?: return null
-            try {
-                when (reader.formatName.lowercase()) {
-                    "jpg", "jpeg" -> "image/jpeg"
-                    "png" -> "image/png"
-                    "gif" -> "image/gif"
-                    "bmp" -> "image/bmp"
-                    else -> null
-                }
-            } finally {
-                reader.dispose()
-            }
-        }
-    } catch (_: Exception) {
-        null
-    }
+    fun artwork(libraryId: Long, relativePath: String): CatalogArtwork? =
+        files.streamFile(libraryId, relativePath)?.let { artworkReader.read(it, relativePath) }
 
     private fun findScan(scanId: String): LibraryScan? = dataSource.connection.use { connection ->
         connection.prepareStatement(
@@ -347,17 +216,8 @@ class LibraryScanService(
     )
 
     private companion object {
-        const val MAX_UPLOAD_BYTES = 2L * 1024 * 1024 * 1024
         val LOG = LoggerFactory.getLogger(LibraryScanService::class.java)!!
         const val CORE_SCAN_TIMEOUT_NANOS = 21_600_000_000_000L
         val PROGRESS_INTERVAL_NANOS = TimeUnit.MILLISECONDS.toNanos(250)
-        val MIME_TYPES = mapOf("mp3" to "audio/mpeg", "flac" to "audio/flac", "ogg" to "audio/ogg", "opus" to "audio/ogg", "m4a" to "audio/mp4")
-        const val MAX_ARTWORK_BYTES = 20L * 1024 * 1024
-        val DEFAULT_COVER_BYTES: ByteArray? by lazy {
-            LibraryScanService::class.java
-                .getResourceAsStream("/su/nnedition/kord/controller/default_cover.jpg")
-                ?.use { it.readBytes() }
-                ?.takeIf { it.isNotEmpty() }
-        }
     }
 }
