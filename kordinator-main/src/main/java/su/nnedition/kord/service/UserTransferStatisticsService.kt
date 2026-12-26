@@ -1,12 +1,12 @@
 package su.nnedition.kord.service
 
 import org.slf4j.LoggerFactory
-import su.nnedition.kord.dao.user.UserTransferStatisticsDao
+import su.nnedition.kord.repository.user.UserTransferStatisticsRepository
 import su.nnedition.kord.domain.user.TransferKind
 import su.nnedition.kord.domain.user.UserTransferStatistics
 
 /** Накопленные объёмы передачи медиаданных в байтах для локальных аккаунтов. */
-class UserTransferStatisticsService(private val statistics: UserTransferStatisticsDao) {
+class UserTransferStatisticsService(private val statistics: UserTransferStatisticsRepository) {
     fun all(): List<UserTransferStatistics> = statistics.all()
 
     /** Учитывает уже переданные байты; ошибки записи статистики не должны прерывать передачу медиаданных. */

@@ -9,6 +9,7 @@ import su.nnedition.kord.dao.user.UserTransferStatisticsDao
 import su.nnedition.kord.dao.writeTransaction
 import su.nnedition.kord.domain.user.AccountConflictException
 import su.nnedition.kord.domain.user.LocalUserAccount
+import su.nnedition.kord.repository.user.UserTransferStatisticsRepository
 
 class LocalAuthDao(
     private val source: DataSource,
@@ -16,7 +17,7 @@ class LocalAuthDao(
 ) {
     internal val sessions = SessionDao(source)
     internal val libraries = LibraryAccessDao(source)
-    internal val transferStatistics = UserTransferStatisticsDao(source)
+    internal val transferStatistics: UserTransferStatisticsRepository = UserTransferStatisticsDao(source)
 
     internal fun <T> write(action: AccountTransaction.() -> T): T =
         source.writeTransaction { AccountTransaction(it, audit).action() }

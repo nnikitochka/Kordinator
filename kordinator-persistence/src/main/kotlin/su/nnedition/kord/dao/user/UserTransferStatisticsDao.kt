@@ -4,9 +4,10 @@ import java.sql.SQLException
 import javax.sql.DataSource
 import su.nnedition.kord.domain.user.TransferKind
 import su.nnedition.kord.domain.user.UserTransferStatistics
+import su.nnedition.kord.repository.user.UserTransferStatisticsRepository
 
-class UserTransferStatisticsDao(private val dataSource: DataSource) {
-    fun all(): List<UserTransferStatistics> = dataSource.connection.use { connection ->
+class UserTransferStatisticsDao(private val dataSource: DataSource) : UserTransferStatisticsRepository {
+    override fun all(): List<UserTransferStatistics> = dataSource.connection.use { connection ->
         connection.prepareStatement(
             "SELECT u.username, COALESCE(s.streamed, 0), COALESCE(s.downloaded, 0), COALESCE(s.uploaded, 0) " +
                 "FROM local_user u LEFT JOIN local_user_transfer_statistics s ON s.user_id = u.id ORDER BY u.username, u.id",
@@ -17,7 +18,7 @@ class UserTransferStatisticsDao(private val dataSource: DataSource) {
         }
     }
 
-    fun increment(userId: Long, kind: TransferKind, bytes: Long): Result<Unit> = try {
+    override fun increment(userId: Long, kind: TransferKind, bytes: Long): Result<Unit> = try {
         dataSource.connection.use { connection ->
             val column = when (kind) {
                 TransferKind.STREAM -> "streamed"
