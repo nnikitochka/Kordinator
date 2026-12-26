@@ -77,6 +77,8 @@ dependencies {
     testImplementation("org.mockito:mockito-core:5.17.0")
     testImplementation("org.assertj:assertj-core:3.27.4")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.12.2")
+    // Совпадает с прежним тестовым classpath основного модуля; поддерживает JDK 25.
+    testRuntimeOnly("net.bytebuddy:byte-buddy:1.17.6")
     testRuntimeOnly("net.bytebuddy:byte-buddy-agent:1.17.7")
     testRuntimeOnly("ch.qos.logback:logback-classic:1.5.18")
 }
