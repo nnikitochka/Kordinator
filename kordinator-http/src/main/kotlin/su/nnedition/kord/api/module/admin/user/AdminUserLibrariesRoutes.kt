@@ -1,33 +1,22 @@
 package su.nnedition.kord.api.module.admin.user
 
 import io.ktor.http.HttpStatusCode
-import io.ktor.server.auth.principal
 import io.ktor.server.response.respond
-import io.ktor.server.routing.Route
-import io.ktor.server.routing.get
-import io.ktor.server.routing.put
 import kotlinx.coroutines.withContext
-import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.ApiContext
+import su.nnedition.kord.api.module.admin.AdminRoutes
 import su.nnedition.kord.api.error.respondError
-import su.nnedition.kord.api.error.respondForbidden
 import su.nnedition.kord.api.error.respondInvalidRequest
 import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.recordAdminChange
 
-fun Route.adminUserLibrariesRoutes(
+internal fun AdminRoutes.adminUserLibrariesRoutes(
     context: ApiContext,
 ) {
     val authService = requireNotNull(context.accounts.auth)
-    get("/admin/users/{id}/libraries") {
-        val actor = call.principal<LocalUserPrincipal>()
-            ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") {
-            call.respondForbidden("Administrator role required")
-            return@get
-        }
+    get("/users/{id}/libraries") {
         val targetId = call.parameters["id"]?.toLongOrNull()
         if (targetId == null) {
             call.respondInvalidRequest("User ID must be a number")
@@ -37,13 +26,7 @@ fun Route.adminUserLibrariesRoutes(
         if (libraries == null) call.respondError("user_not_found", "User does not exist", HttpStatusCode.NotFound)
         else call.respondJson(libraries.sorted())
     }
-    put("/admin/users/{id}/libraries") {
-        val actor = call.principal<LocalUserPrincipal>()
-            ?: return@put call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") {
-            call.respondForbidden("Administrator role required")
-            return@put
-        }
+    put("/users/{id}/libraries") { actor ->
         val targetId = call.parameters["id"]?.toLongOrNull()
         if (targetId == null) {
             call.respondInvalidRequest("User ID must be a number")

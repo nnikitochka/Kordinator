@@ -1,43 +1,54 @@
 package su.nnedition.kord.api.module.admin.library
 
 import io.ktor.http.HttpStatusCode
-import io.ktor.server.auth.principal
-import io.ktor.server.response.respond
-import io.ktor.server.routing.Route
-import io.ktor.server.routing.delete
-import io.ktor.server.routing.get
-import io.ktor.server.routing.post
-import io.ktor.server.routing.put
 import io.ktor.server.application.ApplicationCall
+import io.ktor.server.response.respond
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.withContext
-import su.nnedition.kord.security.LocalUserPrincipal
-import su.nnedition.kord.service.library.LibraryAdministrationService.UpdateException
-import su.nnedition.kord.service.library.LibraryAdministrationService.UpdateFailure
 import su.nnedition.kord.api.ApiContext
+import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.error.respondError
-import su.nnedition.kord.api.error.respondForbidden
 import su.nnedition.kord.api.error.respondInvalidRequest
 import su.nnedition.kord.api.error.respondUnavailable
-import su.nnedition.kord.api.authDispatcher
-import su.nnedition.kord.api.support.receiveJsonRequest
+import su.nnedition.kord.api.module.admin.AdminRoutes
+import su.nnedition.kord.api.scanDispatcher
 import su.nnedition.kord.api.support.launchLibraryScan
-import su.nnedition.kord.api.support.respondJson
+import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.recordAdminChange
+import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.toLibraryResponse
+import su.nnedition.kord.api.support.toResponse
+import su.nnedition.kord.domain.metadata.MetadataIssueType
+import su.nnedition.kord.service.library.LibraryAdministrationService.UpdateException
+import su.nnedition.kord.service.library.LibraryAdministrationService.UpdateFailure
 
-fun Route.adminLibraryRoutes(
+internal fun AdminRoutes.adminLibraryRoutes(
     context: ApiContext,
     scanScope: CoroutineScope?,
 ) {
 
-    get("/admin/libraries") {
-        val actor = call.principal<LocalUserPrincipal>()
-            ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") {
-            call.respondForbidden("Administrator role required")
+    get("/metadata-issues") {
+        val metadataIssueService = context.library.metadataIssues
+        if (metadataIssueService == null) {
+            call.respondUnavailable("Metadata issue scanner is not configured")
             return@get
         }
+        val rawLimit = call.request.queryParameters["limit"]
+        val limit = rawLimit?.toIntOrNull() ?: if (rawLimit == null) 50 else null
+        val rawOffset = call.request.queryParameters["offset"]
+        val offset = rawOffset?.toIntOrNull() ?: if (rawOffset == null) 0 else null
+        val rawLibraryId = call.request.queryParameters["libraryId"]
+        val libraryId = rawLibraryId?.toIntOrNull() ?: if (rawLibraryId == null) null else -1
+        val rawType = call.request.queryParameters["type"]
+        val type = rawType?.let { raw -> MetadataIssueType.entries.firstOrNull { it.name == raw } }
+        if (limit == null || limit !in 1..100 || offset == null || offset < 0 || libraryId == -1 || (rawType != null && type == null)) {
+            call.respondInvalidRequest("Invalid libraryId, type, limit, or offset")
+            return@get
+        }
+        val page = withContext(scanDispatcher) { metadataIssueService.findIssues(libraryId, type, limit, offset) }
+        call.respondJson(page.toResponse())
+    }
+    get("/libraries") {
         val folders = context.library.folders?.let { service ->
             withContext(authDispatcher) {
                 service.getAllMusicFolders(true, true)
@@ -50,13 +61,7 @@ fun Route.adminLibraryRoutes(
         }.orEmpty()
         call.respondJson(folders)
     }
-    put("/admin/libraries/{id}") {
-        val actor = call.principal<LocalUserPrincipal>()
-            ?: return@put call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") {
-            call.respondForbidden("Administrator role required")
-            return@put
-        }
+    put("/libraries/{id}") { actor ->
         val libraries = context.libraryAdministration
         if (libraries == null) {
             call.respondUnavailable("Music folder storage is not configured")
@@ -91,13 +96,7 @@ fun Route.adminLibraryRoutes(
             if (update.pathChanged) HttpStatusCode.Accepted else HttpStatusCode.OK,
         )
     }
-    delete("/admin/libraries/{id}") {
-        val actor = call.principal<LocalUserPrincipal>()
-            ?: return@delete call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") {
-            call.respondForbidden("Administrator role required")
-            return@delete
-        }
+    delete("/libraries/{id}") { actor ->
         val libraries = context.libraryAdministration
         if (libraries == null) {
             call.respondUnavailable("Music folder storage is not configured")
@@ -116,13 +115,7 @@ fun Route.adminLibraryRoutes(
         context.recordAdminChange(actor, "library", "deleted", "library", libraryId.toString())
         call.respond(HttpStatusCode.NoContent)
     }
-    post("/admin/libraries") {
-        val actor = call.principal<LocalUserPrincipal>()
-            ?: return@post call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") {
-            call.respondForbidden("Administrator role required")
-            return@post
-        }
+    post("/libraries") { actor ->
         val libraries = context.libraryAdministration
         if (libraries == null) {
             call.respondUnavailable("Music folder storage is not configured")

@@ -15,16 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.withContext
-import su.nnedition.kord.api.module.admin.audit.adminEventJournalRoutes
-import su.nnedition.kord.api.module.admin.database.databaseRoutes
-import su.nnedition.kord.api.module.admin.library.adminLibraryRoutes
-import su.nnedition.kord.api.module.admin.library.libraryScanRoutes
-import su.nnedition.kord.api.module.admin.player.adminPlayerRoutes
-import su.nnedition.kord.api.module.admin.settings.adminSettingsRoutes
-import su.nnedition.kord.api.module.admin.status.adminStatusRoutes
-import su.nnedition.kord.api.module.admin.user.adminUserLibrariesRoutes
-import su.nnedition.kord.api.module.admin.user.adminUserManagementRoutes
-import su.nnedition.kord.api.module.admin.user.adminUserRoutes
+import su.nnedition.kord.api.module.admin.adminRoutes
 import su.nnedition.kord.api.module.album.albumRoutes
 import su.nnedition.kord.api.module.artist.artistRoutes
 import su.nnedition.kord.api.module.artwork.artworkRoutes
@@ -92,16 +83,7 @@ fun Application.configureApiRouting(api: ApiContext = ApiContext()) {
                     userProfileRoutes(api)
                     userPlaybackRoutes(api)
                     favoriteRoutes(api)
-                    adminStatusRoutes(api)
-                    adminEventJournalRoutes(api)
-                    adminSettingsRoutes(api, scanScope)
-                    adminPlayerRoutes(api)
-                    databaseRoutes(api)
-                    adminUserRoutes(api)
-                    adminUserManagementRoutes(api)
-                    adminUserLibrariesRoutes(api)
-                    adminLibraryRoutes(api, scanScope)
-                    libraryScanRoutes(api, scanScope)
+                    adminRoutes(api, scanScope)
                 }
             }
         }

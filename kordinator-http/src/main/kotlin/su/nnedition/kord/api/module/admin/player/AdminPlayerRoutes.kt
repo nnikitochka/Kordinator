@@ -1,19 +1,12 @@
 package su.nnedition.kord.api.module.admin.player
 
 import io.ktor.http.HttpStatusCode
-import io.ktor.server.auth.principal
 import io.ktor.server.response.respond
-import io.ktor.server.routing.Route
-import io.ktor.server.routing.delete
-import io.ktor.server.routing.get
-import io.ktor.server.routing.post
-import io.ktor.server.routing.put
 import su.nnedition.kord.domain.PlayerTechnology
 import su.nnedition.kord.domain.TranscodeScheme
-import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.ApiContext
+import su.nnedition.kord.api.module.admin.AdminRoutes
 import su.nnedition.kord.api.error.respondError
-import su.nnedition.kord.api.error.respondForbidden
 import su.nnedition.kord.api.error.respondInvalidRequest
 import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.module.admin.settings.AdminPlayersResponse
@@ -23,15 +16,10 @@ import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.toAdminPlayerResponse
 
-fun Route.adminPlayerRoutes(
+internal fun AdminRoutes.adminPlayerRoutes(
     context: ApiContext,
 ) {
-    get("/admin/players") {
-        val actor = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") {
-            call.respondForbidden("Administrator role required")
-            return@get
-        }
+    get("/players") {
         val players = context.playback.players
             ?: return@get call.respondUnavailable("Player settings are not configured")
         val transcoding = context.playback.transcoding
@@ -45,12 +33,7 @@ fun Route.adminPlayerRoutes(
                 technologies = PlayerTechnology.entries.map { it.name },
         ))
     }
-    put("/admin/players/{id}") {
-        val actor = call.principal<LocalUserPrincipal>() ?: return@put call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") {
-            call.respondForbidden("Administrator role required")
-            return@put
-        }
+    put("/players/{id}") {
         val players = context.playback.players
             ?: return@put call.respondUnavailable("Player settings are not configured")
         val transcoding = context.playback.transcoding
@@ -84,12 +67,7 @@ fun Route.adminPlayerRoutes(
         transcoding.setTranscodingsForPlayer(player, request.transcodingIds.toIntArray())
         call.respondJson(player.toAdminPlayerResponse(transcoding))
     }
-    post("/admin/players/{id}/clone") {
-        val actor = call.principal<LocalUserPrincipal>() ?: return@post call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") {
-            call.respondForbidden("Administrator role required")
-            return@post
-        }
+    post("/players/{id}/clone") {
         val players = context.playback.players
             ?: return@post call.respondUnavailable("Player settings are not configured")
         val transcoding = context.playback.transcoding
@@ -102,12 +80,7 @@ fun Route.adminPlayerRoutes(
         }
         call.respondJson(players.clonePlayer(id).toAdminPlayerResponse(transcoding), HttpStatusCode.Created)
     }
-    delete("/admin/players/{id}") {
-        val actor = call.principal<LocalUserPrincipal>() ?: return@delete call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") {
-            call.respondForbidden("Administrator role required")
-            return@delete
-        }
+    delete("/players/{id}") {
         val players = context.playback.players
             ?: return@delete call.respondUnavailable("Player settings are not configured")
         val id = call.parameters["id"]?.toIntOrNull()?.takeIf { it > 0 }

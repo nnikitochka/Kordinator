@@ -4,20 +4,13 @@ import su.nnedition.kord.service.SettingsEnvironment
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
-import io.ktor.server.auth.principal
-import io.ktor.server.response.respond
 import io.ktor.server.response.respondOutputStream
-import io.ktor.server.routing.Route
-import io.ktor.server.routing.get
-import io.ktor.server.routing.post
-import io.ktor.server.routing.put
 import java.nio.file.Files
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.ApiContext
+import su.nnedition.kord.api.module.admin.AdminRoutes
 import su.nnedition.kord.api.error.respondError
-import su.nnedition.kord.api.error.respondForbidden
 import su.nnedition.kord.api.error.respondInvalidRequest
 import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.module.admin.settings.DatabaseOperationsResponse
@@ -32,15 +25,10 @@ import su.nnedition.kord.api.support.recordAdminChange
 import su.nnedition.kord.audit.AuditResult
 import su.nnedition.kord.api.support.updateDatabaseSettings
 
-fun Route.databaseRoutes(
+internal fun AdminRoutes.databaseRoutes(
     context: ApiContext,
 ) {
-    get("/admin/settings/database") {
-        val actor = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") {
-            call.respondForbidden("Administrator role required")
-            return@get
-        }
+    get("/settings/database") {
         val settings = context.admin.settings
             ?: return@get call.respondUnavailable("Settings are not configured")
         val db = context.admin.database
@@ -59,12 +47,7 @@ fun Route.databaseRoutes(
                 !settings.getDatabasePassword().isNullOrEmpty(),
         ))
     }
-    put("/admin/settings/database") {
-        val actor = call.principal<LocalUserPrincipal>() ?: return@put call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") {
-            call.respondForbidden("Administrator role required")
-            return@put
-        }
+    put("/settings/database") { actor ->
         val settings = context.admin.settings
             ?: return@put call.respondUnavailable("Settings are not configured")
         val request = call.receiveJsonRequest<UpdateDatabaseSettingsRequest>("Expected a JSON database settings object") ?: return@put
@@ -76,12 +59,7 @@ fun Route.databaseRoutes(
             call.respondInvalidRequest(failure.message ?: "Invalid database settings")
         }
     }
-    post("/admin/database/backup") {
-        val actor = call.principal<LocalUserPrincipal>() ?: return@post call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") {
-            call.respondForbidden("Administrator role required")
-            return@post
-        }
+    post("/database/backup") { actor ->
         val db = context.admin.database
             ?: return@post call.respondUnavailable("Database operations are not configured")
         if (!db.backuppable()) {
@@ -97,24 +75,14 @@ fun Route.databaseRoutes(
             call.respondError("backup_failed", "Database backup failed; check server logs", HttpStatusCode.InternalServerError)
         }
     }
-    get("/admin/database/operations") {
-        val actor = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") {
-            call.respondForbidden("Administrator role required")
-            return@get
-        }
+    get("/database/operations") {
         val db = context.admin.database
             ?: return@get call.respondUnavailable("Database operations are not configured")
         call.respondJson(DatabaseOperationsResponse(
             db.backupStatus.toNullableResponse(), db.exportStatus.toNullableResponse(), db.importStatus.toNullableResponse(),
         ))
     }
-    post("/admin/database/export") {
-        val actor = call.principal<LocalUserPrincipal>() ?: return@post call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") {
-            call.respondForbidden("Administrator role required")
-            return@post
-        }
+    post("/database/export") { actor ->
         val db = context.admin.database
             ?: return@post call.respondUnavailable("Database operations are not configured")
         val file = try {
@@ -154,12 +122,7 @@ fun Route.databaseRoutes(
             throw failure
         }
     }
-    post("/admin/database/import") {
-        val actor = call.principal<LocalUserPrincipal>() ?: return@post call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") {
-            call.respondForbidden("Administrator role required")
-            return@post
-        }
+    post("/database/import") { actor ->
         val db = context.admin.database
             ?: return@post call.respondUnavailable("Database operations are not configured")
         try {

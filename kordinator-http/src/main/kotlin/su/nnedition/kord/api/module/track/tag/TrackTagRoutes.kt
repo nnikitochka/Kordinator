@@ -6,10 +6,8 @@ import su.nnedition.kord.serialization.KordinatorJson
 import kotlinx.serialization.json.*
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
-import io.ktor.server.auth.principal
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
-import io.ktor.server.routing.put
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.domain.user.User
@@ -20,12 +18,12 @@ import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.TagEditService
 import su.nnedition.kord.service.TrackTagUpdate
 import su.nnedition.kord.api.error.respondError
-import su.nnedition.kord.api.error.respondForbidden
 import su.nnedition.kord.api.error.respondInvalidRequest
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.recordAdminChange
 import su.nnedition.kord.api.ApiContext
+import su.nnedition.kord.api.module.admin.AdminRoutes
 
 fun Route.trackTagRoutes(
     tags: TagEditService,
@@ -35,13 +33,7 @@ fun Route.trackTagRoutes(
 ) {
     val json = KordinatorJson.api
 
-    suspend fun update(call: ApplicationCall) {
-        val user = call.principal<LocalUserPrincipal>()
-            ?: return call.respond(HttpStatusCode.Unauthorized)
-        if (user.role != "ADMIN") {
-            call.respondForbidden("Only administrators can edit track tags")
-            return
-        }
+    suspend fun update(call: ApplicationCall, user: LocalUserPrincipal) {
         val id = call.parameters["id"]?.toIntOrNull()
         if (id == null || id < 0) {
             call.respondInvalidRequest("Track ID must be a non-negative number")
@@ -111,7 +103,8 @@ fun Route.trackTagRoutes(
         }
     }
 
-    put("/tracks/{id}/tags") { update(call) }
+    val admin = AdminRoutes(this, "Only administrators can edit track tags")
+    admin.put("/tracks/{id}/tags") { user -> update(call, user) }
 }
 
 private fun tagValues(file: su.nnedition.kord.domain.MediaFile): Map<String, Any?> = mapOf(

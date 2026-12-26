@@ -3,22 +3,17 @@ package su.nnedition.kord.api.module.admin.library
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.PartData
 import io.ktor.http.content.forEachPart
-import io.ktor.server.auth.principal
 import io.ktor.server.request.receiveMultipart
 import io.ktor.server.response.respond
-import io.ktor.server.routing.Route
-import io.ktor.server.routing.get
-import io.ktor.server.routing.post
 import io.ktor.utils.io.jvm.javaio.toInputStream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.domain.library.UploadedLibraryFile
 import su.nnedition.kord.domain.user.TransferKind
 import su.nnedition.kord.api.ApiContext
+import su.nnedition.kord.api.module.admin.AdminRoutes
 import su.nnedition.kord.api.error.respondError
-import su.nnedition.kord.api.error.respondForbidden
 import su.nnedition.kord.api.error.respondInvalidRequest
 import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.scanDispatcher
@@ -27,17 +22,11 @@ import su.nnedition.kord.api.support.launchLibraryScan
 import su.nnedition.kord.api.support.recordAdminChange
 import su.nnedition.kord.api.support.toResponse
 
-fun Route.libraryScanRoutes(
+internal fun AdminRoutes.libraryScanRoutes(
     context: ApiContext,
     scanScope: CoroutineScope?,
 ) {
-    post("/admin/libraries/{id}/files") {
-        val actor = call.principal<LocalUserPrincipal>()
-            ?: return@post call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") {
-            call.respondForbidden("Administrator role required")
-            return@post
-        }
+    post("/libraries/{id}/files") { actor ->
         val scanService = context.library.scans
         if (scanService == null) {
             call.respondUnavailable("Library storage is not configured")
@@ -103,13 +92,7 @@ fun Route.libraryScanRoutes(
             )
         }
     }
-    post("/admin/libraries/{id}/scan") {
-        val actor = call.principal<LocalUserPrincipal>()
-            ?: return@post call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") {
-            call.respondForbidden("Administrator role required")
-            return@post
-        }
+    post("/libraries/{id}/scan") { actor ->
         if (context.library.scans == null || scanScope == null) {
             call.respondUnavailable("Library scanning is not configured")
             return@post
@@ -134,13 +117,7 @@ fun Route.libraryScanRoutes(
         context.launchLibraryScan(scanScope, actor, scan)
         call.respondJson(scan.toResponse(), HttpStatusCode.Accepted)
     }
-    get("/admin/libraries/{id}/scan") {
-        val actor = call.principal<LocalUserPrincipal>()
-            ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") {
-            call.respondForbidden("Administrator role required")
-            return@get
-        }
+    get("/libraries/{id}/scan") {
         val libraryId = call.parameters["id"]?.toLongOrNull()
         if (libraryId == null) {
             call.respondInvalidRequest("Library ID must be a number")

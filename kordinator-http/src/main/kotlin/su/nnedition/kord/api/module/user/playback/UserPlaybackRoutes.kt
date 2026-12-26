@@ -7,13 +7,13 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import io.ktor.server.routing.put
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.ApiContext
+import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.error.respondError
 import su.nnedition.kord.api.error.respondInvalidRequest
 import su.nnedition.kord.api.error.respondUnavailable
-import su.nnedition.kord.api.authDispatcher
 import su.nnedition.kord.api.module.bookmark.bookmarkRoutes
 import su.nnedition.kord.api.module.listening.listeningRoutes
 import su.nnedition.kord.api.module.rating.ratingRoutes
@@ -22,11 +22,22 @@ import su.nnedition.kord.api.scanDispatcher
 import su.nnedition.kord.api.support.catalogLibraryScope
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
+import su.nnedition.kord.api.support.toNowPlayingResponse
 import su.nnedition.kord.api.support.toResponse
+import su.nnedition.kord.security.LocalUserPrincipal
 
 fun Route.userPlaybackRoutes(
     context: ApiContext,
 ) {
+    get("/now-playing") {
+        call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
+        val status = context.monitoring.status
+            ?: return@get call.respondUnavailable("Playback status service is not configured")
+        val playing = withContext(Dispatchers.IO) {
+            (status.getActivePlays() + status.getInactivePlays()).mapNotNull { it.toNowPlayingResponse() }
+        }
+        call.respondJson(playing)
+    }
     get("/me/play-queue") {
         val service = context.playback.queue
         val catalog = context.catalog.media

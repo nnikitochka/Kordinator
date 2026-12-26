@@ -7,14 +7,13 @@ import io.ktor.server.request.receiveChannel
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
-import io.ktor.server.routing.put
 import io.ktor.utils.io.jvm.javaio.toInputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.ApiContext
+import su.nnedition.kord.api.module.admin.AdminRoutes
 import su.nnedition.kord.api.error.respondError
-import su.nnedition.kord.api.error.respondForbidden
 import su.nnedition.kord.api.error.respondInvalidRequest
 import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.support.receiveJsonRequest
@@ -37,12 +36,8 @@ fun Route.artworkRoutes(
         val matches = withContext(Dispatchers.IO) { service.search(artist, album) }
         call.respondJson(matches.map { it.toResponse() })
     }
-    put("/library/directories/{id}/artwork/from-search") {
-        val actor = call.principal<LocalUserPrincipal>()
-                ?: return@put call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") {
-            return@put call.respondForbidden("Administrator role required")
-        }
+    val admin = AdminRoutes(this)
+    admin.put("/library/directories/{id}/artwork/from-search") { actor ->
         val searchService = context.catalog.artworkSearch
                 ?: return@put call.respondUnavailable("Artwork search is not configured")
         val managementService = context.catalog.artworkManagement
@@ -77,10 +72,7 @@ fun Route.artworkRoutes(
             call.respondError("artwork_write_failed", "Artwork could not be stored", HttpStatusCode.UnprocessableEntity)
         }
     }
-    put("/tracks/{id}/artwork/embed") {
-        val actor = call.principal<LocalUserPrincipal>()
-            ?: return@put call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") return@put call.respondForbidden("Administrator role required")
+    admin.put("/tracks/{id}/artwork/embed") { actor ->
         val managementService = context.catalog.artworkManagement
             ?: return@put call.respondUnavailable("Artwork storage is not configured")
         val id = call.parameters["id"]?.toIntOrNull()?.takeIf { it > 0 }
@@ -107,12 +99,7 @@ fun Route.artworkRoutes(
             call.respondError("artwork_embed_failed", "Artwork could not be embedded", HttpStatusCode.UnprocessableEntity)
         }
     }
-    put("/library/directories/{id}/artwork") {
-        val actor = call.principal<LocalUserPrincipal>()
-                ?: return@put call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") {
-            return@put call.respondForbidden("Administrator role required")
-        }
+    admin.put("/library/directories/{id}/artwork") { actor ->
         val service = context.catalog.artworkManagement
                 ?: return@put call.respondUnavailable("Artwork storage is not configured")
         val id = call.parameters["id"]?.toIntOrNull()?.takeIf { it > 0 }

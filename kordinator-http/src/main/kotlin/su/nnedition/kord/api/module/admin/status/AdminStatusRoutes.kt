@@ -2,37 +2,25 @@ package su.nnedition.kord.api.module.admin.status
 
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
-import io.ktor.server.auth.principal
 import io.ktor.server.response.respond
-import io.ktor.server.routing.Route
-import io.ktor.server.routing.delete
-import io.ktor.server.routing.get
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.health.SimpleStatusAggregator
 import su.nnedition.kord.health.Status
-import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.ApiContext
+import su.nnedition.kord.api.module.admin.AdminRoutes
 import su.nnedition.kord.api.error.respondError
-import su.nnedition.kord.api.error.respondForbidden
 import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.support.cacheMetric
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.serialization.toJsonValue
 import su.nnedition.kord.api.support.toHealthComponent
-import su.nnedition.kord.api.support.toNowPlayingResponse
 import su.nnedition.kord.api.support.toTransferResponse
 
-fun Route.adminStatusRoutes(
+internal fun AdminRoutes.adminStatusRoutes(
     context: ApiContext,
 ) {
-    get("/admin/health") {
-        call.response.headers.append(HttpHeaders.CacheControl, "no-store")
-        val actor = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") {
-            call.respondForbidden("Administrator role required")
-            return@get
-        }
+    get("/health", noStore = true) {
         val contributors = context.monitoring.healthContributors
             ?: return@get call.respondUnavailable("Health contributors are not configured")
         val aggregator = context.monitoring.healthStatusAggregator ?: SimpleStatusAggregator()
@@ -41,22 +29,12 @@ fun Route.adminStatusRoutes(
         }
         call.respondJson(AdminHealthResponse(aggregator.getAggregateStatus(components.map { Status(it.status) }.toSet()).code, components))
     }
-    get("/admin/path-watchers") {
-        val actor = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") {
-            call.respondForbidden("Administrator role required")
-            return@get
-        }
+    get("/path-watchers") {
         val watchers = context.admin.pathWatcher
             ?: return@get call.respondUnavailable("Path watcher service is not configured")
         call.respondJson(watchers.watchers.toSortedMap().map { (name, path) -> PathWatcherResponse(name, path) })
     }
-    get("/admin/scheduled-tasks") {
-        val actor = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") {
-            call.respondForbidden("Administrator role required")
-            return@get
-        }
+    get("/scheduled-tasks") {
         val tasks = context.admin.scheduler
             ?: return@get call.respondUnavailable("Task scheduler is not configured")
         call.respondJson(tasks.taskInfos.sortedBy { it.name }.map { task ->
@@ -67,12 +45,7 @@ fun Route.adminStatusRoutes(
                 )
         })
     }
-    get("/admin/cache-statistics") {
-        val actor = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") {
-            call.respondForbidden("Administrator role required")
-            return@get
-        }
+    get("/cache-statistics") {
         val caches = context.monitoring.cache
             ?: return@get call.respondUnavailable("Cache manager is not configured")
         val meters = context.monitoring.metrics
@@ -88,12 +61,7 @@ fun Route.adminStatusRoutes(
                 )
         })
     }
-    delete("/admin/cache-statistics/{name}") {
-        val actor = call.principal<LocalUserPrincipal>() ?: return@delete call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") {
-            call.respondForbidden("Administrator role required")
-            return@delete
-        }
+    delete("/cache-statistics/{name}") {
         val caches = context.monitoring.cache
             ?: return@delete call.respondUnavailable("Cache manager is not configured")
         val name = call.parameters["name"]
@@ -104,12 +72,7 @@ fun Route.adminStatusRoutes(
         call.response.headers.append(HttpHeaders.CacheControl, "no-store")
         call.respond(HttpStatusCode.NoContent)
     }
-    get("/admin/transfer-statistics") {
-        val actor = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") {
-            call.respondForbidden("Administrator role required")
-            return@get
-        }
+    get("/transfer-statistics") {
         val status = context.monitoring.status
             ?: return@get call.respondUnavailable("Transfer status service is not configured")
         call.response.headers.append(HttpHeaders.CacheControl, "no-store")
@@ -123,12 +86,7 @@ fun Route.adminStatusRoutes(
         }
         call.respondJson(transfers)
     }
-    get("/admin/user-transfer-statistics") {
-        val actor = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") {
-            call.respondForbidden("Administrator role required")
-            return@get
-        }
+    get("/user-transfer-statistics") {
         val statistics = context.accounts.auth?.transferStatistics
             ?: return@get call.respondUnavailable("User statistics service is not configured")
         call.response.headers.append(HttpHeaders.CacheControl, "no-store")
@@ -139,43 +97,19 @@ fun Route.adminStatusRoutes(
         }
         call.respondJson(users)
     }
-    get("/now-playing") {
-        call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        val status = context.monitoring.status
-            ?: return@get call.respondUnavailable("Playback status service is not configured")
-        val playing = withContext(Dispatchers.IO) {
-            (status.getActivePlays() + status.getInactivePlays()).mapNotNull { it.toNowPlayingResponse() }
-        }
-        call.respondJson(playing)
-    }
-    get("/admin/server-info") {
-        val actor = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") {
-            call.respondForbidden("Administrator role required")
-            return@get
-        }
+    get("/server-info") {
         val info = context.monitoring.serverInfo
             ?: return@get call.respondUnavailable("Server information service is not configured")
         call.response.headers.append(HttpHeaders.CacheControl, "no-store")
         call.respondJson(withContext(Dispatchers.IO) { info.snapshot("Kordinator").toJsonValue() })
     }
-    get("/admin/server-log") {
-        val actor = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") {
-            call.respondForbidden("Administrator role required")
-            return@get
-        }
+    get("/server-log") {
         val info = context.monitoring.serverInfo
             ?: return@get call.respondUnavailable("Server information service is not configured")
         call.response.headers.append(HttpHeaders.CacheControl, "no-store")
         call.respondJson(withContext(Dispatchers.IO) { info.log().toJsonValue() })
     }
-    get("/admin/getting-started") {
-        val actor = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") {
-            call.respondForbidden("Administrator role required")
-            return@get
-        }
+    get("/getting-started") {
         val settings = context.admin.settings
             ?: return@get call.respondUnavailable("Settings service is not configured")
         call.response.headers.append(HttpHeaders.CacheControl, "no-store")
@@ -184,12 +118,7 @@ fun Route.adminStatusRoutes(
                 "enabled" to settings.isGettingStartedEnabled(),
         ))
     }
-    delete("/admin/getting-started") {
-        val actor = call.principal<LocalUserPrincipal>() ?: return@delete call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") {
-            call.respondForbidden("Administrator role required")
-            return@delete
-        }
+    delete("/getting-started") {
         val settings = context.admin.settings
             ?: return@delete call.respondUnavailable("Settings service is not configured")
         withContext(Dispatchers.IO) {

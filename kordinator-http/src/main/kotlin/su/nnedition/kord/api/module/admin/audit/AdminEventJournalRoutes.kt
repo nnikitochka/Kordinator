@@ -1,18 +1,11 @@
 package su.nnedition.kord.api.module.admin.audit
 
-import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
-import io.ktor.server.auth.principal
-import io.ktor.server.response.respond
-import io.ktor.server.routing.Route
-import io.ktor.server.routing.get
-import io.ktor.server.routing.put
-import io.ktor.server.routing.post
 import io.ktor.server.request.receive
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.api.ApiContext
-import su.nnedition.kord.api.error.respondForbidden
+import su.nnedition.kord.api.module.admin.AdminRoutes
 import su.nnedition.kord.api.error.respondInvalidRequest
 import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.support.respondJson
@@ -21,21 +14,14 @@ import su.nnedition.kord.audit.AuditEventFilter
 import su.nnedition.kord.audit.AuditResult
 import su.nnedition.kord.audit.InitiatorType
 import su.nnedition.kord.audit.AuditCursor
-import su.nnedition.kord.security.LocalUserPrincipal
 import java.time.Instant
 
-fun Route.adminEventJournalRoutes(context: ApiContext) {
-    get("/admin/event-journal/settings") {
-        call.response.headers.append(HttpHeaders.CacheControl, "no-store")
-        val actor = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") return@get call.respondForbidden("Administrator role required")
+internal fun AdminRoutes.adminEventJournalRoutes(context: ApiContext) {
+    get("/event-journal/settings", noStore = true) {
         val archive = context.audit.archives ?: return@get call.respondUnavailable("Event journal archive is not configured")
         call.respondJson(withContext(Dispatchers.IO) { archive.settings().toResponse() })
     }
-    put("/admin/event-journal/settings") {
-        call.response.headers.append(HttpHeaders.CacheControl, "no-store")
-        val actor = call.principal<LocalUserPrincipal>() ?: return@put call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") return@put call.respondForbidden("Administrator role required")
+    put("/event-journal/settings", noStore = true) { actor ->
         val archive = context.audit.archives ?: return@put call.respondUnavailable("Event journal archive is not configured")
         val request = runCatching { call.receive<EventJournalArchiveSettingsRequest>() }.getOrNull()
             ?: return@put call.respondInvalidRequest("Invalid archive settings")
@@ -43,21 +29,12 @@ fun Route.adminEventJournalRoutes(context: ApiContext) {
             ?: return@put call.respondInvalidRequest("Archive settings are invalid or the path is unavailable")
         call.respondJson(updated.toResponse())
     }
-    post("/admin/event-journal/archive") {
-        call.response.headers.append(HttpHeaders.CacheControl, "no-store")
-        val actor = call.principal<LocalUserPrincipal>() ?: return@post call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") return@post call.respondForbidden("Administrator role required")
+    post("/event-journal/archive", noStore = true) { actor ->
         val archive = context.audit.archives ?: return@post call.respondUnavailable("Event journal archive is not configured")
         archive.trigger(actor.id.toString(), actor.username)
         call.respondJson(archive.settings().toResponse(), HttpStatusCode.Accepted)
     }
-    get("/admin/event-journal") {
-        call.response.headers.append(HttpHeaders.CacheControl, "no-store")
-        val actor = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        if (actor.role != "ADMIN") {
-            call.respondForbidden("Administrator role required")
-            return@get
-        }
+    get("/event-journal", noStore = true) {
         val store = context.audit.store
             ?: return@get call.respondUnavailable("Event journal is not configured")
         val cursorValue = call.request.queryParameters["cursor"]
