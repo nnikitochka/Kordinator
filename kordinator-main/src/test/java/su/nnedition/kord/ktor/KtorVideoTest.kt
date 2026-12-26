@@ -34,7 +34,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.jupiter.api.io.TempDir
+import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.api.services.AccountServices
+import su.nnedition.kord.api.services.LibraryServices
+import su.nnedition.kord.api.services.PlaybackServices
 
 class KtorVideoTest {
     @TempDir
@@ -67,12 +71,12 @@ class KtorVideoTest {
             val bookmarks = Mockito.mock(VideoBookmarkService::class.java)
             testApplication {
                 application {
-                    configureApiRouting(
-                        authService = auth,
-                        mediaFileService = mediaFiles,
-                        videoPlaybackService = playback,
-                        videoBookmarkService = bookmarks,
+                    val api = ApiContext(
+                        accounts = AccountServices(auth = auth),
+                        library = LibraryServices(files = mediaFiles),
+                        playback = PlaybackServices(videoBookmarks = bookmarks, video = playback),
                     )
+                    configureApiRouting(api)
                 }
                 assertVideoBodyErrors(client, adminToken)
             }
@@ -133,15 +137,19 @@ class KtorVideoTest {
                 try {
                 testApplication {
                     application {
-                        configureApiRouting(
-                            authService = auth,
-                            mediaFolderService = runtime.mediaFolderService,
-                            libraryCatalog = LibraryCatalogService(mediaFileDao, runtime.mediaFolderService),
-                            mediaFileService = mediaFileService,
-                            videoPlaybackService = playbackService,
-                            videoBookmarkService = videoBookmarkService,
-                            avatarService = avatarService,
+                        val api = ApiContext(
+                            accounts = AccountServices(auth = auth, avatars = avatarService),
+                            library = LibraryServices(
+                                folders = runtime.mediaFolderService,
+                                files = mediaFileService,
+                                catalog = LibraryCatalogService(mediaFileDao, runtime.mediaFolderService),
+                            ),
+                            playback = PlaybackServices(
+                                videoBookmarks = videoBookmarkService,
+                                video = playbackService,
+                            ),
                         )
+                        configureApiRouting(api)
                     }
 
                     val hidden = client.get("/api/v1/videos") { bearerAuth(listenerToken) }

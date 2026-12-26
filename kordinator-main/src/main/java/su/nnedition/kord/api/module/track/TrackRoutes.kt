@@ -16,7 +16,7 @@ fun Route.trackRoutes(
     context: ApiContext
 ) {
     get("/tracks") {
-        if (context.mediaCatalogService == null) {
+        if (context.catalog.media == null) {
             call.respondJson(ApiError("unavailable", "Track catalog is not configured"), HttpStatusCode.ServiceUnavailable)
             return@get
         }
@@ -36,14 +36,14 @@ fun Route.trackRoutes(
             return@get
         }
         val (requestedTracks, total) = withContext(scanDispatcher) {
-            context.mediaCatalogService.tracks(libraryId, query, limit, offset, accessibleLibraries, genre) to
-                    context.mediaCatalogService.countTracks(libraryId, query, accessibleLibraries, genre)
+            context.catalog.media.tracks(libraryId, query, limit, offset, accessibleLibraries, genre) to
+                    context.catalog.media.countTracks(libraryId, query, accessibleLibraries, genre)
         }
         val tracks = requestedTracks.map { it.toResponse() }
         call.respondJson(TrackPage(tracks, tracks.size, total, limit.coerceIn(1, 200), offset.coerceAtLeast(0)))
     }
     get("/tracks/{id}") {
-        if (context.mediaCatalogService == null) {
+        if (context.catalog.media == null) {
             call.respondJson(ApiError("unavailable", "Track catalog is not configured"), HttpStatusCode.ServiceUnavailable)
             return@get
         }
@@ -53,7 +53,7 @@ fun Route.trackRoutes(
             return@get
         }
         val track = withContext(scanDispatcher) {
-            context.mediaCatalogService.track(trackId, call.catalogLibraryScope())
+            context.catalog.media.track(trackId, call.catalogLibraryScope())
         }
         if (track == null) {
             call.respond(HttpStatusCode.NotFound)

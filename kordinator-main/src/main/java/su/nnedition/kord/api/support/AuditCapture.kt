@@ -21,7 +21,7 @@ suspend fun ApiContext.recordAdminChange(
     result: AuditResult = AuditResult.SUCCESS,
     operationId: String? = null,
 ) {
-    auditEventRecorder?.let { recorder -> withContext(Dispatchers.IO) { recorder.record(adminAuditEvent(actor, category, action, targetType, targetId, targetName, summary, details, result, operationId)) } }
+    audit.recorder?.let { recorder -> withContext(Dispatchers.IO) { recorder.record(adminAuditEvent(actor, category, action, targetType, targetId, targetName, summary, details, result, operationId)) } }
 }
 
 fun ApiContext.adminAuditEvent(
@@ -52,7 +52,7 @@ fun ApiContext.adminAuditEvent(
 
 /** Record a user initiated action where authentication deliberately has no account identity (setup/recovery). */
 suspend fun ApiContext.recordAnonymousUserAction(action: String, targetId: String?, targetName: String?) {
-    auditEventRecorder?.let { recorder -> withContext(Dispatchers.IO) {
+    audit.recorder?.let { recorder -> withContext(Dispatchers.IO) {
         recorder.record(
             AuditEvent(
                 category = "user",

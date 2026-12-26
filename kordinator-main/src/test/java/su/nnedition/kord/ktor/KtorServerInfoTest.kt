@@ -15,7 +15,11 @@ import su.nnedition.kord.service.ServerInfoService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.VersionService
 import org.mockito.Mockito
+import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.api.services.AccountServices
+import su.nnedition.kord.api.services.AdminServices
+import su.nnedition.kord.api.services.MonitoringServices
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -46,7 +50,12 @@ class KtorServerInfoTest {
 
             testApplication {
                 application {
-                    configureApiRouting(authService = auth, serverInfoService = serverInfo, settingsService = settings)
+                    val api = ApiContext(
+                        accounts = AccountServices(auth = auth),
+                        admin = AdminServices(settings = settings),
+                        monitoring = MonitoringServices(serverInfo = serverInfo),
+                    )
+                    configureApiRouting(api)
                 }
 
                 assertEquals(HttpStatusCode.Forbidden, client.get("/api/v1/admin/server-info") { bearerAuth(listenerToken) }.status)

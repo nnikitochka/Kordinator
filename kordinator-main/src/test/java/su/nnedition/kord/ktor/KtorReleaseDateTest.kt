@@ -21,7 +21,11 @@ import su.nnedition.kord.dao.playlist.UserPlaylistDao
 import su.nnedition.kord.dao.user.FavoriteDao
 import su.nnedition.kord.dao.library.LibraryScanDao
 import su.nnedition.kord.dao.catalog.CatalogQueries
+import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.api.services.AccountServices
+import su.nnedition.kord.api.services.CatalogServices
+import su.nnedition.kord.api.services.LibraryServices
 import su.nnedition.kord.api.module.album.AlbumPage
 import su.nnedition.kord.api.support.kordinatorCatalogId
 import su.nnedition.kord.domain.MediaFile
@@ -94,7 +98,13 @@ class KtorReleaseDateTest {
             auth.createInitialAdmin("admin", "a strong password for tests")
             val token = auth.login("admin", "a strong password for tests")!!.token
             testApplication {
-                application { configureApiRouting(authService = auth, mediaCatalogService = catalog) }
+                application {
+                    val api = ApiContext(
+                        accounts = AccountServices(auth = auth),
+                        catalog = CatalogServices(media = catalog),
+                    )
+                    configureApiRouting(api)
+                }
                 val mapper = jacksonObjectMapper()
                 val response = client.get("/api/v1/tracks/${first.id}") { bearerAuth(token) }
                 assertEquals(200, response.status.value, response.bodyAsText())
@@ -145,7 +155,13 @@ class KtorReleaseDateTest {
             auth.createInitialAdmin("admin", "a strong password for tests")
             val token = auth.login("admin", "a strong password for tests")!!.token
             testApplication {
-                application { configureApiRouting(authService = auth, mediaCatalogService = catalog) }
+                application {
+                    val api = ApiContext(
+                        accounts = AccountServices(auth = auth),
+                        catalog = CatalogServices(media = catalog),
+                    )
+                    configureApiRouting(api)
+                }
                 suspend fun page(days: Int, limit: Int, offset: Int): AlbumPage {
                     val response = client.get(
                         "/api/v1/albums?releasedWithinDays=$days&limit=$limit&offset=$offset&libraryId=$libraryId",
@@ -235,8 +251,15 @@ class KtorReleaseDateTest {
             )
             testApplication {
                 application {
-                    configureApiRouting(authService = auth, mediaFileService = services.mediaFileService,
-                        mediaFolderService = runtime.mediaFolderService, tagEditService = tags)
+                    val api = ApiContext(
+                        accounts = AccountServices(auth = auth),
+                        library = LibraryServices(
+                            folders = runtime.mediaFolderService,
+                            files = services.mediaFileService,
+                            tags = tags,
+                        ),
+                    )
+                    configureApiRouting(api)
                 }
                 for ((body, expected) in listOf(
                     """{"title":"A new title"}""" to "2026.02.27",

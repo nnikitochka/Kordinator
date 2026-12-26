@@ -10,7 +10,10 @@ import io.ktor.http.contentType
 import io.ktor.client.statement.bodyAsText
 import io.ktor.server.testing.testApplication
 import su.nnedition.kord.dao.auth.LocalAuthDao
+import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.api.services.AccountServices
+import su.nnedition.kord.api.services.AuditServices
 import su.nnedition.kord.audit.AuditEvent
 import su.nnedition.kord.dao.audit.TransactionalAuditRecorder
 import su.nnedition.kord.audit.AuditResult
@@ -82,7 +85,13 @@ class KtorEventJournalTest {
                 result = AuditResult.SUCCESS, details = mapOf("index" to index.toString()), occurredAt = base.plusSeconds(index.toLong()),
             )) }
             testApplication {
-                application { configureApiRouting(authService = auth, auditEventRecorder = store) }
+                application {
+                    val api = ApiContext(
+                        accounts = AccountServices(auth = auth),
+                        audit = AuditServices(recorder = store),
+                    )
+                    configureApiRouting(api)
+                }
                 assertEquals(HttpStatusCode.Forbidden, client.get("/api/v1/admin/event-journal") { bearerAuth(userToken) }.status)
                 val first = client.get("/api/v1/admin/event-journal?limit=2") { bearerAuth(adminToken) }
                 assertEquals(HttpStatusCode.OK, first.status)

@@ -14,7 +14,11 @@ import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
 import org.mockito.Mockito
 import su.nnedition.kord.dao.auth.LocalAuthDao
+import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.api.services.AccountServices
+import su.nnedition.kord.api.services.CatalogServices
+import su.nnedition.kord.api.services.UserMediaServices
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
@@ -40,11 +44,14 @@ class KtorShareBodyTest {
             val adminToken = auth.login("admin", "a strong password for tests")!!.token
             testApplication {
                 application {
-                    configureApiRouting(
-                        authService = auth,
-                        shareService = Mockito.mock(CatalogShareService::class.java),
-                        mediaCatalogService = Mockito.mock(KtorCoreMediaCatalogService::class.java),
+                    val api = ApiContext(
+                        accounts = AccountServices(auth = auth),
+                        catalog = CatalogServices(
+                            media = Mockito.mock(KtorCoreMediaCatalogService::class.java),
+                        ),
+                        collection = UserMediaServices(shares = Mockito.mock(CatalogShareService::class.java)),
                     )
+                    configureApiRouting(api)
                 }
                 assertShareBodyErrors(client, adminToken)
             }

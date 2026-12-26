@@ -26,8 +26,8 @@ fun Route.userPlaybackRoutes(
     context: ApiContext,
 ) {
     get("/me/play-queue") {
-        val service = context.playQueueService
-        val catalog = context.mediaCatalogService
+        val service = context.playback.queue
+        val catalog = context.catalog.media
         if (service == null || catalog == null) {
             call.respondJson(ApiError("unavailable", "Playback queue storage is not configured"), HttpStatusCode.ServiceUnavailable)
             return@get
@@ -38,8 +38,8 @@ fun Route.userPlaybackRoutes(
         call.respondJson(queue.toResponse(catalog, user.catalogLibraryScope()))
     }
     put("/me/play-queue") {
-        val service = context.playQueueService
-        val catalog = context.mediaCatalogService
+        val service = context.playback.queue
+        val catalog = context.catalog.media
         if (service == null || catalog == null) {
             call.respondJson(ApiError("unavailable", "Playback queue storage is not configured"), HttpStatusCode.ServiceUnavailable)
             return@put
@@ -64,7 +64,7 @@ fun Route.userPlaybackRoutes(
         call.respondJson(queue.toResponse(catalog, user.catalogLibraryScope()))
     }
     delete("/me/play-queue") {
-        val service = context.playQueueService
+        val service = context.playback.queue
         if (service == null) {
             call.respondJson(ApiError("unavailable", "Playback queue storage is not configured"), HttpStatusCode.ServiceUnavailable)
             return@delete
@@ -75,11 +75,11 @@ fun Route.userPlaybackRoutes(
         call.respond(HttpStatusCode.NoContent)
     }
 
-    bookmarkRoutes(context.bookmarkService, scanDispatcher, authDispatcher)
+    bookmarkRoutes(context.playback.bookmarks, scanDispatcher, authDispatcher)
 
     get("/tracks/{id}/note") {
-        val service = context.trackNoteService
-        val catalog = context.mediaCatalogService
+        val service = context.collection.notes
+        val catalog = context.catalog.media
         if (service == null || catalog == null) {
             call.respondJson(ApiError("unavailable", "Track note storage is not configured"), HttpStatusCode.ServiceUnavailable)
             return@get
@@ -99,7 +99,7 @@ fun Route.userPlaybackRoutes(
         call.respondJson(TrackNoteResponse(trackId, note?.note, note?.createdAt?.toString(), note?.updatedAt?.toString()))
     }
     put("/tracks/{id}/note") {
-        val service = context.trackNoteService
+        val service = context.collection.notes
         if (service == null) {
             call.respondJson(ApiError("unavailable", "Track note storage is not configured"), HttpStatusCode.ServiceUnavailable)
             return@put
@@ -123,7 +123,7 @@ fun Route.userPlaybackRoutes(
         if (saved) call.respond(HttpStatusCode.NoContent) else call.respond(HttpStatusCode.NotFound)
     }
     delete("/tracks/{id}/note") {
-        val service = context.trackNoteService
+        val service = context.collection.notes
         if (service == null) {
             call.respondJson(ApiError("unavailable", "Track note storage is not configured"), HttpStatusCode.ServiceUnavailable)
             return@delete
@@ -140,7 +140,7 @@ fun Route.userPlaybackRoutes(
         }
         if (deleted) call.respond(HttpStatusCode.NoContent) else call.respond(HttpStatusCode.NotFound)
     }
-    ratingRoutes(context.ratingService, context.mediaCatalogService, scanDispatcher, authDispatcher)
-    listeningRoutes(context.listeningService, scanDispatcher)
-    scrobbleRoutes(context.scrobbleService, context.mediaCatalogService, scanDispatcher)
+    ratingRoutes(context.collection.ratings, context.catalog.media, scanDispatcher, authDispatcher)
+    listeningRoutes(context.playback.listening, scanDispatcher)
+    scrobbleRoutes(context.playback.scrobbling, context.catalog.media, scanDispatcher)
 }

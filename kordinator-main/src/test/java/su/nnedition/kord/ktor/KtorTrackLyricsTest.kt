@@ -13,7 +13,11 @@ import org.junit.jupiter.api.io.TempDir
 import su.nnedition.kord.dao.auth.LocalAuthDao
 import su.nnedition.kord.dao.library.LibraryScanDao
 import su.nnedition.kord.dao.catalog.CatalogQueries
+import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.api.services.AccountServices
+import su.nnedition.kord.api.services.CatalogServices
+import su.nnedition.kord.api.services.LibraryServices
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.service.ConfigurationPropertiesService
@@ -103,12 +107,12 @@ class KtorTrackLyricsTest {
 
             testApplication {
                 application {
-                    configureApiRouting(
-                        authService = auth,
-                        mediaFolderService = runtime.mediaFolderService,
-                        mediaCatalogService = catalog,
-                        trackLyricsService = trackLyrics,
+                    val api = ApiContext(
+                        accounts = AccountServices(auth = auth),
+                        library = LibraryServices(folders = runtime.mediaFolderService),
+                        catalog = CatalogServices(media = catalog, lyrics = trackLyrics),
                     )
+                    configureApiRouting(api)
                 }
 
                 val lyricsResponse = client.get("/api/v1/tracks/${ids.getValue("one.mp3")}/lyrics") {
@@ -184,12 +188,12 @@ class KtorTrackLyricsTest {
 
             testApplication {
                 application {
-                    configureApiRouting(
-                        authService = auth,
-                        mediaFolderService = runtime.mediaFolderService,
-                        mediaCatalogService = catalog,
-                        trackLyricsService = trackLyrics,
+                    val api = ApiContext(
+                        accounts = AccountServices(auth = auth),
+                        library = LibraryServices(folders = runtime.mediaFolderService),
+                        catalog = CatalogServices(media = catalog, lyrics = trackLyrics),
                     )
+                    configureApiRouting(api)
                 }
                 val refreshed = client.get("/api/v1/tracks/${ids.getValue("one.mp3")}/lyrics") { bearerAuth(token) }
                 assertEquals(200, refreshed.status.value, refreshed.bodyAsText())

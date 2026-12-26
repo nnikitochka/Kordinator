@@ -16,7 +16,10 @@ import org.junit.jupiter.api.io.TempDir
 import org.mockito.Mockito
 import su.nnedition.kord.dao.auth.LocalAuthDao
 import su.nnedition.kord.dao.library.LibraryScanDao
+import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.api.services.AccountServices
+import su.nnedition.kord.api.services.LibraryServices
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
@@ -77,11 +80,11 @@ class KtorLibraryScanRegressionTest {
                 assertTrue(started.await(5, TimeUnit.SECONDS))
                 testApplication {
                     application {
-                        configureApiRouting(
-                            authService = auth,
-                            mediaFolderService = fixture.mediaFolderService,
-                            libraryScanService = scans,
+                        val api = ApiContext(
+                            accounts = AccountServices(auth = auth),
+                            library = LibraryServices(folders = fixture.mediaFolderService, scans = scans),
                         )
+                        configureApiRouting(api)
                     }
                     val rejected = client.put("/api/v1/admin/libraries/$id") {
                         bearerAuth(token)

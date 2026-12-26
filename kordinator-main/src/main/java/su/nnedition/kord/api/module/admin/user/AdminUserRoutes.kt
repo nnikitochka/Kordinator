@@ -19,7 +19,7 @@ import su.nnedition.kord.api.support.recordAdminChange
 fun Route.adminUserRoutes(
     context: ApiContext,
 ) {
-    val authService = requireNotNull(context.authService)
+    val authService = requireNotNull(context.accounts.auth)
     get("/admin/users") {
         val actor = call.principal<LocalUserPrincipal>()
             ?: return@get call.respond(HttpStatusCode.Unauthorized)

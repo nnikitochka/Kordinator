@@ -23,7 +23,9 @@ import su.nnedition.kord.security.PasswordRecoveryService
 import su.nnedition.kord.runtime.KordinatorDatabase
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.api.services.AccountServices
 import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.test.assertEquals
@@ -50,7 +52,12 @@ class KtorPasswordRecoveryTest {
             val recovery = PasswordRecoveryService(auth, PasswordRecoveryEmailSender { _, _, _ -> })
 
             testApplication {
-                application { configureApiRouting(authService = auth, passwordRecoveryService = recovery) }
+                application {
+                    val api = ApiContext(
+                        accounts = AccountServices(auth = auth, passwordRecovery = recovery),
+                    )
+                    configureApiRouting(api)
+                }
 
                 val endpoints = listOf(
                     Triple("/api/v1/auth/setup", """{"username":"admin","password":"a strong password"}""", """{"username":123,"password":"a strong password"}"""),
@@ -102,7 +109,12 @@ class KtorPasswordRecoveryTest {
             val mapper = jacksonObjectMapper()
 
             testApplication {
-                application { configureApiRouting(authService = auth, passwordRecoveryService = recovery) }
+                application {
+                    val api = ApiContext(
+                        accounts = AccountServices(auth = auth, passwordRecovery = recovery),
+                    )
+                    configureApiRouting(api)
+                }
 
                 val setEmail = client.put("/api/v1/admin/users/$userId/email") {
                     bearerAuth(adminToken)

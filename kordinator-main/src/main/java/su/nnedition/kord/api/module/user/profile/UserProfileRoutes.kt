@@ -39,7 +39,7 @@ import su.nnedition.kord.service.settings.LocalUserSettingsAccountMissingExcepti
 fun Route.userProfileRoutes(
     context: ApiContext,
 ) {
-    val authService = requireNotNull(context.authService)
+    val authService = requireNotNull(context.accounts.auth)
     get("/me") {
         val user = call.principal<LocalUserPrincipal>()
             ?: return@get call.respond(HttpStatusCode.Unauthorized)
@@ -47,10 +47,10 @@ fun Route.userProfileRoutes(
     }
     get("/me/settings") {
         val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        val service = context.settingsService
+        val service = context.admin.settings
             ?: return@get call.respondJson(ApiError("unavailable", "User settings are not configured"), HttpStatusCode.ServiceUnavailable)
         val response = withContext(Dispatchers.IO) {
-            val settings = context.scrobbleService?.settings?.get(user.id)
+            val settings = context.playback.scrobbling?.settings?.get(user.id)
             service.getUserSettings(user.id, user.username).toUserSettingsResponse().copy(
                 lastFmEnabled = settings?.lastFmEnabled ?: false,
                 listenBrainzEnabled = settings?.listenBrainzEnabled ?: false,
@@ -61,7 +61,7 @@ fun Route.userProfileRoutes(
     }
     patch("/me/settings") {
         val user = call.principal<LocalUserPrincipal>() ?: return@patch call.respond(HttpStatusCode.Unauthorized)
-        val service = context.settingsService
+        val service = context.admin.settings
             ?: return@patch call.respondJson(ApiError("unavailable", "User settings are not configured"), HttpStatusCode.ServiceUnavailable)
         val request = call.receiveJsonRequest<UpdateUserSettingsRequest>("Expected a JSON object with user setting fields") ?: return@patch
         try {
@@ -98,7 +98,7 @@ fun Route.userProfileRoutes(
             request.listenBrainzUrl?.let { require(it.isBlank() || it == it.trim()) { "ListenBrainz URL cannot have surrounding whitespace" } }
             val scrobblingUpdate = request.lastFmEnabled != null || request.listenBrainzEnabled != null || request.listenBrainzUrl != null
             val otherSettingsUpdate = request.copy(lastFmEnabled = null, listenBrainzEnabled = null, listenBrainzUrl = null).hasChanges()
-            val scrobbling = context.scrobbleService?.settings
+            val scrobbling = context.playback.scrobbling?.settings
             if (scrobblingUpdate && scrobbling == null) {
                 return@patch call.respondJson(ApiError("unavailable", "Scrobbling settings are not configured"), HttpStatusCode.ServiceUnavailable)
             }
@@ -153,7 +153,7 @@ fun Route.userProfileRoutes(
 
     get("/me/avatar") {
         val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        val service = context.avatarService ?: return@get call.respondJson(
+        val service = context.accounts.avatars ?: return@get call.respondJson(
             ApiError(
                 "unavailable",
                 "Avatar storage is not configured"
@@ -165,7 +165,7 @@ fun Route.userProfileRoutes(
     }
     put("/me/avatar") {
         val user = call.principal<LocalUserPrincipal>() ?: return@put call.respond(HttpStatusCode.Unauthorized)
-        val service = context.avatarService ?: return@put call.respondJson(
+        val service = context.accounts.avatars ?: return@put call.respondJson(
             ApiError(
                 "unavailable",
                 "Avatar storage is not configured"
@@ -225,7 +225,7 @@ fun Route.userProfileRoutes(
     }
     delete("/me/avatar") {
         val user = call.principal<LocalUserPrincipal>() ?: return@delete call.respond(HttpStatusCode.Unauthorized)
-        val service = context.avatarService ?: return@delete call.respondJson(
+        val service = context.accounts.avatars ?: return@delete call.respondJson(
             ApiError(
                 "unavailable",
                 "Avatar storage is not configured"

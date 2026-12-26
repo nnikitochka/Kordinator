@@ -28,8 +28,8 @@ private fun selectFiles(files: List<ArchiveFile>, rawIndices: List<String>?): Li
 
 fun Route.archiveDownloadRoutes(context: ApiContext) {
     suspend fun filesForTracks(tracks: List<CatalogTrack>): List<ArchiveFile>? {
-        val scan = context.libraryScanService ?: return null
-        val folders = context.mediaFolderService ?: return null
+        val scan = context.library.scans ?: return null
+        val folders = context.library.folders ?: return null
         if (tracks.size > MAX_ARCHIVE_FILES) return null
         return withContext(scanDispatcher) {
             tracks.mapIndexed { index, track ->
@@ -43,9 +43,9 @@ fun Route.archiveDownloadRoutes(context: ApiContext) {
 
     get("/videos/{id}/download") {
         val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        val mediaFiles = context.mediaFileService ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
-        val mediaFolders = context.mediaFolderService ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
-        val scan = context.libraryScanService ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
+        val mediaFiles = context.library.files ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
+        val mediaFolders = context.library.folders ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
+        val scan = context.library.scans ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
         val id = call.parameters["id"]?.toIntOrNull()?.takeIf { it >= 0 } ?: return@get call.respond(HttpStatusCode.BadRequest)
         val file = withContext(scanDispatcher) {
             val video = mediaFiles.getMediaFile(id) ?: return@withContext null
@@ -55,13 +55,13 @@ fun Route.archiveDownloadRoutes(context: ApiContext) {
                 mediaFolders.getMusicFolderById(folderId) == null) return@withContext null
             scan.streamFile(folderId.toLong(), video.path ?: return@withContext null)
         } ?: return@get call.respond(HttpStatusCode.NotFound)
-        call.respondDownloadFile(file, user.id, user.username, context.authService?.transferStatistics, context.statusService, context.settingsService?.getDownloadBitrateLimiter())
+        call.respondDownloadFile(file, user.id, user.username, context.accounts.auth?.transferStatistics, context.monitoring.status, context.admin.settings?.getDownloadBitrateLimiter())
     }
 
     get("/albums/{id}/download") {
         val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        val catalog = context.mediaCatalogService ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
-        if (context.libraryScanService == null) return@get call.respond(HttpStatusCode.ServiceUnavailable)
+        val catalog = context.catalog.media ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
+        if (context.library.scans == null) return@get call.respond(HttpStatusCode.ServiceUnavailable)
         val selector = call.parameters["id"]?.decodeKordinatorCatalogId() ?: return@get call.respond(HttpStatusCode.BadRequest)
         val tracks = withContext(scanDispatcher) { catalog.tracksForAlbum(selector.first, selector.second, user.catalogLibraryScope()) }
         if (tracks.isEmpty()) return@get call.respond(HttpStatusCode.NotFound)
@@ -69,7 +69,7 @@ fun Route.archiveDownloadRoutes(context: ApiContext) {
         val indices = call.request.queryParameters.getAll("index")
         val selected = selectFiles(files, indices) ?: return@get call.respond(HttpStatusCode.BadRequest)
         val artwork = if (indices == null) withContext(scanDispatcher) {
-            context.libraryScanService.artwork(tracks.first().libraryId, tracks.first().relativePath)
+            context.library.scans.artwork(tracks.first().libraryId, tracks.first().relativePath)
         } else null
         val extension = when (artwork?.contentType) {
             "image/png" -> "png"
@@ -78,13 +78,13 @@ fun Route.archiveDownloadRoutes(context: ApiContext) {
             else -> "jpg"
         }
         val entries = if (artwork == null) selected else selected + ArchiveFile(null, "cover.$extension", artwork.bytes)
-        call.respondArchive(selector.second, entries, user.id, user.username, context.authService?.transferStatistics, context.statusService, context.settingsService?.getDownloadBitrateLimiter())
+        call.respondArchive(selector.second, entries, user.id, user.username, context.accounts.auth?.transferStatistics, context.monitoring.status, context.admin.settings?.getDownloadBitrateLimiter())
     }
 
     get("/playlists/{id}/download") {
         val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        val playlists = context.playlistService ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
-        if (context.libraryScanService == null) return@get call.respond(HttpStatusCode.ServiceUnavailable)
+        val playlists = context.collection.playlists ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
+        if (context.library.scans == null) return@get call.respond(HttpStatusCode.ServiceUnavailable)
         val id = call.parameters["id"]?.toLongOrNull()?.takeIf { it >= 0 } ?: return@get call.respond(HttpStatusCode.BadRequest)
         val playlist = withContext(scanDispatcher) { playlists.get(user.id, id, user.catalogLibraryScope()) }
             ?: return@get call.respond(HttpStatusCode.NotFound)
@@ -92,26 +92,26 @@ fun Route.archiveDownloadRoutes(context: ApiContext) {
         if (rawIds.size != playlist.tracks.size) return@get call.respond(HttpStatusCode.NotFound)
         val files = filesForTracks(playlist.tracks) ?: return@get call.respond(HttpStatusCode.NotFound)
         val selected = selectFiles(files, call.request.queryParameters.getAll("index")) ?: return@get call.respond(HttpStatusCode.BadRequest)
-        call.respondArchive(playlist.name, selected, user.id, user.username, context.authService?.transferStatistics, context.statusService, context.settingsService?.getDownloadBitrateLimiter())
+        call.respondArchive(playlist.name, selected, user.id, user.username, context.accounts.auth?.transferStatistics, context.monitoring.status, context.admin.settings?.getDownloadBitrateLimiter())
     }
 
     get("/me/play-queue/download") {
         val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        val queue = context.playQueueService ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
-        val catalog = context.mediaCatalogService ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
-        if (context.libraryScanService == null) return@get call.respond(HttpStatusCode.ServiceUnavailable)
+        val queue = context.playback.queue ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
+        val catalog = context.catalog.media ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
+        if (context.library.scans == null) return@get call.respond(HttpStatusCode.ServiceUnavailable)
         val ids = withContext(scanDispatcher) { queue.get(user.id).trackIds }
         val tracks = withContext(scanDispatcher) { catalog.tracksByCoreIds(ids, user.catalogLibraryScope()) }
         if (tracks.size != ids.size) return@get call.respond(HttpStatusCode.NotFound)
         val files = filesForTracks(tracks) ?: return@get call.respond(HttpStatusCode.NotFound)
         val selected = selectFiles(files, call.request.queryParameters.getAll("index")) ?: return@get call.respond(HttpStatusCode.BadRequest)
-        call.respondArchive("play-queue", selected, user.id, user.username, context.authService?.transferStatistics, context.statusService, context.settingsService?.getDownloadBitrateLimiter())
+        call.respondArchive("play-queue", selected, user.id, user.username, context.accounts.auth?.transferStatistics, context.monitoring.status, context.admin.settings?.getDownloadBitrateLimiter())
     }
 
     get("/library/directories/{id}/download") {
         val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        val mediaFiles = context.mediaFileService ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
-        val mediaFolders = context.mediaFolderService ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
+        val mediaFiles = context.library.files ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
+        val mediaFolders = context.library.folders ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
         val id = call.parameters["id"]?.toIntOrNull()?.takeIf { it > 0 } ?: return@get call.respond(HttpStatusCode.BadRequest)
         val selected = try {
             withContext(scanDispatcher) {
@@ -141,6 +141,6 @@ fun Route.archiveDownloadRoutes(context: ApiContext) {
         } ?: return@get call.respond(HttpStatusCode.NotFound)
         if (selected.second.size > MAX_ARCHIVE_FILES) return@get call.respond(HttpStatusCode.PayloadTooLarge)
         val files = selectFiles(selected.second, call.request.queryParameters.getAll("index")) ?: return@get call.respond(HttpStatusCode.BadRequest)
-        call.respondArchive(selected.first, files, user.id, user.username, context.authService?.transferStatistics, context.statusService, context.settingsService?.getDownloadBitrateLimiter())
+        call.respondArchive(selected.first, files, user.id, user.username, context.accounts.auth?.transferStatistics, context.monitoring.status, context.admin.settings?.getDownloadBitrateLimiter())
     }
 }

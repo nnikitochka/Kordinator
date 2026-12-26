@@ -10,7 +10,7 @@ import su.nnedition.kord.api.scanDispatcher
 fun Route.favoriteRoutes(
     context: ApiContext
 ) {
-    favoriteAlbumRoutes(context.favoriteService, scanDispatcher)
-    favoriteArtistRoutes(context.favoriteService, scanDispatcher)
-    favoriteTrackRoutes(context.favoriteService, scanDispatcher)
+    favoriteAlbumRoutes(context.collection.favorites, scanDispatcher)
+    favoriteArtistRoutes(context.collection.favorites, scanDispatcher)
+    favoriteTrackRoutes(context.collection.favorites, scanDispatcher)
 }

@@ -19,7 +19,7 @@ data class TrackLyricLineResponse(val startMs: Long, val text: String)
 
 fun Route.trackLyricsRoutes(context: ApiContext) {
     get("/tracks/{id}/lyrics") {
-        val service = context.trackLyricsService
+        val service = context.catalog.lyrics
         if (service == null) {
             call.respondJson(ApiError("unavailable", "Track lyrics are not configured"), HttpStatusCode.ServiceUnavailable)
             return@get

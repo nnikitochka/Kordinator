@@ -21,7 +21,11 @@ import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.transcoding.TranscodingService
 import su.nnedition.kord.service.MusicFolderAdministrationService
 import org.mockito.Mockito
+import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.api.services.AccountServices
+import su.nnedition.kord.api.services.AdminServices
+import su.nnedition.kord.api.services.PlaybackServices
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -44,13 +48,18 @@ class KtorGeneralSettingsTest {
             val adminToken = auth.login("admin", "a strong password for tests")!!.token
             testApplication {
                 application {
-                    configureApiRouting(
-                        authService = auth,
-                        generalSettingsService = Mockito.mock(GeneralSettingsAdministrationService::class.java),
-                        transcodingService = Mockito.mock(TranscodingService::class.java),
-                        settingsService = Mockito.mock(SettingsService::class.java),
-                        musicFolderAdministrationService = Mockito.mock(MusicFolderAdministrationService::class.java),
+                    val api = ApiContext(
+                        accounts = AccountServices(auth = auth),
+                        playback = PlaybackServices(
+                            transcoding = Mockito.mock(TranscodingService::class.java),
+                        ),
+                        admin = AdminServices(
+                            settings = Mockito.mock(SettingsService::class.java),
+                            generalSettings = Mockito.mock(GeneralSettingsAdministrationService::class.java),
+                            musicFolders = Mockito.mock(MusicFolderAdministrationService::class.java),
+                        ),
                     )
+                    configureApiRouting(api)
                 }
                 assertAdminSettingsBodyErrors(client, adminToken)
             }
@@ -82,7 +91,13 @@ class KtorGeneralSettingsTest {
             Mockito.`when`(service.availableLocales).thenReturn(arrayOf(Locale.US))
 
             testApplication {
-                application { configureApiRouting(authService = auth, generalSettingsService = service) }
+                application {
+                    val api = ApiContext(
+                        accounts = AccountServices(auth = auth),
+                        admin = AdminServices(generalSettings = service),
+                    )
+                    configureApiRouting(api)
+                }
 
                 assertEquals(HttpStatusCode.Forbidden, client.get("/api/v1/admin/settings/general") { bearerAuth(listenerToken) }.status)
                 val read = client.get("/api/v1/admin/settings/general") { bearerAuth(adminToken) }

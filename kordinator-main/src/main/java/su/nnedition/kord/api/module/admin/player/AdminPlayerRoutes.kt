@@ -29,9 +29,9 @@ fun Route.adminPlayerRoutes(
             call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
             return@get
         }
-        val players = context.playerService
+        val players = context.playback.players
             ?: return@get call.respondJson(ApiError("unavailable", "Player settings are not configured"), HttpStatusCode.ServiceUnavailable)
-        val transcoding = context.transcodingService
+        val transcoding = context.playback.transcoding
             ?: return@get call.respondJson(ApiError("unavailable", "Transcoding settings are not configured"), HttpStatusCode.ServiceUnavailable)
         call.respondJson(AdminPlayersResponse(
                 items = players.getAllPlayers().map { it.toAdminPlayerResponse(transcoding) },
@@ -48,9 +48,9 @@ fun Route.adminPlayerRoutes(
             call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
             return@put
         }
-        val players = context.playerService
+        val players = context.playback.players
             ?: return@put call.respondJson(ApiError("unavailable", "Player settings are not configured"), HttpStatusCode.ServiceUnavailable)
-        val transcoding = context.transcodingService
+        val transcoding = context.playback.transcoding
             ?: return@put call.respondJson(ApiError("unavailable", "Transcoding settings are not configured"), HttpStatusCode.ServiceUnavailable)
         val id = call.parameters["id"]?.toIntOrNull()?.takeIf { it > 0 }
             ?: return@put call.respondJson(ApiError("invalid_request", "Player ID must be a positive number"), HttpStatusCode.BadRequest)
@@ -87,9 +87,9 @@ fun Route.adminPlayerRoutes(
             call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
             return@post
         }
-        val players = context.playerService
+        val players = context.playback.players
             ?: return@post call.respondJson(ApiError("unavailable", "Player settings are not configured"), HttpStatusCode.ServiceUnavailable)
-        val transcoding = context.transcodingService
+        val transcoding = context.playback.transcoding
             ?: return@post call.respondJson(ApiError("unavailable", "Transcoding settings are not configured"), HttpStatusCode.ServiceUnavailable)
         val id = call.parameters["id"]?.toIntOrNull()?.takeIf { it > 0 }
             ?: return@post call.respondJson(ApiError("invalid_request", "Player ID must be a positive number"), HttpStatusCode.BadRequest)
@@ -105,7 +105,7 @@ fun Route.adminPlayerRoutes(
             call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
             return@delete
         }
-        val players = context.playerService
+        val players = context.playback.players
             ?: return@delete call.respondJson(ApiError("unavailable", "Player settings are not configured"), HttpStatusCode.ServiceUnavailable)
         val id = call.parameters["id"]?.toIntOrNull()?.takeIf { it > 0 }
             ?: return@delete call.respondJson(ApiError("invalid_request", "Player ID must be a positive number"), HttpStatusCode.BadRequest)

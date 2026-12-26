@@ -35,7 +35,7 @@ fun Route.libraryScanRoutes(
             call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
             return@post
         }
-        val scanService = context.libraryScanService
+        val scanService = context.library.scans
         if (scanService == null) {
             call.respondJson(ApiError("unavailable", "Library storage is not configured"), HttpStatusCode.ServiceUnavailable)
             return@post
@@ -73,7 +73,7 @@ fun Route.libraryScanRoutes(
             if (result == null) {
                 call.respondJson(ApiError("invalid_request", "A single file field is required"), HttpStatusCode.BadRequest)
             } else {
-                withContext(Dispatchers.IO) { context.authService?.transferStatistics?.record(actor.id, TransferKind.UPLOAD, result.sizeBytes) }
+                withContext(Dispatchers.IO) { context.accounts.auth?.transferStatistics?.record(actor.id, TransferKind.UPLOAD, result.sizeBytes) }
                 context.recordAdminChange(
                     actor,
                     "library",
@@ -109,7 +109,7 @@ fun Route.libraryScanRoutes(
             call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
             return@post
         }
-        if (context.libraryScanService == null || scanScope == null) {
+        if (context.library.scans == null || scanScope == null) {
             call.respondJson(ApiError("unavailable", "Library scanning is not configured"), HttpStatusCode.ServiceUnavailable)
             return@post
         }
@@ -119,7 +119,7 @@ fun Route.libraryScanRoutes(
             return@post
         }
         val scan = try {
-            withContext(scanDispatcher) { context.libraryScanService.enqueue(libraryId) }
+            withContext(scanDispatcher) { context.library.scans.enqueue(libraryId) }
         } catch (failure: IllegalArgumentException) {
             val status = if (failure.message?.contains("does not exist") == true) {
                 HttpStatusCode.NotFound
@@ -145,7 +145,7 @@ fun Route.libraryScanRoutes(
             call.respondJson(ApiError("invalid_request", "Library ID must be a number"), HttpStatusCode.BadRequest)
             return@get
         }
-        val scan = context.libraryScanService?.let { withContext(scanDispatcher) { it.latestScan(libraryId) } }
+        val scan = context.library.scans?.let { withContext(scanDispatcher) { it.latestScan(libraryId) } }
         if (scan == null) call.respond(HttpStatusCode.NotFound) else call.respondJson(scan.toResponse())
     }
 }

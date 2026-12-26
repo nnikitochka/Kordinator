@@ -17,7 +17,11 @@ import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.transcoding.TranscodingService
 import org.mockito.Mockito
+import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.api.services.AccountServices
+import su.nnedition.kord.api.services.AdminServices
+import su.nnedition.kord.api.services.PlaybackServices
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -49,7 +53,14 @@ class KtorTranscodingSettingsTest {
 
             try {
               testApplication {
-                application { configureApiRouting(authService = auth, transcodingService = transcoding, settingsService = settings) }
+                application {
+                    val api = ApiContext(
+                        accounts = AccountServices(auth = auth),
+                        playback = PlaybackServices(transcoding = transcoding),
+                        admin = AdminServices(settings = settings),
+                    )
+                    configureApiRouting(api)
+                }
 
                 assertEquals(HttpStatusCode.Forbidden, client.get("/api/v1/admin/settings/transcoding") { bearerAuth(listenerToken) }.status)
                 val read = client.get("/api/v1/admin/settings/transcoding") { bearerAuth(adminToken) }

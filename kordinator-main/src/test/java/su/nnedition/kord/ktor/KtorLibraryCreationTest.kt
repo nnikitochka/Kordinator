@@ -31,7 +31,11 @@ import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaScannerService
 import org.junit.jupiter.api.io.TempDir
 import org.mockito.Mockito
+import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.api.services.AccountServices
+import su.nnedition.kord.api.services.CatalogServices
+import su.nnedition.kord.api.services.LibraryServices
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.Test
@@ -80,12 +84,15 @@ class KtorLibraryCreationTest {
 
                 testApplication {
                     application {
-                        configureApiRouting(
-                            authService = auth,
-                            libraryScanService = scanService,
-                            mediaFolderService = runtime.mediaFolderService,
-                            mediaCatalogService = mediaCatalog,
+                        val api = ApiContext(
+                            accounts = AccountServices(auth = auth),
+                            library = LibraryServices(
+                                folders = runtime.mediaFolderService,
+                                scans = scanService,
+                            ),
+                            catalog = CatalogServices(media = mediaCatalog),
                         )
+                        configureApiRouting(api)
                     }
 
                     val created = client.post("/api/v1/admin/libraries") {

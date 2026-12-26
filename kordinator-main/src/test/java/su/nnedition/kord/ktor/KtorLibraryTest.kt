@@ -24,7 +24,10 @@ import su.nnedition.kord.service.media.MediaFolderService
 import org.mockito.Mockito
 import java.nio.file.Files
 import org.junit.jupiter.api.io.TempDir
+import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.api.services.AccountServices
+import su.nnedition.kord.api.services.LibraryServices
 import java.nio.file.Path
 import java.time.Instant
 import kotlin.test.Test
@@ -51,7 +54,13 @@ class KtorLibraryTest {
             val adminToken = auth.login("admin", "a strong password for tests")!!.token
             val folders = Mockito.mock(MediaFolderService::class.java)
             testApplication {
-                application { configureApiRouting(authService = auth, mediaFolderService = folders) }
+                application {
+                    val api = ApiContext(
+                        accounts = AccountServices(auth = auth),
+                        library = LibraryServices(folders = folders),
+                    )
+                    configureApiRouting(api)
+                }
                 assertLibraryBodyErrors(client, adminToken)
             }
         }
@@ -87,12 +96,15 @@ class KtorLibraryTest {
                 testApplication {
                     val mediaFileDao = runtime.runtime.createPersistenceGraph().daos.mediaFileDao
                     application {
-                        configureApiRouting(
-                            authService = auth,
-                            mediaFolderService = runtime.mediaFolderService,
-                            libraryScanService = scans,
-                            libraryCatalog = LibraryCatalogService(mediaFileDao, runtime.mediaFolderService),
+                        val api = ApiContext(
+                            accounts = AccountServices(auth = auth),
+                            library = LibraryServices(
+                                folders = runtime.mediaFolderService,
+                                scans = scans,
+                                catalog = LibraryCatalogService(mediaFileDao, runtime.mediaFolderService),
+                            ),
                         )
+                        configureApiRouting(api)
                     }
 
                     val created = client.post("/api/v1/admin/libraries") {

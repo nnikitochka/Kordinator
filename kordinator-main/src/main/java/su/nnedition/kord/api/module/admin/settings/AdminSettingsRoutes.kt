@@ -36,7 +36,7 @@ fun Route.adminSettingsRoutes(
             call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
             return@get
         }
-        val service = context.generalSettingsService
+        val service = context.admin.generalSettings
             ?: return@get call.respondJson(
             ApiError(
                 "unavailable",
@@ -50,7 +50,7 @@ fun Route.adminSettingsRoutes(
             call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
             return@put
         }
-        val service = context.generalSettingsService
+        val service = context.admin.generalSettings
             ?: return@put call.respondJson(
             ApiError(
                 "unavailable",
@@ -72,13 +72,13 @@ fun Route.adminSettingsRoutes(
             call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
             return@get
         }
-        val service = context.transcodingService
+        val service = context.playback.transcoding
             ?: return@get call.respondJson(
             ApiError(
                 "unavailable",
                 "Transcoding settings are not configured"
             ), HttpStatusCode.ServiceUnavailable)
-        val settings = context.settingsService
+        val settings = context.admin.settings
             ?: return@get call.respondJson(ApiError("unavailable", "Settings are not configured"), HttpStatusCode.ServiceUnavailable)
         call.respondJson(withContext(Dispatchers.IO) {
                 TranscodingSettingsResponse(
@@ -98,13 +98,13 @@ fun Route.adminSettingsRoutes(
             call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
             return@put
         }
-        val service = context.transcodingService
+        val service = context.playback.transcoding
             ?: return@put call.respondJson(
             ApiError(
                 "unavailable",
                 "Transcoding settings are not configured"
             ), HttpStatusCode.ServiceUnavailable)
-        val settings = context.settingsService
+        val settings = context.admin.settings
             ?: return@put call.respondJson(ApiError("unavailable", "Settings are not configured"), HttpStatusCode.ServiceUnavailable)
         val request = call.receiveJsonRequest<UpdateTranscodingSettingsRequest>("Expected a JSON transcoding settings object") ?: return@put
         try {
@@ -125,7 +125,7 @@ fun Route.adminSettingsRoutes(
             call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
             return@get
         }
-        val settings = context.settingsService
+        val settings = context.admin.settings
             ?: return@get call.respondJson(ApiError("unavailable", "Settings are not configured"), HttpStatusCode.ServiceUnavailable)
         call.respondJson(AdvancedSettingsResponse(
                 settings.getDownloadBitrateLimit(), settings.getUploadBitrateLimit(),
@@ -140,7 +140,7 @@ fun Route.adminSettingsRoutes(
             call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
             return@put
         }
-        val settings = context.settingsService
+        val settings = context.admin.settings
             ?: return@put call.respondJson(ApiError("unavailable", "Settings are not configured"), HttpStatusCode.ServiceUnavailable)
         val request = call.receiveJsonRequest<UpdateAdvancedSettingsRequest>("Expected a JSON advanced settings object") ?: return@put
         try {
@@ -161,7 +161,7 @@ fun Route.adminSettingsRoutes(
             call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
             return@get
         }
-        val service = context.musicFolderAdministrationService
+        val service = context.admin.musicFolders
             ?: return@get call.respondJson(
             ApiError(
                 "unavailable",
@@ -175,7 +175,7 @@ fun Route.adminSettingsRoutes(
             call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
             return@put
         }
-        val service = context.musicFolderAdministrationService
+        val service = context.admin.musicFolders
             ?: return@put call.respondJson(
             ApiError(
                 "unavailable",
@@ -200,7 +200,7 @@ fun Route.adminSettingsRoutes(
             call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
             return@post
         }
-        val service = context.musicFolderAdministrationService
+        val service = context.admin.musicFolders
             ?: return@post call.respondJson(
             ApiError(
                 "unavailable",

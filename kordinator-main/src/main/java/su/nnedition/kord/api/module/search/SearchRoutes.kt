@@ -23,7 +23,7 @@ fun Route.searchRoutes(
     context: ApiContext,
 ) {
     get("/search") {
-        if (context.mediaCatalogService == null) {
+        if (context.catalog.media == null) {
             call.respondUnavailable("Track catalog is not configured")
             return@get
         }
@@ -44,14 +44,14 @@ fun Route.searchRoutes(
                 call.respondInvalidRequest("Lyrics query must not exceed 512 characters")
                 return@get
             }
-            val lyricsService = context.trackLyricsService
+            val lyricsService = context.catalog.lyrics
             if (lyricsService == null) {
                 call.respondUnavailable("Lyrics search is not configured")
                 return@get
             }
             val result = withContext(scanDispatcher) {
                 lyricsService.search(query, offset, limit, accessibleLibraries)
-                    ?.let { it.totalHits to context.mediaCatalogService.tracksByCoreIds(it.trackIds.map(Int::toLong), accessibleLibraries) }
+                    ?.let { it.totalHits to context.catalog.media.tracksByCoreIds(it.trackIds.map(Int::toLong), accessibleLibraries) }
             }
             if (result == null) {
                 call.respondUnavailable("Lyrics search is not configured")
@@ -61,15 +61,15 @@ fun Route.searchRoutes(
             return@get
         }
         val (matches, total) = withContext(scanDispatcher) {
-            context.mediaCatalogService.tracks(null, query, limit, offset, accessibleLibraries) to
-                    context.mediaCatalogService.countTracks(null, query, accessibleLibraries)
+            context.catalog.media.tracks(null, query, limit, offset, accessibleLibraries) to
+                    context.catalog.media.countTracks(null, query, accessibleLibraries)
         }
         call.respondJson(SearchResponse(query, offset, total, matches.map { it.toResponse() }))
     }
     get("/tracks/random") {
-        val search = context.randomSearchService
-        val folders = context.mediaFolderService
-        val catalog = context.mediaCatalogService
+        val search = context.catalog.search
+        val folders = context.library.folders
+        val catalog = context.catalog.media
         if (search == null || folders == null || catalog == null) {
             call.respondUnavailable("Random track search is not configured")
             return@get
@@ -108,9 +108,9 @@ fun Route.searchRoutes(
         call.respondJson(RandomTrackResponse(tracks.map { it.toResponse() }, tracks.size))
     }
     get("/artists/{id}/top-tracks") {
-        val service = context.topSongsService
-        val folders = context.mediaFolderService
-        val catalog = context.mediaCatalogService
+        val service = context.catalog.topSongs
+        val folders = context.library.folders
+        val catalog = context.catalog.media
         if (service == null || folders == null || catalog == null) {
             call.respondUnavailable("Top track lookup is not configured")
             return@get
@@ -141,9 +141,9 @@ fun Route.searchRoutes(
         call.respondJson(TopTrackPage(artist.second, tracks.map { it.toResponse() }, tracks.size))
     }
     get("/artists/{id}/similar-tracks") {
-        val recommendations = context.topSongsService
-        val folders = context.mediaFolderService
-        val catalog = context.mediaCatalogService
+        val recommendations = context.catalog.topSongs
+        val folders = context.library.folders
+        val catalog = context.catalog.media
         if (recommendations == null || folders == null || catalog == null) {
             call.respondJson(ApiError.unavailable("Similar track lookup is not configured"), HttpStatusCode.ServiceUnavailable)
             return@get
@@ -184,10 +184,10 @@ fun Route.searchRoutes(
         call.respondJson(SimilarTrackPage(artist.second, tracks.map { it.toResponse() }, tracks.size))
     }
     get("/tracks/{id}/similar-tracks") {
-        val recommendations = context.topSongsService
-        val folders = context.mediaFolderService
-        val catalog = context.mediaCatalogService
-        val files = context.mediaFileService
+        val recommendations = context.catalog.topSongs
+        val folders = context.library.folders
+        val catalog = context.catalog.media
+        val files = context.library.files
         if (recommendations == null || folders == null || catalog == null || files == null) {
             call.respondJson(ApiError("unavailable", "Similar track lookup is not configured"), HttpStatusCode.ServiceUnavailable)
             return@get

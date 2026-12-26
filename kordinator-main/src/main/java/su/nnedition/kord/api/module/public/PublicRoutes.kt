@@ -23,7 +23,7 @@ fun Route.publicRoutes(
         call.respondJson(HealthResponse("UP"))
     }
     get("/api/v1/public/shares/{token}") {
-        val service = context.shareService ?: return@get call.respondJson(
+        val service = context.collection.shares ?: return@get call.respondJson(
             ApiError(
                 "unavailable",
                 "Share storage is not configured"
@@ -31,7 +31,7 @@ fun Route.publicRoutes(
         val token = call.parameters["token"] ?: return@get call.respond(HttpStatusCode.NotFound)
         val share = withContext(authDispatcher) { service.publicShare(token) }
             ?: return@get call.respond(HttpStatusCode.NotFound)
-        val tracks = context.mediaCatalogService?.let { catalog ->
+        val tracks = context.catalog.media?.let { catalog ->
             withContext(scanDispatcher) { catalog.tracksByCoreIds(share.trackIds) }
         }.orEmpty()
         if (tracks.size != share.trackIds.size) return@get call.respond(HttpStatusCode.NotFound)
@@ -43,9 +43,9 @@ fun Route.publicRoutes(
         }))
     }
     get("/api/v1/public/shares/{token}/tracks/{trackId}/stream") {
-        respondPublicShareTrack(call, context.shareService, context.libraryScanService, context.mediaCatalogService, head = false)
+        respondPublicShareTrack(call, context.collection.shares, context.library.scans, context.catalog.media, head = false)
     }
     head("/api/v1/public/shares/{token}/tracks/{trackId}/stream") {
-        respondPublicShareTrack(call, context.shareService, context.libraryScanService, context.mediaCatalogService, head = true)
+        respondPublicShareTrack(call, context.collection.shares, context.library.scans, context.catalog.media, head = true)
     }
 }

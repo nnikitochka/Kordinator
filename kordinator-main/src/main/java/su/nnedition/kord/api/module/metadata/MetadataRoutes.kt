@@ -18,9 +18,9 @@ fun Route.metadataRoutes(
     context: ApiContext,
 ) {
     get("/tracks/{id}/metadata") {
-        val catalog = context.mediaCatalogService
-        val files = context.mediaFileService
-        val metadata = context.topSongsService
+        val catalog = context.catalog.media
+        val files = context.library.files
+        val metadata = context.catalog.topSongs
         if (catalog == null || files == null || metadata == null) {
             call.respondJson(ApiError("unavailable", "Track metadata lookup is not configured"), HttpStatusCode.ServiceUnavailable)
             return@get
@@ -57,9 +57,9 @@ fun Route.metadataRoutes(
         )
     }
     get("/artists/{id}/metadata") {
-        val catalog = context.mediaCatalogService
-        val files = context.mediaFileService
-        val metadata = context.topSongsService
+        val catalog = context.catalog.media
+        val files = context.library.files
+        val metadata = context.catalog.topSongs
         if (catalog == null || files == null || metadata == null) {
             call.respondJson(ApiError("unavailable", "Artist metadata lookup is not configured"), HttpStatusCode.ServiceUnavailable)
             return@get
@@ -88,9 +88,9 @@ fun Route.metadataRoutes(
             } ?: ArtistExternalMetadataResponse(null, null, null, null, null, null))
     }
     get("/albums/{id}/metadata") {
-        val catalog = context.mediaCatalogService
-        val files = context.mediaFileService
-        val metadata = context.topSongsService
+        val catalog = context.catalog.media
+        val files = context.library.files
+        val metadata = context.catalog.topSongs
         if (catalog == null || files == null || metadata == null) {
             call.respondJson(ApiError("unavailable", "Album metadata lookup is not configured"), HttpStatusCode.ServiceUnavailable)
             return@get

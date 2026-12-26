@@ -22,7 +22,10 @@ import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.service.PlayerService
 import su.nnedition.kord.service.transcoding.TranscodingService
 import org.mockito.Mockito
+import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.api.services.AccountServices
+import su.nnedition.kord.api.services.PlaybackServices
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -47,11 +50,14 @@ class KtorPlayerSettingsTest {
             Mockito.`when`(players.getPlayerById(7)).thenReturn(player)
             testApplication {
                 application {
-                    configureApiRouting(
-                        authService = auth,
-                        playerService = players,
-                        transcodingService = Mockito.mock(TranscodingService::class.java),
+                    val api = ApiContext(
+                        accounts = AccountServices(auth = auth),
+                        playback = PlaybackServices(
+                            transcoding = Mockito.mock(TranscodingService::class.java),
+                            players = players,
+                        ),
                     )
+                    configureApiRouting(api)
                 }
                 assertPlayerSettingsBodyError(client, adminToken)
             }
@@ -95,11 +101,11 @@ class KtorPlayerSettingsTest {
 
             testApplication {
                 application {
-                    configureApiRouting(
-                        authService = auth,
-                        playerService = players,
-                        transcodingService = transcoding,
+                    val api = ApiContext(
+                        accounts = AccountServices(auth = auth),
+                        playback = PlaybackServices(transcoding = transcoding, players = players),
                     )
+                    configureApiRouting(api)
                 }
 
                 assertEquals(HttpStatusCode.Unauthorized, client.get("/api/v1/admin/players").status)

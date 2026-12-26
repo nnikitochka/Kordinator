@@ -35,7 +35,12 @@ import su.nnedition.kord.service.UserPlaylistService
 import su.nnedition.kord.service.UserRatingService
 import su.nnedition.kord.service.CatalogShareService
 import org.junit.jupiter.api.io.TempDir
+import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.api.services.AccountServices
+import su.nnedition.kord.api.services.CatalogServices
+import su.nnedition.kord.api.services.LibraryServices
+import su.nnedition.kord.api.services.UserMediaServices
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
@@ -117,16 +122,21 @@ class KtorRealScanIsolationTest {
 
                 testApplication {
                     application {
-                        configureApiRouting(
-                            authService = auth,
-                            libraryScanService = scanService,
-                            mediaFolderService = runtime.mediaFolderService,
-                            mediaCatalogService = mediaCatalog,
-                            playlistService = UserPlaylistService(UserPlaylistDao(dataSource), mediaCatalog),
-                            favoriteService = FavoriteService(FavoriteDao(dataSource), mediaCatalog),
-                            ratingService = UserRatingService(UserRatingDao(dataSource), mediaCatalog),
-                            shareService = shareService,
+                        val api = ApiContext(
+                            accounts = AccountServices(auth = auth),
+                            library = LibraryServices(
+                                folders = runtime.mediaFolderService,
+                                scans = scanService,
+                            ),
+                            catalog = CatalogServices(media = mediaCatalog),
+                            collection = UserMediaServices(
+                                playlists = UserPlaylistService(UserPlaylistDao(dataSource), mediaCatalog),
+                                favorites = FavoriteService(FavoriteDao(dataSource), mediaCatalog),
+                                ratings = UserRatingService(UserRatingDao(dataSource), mediaCatalog),
+                                shares = shareService,
+                            ),
                         )
+                        configureApiRouting(api)
                     }
 
                     val created = client.post("/api/v1/admin/libraries") {

@@ -28,15 +28,15 @@ import su.nnedition.kord.domain.metadata.MetadataIssueType
 fun Route.catalogRoutes(
     context: ApiContext,
 ) {
-    if (context.mediaFileService != null && context.mediaFolderService != null) {
-        libraryRoutes(context.mediaFileService, context.mediaFolderService,
+    if (context.library.files != null && context.library.folders != null) {
+        libraryRoutes(context.library.files, context.library.folders,
             currentUser = { applicationCall: ApplicationCall -> applicationCall.principal<LocalUserPrincipal>() },
             json = apiJson,
             apiPrefix = "",
         )
     }
-    if (context.tagEditService != null && context.mediaFileService != null && context.mediaFolderService != null) {
-        trackTagRoutes(context.tagEditService, context.mediaFileService, context.mediaFolderService, context)
+    if (context.library.tags != null && context.library.files != null && context.library.folders != null) {
+        trackTagRoutes(context.library.tags, context.library.files, context.library.folders, context)
     }
     get("/admin/metadata-issues") {
         val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
@@ -44,7 +44,7 @@ fun Route.catalogRoutes(
             call.respondForbidden("Administrator role required")
             return@get
         }
-        val metadataIssueService = context.metadataIssueService
+        val metadataIssueService = context.library.metadataIssues
         if (metadataIssueService == null) {
             call.respondJson(ApiError("unavailable", "Metadata issue scanner is not configured"), HttpStatusCode.ServiceUnavailable)
             return@get
@@ -64,14 +64,14 @@ fun Route.catalogRoutes(
         val page = withContext(scanDispatcher) { metadataIssueService.findIssues(libraryId, type, limit, offset) }
         call.respondJson(page)
     }
-    if (context.videoPlaybackService != null && context.mediaFileService != null) {
-        videoPlaybackRoutes(context.mediaFileService, context.videoPlaybackService, context.authService?.transferStatistics)
+    if (context.playback.video != null && context.library.files != null) {
+        videoPlaybackRoutes(context.library.files, context.playback.video, context.accounts.auth?.transferStatistics)
     }
-    videoBookmarkRoutes(context.videoBookmarkService, apiJson, scanDispatcher)
+    videoBookmarkRoutes(context.playback.videoBookmarks, apiJson, scanDispatcher)
     get("/libraries") {
         val user = call.principal<LocalUserPrincipal>()
             ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        val folders = context.mediaFolderService
+        val folders = context.library.folders
             ?: return@get call.respondJson(ApiError("unavailable", "Library service is not configured"), HttpStatusCode.ServiceUnavailable)
         val scope = user.catalogLibraryScope()
         val libraries = withContext(authDispatcher) {
@@ -82,14 +82,14 @@ fun Route.catalogRoutes(
         call.respondJson(libraries)
     }
     get("/genres") {
-        val catalog = context.mediaCatalogService
+        val catalog = context.catalog.media
         if (catalog == null) {
             call.respondJson(ApiError("unavailable", "Track catalog is not configured"), HttpStatusCode.ServiceUnavailable)
             return@get
         }
         val user = call.principal<LocalUserPrincipal>()
             ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        val genres = withContext(scanDispatcher) { catalog.genres(user.catalogLibraryScope(), context.genreSeparators) }
+        val genres = withContext(scanDispatcher) { catalog.genres(user.catalogLibraryScope(), context.catalog.genreSeparators) }
         call.respondJson(GenreListResponse(genres.map {
                     GenreResponse(it.name, it.trackCount, it.albumCount)
                 }, genres.size))
@@ -97,7 +97,7 @@ fun Route.catalogRoutes(
     get("/videos") {
         val user = call.principal<LocalUserPrincipal>()
             ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        val catalog = context.libraryCatalog
+        val catalog = context.library.catalog
         if (catalog == null) {
             call.respondJson(ApiError("unavailable", "Video catalog is not configured"), HttpStatusCode.ServiceUnavailable)
             return@get
@@ -117,7 +117,7 @@ fun Route.catalogRoutes(
         val page = withContext(scanDispatcher) { catalog.videos(scope, limit, offset) }
         call.respondJson(VideoPage(page.items.map { it.toVideoResponse() }, limit, offset, page.hasMore))
     }
-    if (context.captionService != null && context.mediaFileService != null && context.mediaFolderService != null) {
-        videoCaptionRoutes(context.captionService, context.mediaFileService, context.mediaFolderService)
+    if (context.playback.captions != null && context.library.files != null && context.library.folders != null) {
+        videoCaptionRoutes(context.playback.captions, context.library.files, context.library.folders)
     }
 }

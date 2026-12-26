@@ -45,7 +45,13 @@ import su.nnedition.kord.service.lastfm.LastFmService
 import su.nnedition.kord.domain.RandomSearchCriteria
 import org.mockito.Mockito
 import org.junit.jupiter.api.io.TempDir
+import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.api.services.AccountServices
+import su.nnedition.kord.api.services.CatalogServices
+import su.nnedition.kord.api.services.LibraryServices
+import su.nnedition.kord.api.services.PlaybackServices
+import su.nnedition.kord.api.services.UserMediaServices
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.Test
@@ -76,11 +82,12 @@ class KtorPlaylistTest {
 
                 testApplication {
                     application {
-                        configureApiRouting(
-                            authService = auth,
-                            playlistService = playlists,
-                            mediaCatalogService = mediaCatalogService,
+                        val api = ApiContext(
+                            accounts = AccountServices(auth = auth),
+                            catalog = CatalogServices(media = mediaCatalogService),
+                            collection = UserMediaServices(playlists = playlists),
                         )
+                        configureApiRouting(api)
                     }
                     assertPlaylistRequestBodyErrors(client, ownerToken, jacksonObjectMapper())
                 }
@@ -162,22 +169,31 @@ class KtorPlaylistTest {
 
                 testApplication {
                     application {
-                        configureApiRouting(
-                            authService = auth,
-                            libraryScanService = scans,
-                            playlistService = playlists,
-                            favoriteService = favorites,
-                            mediaFolderService = runtime.mediaFolderService,
-                            mediaCatalogService = mediaCatalogService,
-                            playQueueService = playQueue,
-                            bookmarkService = bookmarks,
-                            trackNoteService = trackNotes,
-                            ratingService = ratings,
-                            scrobbleService = scrobbleService,
-                            randomSearchService = randomSearch,
-                            topSongsService = topSongs,
-                            mediaFileService = coreCatalog.mediaFileService,
+                        val api = ApiContext(
+                            accounts = AccountServices(auth = auth),
+                            library = LibraryServices(
+                                folders = runtime.mediaFolderService,
+                                files = coreCatalog.mediaFileService,
+                                scans = scans,
+                            ),
+                            catalog = CatalogServices(
+                                media = mediaCatalogService,
+                                search = randomSearch,
+                                topSongs = topSongs,
+                            ),
+                            collection = UserMediaServices(
+                                playlists = playlists,
+                                favorites = favorites,
+                                ratings = ratings,
+                                notes = trackNotes,
+                            ),
+                            playback = PlaybackServices(
+                                queue = playQueue,
+                                bookmarks = bookmarks,
+                                scrobbling = scrobbleService,
+                            ),
                         )
+                        configureApiRouting(api)
                     }
 
                 val tracksResponse = client.get("/api/v1/tracks") { bearerAuth(ownerToken) }

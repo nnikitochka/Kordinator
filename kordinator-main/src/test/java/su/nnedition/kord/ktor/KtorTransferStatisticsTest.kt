@@ -15,7 +15,10 @@ import su.nnedition.kord.domain.user.TransferKind
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
 import org.mockito.Mockito
+import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.api.services.AccountServices
+import su.nnedition.kord.api.services.MonitoringServices
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -52,7 +55,13 @@ class KtorTransferStatisticsTest {
             auth.transferStatistics.record(adminId, TransferKind.UPLOAD, 7)
 
             testApplication {
-                application { configureApiRouting(authService = auth, statusService = statuses) }
+                application {
+                    val api = ApiContext(
+                        accounts = AccountServices(auth = auth),
+                        monitoring = MonitoringServices(status = statuses),
+                    )
+                    configureApiRouting(api)
+                }
 
                 val transfers = client.get("/api/v1/admin/transfer-statistics") { bearerAuth(token) }
                 assertEquals(HttpStatusCode.OK, transfers.status)

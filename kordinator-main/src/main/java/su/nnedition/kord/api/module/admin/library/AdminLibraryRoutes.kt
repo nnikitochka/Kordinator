@@ -35,12 +35,12 @@ fun Route.adminLibraryRoutes(
             call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
             return@get
         }
-        val folders = context.mediaFolderService?.let { service ->
+        val folders = context.library.folders?.let { service ->
             withContext(authDispatcher) {
                 service.getAllMusicFolders(true, true)
                     .sortedBy { it.id }
                     .map { folder ->
-                        val trackCount = folder.id?.let { id -> context.libraryCatalog?.audioTrackCount(id) }
+                        val trackCount = folder.id?.let { id -> context.library.catalog?.audioTrackCount(id) }
                         folder.toLibraryResponse().copy(trackCount = trackCount)
                     }
             }

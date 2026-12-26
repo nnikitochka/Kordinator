@@ -23,7 +23,7 @@ import su.nnedition.kord.audit.InitiatorType
 fun Route.authRoutes(
     context: ApiContext
 ) {
-    val authService = requireNotNull(context.authService)
+    val authService = requireNotNull(context.accounts.auth)
     val loginRateLimiter = LoginRateLimiter()
     val recoveryRateLimiter = LoginRateLimiter(maxFailures = 5)
 
@@ -80,12 +80,12 @@ fun Route.authRoutes(
         val source = call.request.local.remoteHost
         if (!recoveryRateLimiter.isLimited(source)) {
             recoveryRateLimiter.recordFailure(source)
-            withContext(Dispatchers.IO) { context.passwordRecoveryService?.request(request.email) }
+            withContext(Dispatchers.IO) { context.accounts.passwordRecovery?.request(request.email) }
         }
         call.respondJson(PasswordRecoveryAcceptedResponse(), HttpStatusCode.Accepted)
     }
     post("/auth/password-recovery/reset") {
-        val service = context.passwordRecoveryService
+        val service = context.accounts.passwordRecovery
         if (service == null) {
             call.respondJson(ApiError("unavailable", "Password recovery is not configured"), HttpStatusCode.ServiceUnavailable)
             return@post

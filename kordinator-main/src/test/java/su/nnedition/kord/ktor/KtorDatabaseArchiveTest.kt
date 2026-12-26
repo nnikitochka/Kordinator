@@ -25,7 +25,10 @@ import su.nnedition.kord.dao.playlist.UserPlaylistDao
 import su.nnedition.kord.dao.playback.SavedPlayQueueDao
 import su.nnedition.kord.dao.user.FavoriteDao
 import su.nnedition.kord.dao.catalog.CatalogQueries
+import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.api.services.AccountServices
+import su.nnedition.kord.api.services.AdminServices
 import su.nnedition.kord.dao.DatabaseDao
 import su.nnedition.kord.dao.JdbcHelper
 import su.nnedition.kord.runtime.KordinatorDatabase
@@ -113,7 +116,13 @@ class KtorDatabaseArchiveTest {
                 assertNotNull(targetAuth.authenticate(targetToken))
 
                 testApplication {
-                    application { configureApiRouting(authService = targetAuth, databaseService = db) }
+                    application {
+                        val api = ApiContext(
+                            accounts = AccountServices(auth = targetAuth),
+                            admin = AdminServices(database = db),
+                        )
+                        configureApiRouting(api)
+                    }
                     val imported = client.post("/api/v1/admin/database/import") {
                         bearerAuth(targetToken)
                         setBody(MultiPartFormDataContent(formData {
@@ -195,7 +204,13 @@ class KtorDatabaseArchiveTest {
     private fun export(auth: LocalAuthService, database: DatabaseService, adminToken: String): ByteArray {
         var result = ByteArray(0)
         testApplication {
-            application { configureApiRouting(authService = auth, databaseService = database) }
+            application {
+                val api = ApiContext(
+                    accounts = AccountServices(auth = auth),
+                    admin = AdminServices(database = database),
+                )
+                configureApiRouting(api)
+            }
             val exported = client.post("/api/v1/admin/database/export") { bearerAuth(adminToken) }
             assertEquals(HttpStatusCode.OK, exported.status, if (exported.status != HttpStatusCode.OK) exported.bodyAsText() else null)
             assertEquals("no-store", exported.headers[HttpHeaders.CacheControl])

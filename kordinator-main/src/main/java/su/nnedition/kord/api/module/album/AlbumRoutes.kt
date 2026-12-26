@@ -21,7 +21,7 @@ fun Route.albumRoutes(
     context: ApiContext
 ) {
     get("/albums") {
-        if (context.mediaCatalogService == null) {
+        if (context.catalog.media == null) {
             return@get call.respondUnavailable("Track catalog is not configured")
         }
         val requestedLibraryId = call.request.queryParameters["libraryId"]
@@ -66,12 +66,12 @@ fun Route.albumRoutes(
             firstDay..today
         }
         val albums = withContext(scanDispatcher) {
-            context.mediaCatalogService.albums(
+            context.catalog.media.albums(
                 libraryId, limit, offset, accessibleLibraries, sort, genre, fromYear, toYear, releaseWindow,
             )
         }
         val total = withContext(scanDispatcher) {
-            context.mediaCatalogService.countAlbums(libraryId, accessibleLibraries, genre, fromYear, toYear, releaseWindow)
+            context.catalog.media.countAlbums(libraryId, accessibleLibraries, genre, fromYear, toYear, releaseWindow)
         }
         call.respondJson(AlbumPage(albums.map { it.toResponse() }, albums.size, total, limit, offset))
     }
@@ -81,7 +81,7 @@ fun Route.albumRoutes(
             call.respondInvalidRequest("Album ID is invalid")
             return@get
         }
-        val service = context.mediaCatalogService
+        val service = context.catalog.media
         if (service == null) {
             call.respondUnavailable("Track catalog is not configured")
             return@get

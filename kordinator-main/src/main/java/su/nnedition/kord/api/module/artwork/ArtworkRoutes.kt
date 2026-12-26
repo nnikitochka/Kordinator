@@ -23,7 +23,7 @@ fun Route.artworkRoutes(
 ) {
     get("/artwork/search") {
         if (call.principal<LocalUserPrincipal>() == null) return@get call.respond(HttpStatusCode.Unauthorized)
-        val service = context.artworkSearchService
+        val service = context.catalog.artworkSearch
                 ?: return@get call.respondJson(ApiError("unavailable", "Artwork search is not configured"), HttpStatusCode.ServiceUnavailable)
         val artist = call.request.queryParameters["artist"]?.takeIf(String::isNotBlank)
         val album = call.request.queryParameters["album"]?.takeIf(String::isNotBlank)
@@ -43,9 +43,9 @@ fun Route.artworkRoutes(
         if (actor.role != "ADMIN") {
             return@put call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
         }
-        val searchService = context.artworkSearchService
+        val searchService = context.catalog.artworkSearch
                 ?: return@put call.respondJson(ApiError("unavailable", "Artwork search is not configured"), HttpStatusCode.ServiceUnavailable)
-        val managementService = context.artworkManagementService
+        val managementService = context.catalog.artworkManagement
                 ?: return@put call.respondJson(ApiError("unavailable", "Artwork storage is not configured"), HttpStatusCode.ServiceUnavailable)
         val id = call.parameters["id"]?.toIntOrNull()?.takeIf { it > 0 }
                 ?: return@put call.respondJson(
@@ -85,7 +85,7 @@ fun Route.artworkRoutes(
         val actor = call.principal<LocalUserPrincipal>()
             ?: return@put call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") return@put call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
-        val managementService = context.artworkManagementService
+        val managementService = context.catalog.artworkManagement
             ?: return@put call.respondJson(ApiError("unavailable", "Artwork storage is not configured"), HttpStatusCode.ServiceUnavailable)
         val id = call.parameters["id"]?.toIntOrNull()?.takeIf { it > 0 }
             ?: return@put call.respondJson(ApiError("invalid_request", "Track ID must be a positive number"), HttpStatusCode.BadRequest)
@@ -114,7 +114,7 @@ fun Route.artworkRoutes(
         if (actor.role != "ADMIN") {
             return@put call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
         }
-        val service = context.artworkManagementService
+        val service = context.catalog.artworkManagement
                 ?: return@put call.respondJson(ApiError("unavailable", "Artwork storage is not configured"), HttpStatusCode.ServiceUnavailable)
         val id = call.parameters["id"]?.toIntOrNull()?.takeIf { it > 0 }
                 ?: return@put call.respondJson(

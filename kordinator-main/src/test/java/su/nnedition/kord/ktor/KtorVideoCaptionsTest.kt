@@ -19,7 +19,11 @@ import su.nnedition.kord.service.CaptionService
 import su.nnedition.kord.service.media.MediaFileService
 import org.junit.jupiter.api.io.TempDir
 import org.mockito.Mockito
+import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.api.services.AccountServices
+import su.nnedition.kord.api.services.LibraryServices
+import su.nnedition.kord.api.services.PlaybackServices
 import java.io.ByteArrayInputStream
 import java.nio.file.Files
 import java.nio.file.Path
@@ -78,12 +82,15 @@ class KtorVideoCaptionsTest {
 
                 testApplication {
                     application {
-                        configureApiRouting(
-                            authService = auth,
-                            mediaFolderService = runtime.mediaFolderService,
-                            mediaFileService = mediaFiles,
-                            captionService = captionService,
+                        val api = ApiContext(
+                            accounts = AccountServices(auth = auth),
+                            library = LibraryServices(
+                                folders = runtime.mediaFolderService,
+                                files = mediaFiles,
+                            ),
+                            playback = PlaybackServices(captions = captionService),
                         )
+                        configureApiRouting(api)
                     }
 
                     val hidden = client.get("/api/v1/videos/27/captions") { bearerAuth(listenerToken) }

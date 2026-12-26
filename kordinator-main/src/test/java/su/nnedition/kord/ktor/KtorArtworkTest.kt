@@ -20,7 +20,10 @@ import su.nnedition.kord.service.ArtworkSearchService
 import su.nnedition.kord.service.StoredArtwork
 import org.junit.jupiter.api.io.TempDir
 import org.mockito.Mockito
+import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.api.services.AccountServices
+import su.nnedition.kord.api.services.CatalogServices
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -48,11 +51,11 @@ class KtorArtworkTest {
             val management = Mockito.mock(ArtworkManagementService::class.java)
             testApplication {
                 application {
-                    configureApiRouting(
-                        authService = auth,
-                        artworkSearchService = search,
-                        artworkManagementService = management,
+                    val api = ApiContext(
+                        accounts = AccountServices(auth = auth),
+                        catalog = CatalogServices(artworkSearch = search, artworkManagement = management),
                     )
+                    configureApiRouting(api)
                 }
                 assertArtworkSelectionBodyError(client, adminToken)
             }
@@ -98,11 +101,11 @@ class KtorArtworkTest {
 
             testApplication {
                 application {
-                    configureApiRouting(
-                        authService = auth,
-                        artworkSearchService = search,
-                        artworkManagementService = management,
+                    val api = ApiContext(
+                        accounts = AccountServices(auth = auth),
+                        catalog = CatalogServices(artworkSearch = search, artworkManagement = management),
                     )
+                    configureApiRouting(api)
                 }
 
                 assertEquals(HttpStatusCode.Unauthorized, client.get("/api/v1/artwork/search?artist=Artist&album=Album").status)

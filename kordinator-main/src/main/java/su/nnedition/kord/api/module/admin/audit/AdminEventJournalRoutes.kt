@@ -26,14 +26,14 @@ fun Route.adminEventJournalRoutes(context: ApiContext) {
         call.response.headers.append(HttpHeaders.CacheControl, "no-store")
         val actor = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") return@get call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
-        val archive = context.eventJournalArchiveService ?: return@get call.respondJson(ApiError("unavailable", "Event journal archive is not configured"), HttpStatusCode.ServiceUnavailable)
+        val archive = context.audit.archives ?: return@get call.respondJson(ApiError("unavailable", "Event journal archive is not configured"), HttpStatusCode.ServiceUnavailable)
         call.respondJson(withContext(Dispatchers.IO) { archive.settings() })
     }
     put("/admin/event-journal/settings") {
         call.response.headers.append(HttpHeaders.CacheControl, "no-store")
         val actor = call.principal<LocalUserPrincipal>() ?: return@put call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") return@put call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
-        val archive = context.eventJournalArchiveService ?: return@put call.respondJson(ApiError("unavailable", "Event journal archive is not configured"), HttpStatusCode.ServiceUnavailable)
+        val archive = context.audit.archives ?: return@put call.respondJson(ApiError("unavailable", "Event journal archive is not configured"), HttpStatusCode.ServiceUnavailable)
         val request = runCatching { call.receive<EventJournalArchiveSettingsRequest>() }.getOrNull()
             ?: return@put call.respondJson(ApiError("invalid_request", "Invalid archive settings"), HttpStatusCode.BadRequest)
         val updated = runCatching { withContext(Dispatchers.IO) { archive.updateSettings(request.archivePath, request.hotDays, actor.id.toString(), actor.username) } }.getOrNull()
@@ -44,7 +44,7 @@ fun Route.adminEventJournalRoutes(context: ApiContext) {
         call.response.headers.append(HttpHeaders.CacheControl, "no-store")
         val actor = call.principal<LocalUserPrincipal>() ?: return@post call.respond(HttpStatusCode.Unauthorized)
         if (actor.role != "ADMIN") return@post call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
-        val archive = context.eventJournalArchiveService ?: return@post call.respondJson(ApiError("unavailable", "Event journal archive is not configured"), HttpStatusCode.ServiceUnavailable)
+        val archive = context.audit.archives ?: return@post call.respondJson(ApiError("unavailable", "Event journal archive is not configured"), HttpStatusCode.ServiceUnavailable)
         archive.trigger(actor.id.toString(), actor.username)
         call.respondJson(archive.settings(), HttpStatusCode.Accepted)
     }
@@ -55,7 +55,7 @@ fun Route.adminEventJournalRoutes(context: ApiContext) {
             call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
             return@get
         }
-        val store = context.auditEventStore
+        val store = context.audit.store
             ?: return@get call.respondJson(ApiError("unavailable", "Event journal is not configured"), HttpStatusCode.ServiceUnavailable)
         val cursorValue = call.request.queryParameters["cursor"]
         val cursor = AuditCursor.decode(cursorValue)

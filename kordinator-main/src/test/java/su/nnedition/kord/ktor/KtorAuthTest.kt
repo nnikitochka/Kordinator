@@ -17,7 +17,9 @@ import su.nnedition.kord.dao.auth.LocalAuthDao
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LastEnabledAdministratorException
 import su.nnedition.kord.security.LocalAuthService
+import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.api.services.AccountServices
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -44,7 +46,7 @@ class KtorAuthTest {
             val adminToken = auth.login("admin", "a strong password for tests")!!.token
             val userId = auth.createUser("target", "another strong password")
             testApplication {
-                application { configureApiRouting(auth) }
+                application { configureApiRouting(ApiContext(accounts = AccountServices(auth = auth))) }
                 assertAdminUserBodyErrors(client, adminToken, userId)
             }
         }
@@ -63,7 +65,7 @@ class KtorAuthTest {
             KordinatorDatabase.migrate(dataSource)
             val auth = LocalAuthService(LocalAuthDao(dataSource))
             testApplication {
-                application { configureApiRouting(auth) }
+                application { configureApiRouting(ApiContext(accounts = AccountServices(auth = auth))) }
                 val initial = client.get("/api/v1/auth/setup")
                 assertEquals(HttpStatusCode.OK, initial.status)
                 assertTrue(initial.bodyAsText().contains("\"setupRequired\":true"))
@@ -233,7 +235,7 @@ class KtorAuthTest {
             }
 
             testApplication {
-                application { configureApiRouting(auth) }
+                application { configureApiRouting(ApiContext(accounts = AccountServices(auth = auth))) }
 
                 assertEquals(HttpStatusCode.Forbidden, client.delete("/api/v1/admin/users/$victimId") {
                     bearerAuth(victimSession.token)
@@ -297,7 +299,7 @@ class KtorAuthTest {
             val adminToken = auth.login("admin", "a strong password for tests")!!.token
 
             testApplication {
-                application { configureApiRouting(auth) }
+                application { configureApiRouting(ApiContext(accounts = AccountServices(auth = auth))) }
 
                 assertEquals(HttpStatusCode.Forbidden, client.put("/api/v1/admin/users/$userId") {
                     bearerAuth(userSession.token)
@@ -365,7 +367,7 @@ class KtorAuthTest {
             val userSession = auth.login("listener", "listener password for tests")!!
 
             testApplication {
-                application { configureApiRouting(auth) }
+                application { configureApiRouting(ApiContext(accounts = AccountServices(auth = auth))) }
 
                 val adminLogin = client.post("/api/v1/auth/login") {
                     contentType(ContentType.Application.Json)
@@ -450,7 +452,7 @@ class KtorAuthTest {
             }
 
             testApplication {
-                application { configureApiRouting(auth) }
+                application { configureApiRouting(ApiContext(accounts = AccountServices(auth = auth))) }
 
                 assertEquals(HttpStatusCode.Unauthorized, client.get("/api/v1/me").status)
                 assertEquals(HttpStatusCode.Unauthorized, client.get("/api/v1/me?token=not-a-session").status)

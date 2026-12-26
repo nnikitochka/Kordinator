@@ -16,7 +16,10 @@ import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.service.SettingsService
 import org.mockito.Mockito
+import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.api.services.AccountServices
+import su.nnedition.kord.api.services.AdminServices
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -43,7 +46,13 @@ class KtorAdvancedSettingsTest {
             Mockito.`when`(settings.getBrand()).thenReturn("Kordinator")
 
             testApplication {
-                application { configureApiRouting(authService = auth, settingsService = settings) }
+                application {
+                    val api = ApiContext(
+                        accounts = AccountServices(auth = auth),
+                        admin = AdminServices(settings = settings),
+                    )
+                    configureApiRouting(api)
+                }
 
                 assertEquals(HttpStatusCode.Forbidden, client.get("/api/v1/admin/settings/advanced") { bearerAuth(listenerToken) }.status)
                 val read = client.get("/api/v1/admin/settings/advanced") { bearerAuth(adminToken) }

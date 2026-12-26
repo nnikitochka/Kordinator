@@ -36,9 +36,9 @@ fun Route.databaseRoutes(
             call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
             return@get
         }
-        val settings = context.settingsService
+        val settings = context.admin.settings
             ?: return@get call.respondJson(ApiError("unavailable", "Settings are not configured"), HttpStatusCode.ServiceUnavailable)
-        val db = context.databaseService
+        val db = context.admin.database
         val type = when {
             settings.getDatabaseJNDIName() != null -> "JNDI"
             settings.getDatabaseUrl() == SettingsService.getDefaultJDBCUrl() &&
@@ -60,7 +60,7 @@ fun Route.databaseRoutes(
             call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
             return@put
         }
-        val settings = context.settingsService
+        val settings = context.admin.settings
             ?: return@put call.respondJson(ApiError("unavailable", "Settings are not configured"), HttpStatusCode.ServiceUnavailable)
         val request = call.receiveJsonRequest<UpdateDatabaseSettingsRequest>("Expected a JSON database settings object") ?: return@put
         try {
@@ -77,7 +77,7 @@ fun Route.databaseRoutes(
             call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
             return@post
         }
-        val db = context.databaseService
+        val db = context.admin.database
             ?: return@post call.respondJson(ApiError("unavailable", "Database operations are not configured"), HttpStatusCode.ServiceUnavailable)
         if (!db.backuppable()) {
             call.respondJson(ApiError("backup_unavailable", "Automatic backup is unavailable for this database"), HttpStatusCode.Conflict)
@@ -98,7 +98,7 @@ fun Route.databaseRoutes(
             call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
             return@get
         }
-        val db = context.databaseService
+        val db = context.admin.database
             ?: return@get call.respondJson(ApiError("unavailable", "Database operations are not configured"), HttpStatusCode.ServiceUnavailable)
         call.respondJson(DatabaseOperationsResponse(db.backupStatus, db.exportStatus, db.importStatus))
     }
@@ -108,7 +108,7 @@ fun Route.databaseRoutes(
             call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
             return@post
         }
-        val db = context.databaseService
+        val db = context.admin.database
             ?: return@post call.respondJson(ApiError("unavailable", "Database operations are not configured"), HttpStatusCode.ServiceUnavailable)
         val file = try {
             withContext(Dispatchers.IO) { db.exportDB() }
@@ -153,7 +153,7 @@ fun Route.databaseRoutes(
             call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
             return@post
         }
-        val db = context.databaseService
+        val db = context.admin.database
             ?: return@post call.respondJson(ApiError("unavailable", "Database operations are not configured"), HttpStatusCode.ServiceUnavailable)
         try {
             importDatabaseUpload(call, db)

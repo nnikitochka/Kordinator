@@ -24,18 +24,18 @@ import su.nnedition.kord.api.support.toResponse
 fun Route.playlistRoutes(
     context: ApiContext,
 ) {
-    if (context.playlistService != null && context.mediaCatalogService != null) {
-        playlistImportRoutes(context.playlistService, context.mediaCatalogService)
+    if (context.collection.playlists != null && context.catalog.media != null) {
+        playlistImportRoutes(context.collection.playlists, context.catalog.media)
     }
     get("/playlists") {
         val user = call.principal<LocalUserPrincipal>()
                 ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        if (context.playlistService == null) {
+        if (context.collection.playlists == null) {
             call.respondJson(ApiError("unavailable", "Playlist storage is not configured"), HttpStatusCode.ServiceUnavailable)
             return@get
         }
         val accessibleLibraries = user.catalogLibraryScope()
-        val playlists = withContext(scanDispatcher) { context.playlistService.list(user.id, accessibleLibraries) }
+        val playlists = withContext(scanDispatcher) { context.collection.playlists.list(user.id, accessibleLibraries) }
             .map {
                 PlaylistSummaryResponse(
                     it.id, it.name, it.createdAt.toString(), it.updatedAt.toString(),
@@ -47,14 +47,14 @@ fun Route.playlistRoutes(
     post("/playlists") {
         val user = call.principal<LocalUserPrincipal>()
                 ?: return@post call.respond(HttpStatusCode.Unauthorized)
-        if (context.playlistService == null) {
+        if (context.collection.playlists == null) {
             call.respondJson(ApiError("unavailable", "Playlist storage is not configured"), HttpStatusCode.ServiceUnavailable)
             return@post
         }
         val request = call.receiveJsonRequest<SavePlaylistRequest>("Expected name and optional trackIds") ?: return@post
         try {
             val playlist = withContext(scanDispatcher) {
-                context.playlistService.create(
+                context.collection.playlists.create(
                     user.id, request.name, request.trackIds, user.catalogLibraryScope(), request.visibility, request.description,
                 )
             }
@@ -66,7 +66,7 @@ fun Route.playlistRoutes(
     get("/playlists/{id}/export") {
         val user = call.principal<LocalUserPrincipal>()
                 ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        val service = context.playlistService
+        val service = context.collection.playlists
         if (service == null) {
             call.respondJson(ApiError("unavailable", "Playlist storage is not configured"), HttpStatusCode.ServiceUnavailable)
             return@get
@@ -102,7 +102,7 @@ fun Route.playlistRoutes(
     get("/playlists/{id}/readers") {
         val user = call.principal<LocalUserPrincipal>()
                 ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        val service = context.playlistService
+        val service = context.collection.playlists
                 ?: return@get call.respondJson(ApiError("unavailable", "Playlist storage is not configured"), HttpStatusCode.ServiceUnavailable)
         val playlistId = call.parameters["id"]?.toLongOrNull()?.takeIf { it >= 0 }
                 ?: return@get call.respondJson(ApiError("invalid_request", "Playlist ID must be non-negative"), HttpStatusCode.BadRequest)
@@ -116,7 +116,7 @@ fun Route.playlistRoutes(
     put("/playlists/{id}/readers") {
         val user = call.principal<LocalUserPrincipal>()
                 ?: return@put call.respond(HttpStatusCode.Unauthorized)
-        val service = context.playlistService
+        val service = context.collection.playlists
                 ?: return@put call.respondJson(ApiError("unavailable", "Playlist storage is not configured"), HttpStatusCode.ServiceUnavailable)
         val playlistId = call.parameters["id"]?.toLongOrNull()?.takeIf { it >= 0 }
                 ?: return@put call.respondJson(ApiError("invalid_request", "Playlist ID must be non-negative"), HttpStatusCode.BadRequest)
@@ -135,7 +135,7 @@ fun Route.playlistRoutes(
     get("/playlists/{id}") {
         val user = call.principal<LocalUserPrincipal>()
                 ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        val service = context.playlistService
+        val service = context.collection.playlists
         if (service == null) {
             call.respondJson(ApiError("unavailable", "Playlist storage is not configured"), HttpStatusCode.ServiceUnavailable)
             return@get
@@ -158,7 +158,7 @@ fun Route.playlistRoutes(
             call.respondJson(ApiError("invalid_request", "Playlist ID must be a non-negative number"), HttpStatusCode.BadRequest)
             return@put
         }
-        val service = context.playlistService
+        val service = context.collection.playlists
         if (service == null) {
             call.respondJson(ApiError("unavailable", "Playlist storage is not configured"), HttpStatusCode.ServiceUnavailable)
             return@put
@@ -179,7 +179,7 @@ fun Route.playlistRoutes(
     delete("/playlists/{id}") {
         val user = call.principal<LocalUserPrincipal>()
                 ?: return@delete call.respond(HttpStatusCode.Unauthorized)
-        val service = context.playlistService
+        val service = context.collection.playlists
         if (service == null) {
             call.respondJson(ApiError("unavailable", "Playlist storage is not configured"), HttpStatusCode.ServiceUnavailable)
             return@delete

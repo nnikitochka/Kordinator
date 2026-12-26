@@ -24,7 +24,11 @@ import su.nnedition.kord.service.TagEditService
 import su.nnedition.kord.service.TrackTagUpdate
 import org.junit.jupiter.api.io.TempDir
 import org.mockito.Mockito
+import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.api.services.AccountServices
+import su.nnedition.kord.api.services.AuditServices
+import su.nnedition.kord.api.services.LibraryServices
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -54,12 +58,15 @@ class KtorTrackTagTest {
 
             testApplication {
                 application {
-                    configureApiRouting(
-                        authService = auth,
-                        mediaFileService = mediaFiles,
-                        mediaFolderService = folders,
-                        tagEditService = tags,
+                    val api = ApiContext(
+                        accounts = AccountServices(auth = auth),
+                        library = LibraryServices(
+                            folders = folders,
+                            files = mediaFiles,
+                            tags = tags,
+                        ),
                     )
+                    configureApiRouting(api)
                 }
                 assertInvalidTagRequestBodies(client, adminToken)
             }
@@ -113,13 +120,16 @@ class KtorTrackTagTest {
 
             testApplication {
                 application {
-                    configureApiRouting(
-                        authService = auth,
-                        mediaFileService = mediaFiles,
-                        mediaFolderService = folders,
-                        tagEditService = tags,
-                        auditEventRecorder = recorder,
+                    val api = ApiContext(
+                        accounts = AccountServices(auth = auth),
+                        library = LibraryServices(
+                            folders = folders,
+                            files = mediaFiles,
+                            tags = tags,
+                        ),
+                        audit = AuditServices(recorder = recorder),
                     )
+                    configureApiRouting(api)
                 }
 
                 assertEquals(403, client.put("/api/v1/tracks/42/tags") {

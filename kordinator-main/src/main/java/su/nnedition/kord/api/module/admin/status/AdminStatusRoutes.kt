@@ -31,9 +31,9 @@ fun Route.adminStatusRoutes(
             call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
             return@get
         }
-        val contributors = context.healthContributors
+        val contributors = context.monitoring.healthContributors
             ?: return@get call.respondJson(ApiError("unavailable", "Health contributors are not configured"), HttpStatusCode.ServiceUnavailable)
-        val aggregator = context.healthStatusAggregator ?: SimpleStatusAggregator()
+        val aggregator = context.monitoring.healthStatusAggregator ?: SimpleStatusAggregator()
         val components = withContext(Dispatchers.IO) {
             contributors.toList().sortedBy { it.name }.map { it.toHealthComponent(aggregator) }
         }
@@ -45,7 +45,7 @@ fun Route.adminStatusRoutes(
             call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
             return@get
         }
-        val watchers = context.pathWatcherService
+        val watchers = context.admin.pathWatcher
             ?: return@get call.respondJson(ApiError("unavailable", "Path watcher service is not configured"), HttpStatusCode.ServiceUnavailable)
         call.respondJson(watchers.watchers.toSortedMap().map { (name, path) -> PathWatcherResponse(name, path) })
     }
@@ -55,7 +55,7 @@ fun Route.adminStatusRoutes(
             call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
             return@get
         }
-        val tasks = context.taskSchedulingService
+        val tasks = context.admin.scheduler
             ?: return@get call.respondJson(ApiError("unavailable", "Task scheduler is not configured"), HttpStatusCode.ServiceUnavailable)
         call.respondJson(tasks.taskInfos.sortedBy { it.name }.map { task ->
                 val metadata = task.runMetadata
@@ -71,9 +71,9 @@ fun Route.adminStatusRoutes(
             call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
             return@get
         }
-        val caches = context.cacheManager
+        val caches = context.monitoring.cache
             ?: return@get call.respondJson(ApiError("unavailable", "Cache manager is not configured"), HttpStatusCode.ServiceUnavailable)
-        val meters = context.meterRegistry
+        val meters = context.monitoring.metrics
             ?: return@get call.respondJson(ApiError("unavailable", "Meter registry is not configured"), HttpStatusCode.ServiceUnavailable)
         call.response.headers.append(HttpHeaders.CacheControl, "no-store")
         call.respondJson(caches.cacheNames.sorted().map { name ->
@@ -92,7 +92,7 @@ fun Route.adminStatusRoutes(
             call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
             return@delete
         }
-        val caches = context.cacheManager
+        val caches = context.monitoring.cache
             ?: return@delete call.respondJson(ApiError("unavailable", "Cache manager is not configured"), HttpStatusCode.ServiceUnavailable)
         val name = call.parameters["name"]
             ?: return@delete call.respondJson(ApiError("missing_parameter", "Missing cache name"), HttpStatusCode.BadRequest)
@@ -108,7 +108,7 @@ fun Route.adminStatusRoutes(
             call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
             return@get
         }
-        val status = context.statusService
+        val status = context.monitoring.status
             ?: return@get call.respondJson(ApiError("unavailable", "Transfer status service is not configured"), HttpStatusCode.ServiceUnavailable)
         call.response.headers.append(HttpHeaders.CacheControl, "no-store")
         val transfers = withContext(Dispatchers.IO) {
@@ -127,7 +127,7 @@ fun Route.adminStatusRoutes(
             call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
             return@get
         }
-        val statistics = context.authService?.transferStatistics
+        val statistics = context.accounts.auth?.transferStatistics
             ?: return@get call.respondJson(ApiError("unavailable", "User statistics service is not configured"), HttpStatusCode.ServiceUnavailable)
         call.response.headers.append(HttpHeaders.CacheControl, "no-store")
         val users = withContext(Dispatchers.IO) {
@@ -139,7 +139,7 @@ fun Route.adminStatusRoutes(
     }
     get("/now-playing") {
         call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        val status = context.statusService
+        val status = context.monitoring.status
             ?: return@get call.respondJson(ApiError("unavailable", "Playback status service is not configured"), HttpStatusCode.ServiceUnavailable)
         val playing = withContext(Dispatchers.IO) {
             (status.getActivePlays() + status.getInactivePlays()).mapNotNull { it.toNowPlayingResponse() }
@@ -152,7 +152,7 @@ fun Route.adminStatusRoutes(
             call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
             return@get
         }
-        val info = context.serverInfoService
+        val info = context.monitoring.serverInfo
             ?: return@get call.respondJson(ApiError("unavailable", "Server information service is not configured"), HttpStatusCode.ServiceUnavailable)
         call.response.headers.append(HttpHeaders.CacheControl, "no-store")
         call.respondJson(withContext(Dispatchers.IO) { info.snapshot("Kordinator").toJsonValue() })
@@ -163,7 +163,7 @@ fun Route.adminStatusRoutes(
             call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
             return@get
         }
-        val info = context.serverInfoService
+        val info = context.monitoring.serverInfo
             ?: return@get call.respondJson(ApiError("unavailable", "Server information service is not configured"), HttpStatusCode.ServiceUnavailable)
         call.response.headers.append(HttpHeaders.CacheControl, "no-store")
         call.respondJson(withContext(Dispatchers.IO) { info.log().toJsonValue() })
@@ -174,7 +174,7 @@ fun Route.adminStatusRoutes(
             call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
             return@get
         }
-        val settings = context.settingsService
+        val settings = context.admin.settings
             ?: return@get call.respondJson(ApiError("unavailable", "Settings service is not configured"), HttpStatusCode.ServiceUnavailable)
         call.response.headers.append(HttpHeaders.CacheControl, "no-store")
         call.respondJson(mapOf(
@@ -188,7 +188,7 @@ fun Route.adminStatusRoutes(
             call.respondJson(ApiError("forbidden", "Administrator role required"), HttpStatusCode.Forbidden)
             return@delete
         }
-        val settings = context.settingsService
+        val settings = context.admin.settings
             ?: return@delete call.respondJson(ApiError("unavailable", "Settings service is not configured"), HttpStatusCode.ServiceUnavailable)
         withContext(Dispatchers.IO) {
             settings.setGettingStartedEnabled(false)

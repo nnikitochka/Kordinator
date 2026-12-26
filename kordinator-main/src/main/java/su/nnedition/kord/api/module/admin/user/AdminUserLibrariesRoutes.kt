@@ -18,7 +18,7 @@ import su.nnedition.kord.api.support.recordAdminChange
 fun Route.adminUserLibrariesRoutes(
     context: ApiContext,
 ) {
-    val authService = requireNotNull(context.authService)
+    val authService = requireNotNull(context.accounts.auth)
     get("/admin/users/{id}/libraries") {
         val actor = call.principal<LocalUserPrincipal>()
             ?: return@get call.respond(HttpStatusCode.Unauthorized)
@@ -48,7 +48,7 @@ fun Route.adminUserLibrariesRoutes(
             return@put
         }
         val request = call.receiveJsonRequest<SetUserLibrariesRequest>("Expected a libraryIds array") ?: return@put
-        val validLibraryIds = context.mediaFolderService?.let { service ->
+        val validLibraryIds = context.library.folders?.let { service ->
             withContext(authDispatcher) { service.getAllMusicFolders(true, true, true) }
             .mapNotNull { it.id?.toLong() }.toSet()
         }.orEmpty()

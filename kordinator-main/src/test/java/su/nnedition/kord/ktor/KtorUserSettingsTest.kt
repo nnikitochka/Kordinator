@@ -21,7 +21,11 @@ import su.nnedition.kord.dao.settings.LocalUserSettingsStore
 import su.nnedition.kord.service.ScrobbleService
 import su.nnedition.kord.service.ScrobblingSettingsService
 import org.mockito.Mockito
+import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.api.services.AccountServices
+import su.nnedition.kord.api.services.AdminServices
+import su.nnedition.kord.api.services.PlaybackServices
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -47,7 +51,13 @@ class KtorUserSettingsTest {
             val settings = Mockito.mock(SettingsService::class.java)
 
             testApplication {
-                application { configureApiRouting(authService = auth, settingsService = settings) }
+                application {
+                    val api = ApiContext(
+                        accounts = AccountServices(auth = auth),
+                        admin = AdminServices(settings = settings),
+                    )
+                    configureApiRouting(api)
+                }
                 assertProfileRequestBodyErrors(client, adminToken)
             }
         }
@@ -80,7 +90,14 @@ class KtorUserSettingsTest {
             Mockito.`when`(scrobbleService.settings).thenReturn(scrobblingSettings)
 
             testApplication {
-                application { configureApiRouting(authService = auth, settingsService = settings, scrobbleService = scrobbleService) }
+                application {
+                    val api = ApiContext(
+                        accounts = AccountServices(auth = auth),
+                        playback = PlaybackServices(scrobbling = scrobbleService),
+                        admin = AdminServices(settings = settings),
+                    )
+                    configureApiRouting(api)
+                }
 
                 assertEquals(HttpStatusCode.OK, client.get("/api/v1/me/settings") { bearerAuth(adminToken) }.status)
                 val updated = client.patch("/api/v1/me/settings") {

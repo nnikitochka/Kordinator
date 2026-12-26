@@ -31,7 +31,11 @@ import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.service.MusicFolderAdministrationService
 import org.mockito.Mockito
+import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.api.services.AccountServices
+import su.nnedition.kord.api.services.AdminServices
+import su.nnedition.kord.api.services.LibraryServices
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -65,7 +69,13 @@ class KtorMusicFolderSettingsTest {
             Mockito.`when`(service.settings).thenReturn(settings)
 
             testApplication {
-                application { configureApiRouting(authService = auth, musicFolderAdministrationService = service) }
+                application {
+                    val api = ApiContext(
+                        accounts = AccountServices(auth = auth),
+                        admin = AdminServices(musicFolders = service),
+                    )
+                    configureApiRouting(api)
+                }
 
                 assertEquals(HttpStatusCode.Forbidden, client.get("/api/v1/admin/settings/music-folders") { bearerAuth(listenerToken) }.status)
                 val read = client.get("/api/v1/admin/settings/music-folders") { bearerAuth(adminToken) }
@@ -132,10 +142,12 @@ class KtorMusicFolderSettingsTest {
 
             testApplication {
                 application {
-                    configureApiRouting(
-                        authService = auth, mediaFolderService = folders,
-                        libraryScanService = scans, musicFolderAdministrationService = administration,
+                    val api = ApiContext(
+                        accounts = AccountServices(auth = auth),
+                        library = LibraryServices(folders = folders, scans = scans),
+                        admin = AdminServices(musicFolders = administration),
                     )
+                    configureApiRouting(api)
                 }
                 val rejected = client.put("/api/v1/admin/settings/music-folders") {
                     bearerAuth(token)

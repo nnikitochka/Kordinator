@@ -13,7 +13,10 @@ import su.nnedition.kord.dao.auth.LocalAuthDao
 import su.nnedition.kord.runtime.RuntimeCompositionRoot
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
+import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.api.services.AccountServices
+import su.nnedition.kord.api.services.MonitoringServices
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -42,11 +45,11 @@ class KtorCacheStatisticsTest {
 
                 testApplication {
                     application {
-                        configureApiRouting(
-                            authService = auth,
-                            cacheManager = caches,
-                            meterRegistry = SimpleMeterRegistry(),
+                        val api = ApiContext(
+                            accounts = AccountServices(auth = auth),
+                            monitoring = MonitoringServices(cache = caches, metrics = SimpleMeterRegistry()),
                         )
+                        configureApiRouting(api)
                     }
 
                     val snapshot = client.get("/api/v1/admin/cache-statistics") { bearerAuth(token) }

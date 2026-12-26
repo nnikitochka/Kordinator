@@ -11,7 +11,10 @@ import su.nnedition.kord.dao.auth.LocalAuthDao
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.service.PathWatcherService
+import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.api.services.AccountServices
+import su.nnedition.kord.api.services.AdminServices
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -37,7 +40,11 @@ class KtorPathWatchersTest {
 
                 testApplication {
                     application {
-                        configureApiRouting(authService = auth, pathWatcherService = watchers)
+                        val api = ApiContext(
+                            accounts = AccountServices(auth = auth),
+                            admin = AdminServices(pathWatcher = watchers),
+                        )
+                        configureApiRouting(api)
                     }
 
                     val response = client.get("/api/v1/admin/path-watchers") { bearerAuth(adminToken) }

@@ -14,7 +14,12 @@ import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
 import org.mockito.Mockito
 import su.nnedition.kord.dao.auth.LocalAuthDao
+import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.api.services.AccountServices
+import su.nnedition.kord.api.services.CatalogServices
+import su.nnedition.kord.api.services.PlaybackServices
+import su.nnedition.kord.api.services.UserMediaServices
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
@@ -45,15 +50,22 @@ class KtorPlaybackBodyTest {
 
             testApplication {
                 application {
-                    configureApiRouting(
-                        authService = auth,
-                        playQueueService = Mockito.mock(SavedPlayQueueService::class.java),
-                        trackNoteService = Mockito.mock(TrackNoteService::class.java),
-                        bookmarkService = Mockito.mock(TrackBookmarkService::class.java),
-                        ratingService = Mockito.mock(UserRatingService::class.java),
-                        scrobbleService = Mockito.mock(ScrobbleService::class.java),
-                        mediaCatalogService = Mockito.mock(KtorCoreMediaCatalogService::class.java),
+                    val api = ApiContext(
+                        accounts = AccountServices(auth = auth),
+                        catalog = CatalogServices(
+                            media = Mockito.mock(KtorCoreMediaCatalogService::class.java),
+                        ),
+                        collection = UserMediaServices(
+                            ratings = Mockito.mock(UserRatingService::class.java),
+                            notes = Mockito.mock(TrackNoteService::class.java),
+                        ),
+                        playback = PlaybackServices(
+                            queue = Mockito.mock(SavedPlayQueueService::class.java),
+                            bookmarks = Mockito.mock(TrackBookmarkService::class.java),
+                            scrobbling = Mockito.mock(ScrobbleService::class.java),
+                        ),
                     )
+                    configureApiRouting(api)
                 }
                 assertPlaybackBodyErrors(client, adminToken)
             }

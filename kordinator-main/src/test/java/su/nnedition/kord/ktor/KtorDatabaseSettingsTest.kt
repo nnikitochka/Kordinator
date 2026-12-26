@@ -24,7 +24,10 @@ import su.nnedition.kord.service.DatabaseService
 import su.nnedition.kord.service.SettingsService
 import org.mockito.Mockito
 import org.junit.jupiter.api.io.TempDir
+import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.api.services.AccountServices
+import su.nnedition.kord.api.services.AdminServices
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.Test
@@ -52,7 +55,13 @@ class KtorDatabaseSettingsTest {
             auth.createInitialAdmin("admin", "a strong password for tests")
             val adminToken = auth.login("admin", "a strong password for tests")!!.token
             testApplication {
-                application { configureApiRouting(authService = auth, settingsService = Mockito.mock(SettingsService::class.java)) }
+                application {
+                    val api = ApiContext(
+                        accounts = AccountServices(auth = auth),
+                        admin = AdminServices(settings = Mockito.mock(SettingsService::class.java)),
+                    )
+                    configureApiRouting(api)
+                }
                 assertDatabaseSettingsBodyError(client, adminToken)
             }
         }
@@ -96,7 +105,13 @@ class KtorDatabaseSettingsTest {
             System.setProperty("kordinator.home", home.toString())
             try {
                 testApplication {
-                application { configureApiRouting(authService = auth, settingsService = settings, databaseService = database) }
+                application {
+                    val api = ApiContext(
+                        accounts = AccountServices(auth = auth),
+                        admin = AdminServices(settings = settings, database = database),
+                    )
+                    configureApiRouting(api)
+                }
 
                 assertEquals(HttpStatusCode.Forbidden, client.get("/api/v1/admin/settings/database") { bearerAuth(listenerToken) }.status)
                 val read = client.get("/api/v1/admin/settings/database") { bearerAuth(adminToken) }

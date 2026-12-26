@@ -11,7 +11,10 @@ import su.nnedition.kord.dao.auth.LocalAuthDao
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.service.TaskSchedulingService
+import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.api.services.AccountServices
+import su.nnedition.kord.api.services.AdminServices
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -40,7 +43,11 @@ class KtorScheduledTasksTest {
 
                 testApplication {
                     application {
-                        configureApiRouting(authService = auth, taskSchedulingService = scheduler)
+                        val api = ApiContext(
+                            accounts = AccountServices(auth = auth),
+                            admin = AdminServices(scheduler = scheduler),
+                        )
+                        configureApiRouting(api)
                     }
 
                     val response = client.get("/api/v1/admin/scheduled-tasks") { bearerAuth(adminToken) }

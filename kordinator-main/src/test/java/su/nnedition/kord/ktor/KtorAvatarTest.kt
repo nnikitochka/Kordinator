@@ -21,7 +21,9 @@ import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.service.UserAvatarService
 import org.junit.jupiter.api.io.TempDir
+import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.api.services.AccountServices
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.nio.file.Path
@@ -63,7 +65,12 @@ class KtorAvatarTest {
             }
 
             testApplication {
-                application { configureApiRouting(authService = auth, avatarService = avatarService) }
+                application {
+                    val api = ApiContext(
+                        accounts = AccountServices(auth = auth, avatars = avatarService),
+                    )
+                    configureApiRouting(api)
+                }
 
                 assertEquals(HttpStatusCode.Unauthorized, client.get("/api/v1/me/avatar").status)
                 assertEquals(HttpStatusCode.NotFound, client.get("/api/v1/me/avatar") { bearerAuth(userToken) }.status)

@@ -20,7 +20,7 @@ fun Route.artistRoutes(
     context: ApiContext
 ) {
     get("/artists") {
-        if (context.mediaCatalogService == null) {
+        if (context.catalog.media == null) {
             call.respondUnavailable("Track catalog is not configured")
             return@get
         }
@@ -46,7 +46,7 @@ fun Route.artistRoutes(
             return@get
         }
         val (artists, total) = withContext(scanDispatcher) {
-            context.mediaCatalogService.artistPage(libraryId, limit, offset, accessibleLibraries, prefix)
+            context.catalog.media.artistPage(libraryId, limit, offset, accessibleLibraries, prefix)
         }
         call.respondJson(ArtistPage(artists.map { it.toResponse() }, artists.size, total, limit, offset))
     }
@@ -56,8 +56,8 @@ fun Route.artistRoutes(
             call.respondJson(ApiError("invalid_request", "Artist ID is invalid"), HttpStatusCode.BadRequest)
             return@get
         }
-        val catalog = context.mediaCatalogService
-        val listening = context.listeningService
+        val catalog = context.catalog.media
+        val listening = context.playback.listening
         if (catalog == null || listening == null) {
             call.respondJson(ApiError("unavailable", "Listening analytics are not configured"), HttpStatusCode.ServiceUnavailable)
             return@get
@@ -93,7 +93,7 @@ fun Route.artistRoutes(
             call.respondJson(ApiError("invalid_request", "Artist ID is invalid"), HttpStatusCode.BadRequest)
             return@get
         }
-        val service = context.mediaCatalogService
+        val service = context.catalog.media
         if (service == null) {
             call.respondJson(ApiError("unavailable", "Track catalog is not configured"), HttpStatusCode.ServiceUnavailable)
             return@get

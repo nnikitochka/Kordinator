@@ -25,7 +25,7 @@ fun Route.shareRoutes(
 ) {
     get("/shares") {
         val actor = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        val service = context.shareService ?: return@get call.respondJson(
+        val service = context.collection.shares ?: return@get call.respondJson(
             ApiError(
                 "unavailable",
                 "Share storage is not configured"
@@ -35,12 +35,12 @@ fun Route.shareRoutes(
     }
     post("/shares") {
         val actor = call.principal<LocalUserPrincipal>() ?: return@post call.respond(HttpStatusCode.Unauthorized)
-        val service = context.shareService ?: return@post call.respondJson(
+        val service = context.collection.shares ?: return@post call.respondJson(
             ApiError(
                 "unavailable",
                 "Share storage is not configured"
             ), HttpStatusCode.ServiceUnavailable)
-        val catalog = context.mediaCatalogService ?: return@post call.respondJson(
+        val catalog = context.catalog.media ?: return@post call.respondJson(
             ApiError(
                 "unavailable",
                 "Track catalog is not configured"
@@ -64,7 +64,7 @@ fun Route.shareRoutes(
     }
     put("/shares/{id}") {
         val actor = call.principal<LocalUserPrincipal>() ?: return@put call.respond(HttpStatusCode.Unauthorized)
-        val service = context.shareService ?: return@put call.respondJson(
+        val service = context.collection.shares ?: return@put call.respondJson(
             ApiError(
                 "unavailable",
                 "Share storage is not configured"
@@ -88,7 +88,7 @@ fun Route.shareRoutes(
     }
     delete("/shares/{id}") {
         val actor = call.principal<LocalUserPrincipal>() ?: return@delete call.respond(HttpStatusCode.Unauthorized)
-        val service = context.shareService ?: return@delete call.respondJson(
+        val service = context.collection.shares ?: return@delete call.respondJson(
             ApiError(
                 "unavailable",
                 "Share storage is not configured"

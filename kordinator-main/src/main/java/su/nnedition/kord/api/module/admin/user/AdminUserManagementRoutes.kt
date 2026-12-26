@@ -21,7 +21,7 @@ import su.nnedition.kord.api.support.adminAuditEvent
 fun Route.adminUserManagementRoutes(
     context: ApiContext,
 ) {
-    val authService = requireNotNull(context.authService)
+    val authService = requireNotNull(context.accounts.auth)
     put("/admin/users/{id}") {
         val actor = call.principal<LocalUserPrincipal>()
             ?: return@put call.respond(HttpStatusCode.Unauthorized)

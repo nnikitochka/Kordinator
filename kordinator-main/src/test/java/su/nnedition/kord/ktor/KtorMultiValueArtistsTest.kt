@@ -12,7 +12,13 @@ import su.nnedition.kord.dao.auth.LocalAuthDao
 import su.nnedition.kord.dao.user.FavoriteDao
 import su.nnedition.kord.dao.bookmark.MediaBookmarkDao
 import su.nnedition.kord.dao.catalog.CatalogQueries
+import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.api.services.AccountServices
+import su.nnedition.kord.api.services.CatalogServices
+import su.nnedition.kord.api.services.LibraryServices
+import su.nnedition.kord.api.services.PlaybackServices
+import su.nnedition.kord.api.services.UserMediaServices
 import su.nnedition.kord.api.support.kordinatorCatalogId
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
@@ -102,11 +108,14 @@ class KtorMultiValueArtistsTest {
             }
             testApplication {
                 application {
-                    configureApiRouting(
-                        authService = auth, mediaCatalogService = catalog, favoriteService = favorites,
-                        bookmarkService = bookmarks, topSongsService = recommendations,
-                        mediaFolderService = runtime.mediaFolderService,
+                    val api = ApiContext(
+                        accounts = AccountServices(auth = auth),
+                        library = LibraryServices(folders = runtime.mediaFolderService),
+                        catalog = CatalogServices(media = catalog, topSongs = recommendations),
+                        collection = UserMediaServices(favorites = favorites),
+                        playback = PlaybackServices(bookmarks = bookmarks),
                     )
+                    configureApiRouting(api)
                 }
                 val mapper = jacksonObjectMapper()
                 val guestId = kordinatorCatalogId(libraryId.toLong(), "Guest; with punctuation")

@@ -4,7 +4,16 @@ import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
 import su.nnedition.kord.service.issue.MetadataIssueService
 import su.nnedition.kord.service.library.LibraryCatalogService
+import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.api.services.AccountServices
+import su.nnedition.kord.api.services.AdminServices
+import su.nnedition.kord.api.services.AuditServices
+import su.nnedition.kord.api.services.CatalogServices
+import su.nnedition.kord.api.services.LibraryServices
+import su.nnedition.kord.api.services.MonitoringServices
+import su.nnedition.kord.api.services.PlaybackServices
+import su.nnedition.kord.api.services.UserMediaServices
 import su.nnedition.kord.audit.EventJournalArchiveService
 import su.nnedition.kord.runtime.LifecycleRegistry
 import su.nnedition.kord.runtime.RuntimeCompositionRoot
@@ -174,53 +183,66 @@ object Kordinator {
             mediaScannerService,
         )
         val server = embeddedServer(Netty, host = host, port = port) {
-            configureApiRouting(
-                authService,
-                libraryScanService,
-                playlistService,
-                favoriteService,
-                mediaFolderService,
-                mediaCatalogService,
-                playQueueService,
-                bookmarkService,
-                ratingService,
-                scrobbleService,
-                randomSearchService,
-                settingsService.getGenreSeparators(),
-                topSongsService,
-                mediaFileService,
-                LibraryCatalogService(media.mediaFileDao, mediaFolderService),
-                MetadataIssueService(media.mediaFileDao, mediaFolderService),
-                captionService,
-                shareService,
-                avatarService,
-                healthContributors,
-                healthStatusAggregator,
-                pathWatcherService,
-                taskSchedulingService,
-                cacheManager,
-                meterRegistry,
-                statusService,
-                serverInfoService,
-                settingsService,
-                generalSettingsService,
-                transcodingService,
-                musicFolderAdministrationService,
-                playerService,
-                databaseService,
-                videoPlaybackService,
-                trackNoteService,
-                passwordRecoveryService,
-                tagEditService,
-                artworkSearchService,
-                artworkManagementService,
-                videoBookmarkService,
-                trackLyricsService = trackLyricsService,
-                listeningService = listeningService,
-                auditEventRecorder = auditEventStore,
-                auditEventStore = auditEventStore,
-                eventJournalArchiveService = auditEventStore,
+            val api = ApiContext(
+                accounts = AccountServices(
+                    auth = authService,
+                    passwordRecovery = passwordRecoveryService,
+                    avatars = avatarService,
+                ),
+                library = LibraryServices(
+                    folders = mediaFolderService,
+                    files = mediaFileService,
+                    scans = libraryScanService,
+                    catalog = LibraryCatalogService(media.mediaFileDao, mediaFolderService),
+                    metadataIssues = MetadataIssueService(media.mediaFileDao, mediaFolderService),
+                    tags = tagEditService,
+                ),
+                catalog = CatalogServices(
+                    media = mediaCatalogService,
+                    search = randomSearchService,
+                    genreSeparators = settingsService.getGenreSeparators(),
+                    topSongs = topSongsService,
+                    lyrics = trackLyricsService,
+                    artworkSearch = artworkSearchService,
+                    artworkManagement = artworkManagementService,
+                ),
+                collection = UserMediaServices(
+                    playlists = playlistService,
+                    favorites = favoriteService,
+                    ratings = ratingService,
+                    notes = trackNoteService,
+                    shares = shareService,
+                ),
+                playback = PlaybackServices(
+                    queue = playQueueService,
+                    bookmarks = bookmarkService,
+                    videoBookmarks = videoBookmarkService,
+                    video = videoPlaybackService,
+                    captions = captionService,
+                    listening = listeningService,
+                    scrobbling = scrobbleService,
+                    transcoding = transcodingService,
+                    players = playerService,
+                ),
+                admin = AdminServices(
+                    settings = settingsService,
+                    generalSettings = generalSettingsService,
+                    musicFolders = musicFolderAdministrationService,
+                    database = databaseService,
+                    pathWatcher = pathWatcherService,
+                    scheduler = taskSchedulingService,
+                ),
+                monitoring = MonitoringServices(
+                    healthContributors = healthContributors,
+                    healthStatusAggregator = healthStatusAggregator,
+                    cache = cacheManager,
+                    metrics = meterRegistry,
+                    status = statusService,
+                    serverInfo = serverInfoService,
+                ),
+                audit = AuditServices(archives = auditEventStore),
             )
+            configureApiRouting(api)
         }
         lifecycle.registerShutdown("ktor-server") { server.stop(1_000, 5_000) }
         server.start(wait = true)

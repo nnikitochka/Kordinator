@@ -28,7 +28,13 @@ import su.nnedition.kord.service.library.scan.LibraryScanService
 import su.nnedition.kord.service.FavoriteService
 import su.nnedition.kord.service.media.MediaFileService
 import org.junit.jupiter.api.io.TempDir
+import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.api.services.AccountServices
+import su.nnedition.kord.api.services.CatalogServices
+import su.nnedition.kord.api.services.LibraryServices
+import su.nnedition.kord.api.services.PlaybackServices
+import su.nnedition.kord.api.services.UserMediaServices
 import su.nnedition.kord.service.transcoding.TranscodingService
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
@@ -115,15 +121,18 @@ class KtorScanTest {
 
                 testApplication {
                     application {
-                        configureApiRouting(
-                            authService = auth,
-                            libraryScanService = scanService,
-                            favoriteService = favoriteService,
-                            mediaFolderService = runtime.mediaFolderService,
-                            mediaCatalogService = mediaCatalogService,
-                            mediaFileService = coreCatalog.mediaFileService,
-                            transcodingService = transcoding,
+                        val api = ApiContext(
+                            accounts = AccountServices(auth = auth),
+                            library = LibraryServices(
+                                folders = runtime.mediaFolderService,
+                                files = coreCatalog.mediaFileService,
+                                scans = scanService,
+                            ),
+                            catalog = CatalogServices(media = mediaCatalogService),
+                            collection = UserMediaServices(favorites = favoriteService),
+                            playback = PlaybackServices(transcoding = transcoding),
                         )
+                        configureApiRouting(api)
                     }
 
                 val started = client.post("/api/v1/admin/libraries/$libraryId/scan") { bearerAuth(token) }
@@ -443,9 +452,13 @@ class KtorScanTest {
             ).also { opened.complete(it) }
         }.`when`(transcoding).openTranscodedInputStream(anyTranscodingParameters())
         val server = io.ktor.server.engine.embeddedServer(io.ktor.server.netty.Netty, host = "127.0.0.1", port = 0) {
-            configureApiRouting(authService = auth, libraryScanService = scanService,
-                mediaCatalogService = mediaCatalogService, mediaFileService = mediaFiles,
-                transcodingService = transcoding)
+            val api = ApiContext(
+                accounts = AccountServices(auth = auth),
+                library = LibraryServices(files = mediaFiles, scans = scanService),
+                catalog = CatalogServices(media = mediaCatalogService),
+                playback = PlaybackServices(transcoding = transcoding),
+            )
+            configureApiRouting(api)
         }.start(wait = false)
         var blocked: su.nnedition.kord.io.TranscodeInputStream? = null
         try {

@@ -13,7 +13,10 @@ import su.nnedition.kord.health.Health
 import su.nnedition.kord.health.SimpleStatusAggregator
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
+import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.api.services.AccountServices
+import su.nnedition.kord.api.services.MonitoringServices
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -45,11 +48,14 @@ class KtorHealthTest {
 
             testApplication {
                 application {
-                    configureApiRouting(
-                        authService = auth,
-                        healthContributors = contributors,
-                        healthStatusAggregator = SimpleStatusAggregator(listOf("DOWN", "UP", "UNKNOWN")),
+                    val api = ApiContext(
+                        accounts = AccountServices(auth = auth),
+                        monitoring = MonitoringServices(
+                            healthContributors = contributors,
+                            healthStatusAggregator = SimpleStatusAggregator(listOf("DOWN", "UP", "UNKNOWN")),
+                        ),
                     )
+                    configureApiRouting(api)
                 }
 
                 val publicHealth = client.get("/api/v1/health")

@@ -19,32 +19,32 @@ fun Route.mediaRoutes(
     route("/tracks/{id}/stream") {
         install(HttpRequestLifecycle) { cancelCallOnClose = true }
         get {
-            respondTrackFile(call, context.libraryScanService, context.mediaCatalogService, false, false,
-                audioTranscoding = context.audioTranscoding, mediaFiles = context.mediaFileService, transferStatistics = context.authService?.transferStatistics)
+            respondTrackFile(call, context.library.scans, context.catalog.media, false, false,
+                audioTranscoding = context.playback.audioTranscoding, mediaFiles = context.library.files, transferStatistics = context.accounts.auth?.transferStatistics)
         }
         head {
-            respondTrackFile(call, context.libraryScanService, context.mediaCatalogService, false, true,
-                audioTranscoding = context.audioTranscoding, mediaFiles = context.mediaFileService, transferStatistics = context.authService?.transferStatistics)
+            respondTrackFile(call, context.library.scans, context.catalog.media, false, true,
+                audioTranscoding = context.playback.audioTranscoding, mediaFiles = context.library.files, transferStatistics = context.accounts.auth?.transferStatistics)
         }
     }
-    get("/tracks/{id}/download") { respondTrackFile(call, context.libraryScanService, context.mediaCatalogService, true, false, transferStatistics = context.authService?.transferStatistics) }
+    get("/tracks/{id}/download") { respondTrackFile(call, context.library.scans, context.catalog.media, true, false, transferStatistics = context.accounts.auth?.transferStatistics) }
     head("/tracks/{id}/download") {
-        respondTrackFile(call, context.libraryScanService, context.mediaCatalogService, true, true, transferStatistics = context.authService?.transferStatistics)
+        respondTrackFile(call, context.library.scans, context.catalog.media, true, true, transferStatistics = context.accounts.auth?.transferStatistics)
     }
-    get("/tracks/{id}/artwork") { respondTrackArtwork(call, context.mediaCatalogService, context.libraryScanService, head = false) }
-    head("/tracks/{id}/artwork") { respondTrackArtwork(call, context.mediaCatalogService, context.libraryScanService, head = true) }
+    get("/tracks/{id}/artwork") { respondTrackArtwork(call, context.catalog.media, context.library.scans, head = false) }
+    head("/tracks/{id}/artwork") { respondTrackArtwork(call, context.catalog.media, context.library.scans, head = true) }
     get("/albums/{id}/artwork") {
-        respondCatalogEntityArtwork(call, context.mediaCatalogService, context.libraryScanService, artist = false, head = false)
+        respondCatalogEntityArtwork(call, context.catalog.media, context.library.scans, artist = false, head = false)
     }
     head("/albums/{id}/artwork") {
-        respondCatalogEntityArtwork(call, context.mediaCatalogService, context.libraryScanService, artist = false, head = true)
+        respondCatalogEntityArtwork(call, context.catalog.media, context.library.scans, artist = false, head = true)
     }
     get("/artists/{id}/artwork") {
-        respondCatalogEntityArtwork(call, context.mediaCatalogService, context.libraryScanService, artist = true, head = false)
+        respondCatalogEntityArtwork(call, context.catalog.media, context.library.scans, artist = true, head = false)
     }
     head("/artists/{id}/artwork") {
-        respondCatalogEntityArtwork(call, context.mediaCatalogService, context.libraryScanService, artist = true, head = true)
+        respondCatalogEntityArtwork(call, context.catalog.media, context.library.scans, artist = true, head = true)
     }
-    get("/playlists/{id}/artwork") { respondPlaylistArtwork(call, context.playlistService, context.libraryScanService, head = false) }
-    head("/playlists/{id}/artwork") { respondPlaylistArtwork(call, context.playlistService, context.libraryScanService, head = true) }
+    get("/playlists/{id}/artwork") { respondPlaylistArtwork(call, context.collection.playlists, context.library.scans, head = false) }
+    head("/playlists/{id}/artwork") { respondPlaylistArtwork(call, context.collection.playlists, context.library.scans, head = true) }
 }

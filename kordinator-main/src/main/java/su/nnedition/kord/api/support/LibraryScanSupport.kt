@@ -13,7 +13,7 @@ import su.nnedition.kord.domain.library.LibraryScan
 private val scanJobsDispatcher = Dispatchers.IO.limitedParallelism(2)
 
 internal fun ApiContext.launchLibraryScan(scanScope: CoroutineScope?, actor: LocalUserPrincipal, scan: LibraryScan) {
-    val service = requireNotNull(libraryScanService)
+    val service = requireNotNull(library.scans)
     requireNotNull(scanScope).launch {
         val finalScan = runInterruptible(scanJobsDispatcher) { service.run(scan.id) } ?: return@launch
         recordAdminChange(
