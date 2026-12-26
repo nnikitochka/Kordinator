@@ -175,7 +175,7 @@ class AlbumIdentityTest {
     }
 
     @Test
-    fun rescanKeepsIdsAndCountsForIdenticalTagsInDifferentLibraries() = fixture().useWithSettingsHome { runtime ->
+    fun rescanKeepsIdsAndCountsForIdenticalTagsInDifferentLibraries() = fixture().use { runtime ->
         val other = Files.createDirectory(home.resolve("other"))
         runtime.mediaFolderService.createMusicFolder(MusicFolder(other, "Other", MusicFolder.Type.MEDIA, true, Instant.now()))
         val sample = MusicFolderTestData.resolveMusic3FolderPath().resolve("TestAlbum/01 - Aria.flac")

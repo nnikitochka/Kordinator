@@ -40,7 +40,7 @@ class CoverArtSelectionIntegrationTest {
         })
         audio.commit()
 
-        ApiRuntimeFixture(home.resolve("runtime"), music, "cover_selection_${home.fileName}").useWithSettingsHome { runtime ->
+        ApiRuntimeFixture(home.resolve("runtime"), music, "cover_selection_${home.fileName}").use { runtime ->
             val dataSource = runtime.coreDataSource
             KordinatorDatabase.migrate(dataSource)
             val settings = runtime.runtime.createSettingsService().apply { setIndexCreationInterval(-1) }

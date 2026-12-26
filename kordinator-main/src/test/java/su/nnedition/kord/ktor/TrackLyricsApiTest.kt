@@ -6,8 +6,6 @@ import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import io.ktor.server.testing.testApplication
-import org.junit.jupiter.api.AfterEach
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import su.nnedition.kord.dao.auth.LocalAuthDao
@@ -38,18 +36,6 @@ import kotlin.test.assertTrue
 class TrackLyricsApiTest {
     @TempDir
     lateinit var home: Path
-
-    private var oldHome: String? = null
-
-    @BeforeEach
-    fun setHome() {
-        oldHome = System.setProperty("kordinator.home", home.resolve("runtime").toString())
-    }
-
-    @AfterEach
-    fun restoreHome() {
-        if (oldHome == null) System.clearProperty("kordinator.home") else System.setProperty("kordinator.home", oldHome)
-    }
 
     @Test
     fun scansAndServesLrcSidecarsSearchesThemAndRefreshesChangesWithoutChangingAudio() {

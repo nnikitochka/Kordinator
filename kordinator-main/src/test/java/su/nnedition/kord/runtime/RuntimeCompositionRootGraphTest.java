@@ -9,8 +9,6 @@ import su.nnedition.kord.service.media.MediaFileService;
 import su.nnedition.kord.service.media.MediaFolderService;
 import su.nnedition.kord.service.media.MediaScannerService;
 import org.hsqldb.jdbc.JDBCDataSource;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import su.nnedition.kord.service.transcoding.TranscodingService;
@@ -28,23 +26,6 @@ class RuntimeCompositionRootGraphTest {
 
     @TempDir
     Path tempHome;
-
-    private String oldKordinatorHome;
-
-    @BeforeEach
-    void setUp() {
-        oldKordinatorHome = System.getProperty("kordinator.home");
-        System.setProperty("kordinator.home", tempHome.toAbsolutePath().toString());
-    }
-
-    @AfterEach
-    void tearDown() {
-        if (oldKordinatorHome != null) {
-            System.setProperty("kordinator.home", oldKordinatorHome);
-        } else {
-            System.clearProperty("kordinator.home");
-        }
-    }
 
     @Test
     void assemblesGraphExplicitlyAndManagesLifecycleWithoutSpringContext() throws Exception {

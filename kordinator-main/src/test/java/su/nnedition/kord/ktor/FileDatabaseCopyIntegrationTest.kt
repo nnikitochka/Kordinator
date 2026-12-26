@@ -31,8 +31,6 @@ class FileDatabaseCopyIntegrationTest {
         val audio = requireNotNull(javaClass.getResourceAsStream("/MEDIAS/piano.mp3")).use { it.readBytes() }
         Files.write(musicRoot.resolve("piano.mp3"), audio)
 
-        val previousHome = System.getProperty("kordinator.home")
-        System.setProperty("kordinator.home", sourceHome.toString())
         val source = openRuntime(sourceHome, musicRoot)
         var userId = -1L
         var libraryId = -1L
@@ -90,7 +88,6 @@ class FileDatabaseCopyIntegrationTest {
             if (!sourceClosed) source.close()
         }
 
-        System.setProperty("kordinator.home", copiedHome.toString())
         val restored = openRuntime(copiedHome, musicRoot)
         try {
             val database = KordinatorDatabase.connect(restored.runtime.configuration)
@@ -127,8 +124,6 @@ class FileDatabaseCopyIntegrationTest {
             }
         } finally {
             restored.close()
-            if (previousHome == null) System.clearProperty("kordinator.home")
-            else System.setProperty("kordinator.home", previousHome)
         }
     }
 

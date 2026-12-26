@@ -81,10 +81,8 @@ class LibraryScanAccessIsolationTest {
             maximumPoolSize = 4
         })
         val runtime = ApiRuntimeFixture(home.resolve("runtime"), firstRoot, "real_scan_isolation_core_${home.fileName}")
-        val previousKordinatorHome = System.getProperty("kordinator.home")
 
         try {
-            System.setProperty("kordinator.home", home.resolve("runtime").toString())
             dataSource.use {
                 KordinatorDatabase.migrate(dataSource)
                 val auth = LocalAuthService(LocalAuthDao(dataSource))
@@ -466,11 +464,6 @@ class LibraryScanAccessIsolationTest {
             }
         } finally {
             runtime.close()
-            if (previousKordinatorHome == null) {
-                System.clearProperty("kordinator.home")
-            } else {
-                System.setProperty("kordinator.home", previousKordinatorHome)
-            }
         }
     }
 

@@ -106,7 +106,7 @@ class LibrarySettingsApiTest {
         val current = Files.createDirectory(home.resolve("music"))
         val oldSecond = Files.createDirectory(home.resolve("second"))
         val replacement = Files.createDirectory(home.resolve("replacement"))
-        ApiRuntimeFixture(home.resolve("runtime"), current, "folder_operations_${home.fileName}").useWithSettingsHome { fixture ->
+        ApiRuntimeFixture(home.resolve("runtime"), current, "folder_operations_${home.fileName}").use { fixture ->
             val runtime = fixture.runtime
             val dataSource = fixture.coreDataSource
             KordinatorDatabase.migrate(dataSource)

@@ -63,18 +63,6 @@ internal class ApiRuntimeFixture(
     }
 }
 
-/** Некоторые прежние вспомогательные механизмы пока требуют общего домашнего каталога процесса. Файлы настроек и поисковые индексы принадлежат конкретному экземпляру runtime. */
-internal fun <T> ApiRuntimeFixture.useWithSettingsHome(block: (ApiRuntimeFixture) -> T): T {
-    val home = runtime.configuration.kordinatorHome
-    val previousHome = System.setProperty("kordinator.home", home.toString())
-    return try {
-        use(block)
-    } finally {
-        if (previousHome == null) System.clearProperty("kordinator.home")
-        else System.setProperty("kordinator.home", previousHome)
-    }
-}
-
 internal fun createRealMediaServices(runtime: ApiRuntimeFixture): RealMediaServices {
     return createRealMediaServices(runtime.runtime, runtime.mediaFolderService)
 }

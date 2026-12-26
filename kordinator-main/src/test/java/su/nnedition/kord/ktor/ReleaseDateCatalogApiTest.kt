@@ -46,16 +46,6 @@ import kotlin.test.*
 class ReleaseDateCatalogApiTest {
     @TempDir lateinit var home: Path
 
-    private var oldHome: String? = null
-
-    @org.junit.jupiter.api.BeforeEach fun setHome() {
-        oldHome = System.setProperty("kordinator.home", home.resolve("runtime").toString())
-    }
-
-    @org.junit.jupiter.api.AfterEach fun restoreHome() {
-        if (oldHome == null) System.clearProperty("kordinator.home") else System.setProperty("kordinator.home", oldHome)
-    }
-
     @Test fun catalogPersistsDatesAndUsesTheSameAlbumVoteBeforePaginationAndYearFiltering() {
         val music = Files.createDirectory(home.resolve("music"))
         ApiRuntimeFixture(home.resolve("runtime"), music, "dates_${home.fileName}").use { runtime ->

@@ -8,7 +8,6 @@ import org.junit.runners.model.Statement
 /** Выполняет миграции схемы JDBC в новой базе данных, принадлежащей тесту. */
 class RuntimeDatabaseRule : ExternalResource() {
     private val home = TemporaryFolder()
-    private var previousHome: String? = null
 
     lateinit var runtime: RuntimeCompositionRoot
         private set
@@ -20,16 +19,16 @@ class RuntimeDatabaseRule : ExternalResource() {
         home.apply(super.apply(base, description), description)
 
     override fun before() {
-        previousHome = System.setProperty("kordinator.home", home.root.absolutePath)
+        val homeArgument = "--kordinator.home=${home.root.absolutePath}"
         try {
             val loader = RuntimeConfigurationLoader()
-            val configuration = loader.load()
+            val configuration = loader.load(arrayOf(homeArgument), System.getProperties(), System.getenv(), null)
             val url = configuration.databaseUrl
             val isolatedConfiguration = if (url != null && url.startsWith("jdbc:hsqldb:mem:")) {
                 val options = url.substringAfter(';', "")
                 val isolatedUrl = "jdbc:hsqldb:mem:${home.root.name};$options"
                 loader.load(
-                    arrayOf("--${RuntimeConfiguration.DATABASE_URL_KEY}=$isolatedUrl"),
+                    arrayOf(homeArgument, "--${RuntimeConfiguration.DATABASE_URL_KEY}=$isolatedUrl"),
                     System.getProperties(), System.getenv(), null, emptyMap(),
                 )
             } else {
@@ -44,11 +43,6 @@ class RuntimeDatabaseRule : ExternalResource() {
     }
 
     override fun after() {
-        try {
-            if (::runtime.isInitialized) runtime.lifecycleRegistry.shutdown()
-        } finally {
-            previousHome?.let { System.setProperty("kordinator.home", it) }
-                ?: System.clearProperty("kordinator.home")
-        }
+        if (::runtime.isInitialized) runtime.lifecycleRegistry.shutdown()
     }
 }
