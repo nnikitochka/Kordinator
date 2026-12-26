@@ -30,14 +30,12 @@ internal class RuntimeSettingsComposition(private val context: RuntimeCompositio
     }
 
     override fun createSettingsService(): SettingsService = createSettingsService(
-        LocalUserSettingsStore(context.root.createDataSource()),
+        context.persistence.requireGraph("SettingsService").userSettings,
     )
 
     override fun createSettingsService(userSettingsStore: LocalUserSettingsStore): SettingsService = synchronized(context.lock) {
         if (settingsService == null) {
-            if (context.persistenceGraph == null) {
-                throw IllegalStateException("Persistence graph must be created before SettingsService")
-            }
+            context.persistence.requireGraph("SettingsService")
             settingsService = RuntimeSettingsServiceFactory.createSettingsService(
                     userSettingsStore, context.configuration,
                     createConfigurationPropertiesService())

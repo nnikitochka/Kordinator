@@ -30,13 +30,11 @@ internal class RuntimeMediaComposition(private val context: RuntimeCompositionCo
     private var coverArtImageService: CoverArtImageService? = null
 
     override fun createMediaFolderService(): MediaFolderService = synchronized(context.lock) {
-        if (context.persistenceGraph == null) {
-            throw IllegalStateException("Persistence graph must be created before media services")
-        }
+        val daos = context.persistence.requireGraph("media services").daos
         if (mediaFolderService == null) {
             mediaFolderService = RuntimeMediaServiceFactory.createMediaFolderService(
-                    context.persistenceGraph!!.daos.musicFolderDao,
-                    context.persistenceGraph!!.daos.mediaFileDao, context.root.createCacheManager())
+                    daos.musicFolderDao,
+                    daos.mediaFileDao, context.root.createCacheManager())
         }
         return@synchronized mediaFolderService!!
     }

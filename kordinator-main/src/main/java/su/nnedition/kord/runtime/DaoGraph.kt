@@ -1,28 +1,23 @@
 package su.nnedition.kord.runtime
 
-import su.nnedition.kord.dao.*
+import su.nnedition.kord.dao.AlbumDao
+import su.nnedition.kord.dao.ArtistDao
+import su.nnedition.kord.dao.CoverArtDao
+import su.nnedition.kord.dao.DatabaseDao
+import su.nnedition.kord.dao.JdbcHelper
+import su.nnedition.kord.dao.MediaFileDao
+import su.nnedition.kord.dao.MusicFolderDao
+import su.nnedition.kord.dao.TranscodingDao
+import su.nnedition.kord.dao.lyrics.LyricsMetadataDao
 
-data class DaoGraph(
-    val albumDao: AlbumDao,
-    val artistDao: ArtistDao,
-    val coverArtDao: CoverArtDao,
-    val databaseDao: DatabaseDao,
-    val mediaFileDao: MediaFileDao,
-    val musicFolderDao: MusicFolderDao,
-    val transcodingDao: TranscodingDao,
-)
-
-/** Builds the DAO layer on a shared JDBC helper. */
-class DaoFactory {
-    fun create(jdbcHelper: JdbcHelper): DaoGraph {
-        return DaoGraph(
-            albumDao = AlbumDao(jdbcHelper),
-            artistDao = ArtistDao(jdbcHelper),
-            coverArtDao = CoverArtDao(jdbcHelper).apply { register() },
-            databaseDao = DatabaseDao(jdbcHelper),
-            mediaFileDao = MediaFileDao(jdbcHelper),
-            musicFolderDao = MusicFolderDao(jdbcHelper).apply { register() },
-            transcodingDao = TranscodingDao(jdbcHelper).apply { register() },
-        )
-    }
+/** Catalog DAOs are registered once for the lifetime of the graph. */
+class DaoGraph internal constructor(jdbc: JdbcHelper) {
+    val albumDao = AlbumDao(jdbc)
+    val artistDao = ArtistDao(jdbc)
+    val coverArtDao = CoverArtDao(jdbc).apply { register() }
+    val databaseDao = DatabaseDao(jdbc)
+    val mediaFileDao = MediaFileDao(jdbc)
+    val musicFolderDao = MusicFolderDao(jdbc).apply { register() }
+    val transcodingDao = TranscodingDao(jdbc).apply { register() }
+    val lyricsMetadataDao = LyricsMetadataDao(jdbc.getDataSource())
 }

@@ -1,12 +1,15 @@
 package su.nnedition.kord.runtime
 
-import su.nnedition.kord.dao.JdbcHelper
-import su.nnedition.kord.dao.TransactionManager
 import javax.sql.DataSource
+import su.nnedition.kord.dao.JdbcHelper
+import su.nnedition.kord.dao.settings.LocalUserSettingsStore
+import su.nnedition.kord.health.DatabaseHealthIndicator
 
-data class PersistenceGraph(
-    val dataSource: DataSource,
-    val transactionManager: TransactionManager,
-    val jdbcHelper: JdbcHelper,
-    val daos: DaoGraph,
-)
+/** Catalog components share the same pool, JDBC helper and transaction manager. */
+class PersistenceGraph internal constructor(val dataSource: DataSource) {
+    val jdbcHelper = JdbcHelper(dataSource)
+    val transactionManager = jdbcHelper.getTransactionManager()
+    val daos = DaoGraph(jdbcHelper)
+    val healthIndicator = DatabaseHealthIndicator(dataSource)
+    internal val userSettings = LocalUserSettingsStore(dataSource)
+}

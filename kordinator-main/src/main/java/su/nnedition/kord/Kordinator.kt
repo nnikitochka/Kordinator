@@ -45,7 +45,6 @@ import su.nnedition.kord.service.ScrobbleService
 import su.nnedition.kord.service.AudioScrobblerService
 import su.nnedition.kord.service.ScrobblingSettingsService
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
-import su.nnedition.kord.dao.lyrics.LyricsMetadataDao
 import su.nnedition.kord.service.lyrics.LyricsSearchService
 import su.nnedition.kord.service.lyrics.TrackLyricsService
 import su.nnedition.kord.dao.settings.LocalUserSettingsStore
@@ -97,7 +96,8 @@ object Kordinator {
             }
             return
         }
-        val legacyGraph = runtime.createPersistenceGraph(runtime.createDataSource()).daos
+        val catalog = runtime.createPersistenceGraph()
+        val legacyGraph = catalog.daos
         val localUserSettingsStore = LocalUserSettingsStore(database.dataSource)
         val settingsService = runtime.createSettingsService(localUserSettingsStore)
         val mediaFolderService = runtime.createMediaFolderService()
@@ -105,7 +105,7 @@ object Kordinator {
         val trackLyricsService = TrackLyricsService(
             mediaCatalogService,
             mediaFolderService,
-            LyricsMetadataDao(runtime.createDataSource()),
+            legacyGraph.lyricsMetadataDao,
             LyricsSearchService(runtime.createAnalyzerFactory(), runtime.createIndexManager()),
         )
         val playlistService = UserPlaylistService(UserPlaylistDao(database.dataSource), mediaCatalogService)
@@ -121,7 +121,7 @@ object Kordinator {
         val avatarService = UserAvatarService(avatarRoot.resolve("accounts")).also {
             it.migrateLegacyAvatars(AvatarMigrationDao(runtime.createDataSource(), database.dataSource), avatarRoot)
         }
-        val healthContributors = runtime.createHealthContributorRegistry(runtime.createDataSource())
+        val healthContributors = runtime.createHealthContributorRegistry(catalog.healthIndicator)
         val healthStatusAggregator = runtime.createStatusAggregator()
         val pathWatcherService = runtime.createPathWatcherService()
         val taskSchedulingService = runtime.createTaskSchedulingService()

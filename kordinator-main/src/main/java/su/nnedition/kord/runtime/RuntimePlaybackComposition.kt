@@ -19,12 +19,10 @@ internal class RuntimePlaybackComposition(private val context: RuntimeCompositio
 
     @Throws(Exception::class)
     override fun createPlayerDao(): PlayerDao = synchronized(context.lock) {
-        if (context.persistenceGraph == null) {
-            throw IllegalStateException("Persistence graph must be created before PlayerDao")
-        }
+        val graph = context.persistence.requireGraph("PlayerDao")
         if (playerDao == null) {
             val queueFactory = createPlayerDaoPlayQueueFactory()
-            playerDao = PlayerDao(queueFactory, context.persistenceGraph!!.jdbcHelper)
+            playerDao = PlayerDao(queueFactory, graph.jdbcHelper)
             playerDao!!.register()
         }
         return@synchronized playerDao!!

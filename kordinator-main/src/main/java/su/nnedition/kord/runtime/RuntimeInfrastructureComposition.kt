@@ -1,7 +1,7 @@
 package su.nnedition.kord.runtime
 
-import javax.sql.DataSource
 import su.nnedition.kord.health.HealthContributorRegistry
+import su.nnedition.kord.health.HealthIndicator
 import su.nnedition.kord.health.StatusAggregator
 import su.nnedition.kord.monitor.MetricsManager
 import su.nnedition.kord.service.PathWatcherService
@@ -9,9 +9,6 @@ import su.nnedition.kord.service.TaskSchedulingService
 
 /** Lazily assembles infrastructure components under the shared runtime lock. */
 internal class RuntimeInfrastructureComposition(private val context: RuntimeCompositionContext) : RuntimeInfrastructureComponents {
-    private var dataSource: DataSource? = null
-    private var dataSourceShutdownRegistered: Boolean = false
-    private var liquibaseMigrated: Boolean = false
     private var cacheManager: javax.cache.CacheManager? = null
     private var taskSchedulingService: TaskSchedulingService? = null
     private var pathWatcherService: PathWatcherService? = null
@@ -34,40 +31,6 @@ internal class RuntimeInfrastructureComposition(private val context: RuntimeComp
         return@synchronized meterRegistry!!
     }
 
-    override fun createDataSource(): DataSource = synchronized(context.lock) {
-        if (dataSource == null) {
-            ownDataSource(RuntimePersistenceFactory.createDataSource(context.configuration))
-        }
-        return@synchronized dataSource!!
-    }
-
-    private fun ownDataSource(
-        candidate: DataSource,
-    ): Unit = synchronized(context.lock) {
-        java.util.Objects.requireNonNull(candidate, "dataSource")
-        if (dataSource != null && dataSource !== candidate) {
-            throw IllegalStateException("Runtime composition root already owns another DataSource")
-        }
-        dataSource = candidate
-        if (candidate is AutoCloseable && !dataSourceShutdownRegistered) {
-            context.lifecycleRegistry.registerShutdown("dataSource", candidate)
-            dataSourceShutdownRegistered = true
-        }
-    }
-
-    override fun createPersistenceGraph(): PersistenceGraph = synchronized(context.lock) {
-        migrateDatabase()
-        return@synchronized createPersistenceGraph(createDataSource())
-    }
-
-    override fun migrateDatabase(): Unit = synchronized(context.lock) {
-        if (liquibaseMigrated) {
-            return@synchronized Unit
-        }
-        RuntimePersistenceFactory.migrateDatabase(context.configuration, createDataSource())
-        liquibaseMigrated = true
-    }
-
     override fun createMetricsManager(): MetricsManager = synchronized(context.lock) {
         if (metricsManager == null) {
             metricsManager = RuntimeHealthFactory.createMetricsManager(context.configuration)
@@ -77,10 +40,10 @@ internal class RuntimeInfrastructureComposition(private val context: RuntimeComp
     }
 
     override fun createHealthContributorRegistry(
-        dataSource: DataSource,
+        database: HealthIndicator,
     ): HealthContributorRegistry = synchronized(context.lock) {
         if (healthContributorRegistry == null) {
-            healthContributorRegistry = RuntimeHealthFactory.createHealthContributorRegistry(dataSource)
+            healthContributorRegistry = RuntimeHealthFactory.createHealthContributorRegistry(database)
         }
         return@synchronized healthContributorRegistry!!
     }
@@ -102,25 +65,9 @@ internal class RuntimeInfrastructureComposition(private val context: RuntimeComp
         return@synchronized pathWatcherService!!
     }
 
-    override fun createPersistenceGraph(
-        dataSource: DataSource?,
-    ): PersistenceGraph = synchronized(context.lock) {
-        val source = java.util.Objects.requireNonNull(dataSource, "dataSource")!!
-        ownDataSource(source)
-        if (context.persistenceGraph != null) {
-            if (context.persistenceGraph!!.dataSource !== source) {
-                throw IllegalStateException("Persistence graph already created for another DataSource")
-            }
-            return@synchronized context.persistenceGraph!!
-        }
-
-        context.persistenceGraph = RuntimePersistenceFactory.createPersistenceGraph(source)
-        return@synchronized context.persistenceGraph!!
-    }
-
     override fun createCacheManager(): javax.cache.CacheManager = synchronized(context.lock) {
         if (cacheManager == null) {
-            cacheManager = RuntimePersistenceFactory.createCacheManager()
+            cacheManager = CacheFactory().createCacheManager()
             context.lifecycleRegistry.registerShutdown("cacheManager", { cacheManager!!.close() })
         }
         return@synchronized cacheManager!!

@@ -12,7 +12,6 @@ import su.nnedition.kord.service.search.IndexManager
 import su.nnedition.kord.service.search.QueryFactory
 import su.nnedition.kord.service.search.SearchServiceImpl
 import su.nnedition.kord.service.search.SearchServiceUtilities
-import su.nnedition.kord.dao.lyrics.LyricsMetadataDao
 
 /** Lazily assembles search components under the shared runtime lock. */
 internal class RuntimeSearchComposition(private val context: RuntimeCompositionContext) : RuntimeSearchComponents {
@@ -43,12 +42,9 @@ internal class RuntimeSearchComposition(private val context: RuntimeCompositionC
         auditEventRecorder: AuditEventRecorder?,
     ): MediaScannerService = synchronized(context.lock) {
         if (mediaScannerService == null) {
-            if (context.persistenceGraph == null) {
-                throw IllegalStateException("Persistence graph must be created before MediaScannerService")
-            }
+            val daos = context.persistence.requireGraph("MediaScannerService").daos
             val scannerParallelism = context.configuration.getIntProperty("MediaScannerParallelism",
                     Runtime.getRuntime().availableProcessors() + 1)
-            val daos = context.persistenceGraph!!.daos
             mediaScannerService = RuntimeScannerFactory.createMediaScannerService(
                     settingsService, indexManager, mediaFileService, mediaFolderService,
                     coverArtService, daos.mediaFileDao, daos.artistDao, daos.albumDao,
@@ -74,13 +70,10 @@ internal class RuntimeSearchComposition(private val context: RuntimeCompositionC
 
     override fun createIndexManager(): IndexManager = synchronized(context.lock) {
         if (indexManager == null) {
-            if (context.persistenceGraph == null) {
-                throw IllegalStateException("Persistence graph must be created before IndexManager")
-            }
-            val daos = context.persistenceGraph!!.daos
+            val daos = context.persistence.requireGraph("IndexManager").daos
             indexManager = RuntimeSearchServiceFactory.createIndexManager(
                     createAnalyzerFactory(), createDocumentFactory(), daos.mediaFileDao,
-                    daos.artistDao, daos.albumDao, LyricsMetadataDao(context.persistenceGraph!!.dataSource))
+                    daos.artistDao, daos.albumDao, daos.lyricsMetadataDao)
         }
         return@synchronized indexManager!!
     }
@@ -96,10 +89,7 @@ internal class RuntimeSearchComposition(private val context: RuntimeCompositionC
         mediaFileService: MediaFileService,
     ): SearchServiceUtilities = synchronized(context.lock) {
         if (searchServiceUtilities == null) {
-            if (context.persistenceGraph == null) {
-                throw IllegalStateException("Persistence graph must be created before SearchServiceUtilities")
-            }
-            val daos = context.persistenceGraph!!.daos
+            val daos = context.persistence.requireGraph("SearchServiceUtilities").daos
             searchServiceUtilities = RuntimeSearchServiceFactory.createSearchServiceUtilities(
                     daos.artistDao, daos.albumDao, mediaFileService)
         }

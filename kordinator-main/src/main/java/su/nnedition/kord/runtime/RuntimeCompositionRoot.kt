@@ -12,7 +12,8 @@ import su.nnedition.kord.service.VersionService
 /** Owns the application graph; component groups share one lock and lifecycle registry. */
 class RuntimeCompositionRoot private constructor(
     private val context: RuntimeCompositionContext,
-) : RuntimeInfrastructureComponents by context.infrastructure,
+) : RuntimePersistenceComponents by context.persistence,
+    RuntimeInfrastructureComponents by context.infrastructure,
     RuntimeSearchComponents by context.search,
     RuntimeSettingsComponents by context.settings,
     RuntimeMediaComponents by context.media,

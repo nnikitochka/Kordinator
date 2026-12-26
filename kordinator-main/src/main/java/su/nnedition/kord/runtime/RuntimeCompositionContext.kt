@@ -7,7 +7,7 @@ internal class RuntimeCompositionContext(
 ) {
     val lock = Any()
     lateinit var root: RuntimeCompositionRoot
-    var persistenceGraph: PersistenceGraph? = null
+    val persistence = RuntimePersistenceComposition(this)
     val infrastructure = RuntimeInfrastructureComposition(this)
     val search = RuntimeSearchComposition(this)
     val settings = RuntimeSettingsComposition(this)

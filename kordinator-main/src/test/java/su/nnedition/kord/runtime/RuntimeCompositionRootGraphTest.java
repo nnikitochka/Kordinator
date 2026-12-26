@@ -1,6 +1,7 @@
 package su.nnedition.kord.runtime;
 
 import su.nnedition.kord.dao.*;
+import su.nnedition.kord.health.DatabaseHealthIndicator;
 import su.nnedition.kord.service.*;
 import su.nnedition.kord.monitor.MetricsManager;
 import su.nnedition.kord.service.lastfm.LastFmService;
@@ -210,8 +211,8 @@ class RuntimeCompositionRootGraphTest {
         DatabaseService databaseService = runtimeRoot.createDatabaseService(settingsService, databaseDao, scheduler, null);
         assertSame(databaseService, runtimeRoot.createDatabaseService(settingsService, databaseDao, scheduler, null));
         su.nnedition.kord.health.HealthContributorRegistry healthContributors =
-                runtimeRoot.createHealthContributorRegistry(dataSource);
-        assertSame(healthContributors, runtimeRoot.createHealthContributorRegistry(dataSource));
+                runtimeRoot.createHealthContributorRegistry(persistence.getHealthIndicator());
+        assertSame(healthContributors, runtimeRoot.createHealthContributorRegistry(persistence.getHealthIndicator()));
         assertSame(runtimeRoot.createStatusAggregator(), runtimeRoot.createStatusAggregator());
         io.micrometer.core.instrument.MeterRegistry meterRegistry = runtimeRoot.createMeterRegistry();
         assertSame(meterRegistry, runtimeRoot.createMeterRegistry());
@@ -259,12 +260,12 @@ class RuntimeCompositionRootGraphTest {
     @Test
     void healthContributorsAreOwnedByCompositionRoot() {
         RuntimeCompositionRoot runtimeRoot = new RuntimeCompositionRoot();
-        JDBCDataSource dataSource = new JDBCDataSource();
+        DatabaseHealthIndicator database = new DatabaseHealthIndicator(new JDBCDataSource());
 
         su.nnedition.kord.health.HealthContributorRegistry registry =
-                runtimeRoot.createHealthContributorRegistry(dataSource);
+                runtimeRoot.createHealthContributorRegistry(database);
 
-        assertSame(registry, runtimeRoot.createHealthContributorRegistry(dataSource));
+        assertSame(registry, runtimeRoot.createHealthContributorRegistry(database));
         assertNotNull(registry.getContributor("db"));
         assertNotNull(registry.getContributor("diskSpace"));
         assertNotNull(registry.getContributor("ping"));
