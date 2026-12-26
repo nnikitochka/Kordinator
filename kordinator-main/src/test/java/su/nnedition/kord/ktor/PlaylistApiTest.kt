@@ -198,7 +198,8 @@ class PlaylistApiTest {
                     }
 
                 val tracksResponse = client.get("/api/v1/tracks") { bearerAuth(ownerToken) }
-                val trackId = mapper.readTree(tracksResponse.bodyAsText()).get("items")[0].get("id").asLong()
+                val catalogTrack = mapper.readTree(tracksResponse.bodyAsText()).get("items")[0]
+                val trackId = catalogTrack.get("id").asLong()
                 assertLibraryFolderList(client, mapper, ownerToken, libraryId.toLong())
                 assertTrackMetadata(client, mapper, ownerToken, otherToken, trackId)
                 assertIndependentMetadata(client, mapper, ownerToken, otherToken, auth, otherId)
@@ -401,6 +402,11 @@ class PlaylistApiTest {
                 val playlistId = createdBody.get("id").asLong()
                 assertEquals("Road Trip", createdBody.get("name").asText())
                 assertEquals(listOf(trackId, trackId), createdBody.get("trackIds").map { it.asLong() })
+                val playlistTrack = createdBody.get("tracks")[0]
+                assertEquals(albumId, playlistTrack.get("albumId").asText())
+                assertEquals(artistId, playlistTrack.get("albumArtistId").asText())
+                assertEquals(listOf("Track Artist"), playlistTrack.get("artists").map { it.asText() })
+                assertEquals(catalogTrack.get("artistIds").map { it.asText() }, playlistTrack.get("artistIds").map { it.asText() })
                 assertPlaylistExport(client, ownerToken, otherToken, playlistId)
                 assertPlaylistImport(client, ownerToken, otherToken, mapper)
                 val coreTrackId = runtime.coreDataSource.connection.use { connection ->
@@ -426,6 +432,7 @@ class PlaylistApiTest {
                 assertEquals(trackId, savedQueueBody.get("currentTrackId").asLong())
                 assertEquals(4321, savedQueueBody.get("positionMillis").asLong())
                 assertEquals("track", savedQueueBody.get("tracks")[0].get("title").asText())
+                assertEquals(createdBody.get("tracks"), savedQueueBody.get("tracks"))
                 assertEquals(emptyList(), mapper.readTree(client.get("/api/v1/me/play-queue") {
                     bearerAuth(otherToken)
                 }.bodyAsText()).get("trackIds").map { it.asLong() })

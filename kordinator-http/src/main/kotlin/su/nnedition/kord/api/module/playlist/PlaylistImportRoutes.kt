@@ -1,6 +1,7 @@
 package su.nnedition.kord.api.module.playlist
 
 import su.nnedition.kord.api.support.catalogLibraryScope
+import su.nnedition.kord.api.support.toResponse
 import su.nnedition.kord.serialization.KordinatorJson
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
@@ -110,16 +111,7 @@ fun Route.playlistImportRoutes(
         } catch (failure: IllegalArgumentException) {
             return respondError(call, "invalid_import", failure.message ?: "Playlist is invalid", HttpStatusCode.BadRequest)
         }
-        val response = PlaylistResponse(
-            playlist.id,
-            playlist.name,
-            playlist.createdAt.toString(),
-            playlist.updatedAt.toString(),
-            playlist.visibility,
-            playlist.description,
-            playlist.tracks.map { it.id },
-            playlist.tracks.map { PlaylistTrackResponse(it.id, it.title, it.artist, it.album, it.durationSeconds) },
-        )
+        val response = playlist.toResponse()
         call.response.headers.append("Cache-Control", "no-store")
         call.respondText(json.encodeToString(response), ContentType.Application.Json, HttpStatusCode.Created)
     }

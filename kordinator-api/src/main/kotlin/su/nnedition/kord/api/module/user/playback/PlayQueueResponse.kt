@@ -1,6 +1,7 @@
 package su.nnedition.kord.api.module.user.playback
 
 import kotlinx.serialization.Serializable
+import su.nnedition.kord.api.module.track.TrackSummaryResponse
 
 @Serializable
 data class PlayQueueResponse(
@@ -8,5 +9,5 @@ data class PlayQueueResponse(
     val currentTrackId: Long?,
     val positionMillis: Long,
     val updatedAt: String?,
-    val tracks: List<PlayQueueTrackResponse>,
+    val tracks: List<TrackSummaryResponse>,
 )

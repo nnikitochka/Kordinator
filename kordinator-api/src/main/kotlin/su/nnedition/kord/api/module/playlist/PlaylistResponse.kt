@@ -1,6 +1,7 @@
 package su.nnedition.kord.api.module.playlist
 
 import kotlinx.serialization.Serializable
+import su.nnedition.kord.api.module.track.TrackSummaryResponse
 
 @Serializable
 data class PlaylistResponse(
@@ -11,5 +12,5 @@ data class PlaylistResponse(
     val visibility: String,
     val description: String?,
     val trackIds: List<Long>,
-    val tracks: List<PlaylistTrackResponse>,
+    val tracks: List<TrackSummaryResponse>,
 )

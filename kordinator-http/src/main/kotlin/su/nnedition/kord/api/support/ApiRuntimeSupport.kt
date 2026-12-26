@@ -11,9 +11,9 @@ import su.nnedition.kord.domain.playback.SavedPlayQueue
 import su.nnedition.kord.domain.playlist.UserPlaylist
 import su.nnedition.kord.api.module.admin.library.ScanResponse
 import su.nnedition.kord.api.module.playlist.PlaylistResponse
-import su.nnedition.kord.api.module.playlist.PlaylistTrackResponse
+import su.nnedition.kord.api.module.track.TrackSummaryResponse
 import su.nnedition.kord.api.module.user.playback.PlayQueueResponse
-import su.nnedition.kord.api.module.user.playback.PlayQueueTrackResponse
+import su.nnedition.kord.domain.catalog.CatalogTrack
 import su.nnedition.kord.api.scanDispatcher
 
 internal const val MAX_PASSWORD_LENGTH = 1_024
@@ -28,6 +28,11 @@ internal fun LibraryScan.toResponse() = ScanResponse(
     id, libraryId, state, tracksScanned, errorCount, startedAt.toString(), finishedAt?.toString(),
 )
 
+private fun CatalogTrack.toSummary() = TrackSummaryResponse(
+    id, title, artist, album, durationSeconds, artists, artistIds.map(Long::toString),
+    albumId?.toString(), albumArtistId?.toString(),
+)
+
 internal fun UserPlaylist.toResponse() = PlaylistResponse(
     id,
     name,
@@ -36,7 +41,7 @@ internal fun UserPlaylist.toResponse() = PlaylistResponse(
     visibility,
     description,
     tracks.map { it.id },
-    tracks.map { PlaylistTrackResponse(it.id, it.title, it.artist, it.album, it.durationSeconds) },
+    tracks.map { it.toSummary() },
 )
 
 internal suspend fun SavedPlayQueue.toResponse(
@@ -53,6 +58,6 @@ internal suspend fun SavedPlayQueue.toResponse(
         currentTrackId = currentTrackId?.takeIf { it in tracksById },
         positionMillis = positionMillis,
         updatedAt = updatedAt?.toString(),
-        tracks = visibleTracks.map { PlayQueueTrackResponse(it.id, it.title, it.artist, it.album, it.durationSeconds) },
+        tracks = visibleTracks.map { it.toSummary() },
     )
 }

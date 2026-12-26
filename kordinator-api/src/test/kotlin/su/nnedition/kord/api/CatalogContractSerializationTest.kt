@@ -30,7 +30,7 @@ import su.nnedition.kord.api.module.library.KordinatorLibraryFolder
 import su.nnedition.kord.api.module.playlist.PlaylistReadersResponse
 import su.nnedition.kord.api.module.playlist.PlaylistResponse
 import su.nnedition.kord.api.module.playlist.PlaylistSummaryResponse
-import su.nnedition.kord.api.module.playlist.PlaylistTrackResponse
+import su.nnedition.kord.api.module.track.TrackSummaryResponse
 import su.nnedition.kord.api.module.playlist.SavePlaylistRequest
 import su.nnedition.kord.api.module.playlist.SetPlaylistReadersRequest
 import su.nnedition.kord.api.module.rating.AlbumRatingResponse
@@ -71,7 +71,8 @@ class CatalogContractSerializationTest {
     private val entryJson = """{"id":9,"type":"directory","name":"Folder","artist":null,"album":null,"durationSeconds":null,"format":null}"""
     private val bookmarkJson = """{"track":$trackJson,"positionMillis":5000000000,"comment":null,
         "createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-02T00:00:00Z"}"""
-    private val playlistTrackJson = """{"id":4000000001,"title":"Трек","artist":"Artist","album":"Album","durationSeconds":180}"""
+    private val playlistTrackJson = """{"id":4000000001,"title":"Трек","artist":"Artist","album":"Album","durationSeconds":180,
+        "artists":["Artist","Guest"],"artistIds":["0","4"],"albumId":"12","albumArtistId":"3"}"""
 
     private inline fun <reified T> golden(raw: String): T {
         val decoded = json.decodeFromString<T>(raw)
@@ -155,8 +156,9 @@ class CatalogContractSerializationTest {
 
     @Test
     fun playlistsKeepDefaultsVisibilityAndOrderedTrackIds() {
-        golden<PlaylistTrackResponse>(playlistTrackJson)
-        val other = """{"id":7,"title":"Second","artist":null,"album":null,"durationSeconds":35}"""
+        golden<TrackSummaryResponse>(playlistTrackJson)
+        val other = """{"id":7,"title":"Second","artist":null,"album":null,"durationSeconds":35,
+            "artists":[],"artistIds":[],"albumId":null,"albumArtistId":null}"""
         val response = golden<PlaylistResponse>("""{"id":11,"name":"Мой плейлист",
             "createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-02T00:00:00Z",
             "visibility":"PRIVATE","description":null,"trackIds":[4000000001,7,4000000001],

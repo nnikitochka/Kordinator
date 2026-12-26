@@ -51,7 +51,7 @@ import su.nnedition.kord.api.module.admin.status.NowPlayingResponse
 import su.nnedition.kord.api.module.listening.OpenListeningSessionRequest
 import su.nnedition.kord.api.module.admin.status.PathWatcherResponse
 import su.nnedition.kord.api.module.user.playback.PlayQueueResponse
-import su.nnedition.kord.api.module.user.playback.PlayQueueTrackResponse
+import su.nnedition.kord.api.module.track.TrackSummaryResponse
 import su.nnedition.kord.api.module.share.PublicShareResponse
 import su.nnedition.kord.api.module.share.PublicShareTrackResponse
 import su.nnedition.kord.api.module.listening.RecordListeningIntervalsRequest
@@ -210,8 +210,8 @@ class RemainingApiContractSerializationTest {
         golden<ScrobbleTrackRequest>("""{"time":null,"submission":false}""")
         golden<ScrobblingSettingsRequest>("""{"lastFmEnabled":true,"lastFmUsername":"Тест 1","lastFmPassword":"Тест 2","listenBrainzEnabled":false,"listenBrainzToken":"Тест 4","listenBrainzUrl":"Тест 5"}""")
         golden<ScrobblingSettingsResponse>("""{"lastFmEnabled":true,"lastFmUsername":"Тест 1","hasLastFmPassword":true,"listenBrainzEnabled":false,"hasListenBrainzToken":true,"listenBrainzUrl":"Тест 5"}""")
-        golden<PlayQueueResponse>("""{"trackIds":[4000000002,4000000003],"currentTrackId":4000000002,"positionMillis":4000000003,"updatedAt":null,"tracks":[{"id":4000000001,"title":"Тест 1","artist":"Тест 2","album":null,"durationSeconds":21}]}""")
-        golden<PlayQueueTrackResponse>("""{"id":4000000001,"title":"Тест 1","artist":"Тест 2","album":null,"durationSeconds":21}""")
+        golden<PlayQueueResponse>("""{"trackIds":[4000000002,4000000003],"currentTrackId":4000000002,"positionMillis":4000000003,"updatedAt":null,"tracks":[{"id":4000000001,"title":"Тест 1","artist":"Тест 2","album":null,"durationSeconds":21,"artists":["Тест 2"],"artistIds":["1"],"albumId":null,"albumArtistId":null}]}""")
+        golden<TrackSummaryResponse>("""{"id":4000000001,"title":"Тест 1","artist":"Тест 2","album":null,"durationSeconds":21,"artists":["Тест 2"],"artistIds":["1"],"albumId":null,"albumArtistId":null}""")
         golden<SavePlayQueueRequest>("""{"trackIds":[4000000002,4000000003],"currentTrackId":4000000002,"positionMillis":4000000003}""")
         golden<SetTrackNoteRequest>("""{"note":"Тест 0"}""")
         golden<TrackNoteResponse>("""{"trackId":4000000001,"note":"Тест 1","createdAt":"Тест 2","updatedAt":null}""")
