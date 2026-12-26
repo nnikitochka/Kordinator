@@ -43,7 +43,7 @@ internal class RuntimeInfrastructureComposition(private val context: RuntimeComp
         database: HealthIndicator,
     ): HealthContributorRegistry = synchronized(context.lock) {
         if (healthContributorRegistry == null) {
-            healthContributorRegistry = RuntimeHealthFactory.createHealthContributorRegistry(database)
+            healthContributorRegistry = RuntimeHealthFactory.createHealthContributorRegistry(database, context.configuration.kordinatorHome)
         }
         return@synchronized healthContributorRegistry!!
     }

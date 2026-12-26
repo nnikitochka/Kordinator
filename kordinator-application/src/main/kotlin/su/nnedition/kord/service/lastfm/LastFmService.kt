@@ -9,6 +9,7 @@ import su.nnedition.kord.domain.ArtistBio
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.service.media.MediaFileService
+import java.nio.file.Path
 import java.util.Locale
 
 /** Предоставляет рекомендации и метаданные исполнителей и альбомов через Last.fm. */
@@ -21,8 +22,8 @@ class LastFmService(
     private var mediaFileService = mediaFileService
     private var artists = artistDao
 
-    fun init() {
-        LastFmClientConfiguration.initialize()
+    fun init(home: Path) {
+        LastFmClientConfiguration.initialize(home)
     }
 
     fun getSimilarArtists(

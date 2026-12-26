@@ -1,6 +1,6 @@
 package su.nnedition.kord.runtime
 
-import su.nnedition.kord.service.SettingsEnvironment
+import java.nio.file.Path
 import io.micrometer.core.instrument.MeterRegistry
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import su.nnedition.kord.health.DefaultHealthContributorRegistry
@@ -18,10 +18,10 @@ object RuntimeHealthFactory {
     fun createMetricsManager(configuration: RuntimeConfiguration) = MetricsManager(configuration)
 
     @JvmStatic
-    fun createHealthContributorRegistry(database: HealthIndicator): HealthContributorRegistry =
+    fun createHealthContributorRegistry(database: HealthIndicator, home: Path): HealthContributorRegistry =
         DefaultHealthContributorRegistry().apply {
             registerContributor("db", database)
-            registerContributor("diskSpace", DiskSpaceHealthIndicator(SettingsEnvironment.getKordinatorHome()))
+            registerContributor("diskSpace", DiskSpaceHealthIndicator(home))
             registerContributor("ping", PingHealthIndicator())
         }
 

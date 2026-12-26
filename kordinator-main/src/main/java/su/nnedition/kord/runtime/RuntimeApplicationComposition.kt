@@ -73,8 +73,9 @@ internal class RuntimeApplicationComposition(private val context: RuntimeComposi
         artistDao: ArtistRepository,
     ): LastFmService = synchronized(context.lock) {
         if (lastFmService == null) {
-            lastFmService = LastFmService(mediaFileDao, mediaFileService, artistDao)
-            lastFmService!!.init()
+            lastFmService = LastFmService(mediaFileDao, mediaFileService, artistDao).also {
+                it.init(context.configuration.kordinatorHome)
+            }
         }
         return@synchronized lastFmService!!
     }
