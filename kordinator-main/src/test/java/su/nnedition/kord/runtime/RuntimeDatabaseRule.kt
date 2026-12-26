@@ -1,6 +1,5 @@
 package su.nnedition.kord.runtime
 
-import su.nnedition.kord.service.ConfigurationPropertiesService
 import org.junit.rules.ExternalResource
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.Description
@@ -23,7 +22,6 @@ class RuntimeDatabaseRule : ExternalResource() {
     override fun before() {
         previousHome = System.setProperty("kordinator.home", home.root.absolutePath)
         try {
-            ConfigurationPropertiesService.reset()
             val loader = RuntimeConfigurationLoader()
             val configuration = loader.load()
             val url = configuration.databaseUrl

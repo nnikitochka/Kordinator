@@ -4,6 +4,7 @@ import com.google.common.cache.CacheBuilder
 import com.google.common.cache.CacheLoader
 import com.google.common.cache.LoadingCache
 import su.nnedition.kord.util.Util
+import su.nnedition.kord.runtime.config.RuntimePropertyFiles
 import org.slf4j.LoggerFactory
 import java.io.IOException
 import java.nio.file.Files
@@ -60,10 +61,12 @@ object SettingsEnvironment {
     }
 
     @JvmStatic
-    fun getDefaultJDBCUrl(): String =
-        "jdbc:hsqldb:file:${getKordinatorHome().resolve("db").resolve(fileSystemAppName())}" +
+    fun getDefaultJDBCUrl(): String {
+        val home = getKordinatorHome()
+        return "jdbc:hsqldb:file:${home.resolve("db").resolve(RuntimePropertyFiles.fileSystemAppName(home))}" +
             ";hsqldb.tx=mvcc;sql.enforce_size=false;sql.char_literal=false;sql.nulls_first=false;" +
             "sql.pad_space=false;hsqldb.defrag_limit=50;shutdown=true"
+    }
 
     @JvmStatic
     fun getDefaultJDBCUsername(): String = "sa"
@@ -71,14 +74,7 @@ object SettingsEnvironment {
     @JvmStatic
     fun getDefaultJDBCPassword(): String = ""
 
-    @JvmStatic
-    fun getDefaultLogFile(): String = getKordinatorHome().resolve("${fileSystemAppName()}.log").toString()
-
-    @JvmStatic
-    fun getPropertyFile(): Path = getKordinatorHome().resolve("${fileSystemAppName()}.properties")
-
-    private fun fileSystemAppName(): String =
-        if (getKordinatorHome().toString().contains("libresonic")) "libresonic" else "kordinator"
+    fun getDefaultLogFile(home: Path): String = home.resolve("${RuntimePropertyFiles.fileSystemAppName(home)}.log").toString()
 
     private fun isExecutableInstalled(executable: String): Boolean {
         var process: Process? = null
@@ -94,7 +90,7 @@ object SettingsEnvironment {
         }
     }
 
-    private fun ensureDirectoryPresent(home: Path) {
+    internal fun ensureDirectoryPresent(home: Path) {
         if (!Files.exists(home) || !Files.isDirectory(home)) {
             try {
                 Files.createDirectories(home)

@@ -50,6 +50,7 @@ class RuntimeCompositionRootGraphTest {
     void assemblesGraphExplicitlyAndManagesLifecycleWithoutSpringContext() throws Exception {
         LifecycleRegistry lifecycleRegistry = new LifecycleRegistry();
         RuntimeConfiguration runtimeConfig = new RuntimeConfiguration(java.util.Map.of(
+                "kordinator.home", tempHome.toString(),
                 RuntimeConfiguration.HEALTH_STATUS_ORDER_KEY, "DOWN, UP",
                 "MediaScannerParallelism", "2",
                 "IndexCreationInterval", "-1"));

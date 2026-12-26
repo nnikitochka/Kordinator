@@ -51,7 +51,6 @@ class ReleaseDateCatalogApiTest {
 
     @org.junit.jupiter.api.BeforeEach fun setHome() {
         oldHome = System.setProperty("kordinator.home", home.resolve("runtime").toString())
-        su.nnedition.kord.service.ConfigurationPropertiesService.reset()
     }
 
     @org.junit.jupiter.api.AfterEach fun restoreHome() {

@@ -12,7 +12,6 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import org.junit.jupiter.api.io.TempDir
 import su.nnedition.kord.api.configureApiRouting
-import su.nnedition.kord.service.ConfigurationPropertiesService
 
 class ServerCompositionTest {
     @TempDir
@@ -36,7 +35,6 @@ class ServerCompositionTest {
         val runtime = runtime()
         val previous = System.setProperty("kordinator.home", home.toString())
         try {
-            ConfigurationPropertiesService.reset()
             runtime.lifecycleRegistry.use {
                 val services = ServerComposition(runtime)
                 val password = "temporary account password"

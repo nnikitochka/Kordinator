@@ -38,11 +38,12 @@ public class SettingsServiceTestCase {
     public static HomeRule home = new HomeRule();
 
     private SettingsService settingsService;
+    private ConfigurationPropertiesService properties;
 
     @Before
     public void setUp() throws IOException {
         TestCaseUtils.cleanKordinatorHomeForTest();
-        ConfigurationPropertiesService.reset();
+        properties = new ConfigurationPropertiesService(java.nio.file.Path.of(TestCaseUtils.kordinatorHomePathForTest()));
 
         settingsService = newSettingsService();
     }
@@ -50,12 +51,12 @@ public class SettingsServiceTestCase {
     private SettingsService newSettingsService() {
         SettingsService settingsService = new SettingsService(mock(LocalUserSettingsStore.class),
                 new su.nnedition.kord.runtime.RuntimeConfiguration(Collections.emptyMap(),
-                        this::configurationProperty, null), ConfigurationPropertiesService.getInstance());
+                        properties::getString, null), properties);
         return settingsService;
     }
 
     private String configurationProperty(String name) {
-        return ConfigurationPropertiesService.getInstance().getConfiguration().getString(name);
+        return properties.getString(name);
     }
 
     @Test
@@ -86,6 +87,26 @@ public class SettingsServiceTestCase {
         assertNull("Wrong default database JNDI name.", settingsService.getDatabaseJNDIName());
         assertEquals("Wrong default database VARCHAR length.", 384, settingsService.getDatabaseMysqlVarcharMaxlength());
         assertEquals("30m", settingsService.getSessionDuration());
+    }
+
+    @Test
+    public void resetDatabaseToDefaultClearsOnlyDatabaseOverrides() {
+        settingsService.setDatabaseDriver("driver");
+        settingsService.setDatabaseUrl("jdbc:example");
+        settingsService.setDatabaseUsername("username");
+        settingsService.setDatabasePassword("password");
+        settingsService.setDatabaseJNDIName("jndi");
+        settingsService.setDatabaseMysqlVarcharMaxlength(512);
+        settingsService.setWelcomeTitle("title");
+
+        settingsService.resetDatabaseToDefault();
+        assertNull(settingsService.getDatabaseDriver());
+        assertNull(settingsService.getDatabaseUrl());
+        assertNull(settingsService.getDatabaseUsername());
+        assertNull(settingsService.getDatabasePassword());
+        assertNull(settingsService.getDatabaseJNDIName());
+        assertEquals(384, settingsService.getDatabaseMysqlVarcharMaxlength());
+        assertEquals("title", settingsService.getWelcomeTitle());
     }
 
     @Test
@@ -175,6 +196,7 @@ public class SettingsServiceTestCase {
         settingsService.save();
         verifySettings(settingsService);
 
+        properties = new ConfigurationPropertiesService(java.nio.file.Path.of(TestCaseUtils.kordinatorHomePathForTest()));
         verifySettings(newSettingsService());
     }
 
@@ -222,7 +244,7 @@ public class SettingsServiceTestCase {
         Map<String, String> keyMaps = new LinkedHashMap<>();
         keyMaps.put("bla", "bla2");
         keyMaps.put("bla2", "bla3");
-        SettingsPropertyMigration.migratePropertyFileKeys(keyMaps, ConfigurationPropertiesService.getInstance());
+        SettingsPropertyMigration.migratePropertyFileKeys(keyMaps, properties);
 
         assertNull(configurationProperty("bla"));
         assertNull(configurationProperty("bla2"));
@@ -231,13 +253,13 @@ public class SettingsServiceTestCase {
 
     @Test
     public void migratePropFileKeys_deleteKeys_BackwardsCompatibilitySet() {
-        ConfigurationPropertiesService.getInstance().setProperty("bla", "hello");
+        properties.setProperty("bla", "hello");
 
         Map<String, String> keyMaps = new LinkedHashMap<>();
         keyMaps.put("bla", "bla2");
         keyMaps.put("bla2", "bla3");
         keyMaps.put("bla3", null);
-        SettingsPropertyMigration.migratePropertyFileKeys(keyMaps, ConfigurationPropertiesService.getInstance());
+        SettingsPropertyMigration.migratePropertyFileKeys(keyMaps, properties);
 
         assertEquals("hello", configurationProperty("bla"));
         assertEquals("hello", configurationProperty("bla2"));
@@ -246,14 +268,14 @@ public class SettingsServiceTestCase {
 
     @Test
     public void migratePropFileKeys_deleteKeys_NonBackwardsCompatible() {
-        ConfigurationPropertiesService.getInstance().setProperty(SettingsPropertyMigration.KEY_PROPERTIES_FILE_RETAIN_OBSOLETE_KEYS, "false");
-        ConfigurationPropertiesService.getInstance().setProperty("bla", "hello");
+        properties.setProperty(SettingsPropertyMigration.KEY_PROPERTIES_FILE_RETAIN_OBSOLETE_KEYS, "false");
+        properties.setProperty("bla", "hello");
 
         Map<String, String> keyMaps = new LinkedHashMap<>();
         keyMaps.put("bla", "bla2");
         keyMaps.put("bla2", "bla3");
         keyMaps.put("bla3", null);
-        SettingsPropertyMigration.migratePropertyFileKeys(keyMaps, ConfigurationPropertiesService.getInstance());
+        SettingsPropertyMigration.migratePropertyFileKeys(keyMaps, properties);
 
         assertNull(configurationProperty("bla"));
         assertNull(configurationProperty("bla2"));
@@ -262,16 +284,16 @@ public class SettingsServiceTestCase {
 
     @Test
     public void migratePropFileKeys_withKeys_ExplicitlyBackwardsCompatible() {
-        ConfigurationPropertiesService.getInstance().setProperty(SettingsPropertyMigration.KEY_PROPERTIES_FILE_RETAIN_OBSOLETE_KEYS, "true");
-        ConfigurationPropertiesService.getInstance().setProperty("bla", "hello");
-        ConfigurationPropertiesService.getInstance().setProperty("bla3", "hello2");
+        properties.setProperty(SettingsPropertyMigration.KEY_PROPERTIES_FILE_RETAIN_OBSOLETE_KEYS, "true");
+        properties.setProperty("bla", "hello");
+        properties.setProperty("bla3", "hello2");
 
         Map<String, String> keyMaps = new LinkedHashMap<>();
         keyMaps.put("bla", "bla2");
         keyMaps.put("bla2", "bla3");
         keyMaps.put("bla3", "bla4");
         keyMaps.put("bla4", "bla5");
-        SettingsPropertyMigration.migratePropertyFileKeys(keyMaps, ConfigurationPropertiesService.getInstance());
+        SettingsPropertyMigration.migratePropertyFileKeys(keyMaps, properties);
 
         assertEquals("hello", configurationProperty("bla"));
         assertEquals("hello", configurationProperty("bla2"));
@@ -282,15 +304,15 @@ public class SettingsServiceTestCase {
 
     @Test
     public void migratePropFileKeys_withKeys_ImplicitlyBackwardsCompatible() {
-        ConfigurationPropertiesService.getInstance().setProperty("bla", "hello");
-        ConfigurationPropertiesService.getInstance().setProperty("bla3", "hello2");
+        properties.setProperty("bla", "hello");
+        properties.setProperty("bla3", "hello2");
 
         Map<String, String> keyMaps = new LinkedHashMap<>();
         keyMaps.put("bla", "bla2");
         keyMaps.put("bla2", "bla3");
         keyMaps.put("bla3", "bla4");
         keyMaps.put("bla4", "bla5");
-        SettingsPropertyMigration.migratePropertyFileKeys(keyMaps, ConfigurationPropertiesService.getInstance());
+        SettingsPropertyMigration.migratePropertyFileKeys(keyMaps, properties);
 
         assertEquals("hello", configurationProperty("bla"));
         assertEquals("hello", configurationProperty("bla2"));
@@ -301,16 +323,16 @@ public class SettingsServiceTestCase {
 
     @Test
     public void migratePropFileKeys_withKeys_NonBackwardsCompatible() {
-        ConfigurationPropertiesService.getInstance().setProperty(SettingsPropertyMigration.KEY_PROPERTIES_FILE_RETAIN_OBSOLETE_KEYS, "false");
-        ConfigurationPropertiesService.getInstance().setProperty("bla", "hello");
-        ConfigurationPropertiesService.getInstance().setProperty("bla3", "hello2");
+        properties.setProperty(SettingsPropertyMigration.KEY_PROPERTIES_FILE_RETAIN_OBSOLETE_KEYS, "false");
+        properties.setProperty("bla", "hello");
+        properties.setProperty("bla3", "hello2");
 
         Map<String, String> keyMaps = new LinkedHashMap<>();
         keyMaps.put("bla", "bla2");
         keyMaps.put("bla2", "bla3");
         keyMaps.put("bla3", "bla4");
         keyMaps.put("bla4", "bla5");
-        SettingsPropertyMigration.migratePropertyFileKeys(keyMaps, ConfigurationPropertiesService.getInstance());
+        SettingsPropertyMigration.migratePropertyFileKeys(keyMaps, properties);
 
         assertNull(configurationProperty("bla"));
         assertNull(configurationProperty("bla2"));

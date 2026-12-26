@@ -23,7 +23,7 @@ internal class RuntimeSettingsComposition(private val context: RuntimeCompositio
 
     override fun createConfigurationPropertiesService(): ConfigurationPropertiesService = synchronized(context.lock) {
         if (configurationPropertiesService == null) {
-            configurationPropertiesService = ConfigurationPropertiesService.getInstance()
+            configurationPropertiesService = ConfigurationPropertiesService(context.configuration.kordinatorHome)
         }
         return@synchronized configurationPropertiesService!!
     }

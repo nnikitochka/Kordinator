@@ -35,9 +35,12 @@ internal object RuntimePropertyFiles {
         return properties
     }
 
+    fun fileSystemAppName(home: Path): String = if ("libresonic" in home.toString()) "libresonic" else "kordinator"
+
+    fun homeFile(home: Path): Path = home.resolve("${fileSystemAppName(home)}.properties")
+
     fun readHome(home: Path): Map<String, String> {
-        val name = if ("libresonic" in home.toString()) "libresonic.properties" else "kordinator.properties"
-        val file = home.resolve(name)
+        val file = homeFile(home)
         if (!Files.isRegularFile(file)) return emptyMap()
         return try {
             val properties = Properties()

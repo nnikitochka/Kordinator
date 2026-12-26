@@ -9,7 +9,6 @@ import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.media.MediaScannerService
 import su.nnedition.kord.service.media.MediaLibraryScanRun
-import su.nnedition.kord.service.ConfigurationPropertiesService
 import su.nnedition.kord.service.CoverArtService
 import su.nnedition.kord.service.SettingsService
 import java.nio.file.Path
@@ -64,13 +63,12 @@ internal class ApiRuntimeFixture(
     }
 }
 
-/** Runtime helpers still use the legacy system-property home for settings and Lucene. */
+/** Lucene and other legacy helpers still require the process-wide home. Settings files are owned by the runtime. */
 internal fun <T> ApiRuntimeFixture.useWithSettingsHome(block: (ApiRuntimeFixture) -> T): T {
     val home = runtime.configuration.kordinatorHome
     val previousHome = System.setProperty("kordinator.home", home.toString())
     return try {
         use {
-            ConfigurationPropertiesService.reset()
             val properties = runtime.createConfigurationPropertiesService()
             val settings = runtime.createSettingsService()
             // These fixtures exercise multiple preference values in one runtime, without restarting it.

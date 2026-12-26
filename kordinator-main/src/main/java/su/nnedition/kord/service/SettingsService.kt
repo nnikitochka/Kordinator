@@ -47,7 +47,9 @@ class SettingsService private constructor(
         ),
     )
 
-    fun getLogFile(): String = requireNotNull(values.getString(LOG_FILE_NAME_PROPERTY, SettingsEnvironment.getDefaultLogFile()))
+    fun getLogFile(): String = requireNotNull(
+        values.getString(LOG_FILE_NAME_PROPERTY, SettingsEnvironment.getDefaultLogFile(components.properties.home)),
+    )
 
     fun init() {
         LOG.info(
@@ -63,7 +65,7 @@ class SettingsService private constructor(
     }
 
     fun buildSpelContext(): MutableMap<String, Any> = HashMap<String, Any>().apply {
-        put("KORDINATOR_HOME", SettingsEnvironment.getKordinatorHome())
+        put("KORDINATOR_HOME", components.properties.home)
         put("DEFAULT_MUSIC_FOLDER", Util.getDefaultMusicFolder())
     }
 

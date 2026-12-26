@@ -20,7 +20,6 @@ import su.nnedition.kord.api.services.CatalogServices
 import su.nnedition.kord.api.services.LibraryServices
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
-import su.nnedition.kord.service.ConfigurationPropertiesService
 import su.nnedition.kord.service.MediaCatalogService
 import su.nnedition.kord.dao.lyrics.LyricsMetadataDao
 import su.nnedition.kord.service.lyrics.LyricsSearchService
@@ -45,7 +44,6 @@ class TrackLyricsApiTest {
     @BeforeEach
     fun setHome() {
         oldHome = System.setProperty("kordinator.home", home.resolve("runtime").toString())
-        ConfigurationPropertiesService.reset()
     }
 
     @AfterEach
