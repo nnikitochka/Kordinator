@@ -1,120 +1,36 @@
 package su.nnedition.kord.service
 
-import su.nnedition.kord.service.library.scan.CatalogTrack
 import java.sql.Connection
 import java.sql.Timestamp
 import java.time.Instant
 import javax.sql.DataSource
-
-data class UserPlaylist(
-    val id: Long,
-    val name: String,
-    val createdAt: Instant,
-    val updatedAt: Instant,
-    val tracks: List<CatalogTrack>,
-    val visibility: String = "PRIVATE",
-    val description: String? = null,
-)
-
-data class UserPlaylistSummary(
-    val id: Long,
-    val name: String,
-    val createdAt: Instant,
-    val updatedAt: Instant,
-    val trackCount: Int,
-    val visibility: String = "PRIVATE",
-    val description: String? = null,
-)
+import su.nnedition.kord.service.playlist.PlaylistAccess
+import su.nnedition.kord.service.playlist.PlaylistQueries
 
 /** Stores ordered playlists and account-scoped read access for the Ktor API. */
 class UserPlaylistService(
     private val dataSource: DataSource,
     private val mediaCatalog: KtorCoreMediaCatalogService,
 ) {
-    fun getForRuntime(id: Long): UserPlaylist? = dataSource.connection.use { runtimeGet(it, id) }
+    private val queries = PlaylistQueries(dataSource, mediaCatalog::tracksByCoreIds)
 
-    fun runtimeTrackIds(id: Long): List<Long> = dataSource.connection.use { connection -> trackIds(connection, id) }
+    fun getForRuntime(id: Long): UserPlaylist? =
+        queries.getForRuntime(id)
 
-    private fun trackIds(connection: Connection, id: Long): List<Long> =
-        connection.prepareStatement("SELECT track_id FROM user_playlist_track WHERE playlist_id=? ORDER BY position").use { statement ->
-            statement.setLong(1, id); statement.executeQuery().use { rows -> buildList { while (rows.next()) add(rows.getLong(1)) } }
-        }
+    fun runtimeTrackIds(id: Long): List<Long> =
+        queries.runtimeTrackIds(id)
 
-    fun runtimeOwner(id: Long): String? = dataSource.connection.use { connection ->
-        connection.prepareStatement("SELECT u.username FROM user_playlist p JOIN local_user u ON u.id=p.owner_id WHERE p.id=?").use { statement ->
-            statement.setLong(1, id); statement.executeQuery().use { rows -> if (rows.next()) rows.getString(1) else null }
-        }
-    }
+    fun runtimeOwner(id: Long): String? =
+        queries.runtimeOwner(id)
 
-    fun importedSource(id: Long): String? = dataSource.connection.use { connection ->
-        connection.prepareStatement("SELECT imported_from FROM legacy_playlist_import WHERE playlist_id=?").use { statement ->
-            statement.setLong(1, id); statement.executeQuery().use { rows -> if (rows.next()) rows.getString(1) else null }
-        }
-    }
+    fun importedSource(id: Long): String? =
+        queries.importedSource(id)
 
-    fun list(ownerId: Long, accessibleLibraryIds: Set<Long>? = null): List<UserPlaylistSummary> = dataSource.connection.use { connection ->
-        connection.prepareStatement(
-                "SELECT p.id, p.name, p.created_at, p.updated_at, p.visibility, p.description " +
-                "FROM user_playlist p WHERE p.owner_id = ? OR p.visibility = 'PUBLIC' OR " +
-                "EXISTS (SELECT 1 FROM user_playlist_access a WHERE a.playlist_id = p.id AND a.user_id = ?) " +
-                "ORDER BY p.name, p.id",
-        ).use { statement ->
-            statement.setLong(1, ownerId)
-            statement.setLong(2, ownerId)
-            statement.executeQuery().use { rows ->
-                buildList {
-                    while (rows.next()) {
-                        val playlistId = rows.getLong("id")
-                        val playlist = get(connection, ownerId, playlistId, accessibleLibraryIds)
-                        add(
-                            UserPlaylistSummary(
-                                playlistId, rows.getString("name"), rows.getTimestamp("created_at").toInstant(),
-                                rows.getTimestamp("updated_at").toInstant(), playlist?.tracks?.size ?: 0,
-                                rows.getString("visibility"), rows.getString("description"),
-                            )
-                        )
-                    }
-                }
-            }
-        }
-    }
+    fun list(ownerId: Long, accessibleLibraryIds: Set<Long>? = null): List<UserPlaylistSummary> =
+        queries.list(ownerId, accessibleLibraryIds)
 
-    fun get(ownerId: Long, playlistId: Long, accessibleLibraryIds: Set<Long>? = null): UserPlaylist? = dataSource.connection.use { connection ->
-        get(connection, ownerId, playlistId, accessibleLibraryIds)
-    }
-
-    private fun get(connection: Connection, ownerId: Long, playlistId: Long, accessibleLibraryIds: Set<Long>?): UserPlaylist? {
-        val header = connection.prepareStatement(
-            "SELECT p.name, p.created_at, p.updated_at, p.visibility, p.description FROM user_playlist p " +
-                "WHERE p.id = ? AND (p.owner_id = ? OR p.visibility = 'PUBLIC' OR " +
-                "EXISTS (SELECT 1 FROM user_playlist_access a WHERE a.playlist_id = p.id AND a.user_id = ?))",
-        ).use { statement ->
-            statement.setLong(1, playlistId)
-            statement.setLong(2, ownerId)
-            statement.setLong(3, ownerId)
-            statement.executeQuery().use { rows ->
-                if (rows.next()) PlaylistHeader(
-                    rows.getString(1), rows.getTimestamp(2).toInstant(), rows.getTimestamp(3).toInstant(),
-                    rows.getString(4), rows.getString(5),
-                ) else null
-            }
-        } ?: return null
-
-        val coreTrackIds = trackIds(connection, playlistId)
-        val tracks = mediaCatalog.tracksByCoreIds(coreTrackIds, accessibleLibraryIds)
-        return UserPlaylist(playlistId, header.name, header.createdAt, header.updatedAt, tracks, header.visibility, header.description)
-    }
-
-    private fun runtimeGet(connection: Connection, playlistId: Long): UserPlaylist? {
-        val header = connection.prepareStatement("SELECT name,created_at,updated_at,visibility,description FROM user_playlist WHERE id=?").use { statement ->
-            statement.setLong(1, playlistId)
-            statement.executeQuery().use { rows -> if (rows.next()) PlaylistHeader(
-                rows.getString(1), rows.getTimestamp(2).toInstant(), rows.getTimestamp(3).toInstant(), rows.getString(4), rows.getString(5),
-            ) else null }
-        } ?: return null
-        val ids = trackIds(connection, playlistId)
-        return UserPlaylist(playlistId, header.name, header.createdAt, header.updatedAt, mediaCatalog.tracksByCoreIds(ids, null), header.visibility, header.description)
-    }
+    fun get(ownerId: Long, playlistId: Long, accessibleLibraryIds: Set<Long>? = null): UserPlaylist? =
+        queries.get(ownerId, playlistId, accessibleLibraryIds)
 
     fun create(
         ownerId: Long,
@@ -126,9 +42,8 @@ class UserPlaylistService(
     ): UserPlaylist {
         val normalizedName = validate(name, trackIds)
         val normalizedVisibility = validateVisibility(visibility)
-        val coreTrackIds = trackIds
         return transaction { connection ->
-            requireTracksExist(coreTrackIds, accessibleLibraryIds)
+            requireTracksExist(trackIds, accessibleLibraryIds)
             val now = Instant.now()
             val playlistId = connection.prepareStatement(
                 "INSERT INTO user_playlist (owner_id, name, created_at, updated_at, visibility, description) VALUES (?, ?, ?, ?, ?, ?)",
@@ -146,8 +61,8 @@ class UserPlaylistService(
                     keys.getLong(1)
                 }
             }
-            replaceTracks(connection, playlistId, coreTrackIds)
-            get(connection, ownerId, playlistId, accessibleLibraryIds) ?: error("Created playlist is not visible to its owner")
+            replaceTracks(connection, playlistId, trackIds)
+            queries.get(connection, ownerId, playlistId, accessibleLibraryIds) ?: error("Created playlist is not visible to its owner")
         }
     }
 
@@ -162,15 +77,9 @@ class UserPlaylistService(
     ): UserPlaylist? {
         val normalizedName = validate(name, trackIds)
         val normalizedVisibility = validateVisibility(visibility)
-        val coreTrackIds = trackIds
         return transaction { connection ->
-            val exists = connection.prepareStatement("SELECT 1 FROM user_playlist WHERE id = ? AND owner_id = ?").use { statement ->
-                statement.setLong(1, playlistId)
-                statement.setLong(2, ownerId)
-                statement.executeQuery().use { it.next() }
-            }
-            if (!exists) return@transaction null
-            requireTracksExist(coreTrackIds, accessibleLibraryIds)
+            if (!PlaylistAccess.owns(connection, ownerId, playlistId)) return@transaction null
+            requireTracksExist(trackIds, accessibleLibraryIds)
             connection.prepareStatement(
                 "UPDATE user_playlist SET name = ?, updated_at = ?, visibility = ?, description = ? WHERE id = ? AND owner_id = ?",
             ).use { statement ->
@@ -182,8 +91,8 @@ class UserPlaylistService(
                 statement.setLong(6, ownerId)
                 check(statement.executeUpdate() == 1)
             }
-            replaceTracks(connection, playlistId, coreTrackIds)
-            get(connection, ownerId, playlistId, accessibleLibraryIds)
+            replaceTracks(connection, playlistId, trackIds)
+            queries.get(connection, ownerId, playlistId, accessibleLibraryIds)
         }
     }
 
@@ -196,48 +105,16 @@ class UserPlaylistService(
     }
 
     fun readers(ownerId: Long, playlistId: Long): List<Long>? = dataSource.connection.use { connection ->
-        if (!owns(connection, ownerId, playlistId)) return@use null
-        connection.prepareStatement("SELECT user_id FROM user_playlist_access WHERE playlist_id = ? ORDER BY user_id").use { statement ->
-            statement.setLong(1, playlistId)
-            statement.executeQuery().use { rows -> buildList { while (rows.next()) add(rows.getLong(1)) } }
-        }
+        PlaylistAccess.readers(connection, ownerId, playlistId)
     }
 
     fun setReaders(ownerId: Long, playlistId: Long, userIds: List<Long>): List<Long>? {
         require(userIds.size <= 1000) { "Too many playlist readers" }
         require(userIds.all { it > 0 } && userIds.distinct().size == userIds.size) { "Reader IDs must be unique positive user IDs" }
         return transaction { connection ->
-            if (!owns(connection, ownerId, playlistId)) return@transaction null
-            val readers = userIds.filterNot { it == ownerId }
-            val existingCount = connection.prepareStatement(
-                "SELECT COUNT(*) FROM local_user WHERE id IN (${readers.ifEmpty { listOf(-1L) }.joinToString(",") { "?" }})",
-            ).use { statement ->
-                readers.ifEmpty { listOf(-1L) }.forEachIndexed { index, id -> statement.setLong(index + 1, id) }
-                statement.executeQuery().use { rows -> rows.next(); rows.getInt(1) }
-            }
-            require(existingCount == readers.size) { "Reader account does not exist" }
-            connection.prepareStatement("DELETE FROM user_playlist_access WHERE playlist_id = ?").use { statement ->
-                statement.setLong(1, playlistId)
-                statement.executeUpdate()
-            }
-            connection.prepareStatement("INSERT INTO user_playlist_access (playlist_id, user_id) VALUES (?, ?)").use { statement ->
-                readers.forEach { userId ->
-                    statement.setLong(1, playlistId)
-                    statement.setLong(2, userId)
-                    statement.addBatch()
-                }
-                if (readers.isNotEmpty()) statement.executeBatch()
-            }
-            readers
+            PlaylistAccess.setReaders(connection, ownerId, playlistId, userIds)
         }
     }
-
-    private fun owns(connection: Connection, ownerId: Long, playlistId: Long): Boolean =
-        connection.prepareStatement("SELECT 1 FROM user_playlist WHERE id = ? AND owner_id = ?").use { statement ->
-            statement.setLong(1, playlistId)
-            statement.setLong(2, ownerId)
-            statement.executeQuery().use { it.next() }
-        }
 
     private fun validate(name: String, trackIds: List<Long>): String {
         val normalized = name.trim()
@@ -256,8 +133,8 @@ class UserPlaylistService(
         return description?.trim()?.takeIf(String::isNotEmpty)
     }
 
-    private fun requireTracksExist(coreTrackIds: List<Long>, accessibleLibraryIds: Set<Long>?) {
-        require(mediaCatalog.tracksByCoreIds(coreTrackIds, accessibleLibraryIds).size == coreTrackIds.size) {
+    private fun requireTracksExist(trackIds: List<Long>, accessibleLibraryIds: Set<Long>?) {
+        require(mediaCatalog.tracksByCoreIds(trackIds, accessibleLibraryIds).size == trackIds.size) {
             "Track does not exist or is not accessible"
         }
     }
@@ -288,14 +165,6 @@ class UserPlaylistService(
             throw failure
         }
     }
-
-    private data class PlaylistHeader(
-        val name: String,
-        val createdAt: Instant,
-        val updatedAt: Instant,
-        val visibility: String,
-        val description: String?,
-    )
 
     private companion object {
         const val MAX_TRACKS = 5_000
