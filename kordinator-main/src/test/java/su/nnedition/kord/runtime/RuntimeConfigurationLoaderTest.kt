@@ -21,10 +21,11 @@ class RuntimeConfigurationLoaderTest {
     @Test
     fun loadsKordinatorPropertiesFromConfiguredHomeAndKeepsHigherPrecedence() {
         val home = Files.createDirectory(tempDir.resolve("configured-home"))
-        Files.writeString(
-            home.resolve("kordinator.properties"),
-            "server.port=9091\nlogging.file.name=${home.resolve("from-file.log")}\n",
-        )
+        val file = Properties().apply {
+            setProperty("server.port", "9091")
+            setProperty("logging.file.name", home.resolve("from-file.log").toString())
+        }
+        Files.newOutputStream(home.resolve("kordinator.properties")).use { file.store(it, null) }
         val application = Properties().apply { setProperty("kordinator.home", home.toString()) }
 
         val fromFile = loader.load(emptyArray(), Properties(), emptyMap(), application)
