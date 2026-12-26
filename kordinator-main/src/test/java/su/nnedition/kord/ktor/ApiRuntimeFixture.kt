@@ -83,16 +83,6 @@ internal fun <T> ApiRuntimeFixture.useWithSettingsHome(block: (ApiRuntimeFixture
     }
 }
 
-internal data class CoreCatalogFixture(
-    val mediaFileService: MediaFileService,
-    val mediaScannerService: MediaScannerService,
-)
-
-internal data class RealMediaServices(
-    val mediaFileService: MediaFileService,
-    val mediaScannerService: MediaScannerService,
-)
-
 internal fun createRealMediaServices(runtime: ApiRuntimeFixture): RealMediaServices {
     return createRealMediaServices(runtime.runtime, runtime.mediaFolderService)
 }
