@@ -1,6 +1,6 @@
 package su.nnedition.kord.service.lyrics
 
-import su.nnedition.kord.dao.lyrics.LyricsMetadataDao
+import su.nnedition.kord.repository.lyrics.LyricsMetadataRepository
 import su.nnedition.kord.service.MediaCatalogService
 import su.nnedition.kord.service.media.MediaFolderService
 
@@ -8,7 +8,7 @@ import su.nnedition.kord.service.media.MediaFolderService
 class TrackLyricsService(
     private val catalog: MediaCatalogService,
     private val folders: MediaFolderService,
-    private val metadata: LyricsMetadataDao,
+    private val metadata: LyricsMetadataRepository,
     private val lyricsSearch: LyricsSearchService? = null,
     private val reader: LyricsFileReader = LyricsFileReader(),
 ) {

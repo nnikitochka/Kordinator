@@ -10,7 +10,7 @@ import su.nnedition.kord.service.search.IndexManager
 import su.nnedition.kord.service.search.QueryFactory
 import su.nnedition.kord.service.search.SearchServiceImpl
 import su.nnedition.kord.service.search.SearchServiceUtilities
-import su.nnedition.kord.dao.lyrics.LyricsMetadataDao
+import su.nnedition.kord.repository.lyrics.LyricsMetadataRepository
 import java.nio.file.Path
 
 /** Создаёт компоненты поисковой индексации, запросов и вспомогательных операций. */
@@ -30,7 +30,7 @@ object RuntimeSearchServiceFactory {
         artistDao: ArtistDao,
         albumDao: AlbumDao,
         home: Path,
-        lyricsMetadataDao: LyricsMetadataDao? = null,
+        lyricsMetadataDao: LyricsMetadataRepository? = null,
     ) = IndexManager(analyzerFactory, documentFactory, mediaFileDao, artistDao, albumDao, home,
         lyricsMetadataDao = lyricsMetadataDao)
 

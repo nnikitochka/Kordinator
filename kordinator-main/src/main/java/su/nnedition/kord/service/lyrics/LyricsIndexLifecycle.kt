@@ -2,7 +2,8 @@ package su.nnedition.kord.service.lyrics
 
 import org.apache.lucene.index.IndexWriter
 import org.slf4j.LoggerFactory
-import su.nnedition.kord.dao.lyrics.LyricsMetadataDao
+import su.nnedition.kord.domain.lyrics.LyricsFileSignature
+import su.nnedition.kord.repository.lyrics.LyricsMetadataRepository
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.service.search.DocumentFactory
@@ -13,11 +14,11 @@ import java.util.concurrent.atomic.AtomicBoolean
 class LyricsIndexLifecycle(
     private val reader: LyricsFileReader,
     private val documentFactory: DocumentFactory,
-    private val metadata: LyricsMetadataDao?,
+    private val metadata: LyricsMetadataRepository?,
 ) {
     private val rebuilding = AtomicBoolean()
     private val failed = AtomicBoolean()
-    private val fingerprints = ConcurrentHashMap<Int, LyricsMetadataDao.Signature>()
+    private val fingerprints = ConcurrentHashMap<Int, LyricsFileSignature>()
 
     fun begin(rebuild: Boolean) {
         rebuilding.set(rebuild)
@@ -39,7 +40,7 @@ class LyricsIndexLifecycle(
                             id, folder.id!!, result.document.lines.joinToString(" ") { it.text },
                         ),
                     )
-                    fingerprints[id] = LyricsMetadataDao.Signature(result.document.modifiedAtMillis, result.document.sizeBytes)
+                    fingerprints[id] = LyricsFileSignature(result.document.modifiedAtMillis, result.document.sizeBytes)
                 }
                 LyricsFileReader.ReadResult.Missing -> Unit
                 LyricsFileReader.ReadResult.IoFailure -> error("Failed to read LRC sidecar for ${mediaFile.path}")

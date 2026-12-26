@@ -15,7 +15,7 @@ import org.mockito.Mockito.verifyNoInteractions
 import su.nnedition.kord.dao.AlbumDao
 import su.nnedition.kord.dao.ArtistDao
 import su.nnedition.kord.dao.MediaFileDao
-import su.nnedition.kord.dao.lyrics.LyricsMetadataDao
+import su.nnedition.kord.repository.lyrics.LyricsMetadataRepository
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MediaLibraryStatistics
 import su.nnedition.kord.domain.MusicFolder
@@ -92,7 +92,7 @@ class IndexCompatibilityTest {
 
     @Test
     fun failedStartReleasesAllAcquiredWritersWithoutChangingLastCommit() {
-        val metadata = mock(LyricsMetadataDao::class.java)
+        val metadata = mock(LyricsMetadataRepository::class.java)
         val manager = manager(home, metadata)
         manager.initializeIndexDirectory()
         commitTrack(manager, home)
@@ -115,7 +115,7 @@ class IndexCompatibilityTest {
         assertEquals(2, songCommit(home).first)
     }
 
-    private fun manager(path: Path, metadata: LyricsMetadataDao? = null): IndexManager =
+    private fun manager(path: Path, metadata: LyricsMetadataRepository? = null): IndexManager =
         RuntimeSearchServiceFactory.createIndexManager(
             AnalyzerFactory(), DocumentFactory(), mock(MediaFileDao::class.java),
             mock(ArtistDao::class.java), mock(AlbumDao::class.java), path, metadata,

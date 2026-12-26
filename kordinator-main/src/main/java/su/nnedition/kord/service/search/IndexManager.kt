@@ -10,7 +10,7 @@ import su.nnedition.kord.domain.MediaLibraryStatistics
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.service.lyrics.LyricsIndexLifecycle
 import su.nnedition.kord.service.lyrics.LyricsFileReader
-import su.nnedition.kord.dao.lyrics.LyricsMetadataDao
+import su.nnedition.kord.repository.lyrics.LyricsMetadataRepository
 import su.nnedition.kord.util.Util
 import org.apache.lucene.index.DirectoryReader
 import org.apache.lucene.index.IndexWriter
@@ -39,7 +39,7 @@ class IndexManager @JvmOverloads constructor(
     private val albumDao: AlbumDao,
     home: Path,
     lyricsReader: LyricsFileReader = LyricsFileReader(),
-    lyricsMetadataDao: LyricsMetadataDao? = null,
+    lyricsMetadataDao: LyricsMetadataRepository? = null,
 ) {
     private val rootIndexDirectory: Path = home.resolve(INDEX_ROOT_DIR_NAME + INDEX_VERSION)
     private val getIndexDirectory = Function<IndexType, Path> { rootIndexDirectory.resolve(it.toString().lowercase()) }
