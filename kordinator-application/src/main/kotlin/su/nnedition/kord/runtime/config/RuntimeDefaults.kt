@@ -33,11 +33,17 @@ internal object RuntimeDefaults {
         RuntimeConfiguration.DATABASE_MIGRATION_DEFAULT_MUSIC_FOLDER_KEY to if (isWindows) "c:\\music" else "/var/music",
     )
 
+    fun legacyDatabaseUrl(home: Path): String =
+        "jdbc:hsqldb:file:${home.resolve("db").resolve(RuntimePropertyFiles.fileSystemAppName(home))}" + HSQL_OPTIONS
+
+    private const val HSQL_OPTIONS =
+        ";hsqldb.tx=mvcc;sql.enforce_size=false;sql.char_literal=false;sql.nulls_first=false;sql.pad_space=false" +
+            ";hsqldb.defrag_limit=50;shutdown=true"
+
     private fun defaultDatabaseUrl(home: Path): String = buildString {
         append("jdbc:hsqldb:file:")
         append(home.resolve("db/kordinator"))
         append(";hsqldb.default_table_type=cached;hsqldb.cache_rows=100000;hsqldb.cache_size=65536;hsqldb.applog=0")
-        append(";hsqldb.tx=mvcc;sql.enforce_size=false;sql.char_literal=false;sql.nulls_first=false;sql.pad_space=false")
-        append(";hsqldb.defrag_limit=50;shutdown=true")
+        append(HSQL_OPTIONS)
     }
 }

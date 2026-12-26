@@ -4,6 +4,7 @@ import java.util.HashMap
 import java.util.function.Supplier
 import su.nnedition.kord.repository.settings.LocalUserSettingsRepository
 import su.nnedition.kord.runtime.RuntimeConfiguration
+import su.nnedition.kord.runtime.config.RuntimePropertyFiles
 import su.nnedition.kord.service.settings.SettingsCatalogAccess
 import su.nnedition.kord.service.settings.SettingsCredentialAccess
 import su.nnedition.kord.service.settings.SettingsDatabaseAccess
@@ -47,7 +48,7 @@ class SettingsService private constructor(
     fun getBrand(): String = "Kordinator"
 
     fun getLogFile(): String = requireNotNull(
-        values.getString(LOG_FILE_NAME_PROPERTY, SettingsEnvironment.getDefaultLogFile(components.properties.home)),
+        values.getString(LOG_FILE_NAME_PROPERTY, RuntimePropertyFiles.logFile(components.properties.home).toString()),
     )
 
     fun init() {

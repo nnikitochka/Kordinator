@@ -2,11 +2,10 @@ package su.nnedition.kord.service;
 
 import com.google.common.collect.ImmutableMap;
 import com.google.common.util.concurrent.RateLimiter;
-import su.nnedition.kord.TestCaseUtils;
 import su.nnedition.kord.dao.settings.LocalUserSettingsStore;
-import su.nnedition.kord.util.HomeRule;
 import org.junit.Before;
-import org.junit.ClassRule;
+import org.junit.Rule;
+import org.junit.rules.TemporaryFolder;
 import org.junit.Test;
 
 import java.io.IOException;
@@ -33,16 +32,15 @@ import static org.mockito.Mockito.mock;
 
 public class SettingsServiceTestCase {
 
-    @ClassRule
-    public static HomeRule home = new HomeRule();
+    @Rule
+    public final TemporaryFolder home = new TemporaryFolder();
 
     private SettingsService settingsService;
     private ConfigurationPropertiesService properties;
 
     @Before
     public void setUp() throws IOException {
-        TestCaseUtils.cleanKordinatorHomeForTest();
-        properties = new ConfigurationPropertiesService(java.nio.file.Path.of(TestCaseUtils.kordinatorHomePathForTest()));
+        properties = new ConfigurationPropertiesService(home.getRoot().toPath());
 
         settingsService = newSettingsService();
     }
@@ -60,7 +58,7 @@ public class SettingsServiceTestCase {
 
     @Test
     public void testKordinatorHome() {
-        assertEquals("Wrong Kordinator home.", TestCaseUtils.kordinatorHomePathForTest(), SettingsEnvironment.getKordinatorHome().toString());
+        assertEquals(home.getRoot().toPath(), settingsService.buildSpelContext().get("KORDINATOR_HOME"));
     }
 
     @Test
@@ -191,7 +189,7 @@ public class SettingsServiceTestCase {
         settingsService.save();
         verifySettings(settingsService);
 
-        properties = new ConfigurationPropertiesService(java.nio.file.Path.of(TestCaseUtils.kordinatorHomePathForTest()));
+        properties = new ConfigurationPropertiesService(home.getRoot().toPath());
         verifySettings(newSettingsService());
     }
 

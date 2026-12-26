@@ -21,7 +21,14 @@ class ConfigurationPropertiesService(val home: Path) {
     private val config: Configuration
 
     init {
-        SettingsEnvironment.ensureDirectoryPresent(home)
+        try {
+            Files.createDirectories(home)
+        } catch (failure: IOException) {
+            throw IllegalStateException(
+                "Cannot create Kordinator home at $home. Set -Dkordinator.home or --kordinator.home to a writable directory.",
+                failure,
+            )
+        }
         val propertyFile = RuntimePropertyFiles.homeFile(home)
         if (!Files.exists(propertyFile)) {
             try {

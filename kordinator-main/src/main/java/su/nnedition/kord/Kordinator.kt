@@ -12,7 +12,6 @@ object Kordinator {
     @JvmStatic
     fun main(args: Array<String>) {
         val configuration = RuntimeConfigurationLoader().load(args, System.getProperties(), System.getenv(), null)
-        System.setProperty("kordinator.home", configuration.kordinatorHome.toString())
         val runtime = RuntimeCompositionRoot(configuration)
         val lifecycle = runtime.lifecycleRegistry
         Runtime.getRuntime().addShutdownHook(Thread({

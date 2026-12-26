@@ -39,6 +39,8 @@ internal object RuntimePropertyFiles {
 
     fun homeFile(home: Path): Path = home.resolve("${fileSystemAppName(home)}.properties")
 
+    fun logFile(home: Path): Path = home.resolve("${fileSystemAppName(home)}.log")
+
     fun readHome(home: Path): Map<String, String> {
         val file = homeFile(home)
         if (!Files.isRegularFile(file)) return emptyMap()

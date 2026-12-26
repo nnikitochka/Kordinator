@@ -3,7 +3,6 @@ package su.nnedition.kord.service.settings
 import java.nio.file.Path
 import su.nnedition.kord.runtime.RuntimeConfiguration
 import su.nnedition.kord.runtime.config.RuntimeDefaults
-import su.nnedition.kord.service.SettingsEnvironment
 
 /** Управляет настроенными параметрами подключения к базе данных, используемыми средой выполнения. */
 internal class SettingsDatabasePreferences(
@@ -30,7 +29,7 @@ internal class SettingsDatabasePreferences(
         val defaults = RuntimeDefaults.properties(home)
         val url = getDatabaseUrl()
         return getDatabaseJNDIName() == null &&
-            (url == defaults[RuntimeConfiguration.DATABASE_URL_KEY] || url == SettingsEnvironment.getDefaultJDBCUrl(home)) &&
+            (url == defaults[RuntimeConfiguration.DATABASE_URL_KEY] || url == RuntimeDefaults.legacyDatabaseUrl(home)) &&
             getDatabaseUsername() == defaults[RuntimeConfiguration.DATABASE_USERNAME_KEY] &&
             getDatabasePassword() == defaults[RuntimeConfiguration.DATABASE_PASSWORD_KEY]
     }
