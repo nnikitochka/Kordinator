@@ -5,9 +5,10 @@ import java.time.Instant
 import javax.sql.DataSource
 import su.nnedition.kord.dao.writeTransaction
 import su.nnedition.kord.domain.playback.SavedPlayQueue
+import su.nnedition.kord.repository.playback.SavedPlayQueueRepository
 
-class SavedPlayQueueDao(private val dataSource: DataSource) {
-    fun get(userId: Long): SavedPlayQueue = dataSource.connection.use { connection ->
+class SavedPlayQueueDao(private val dataSource: DataSource) : SavedPlayQueueRepository {
+    override fun get(userId: Long): SavedPlayQueue = dataSource.connection.use { connection ->
         val queue = connection.prepareStatement(
             "SELECT current_track_id, position_ms, updated_at FROM user_play_queue WHERE user_id = ?",
         ).use { statement ->
@@ -28,7 +29,7 @@ class SavedPlayQueueDao(private val dataSource: DataSource) {
         SavedPlayQueue(trackIds, queue?.first, queue?.second ?: 0L, queue?.third)
     }
 
-    fun save(
+    override fun save(
         userId: Long,
         trackIds: List<Long>,
         currentTrackId: Long?,
@@ -80,7 +81,7 @@ class SavedPlayQueueDao(private val dataSource: DataSource) {
         return SavedPlayQueue(trackIds, currentTrackId, positionMillis, now)
     }
 
-    fun clear(userId: Long) {
+    override fun clear(userId: Long) {
         dataSource.connection.use { connection ->
             connection.prepareStatement("DELETE FROM user_play_queue WHERE user_id = ?").use { statement ->
                 statement.setLong(1, userId)

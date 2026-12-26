@@ -1,11 +1,11 @@
 package su.nnedition.kord.service
 
-import su.nnedition.kord.dao.playback.SavedPlayQueueDao
+import su.nnedition.kord.repository.playback.SavedPlayQueueRepository
 import su.nnedition.kord.domain.playback.SavedPlayQueue
 
 /** Сохраняет восстанавливаемую очередь воспроизведения пользователя независимо от подключения активного проигрывателя. */
 class SavedPlayQueueService(
-    private val queues: SavedPlayQueueDao,
+    private val queues: SavedPlayQueueRepository,
     private val mediaCatalog: MediaCatalogService,
 ) {
     fun get(userId: Long): SavedPlayQueue = queues.get(userId)
