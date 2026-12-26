@@ -92,8 +92,18 @@ class DocumentFactory {
         fieldId.accept(this, mediaFile.id!!)
         fieldMediaType.accept(this, mediaFile.mediaType!!.name)
         fieldWords.accept(this, FieldNames.TITLE, mediaFile.title)
-        (mediaFile.artists.ifEmpty { listOfNotNull(mediaFile.artist) })
-            .forEach { artist -> fieldWords.accept(this, FieldNames.ARTIST, artist) }
+        // Поиск по всем исполнителям, но поле сортировки Lucene допускает ровно одно значение.
+        var primary = true
+        for (artist in mediaFile.artists) {
+            if (artist.isBlank()) continue
+            if (primary) {
+                fieldWords.accept(this, FieldNames.ARTIST, artist)
+                primary = false
+            } else {
+                add(TextField(FieldNames.ARTIST, artist, Store.NO))
+            }
+        }
+        if (primary) fieldWords.accept(this, FieldNames.ARTIST, mediaFile.artist?.takeUnless(String::isBlank))
         fieldGenre.accept(this, mediaFile.genre)
         fieldYear.accept(this, FieldNames.YEAR, mediaFile.year)
         fieldFolderPath.accept(this, musicFolder.path.toString())
