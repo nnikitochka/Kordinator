@@ -76,8 +76,8 @@ gradle.projectsEvaluated {
                 ":kordinator-api", ":kordinator-application", ":kordinator-http",
             )
             val noTransportImports = noStorageImports - ":kordinator-http" + ":kordinator-persistence"
-            val storageImport = Regex("""^\s*import\s+(java\.sql|javax\.sql|su\.nnedition\.kord\.dao)\.""")
-            val transportImport = Regex("""^\s*import\s+io\.ktor\.""")
+            val storageImport = Regex("""^\s*import\s+(?:static\s+)?(java\.sql|javax\.sql|su\.nnedition\.kord\.dao)\.""")
+            val transportImport = Regex("""^\s*import\s+(?:static\s+)?io\.ktor\.""")
             val violations = rootProject.subprojects.flatMap { module ->
                 module.fileTree("src/main") { include("**/*.kt", "**/*.java") }.files.flatMap { file ->
                     file.readLines().mapIndexedNotNull { index, line ->
