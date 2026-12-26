@@ -15,6 +15,10 @@ import su.nnedition.kord.dao.user.AvatarMigrationDao
 import su.nnedition.kord.dao.user.FavoriteDao
 import su.nnedition.kord.dao.user.TrackNoteDao
 import su.nnedition.kord.dao.user.UserRatingDao
+import su.nnedition.kord.repository.bookmark.MediaBookmarkRepository
+import su.nnedition.kord.repository.library.LibraryScanRepository
+import su.nnedition.kord.repository.playback.SavedPlayQueueRepository
+import su.nnedition.kord.repository.user.FavoriteRepository
 import su.nnedition.kord.repository.user.TrackNoteRepository
 import su.nnedition.kord.repository.user.UserRatingRepository
 
@@ -30,13 +34,13 @@ class ServerPersistence internal constructor(catalog: PersistenceGraph, accounts
     val auth = LocalAuthDao(accounts.dataSource, audit)
     val userSettings = LocalUserSettingsStore(accounts.dataSource)
     val playlists = UserPlaylistDao(accounts.dataSource)
-    val favorites = FavoriteDao(accounts.dataSource)
-    val savedQueue = SavedPlayQueueDao(accounts.dataSource)
-    val bookmarks = MediaBookmarkDao(accounts.dataSource)
+    val favorites: FavoriteRepository = FavoriteDao(accounts.dataSource)
+    val savedQueue: SavedPlayQueueRepository = SavedPlayQueueDao(accounts.dataSource)
+    val bookmarks: MediaBookmarkRepository = MediaBookmarkDao(accounts.dataSource)
     val notes: TrackNoteRepository = TrackNoteDao(accounts.dataSource)
     val listening = ListeningDao(accounts.dataSource)
     val shares = CatalogShareDao(accounts.dataSource)
     val ratings: UserRatingRepository = UserRatingDao(accounts.dataSource)
     val scrobbling = ScrobblingSettingsDao(accounts.dataSource)
-    val scans = LibraryScanDao(accounts.dataSource)
+    val scans: LibraryScanRepository = LibraryScanDao(accounts.dataSource)
 }
