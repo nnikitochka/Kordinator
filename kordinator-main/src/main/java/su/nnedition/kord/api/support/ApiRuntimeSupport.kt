@@ -7,7 +7,7 @@ import io.ktor.server.application.ApplicationCall
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.service.KtorCoreMediaCatalogService
 import su.nnedition.kord.domain.library.LibraryScan
-import su.nnedition.kord.service.SavedPlayQueue
+import su.nnedition.kord.domain.playback.SavedPlayQueue
 import su.nnedition.kord.domain.playlist.UserPlaylist
 import su.nnedition.kord.api.module.admin.library.ScanResponse
 import su.nnedition.kord.api.module.playlist.PlaylistResponse

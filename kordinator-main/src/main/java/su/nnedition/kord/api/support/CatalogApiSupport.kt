@@ -21,7 +21,7 @@ import su.nnedition.kord.domain.catalog.CatalogAlbum
 import su.nnedition.kord.domain.catalog.CatalogArtist
 import su.nnedition.kord.service.library.scan.LibraryScanService
 import su.nnedition.kord.service.UserPlaylistService
-import su.nnedition.kord.service.ShareRecord
+import su.nnedition.kord.domain.sharing.ShareRecord
 import su.nnedition.kord.domain.catalog.CatalogTrack
 import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.module.admin.status.NowPlayingResponse

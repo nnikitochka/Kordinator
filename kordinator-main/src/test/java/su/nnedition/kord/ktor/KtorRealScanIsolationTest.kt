@@ -19,6 +19,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
 import kotlinx.coroutines.delay
+import su.nnedition.kord.dao.sharing.CatalogShareDao
 import su.nnedition.kord.dao.user.FavoriteDao
 import su.nnedition.kord.dao.user.UserRatingDao
 import su.nnedition.kord.dao.library.LibraryScanDao
@@ -109,7 +110,7 @@ class KtorRealScanIsolationTest {
                 assertEquals("FAILED", scanService.latestScan(firstLibrary.id!!.toLong())?.state)
                 assertTrue(scanService.latestScan(firstLibrary.id!!.toLong())?.finishedAt != null)
                 val mediaCatalog = KtorCoreMediaCatalogService(CatalogQueries(runtime.coreDataSource, dataSource))
-                val shareService = CatalogShareService(dataSource, mediaCatalog)
+                val shareService = CatalogShareService(CatalogShareDao(dataSource), mediaCatalog)
                 val mapper = jacksonObjectMapper()
 
                 testApplication {

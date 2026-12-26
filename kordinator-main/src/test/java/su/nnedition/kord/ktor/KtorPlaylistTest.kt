@@ -17,6 +17,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.server.testing.testApplication
+import su.nnedition.kord.dao.playback.SavedPlayQueueDao
 import su.nnedition.kord.dao.user.FavoriteDao
 import su.nnedition.kord.dao.user.UserRatingDao
 import su.nnedition.kord.dao.user.TrackNoteDao
@@ -131,7 +132,7 @@ class KtorPlaylistTest {
                 val scan = scans.enqueue(libraryId.toLong())
                 scans.run(scan.id)
                 val playlists = UserPlaylistService(dataSource, mediaCatalogService)
-                val playQueue = SavedPlayQueueService(dataSource, mediaCatalogService)
+                val playQueue = SavedPlayQueueService(SavedPlayQueueDao(dataSource), mediaCatalogService)
                 val favorites = FavoriteService(FavoriteDao(dataSource), mediaCatalogService)
                 val bookmarks = TrackBookmarkService(MediaBookmarkDao(dataSource), mediaCatalogService)
                 val ratings = UserRatingService(UserRatingDao(dataSource), mediaCatalogService)

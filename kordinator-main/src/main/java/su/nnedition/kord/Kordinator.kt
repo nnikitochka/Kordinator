@@ -2,6 +2,8 @@ package su.nnedition.kord
 
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
+import su.nnedition.kord.dao.sharing.CatalogShareDao
+import su.nnedition.kord.dao.playback.SavedPlayQueueDao
 import su.nnedition.kord.dao.user.FavoriteDao
 import su.nnedition.kord.dao.user.UserRatingDao
 import su.nnedition.kord.dao.user.TrackNoteDao
@@ -104,13 +106,13 @@ object Kordinator {
         )
         val playlistService = UserPlaylistService(database.dataSource, mediaCatalogService)
         val favoriteService = FavoriteService(FavoriteDao(database.dataSource), mediaCatalogService)
-        val playQueueService = SavedPlayQueueService(database.dataSource, mediaCatalogService)
+        val playQueueService = SavedPlayQueueService(SavedPlayQueueDao(database.dataSource), mediaCatalogService)
         val bookmarks = MediaBookmarkDao(database.dataSource)
         val bookmarkService = TrackBookmarkService(bookmarks, mediaCatalogService)
         val trackNoteService = TrackNoteService(TrackNoteDao(database.dataSource), mediaCatalogService)
         val listeningService = ListeningService(database.dataSource, mediaCatalogService)
         val passwordRecoveryService = PasswordRecoveryService(authService, PasswordRecoveryService.smtp(settingsService))
-        val shareService = CatalogShareService(database.dataSource, mediaCatalogService)
+        val shareService = CatalogShareService(CatalogShareDao(database.dataSource), mediaCatalogService)
         val avatarRoot = SettingsService.getKordinatorHome().resolve("avatars")
         val avatarService = UserAvatarService(avatarRoot.resolve("accounts")).also {
             it.migrateLegacyAvatars(runtime.createDataSource(), database.dataSource, avatarRoot)

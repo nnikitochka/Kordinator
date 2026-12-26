@@ -20,6 +20,7 @@ import java.sql.SQLException
 import java.util.zip.ZipInputStream
 import org.junit.jupiter.api.io.TempDir
 import org.mockito.Mockito.mock
+import su.nnedition.kord.dao.playback.SavedPlayQueueDao
 import su.nnedition.kord.dao.user.FavoriteDao
 import su.nnedition.kord.dao.catalog.CatalogQueries
 import su.nnedition.kord.api.configureApiRouting
@@ -77,7 +78,7 @@ class KtorDatabaseArchiveTest {
                 val playlist = UserPlaylistService(source.coreDataSource, sourceCatalog)
                     .create(listener, "Плейлист", listOf(trackId, trackId))
                 assertTrue(FavoriteService(FavoriteDao(source.coreDataSource), sourceCatalog).set(listener, trackId, true))
-                SavedPlayQueueService(source.coreDataSource, sourceCatalog)
+                SavedPlayQueueService(SavedPlayQueueDao(source.coreDataSource), sourceCatalog)
                     .save(listener, listOf(trackId, trackId), trackId, 1200)
                 val adminToken = assertNotNull(sourceAuth.login("export-admin", ADMIN_PASSWORD)).token
                 val listenerToken = assertNotNull(sourceAuth.login("listener", LISTENER_PASSWORD)).token
@@ -143,7 +144,7 @@ class KtorDatabaseArchiveTest {
                 assertEquals("Плейлист", targetPlaylists.get(listener, playlist.id)?.name)
                 assertEquals(listOf(trackId, trackId), targetPlaylists.runtimeTrackIds(playlist.id))
                 assertEquals(listOf(trackId), FavoriteService(FavoriteDao(target.coreDataSource), targetCatalog).list(listener, 10, 0).map { it.id })
-                val queue = SavedPlayQueueService(target.coreDataSource, targetCatalog).get(listener)
+                val queue = SavedPlayQueueService(SavedPlayQueueDao(target.coreDataSource), targetCatalog).get(listener)
                 assertEquals(listOf(trackId, trackId), queue.trackIds)
                 assertEquals(trackId, queue.currentTrackId)
                 assertEquals(1200L, queue.positionMillis)
@@ -158,7 +159,7 @@ class KtorDatabaseArchiveTest {
                 assertNotNull(targetAuth.authenticate(restored.token))
                 assertEquals(setOf(libraryId), targetAuth.allowedLibraries(listener))
                 assertEquals(listOf(trackId, trackId), targetPlaylists.runtimeTrackIds(playlist.id))
-                assertEquals(queue, SavedPlayQueueService(target.coreDataSource, targetCatalog).get(listener))
+                assertEquals(queue, SavedPlayQueueService(SavedPlayQueueDao(target.coreDataSource), targetCatalog).get(listener))
             }
         }
     }
