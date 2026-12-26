@@ -3,6 +3,7 @@ package su.nnedition.kord.ktor
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import kotlinx.coroutines.delay
 import org.junit.jupiter.api.io.TempDir
+import su.nnedition.kord.dao.auth.LocalAuthDao
 import su.nnedition.kord.dao.library.LibraryScanDao
 import su.nnedition.kord.api.module.admin.settings.UpdateMusicFolderEntry
 import su.nnedition.kord.api.module.admin.settings.UpdateMusicFolderSettingsRequest
@@ -47,7 +48,7 @@ class KtorMusicFolderSettingsTest {
         })
         dataSource.use {
             KordinatorDatabase.migrate(dataSource)
-            val auth = LocalAuthService(dataSource)
+            val auth = LocalAuthService(LocalAuthDao(dataSource))
             auth.createInitialAdmin("admin", "a strong password for tests")
             auth.createUser("listener", "listener password for tests")
             val adminToken = auth.login("admin", "a strong password for tests")!!.token
@@ -99,7 +100,7 @@ class KtorMusicFolderSettingsTest {
             val runtime = fixture.runtime
             val dataSource = fixture.coreDataSource
             KordinatorDatabase.migrate(dataSource)
-            val auth = LocalAuthService(dataSource)
+            val auth = LocalAuthService(LocalAuthDao(dataSource))
             auth.createInitialAdmin("admin", "an administrator password")
             val userId = auth.createUser("listener", "a listener password")
             val token = auth.login("admin", "an administrator password")!!.token

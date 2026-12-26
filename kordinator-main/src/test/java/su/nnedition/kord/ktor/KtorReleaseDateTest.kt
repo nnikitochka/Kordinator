@@ -16,6 +16,7 @@ import org.jaudiotagger.audio.AudioFileIO
 import org.jaudiotagger.audio.mp3.MP3File
 import org.jaudiotagger.tag.id3.ID3v24Tag
 import org.jaudiotagger.tag.FieldKey
+import su.nnedition.kord.dao.auth.LocalAuthDao
 import su.nnedition.kord.dao.playlist.UserPlaylistDao
 import su.nnedition.kord.dao.user.FavoriteDao
 import su.nnedition.kord.dao.library.LibraryScanDao
@@ -89,7 +90,7 @@ class KtorReleaseDateTest {
             assertEquals(0L, catalog.countAlbums(null, releaseWindow = cutYear))
             assertEquals(catalog.album(folder.id!!.toLong(), "Majority")!!.releaseDate,
                 albums.getValue("Majority").releaseDate)
-            val auth = LocalAuthService(ds)
+            val auth = LocalAuthService(LocalAuthDao(ds))
             auth.createInitialAdmin("admin", "a strong password for tests")
             val token = auth.login("admin", "a strong password for tests")!!.token
             testApplication {
@@ -140,7 +141,7 @@ class KtorReleaseDateTest {
             assertTrue(catalog.albums(null, 100, 0, releaseWindow = cutMonth).none { it.name == "Partial" })
             assertEquals(0L, catalog.countAlbums(null, emptySet(), releaseWindow = completeMonth))
 
-            val auth = LocalAuthService(ds)
+            val auth = LocalAuthService(LocalAuthDao(ds))
             auth.createInitialAdmin("admin", "a strong password for tests")
             val token = auth.login("admin", "a strong password for tests")!!.token
             testApplication {
@@ -184,7 +185,7 @@ class KtorReleaseDateTest {
             dao.createOrUpdateMediaFile(first) {}
             KordinatorDatabase.migrate(runtime.coreDataSource)
             val catalog = KtorCoreMediaCatalogService(CatalogQueries(runtime.coreDataSource, runtime.coreDataSource))
-            val accountId = LocalAuthService(runtime.coreDataSource).createInitialAdmin("admin", "a strong password for tests")
+            val accountId = LocalAuthService(LocalAuthDao(runtime.coreDataSource)).createInitialAdmin("admin", "a strong password for tests")
             val playlists = su.nnedition.kord.service.UserPlaylistService(UserPlaylistDao(runtime.coreDataSource), catalog)
             val playlist = playlists.create(accountId, "Keep this playlist", listOf(first.id!!.toLong()))
             val favorites = su.nnedition.kord.service.FavoriteService(FavoriteDao(runtime.coreDataSource), catalog)
@@ -223,7 +224,7 @@ class KtorReleaseDateTest {
         KtorRuntimeFixture(home.resolve("runtime"), music, "edit_dates_${home.fileName}").use { runtime ->
             val ds = runtime.coreDataSource
             KordinatorDatabase.migrate(ds)
-            val auth = LocalAuthService(ds)
+            val auth = LocalAuthService(LocalAuthDao(ds))
             auth.createInitialAdmin("admin", "a strong password for tests")
             val token = auth.login("admin", "a strong password for tests")!!.token
             val services = createRealMediaServices(runtime)

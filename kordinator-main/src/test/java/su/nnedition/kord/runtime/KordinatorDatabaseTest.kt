@@ -2,6 +2,7 @@ package su.nnedition.kord.runtime
 
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
+import su.nnedition.kord.dao.auth.LocalAuthDao
 import su.nnedition.kord.security.LocalAuthService
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -54,7 +55,7 @@ class KordinatorDatabaseTest {
 
         dataSource.use {
             KordinatorDatabase.migrate(dataSource)
-            val auth = LocalAuthService(dataSource)
+            val auth = LocalAuthService(LocalAuthDao(dataSource))
             val userId = auth.createInitialAdmin("existing-admin", "a strong password for tests")
             val token = auth.login("existing-admin", "a strong password for tests")!!.token
 

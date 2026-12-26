@@ -16,6 +16,7 @@ import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeout
+import su.nnedition.kord.dao.auth.LocalAuthDao
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.security.PasswordRecoveryEmailSender
 import su.nnedition.kord.security.PasswordRecoveryService
@@ -45,7 +46,7 @@ class KtorPasswordRecoveryTest {
             maximumPoolSize = 2
         }).use { dataSource ->
             KordinatorDatabase.migrate(dataSource)
-            val auth = LocalAuthService(dataSource)
+            val auth = LocalAuthService(LocalAuthDao(dataSource))
             val recovery = PasswordRecoveryService(auth, PasswordRecoveryEmailSender { _, _, _ -> })
 
             testApplication {
@@ -86,7 +87,7 @@ class KtorPasswordRecoveryTest {
             maximumPoolSize = 2
         }).use { dataSource ->
             KordinatorDatabase.migrate(dataSource)
-            val auth = LocalAuthService(dataSource)
+            val auth = LocalAuthService(LocalAuthDao(dataSource))
             auth.createInitialAdmin("admin", "a strong password for tests")
             val userId = auth.createUser("listener", "listener password for tests")
             val adminToken = auth.login("admin", "a strong password for tests")!!.token

@@ -12,6 +12,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
+import su.nnedition.kord.dao.auth.LocalAuthDao
 import su.nnedition.kord.domain.user.UserSettings
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
@@ -40,7 +41,7 @@ class KtorUserSettingsTest {
         })
         dataSource.use {
             KordinatorDatabase.migrate(dataSource)
-            val auth = LocalAuthService(dataSource)
+            val auth = LocalAuthService(LocalAuthDao(dataSource))
             auth.createInitialAdmin("admin", "a strong password for tests")
             val adminToken = auth.login("admin", "a strong password for tests")!!.token
             val settings = Mockito.mock(SettingsService::class.java)
@@ -63,7 +64,7 @@ class KtorUserSettingsTest {
         })
         dataSource.use {
             KordinatorDatabase.migrate(dataSource)
-            val auth = LocalAuthService(dataSource)
+            val auth = LocalAuthService(LocalAuthDao(dataSource))
             val adminId = auth.createInitialAdmin("admin", "a strong password for tests")
             val adminToken = auth.login("admin", "a strong password for tests")!!.token
             val settings = Mockito.mock(SettingsService::class.java)
@@ -118,7 +119,7 @@ class KtorUserSettingsTest {
         })
         dataSource.use {
             KordinatorDatabase.migrate(dataSource)
-            val adminId = LocalAuthService(dataSource).createInitialAdmin("admin", "a strong password for tests")
+            val adminId = LocalAuthService(LocalAuthDao(dataSource)).createInitialAdmin("admin", "a strong password for tests")
             val store = LocalUserSettingsStore(dataSource)
             val executor = Executors.newFixedThreadPool(2)
             val start = CountDownLatch(1)

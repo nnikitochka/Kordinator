@@ -1,5 +1,6 @@
 package su.nnedition.kord.ktor
 
+import su.nnedition.kord.dao.auth.LocalAuthDao
 import su.nnedition.kord.dao.playlist.UserPlaylistDao
 import su.nnedition.kord.dao.user.FavoriteDao
 import su.nnedition.kord.dao.library.LibraryScanDao
@@ -44,7 +45,7 @@ class KtorFileDatabaseCopyTest {
             val database = KordinatorDatabase.connect(source.runtime.configuration)
             sourceDatabase = database
             database.migrate()
-            val auth = LocalAuthService(database.dataSource)
+            val auth = LocalAuthService(LocalAuthDao(database.dataSource))
             auth.createInitialAdmin("admin", "a strong password for tests")
             userId = auth.createUser("listener", "listener password for tests")
             userToken = auth.login("listener", "listener password for tests")!!.token
@@ -96,7 +97,7 @@ class KtorFileDatabaseCopyTest {
             database.migrate()
             database.migrate()
             try {
-                val auth = LocalAuthService(database.dataSource)
+                val auth = LocalAuthService(LocalAuthDao(database.dataSource))
                 val principal = assertNotNull(auth.authenticate(userToken))
                 assertEquals(userId, principal.id)
                 assertEquals("listener", principal.username)

@@ -20,6 +20,7 @@ import java.sql.SQLException
 import java.util.zip.ZipInputStream
 import org.junit.jupiter.api.io.TempDir
 import org.mockito.Mockito.mock
+import su.nnedition.kord.dao.auth.LocalAuthDao
 import su.nnedition.kord.dao.playlist.UserPlaylistDao
 import su.nnedition.kord.dao.playback.SavedPlayQueueDao
 import su.nnedition.kord.dao.user.FavoriteDao
@@ -67,7 +68,7 @@ class KtorDatabaseArchiveTest {
                 KordinatorDatabase.migrate(source.coreDataSource)
                 KordinatorDatabase.migrate(target.coreDataSource)
 
-                val sourceAuth = LocalAuthService(source.coreDataSource)
+                val sourceAuth = LocalAuthService(LocalAuthDao(source.coreDataSource))
                 sourceAuth.createInitialAdmin("export-admin", ADMIN_PASSWORD)
                 val listener = sourceAuth.createUser("listener", LISTENER_PASSWORD, email = "listener@example.com")
                 val library = source.mediaFolderService.getAllMusicFolders(true, true, true).single()
@@ -99,7 +100,7 @@ class KtorDatabaseArchiveTest {
                 assertFalse(accounts.contains("PASSWORD_RECOVERY_TOKEN", ignoreCase = true))
                 assertFalse(accounts.contains(listenerToken))
 
-                val targetAuth = LocalAuthService(target.coreDataSource)
+                val targetAuth = LocalAuthService(LocalAuthDao(target.coreDataSource))
                 targetAuth.createInitialAdmin("target-admin", ADMIN_PASSWORD)
                 val targetToken = assertNotNull(targetAuth.login("target-admin", ADMIN_PASSWORD)).token
                 val db = databaseService(target)

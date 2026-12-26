@@ -8,6 +8,7 @@ import io.ktor.server.testing.testApplication
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.mockito.Mockito
+import su.nnedition.kord.dao.auth.LocalAuthDao
 import su.nnedition.kord.dao.user.FavoriteDao
 import su.nnedition.kord.dao.bookmark.MediaBookmarkDao
 import su.nnedition.kord.dao.catalog.CatalogQueries
@@ -65,7 +66,7 @@ class KtorMultiValueArtistsTest {
             assertTrue(catalog.tracksForArtist(libraryId.toLong(), "Album Owner").isEmpty())
             assertEquals(2, catalog.tracksForAlbumOwner(libraryId.toLong(), "Album Owner").size)
 
-            val auth = LocalAuthService(dataSource)
+            val auth = LocalAuthService(LocalAuthDao(dataSource))
             auth.createInitialAdmin("admin", "a strong password for tests")
             val token = auth.login("admin", "a strong password for tests")!!.token
             val admin = requireNotNull(auth.authenticate(token))

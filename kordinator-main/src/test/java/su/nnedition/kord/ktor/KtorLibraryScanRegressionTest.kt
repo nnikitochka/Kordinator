@@ -14,6 +14,7 @@ import io.ktor.server.testing.testApplication
 import kotlinx.coroutines.delay
 import org.junit.jupiter.api.io.TempDir
 import org.mockito.Mockito
+import su.nnedition.kord.dao.auth.LocalAuthDao
 import su.nnedition.kord.dao.library.LibraryScanDao
 import su.nnedition.kord.api.configureApiRouting
 import su.nnedition.kord.domain.MusicFolder
@@ -60,7 +61,7 @@ class KtorLibraryScanRegressionTest {
                 runtime.createTaskSchedulingService(), 1,
             )
             val scans = LibraryScanService(LibraryScanDao(dataSource), fixture.mediaFolderService, real.mediaFileService, scanner)
-            val auth = LocalAuthService(dataSource)
+            val auth = LocalAuthService(LocalAuthDao(dataSource))
             auth.createInitialAdmin("admin", "an administrator password")
             val token = auth.login("admin", "an administrator password")!!.token
             val folder = fixture.mediaFolderService.getAllMusicFolders().single()

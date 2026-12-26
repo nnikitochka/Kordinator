@@ -10,6 +10,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
+import su.nnedition.kord.dao.auth.LocalAuthDao
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.audit.AuditEvent
@@ -41,7 +42,7 @@ class KtorTrackTagTest {
             maximumPoolSize = 2
         }).use { dataSource ->
             KordinatorDatabase.migrate(dataSource)
-            val auth = LocalAuthService(dataSource)
+            val auth = LocalAuthService(LocalAuthDao(dataSource))
             auth.createInitialAdmin("admin", "a strong password for tests")
             val adminToken = auth.login("admin", "a strong password for tests")!!.token
             val file = Mockito.mock(MediaFile::class.java)
@@ -74,7 +75,7 @@ class KtorTrackTagTest {
             maximumPoolSize = 2
         }).use { dataSource ->
             KordinatorDatabase.migrate(dataSource)
-            val auth = LocalAuthService(dataSource)
+            val auth = LocalAuthService(LocalAuthDao(dataSource))
             auth.createInitialAdmin("admin", "a strong password for tests")
             auth.createUser("listener", "another strong password")
             val adminToken = auth.login("admin", "a strong password for tests")!!.token

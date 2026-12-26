@@ -19,6 +19,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
 import kotlinx.coroutines.delay
+import su.nnedition.kord.dao.auth.LocalAuthDao
 import su.nnedition.kord.dao.playlist.UserPlaylistDao
 import su.nnedition.kord.dao.sharing.CatalogShareDao
 import su.nnedition.kord.dao.user.FavoriteDao
@@ -80,7 +81,7 @@ class KtorRealScanIsolationTest {
             System.setProperty("kordinator.home", home.resolve("runtime").toString())
             dataSource.use {
                 KordinatorDatabase.migrate(dataSource)
-                val auth = LocalAuthService(dataSource)
+                val auth = LocalAuthService(LocalAuthDao(dataSource))
                 auth.createInitialAdmin("admin", "a strong password for tests")
                 val firstUserId = auth.createUser("first-listener", "first listener password")
                 val secondUserId = auth.createUser("second-listener", "second listener password")

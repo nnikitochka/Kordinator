@@ -10,6 +10,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
+import su.nnedition.kord.dao.auth.LocalAuthDao
 import su.nnedition.kord.controller.captions.CaptionInfo
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.runtime.KordinatorDatabase
@@ -49,7 +50,7 @@ class KtorVideoCaptionsTest {
         try {
             dataSource.use {
                 KordinatorDatabase.migrate(dataSource)
-                val auth = LocalAuthService(dataSource)
+                val auth = LocalAuthService(LocalAuthDao(dataSource))
                 auth.createInitialAdmin("admin", "a strong password for tests")
                 auth.createUser("listener", "listener password for tests")
                 val adminToken = auth.login("admin", "a strong password for tests")!!.token

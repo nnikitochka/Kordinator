@@ -14,6 +14,7 @@ import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.TestInstance
 import org.mockito.Mockito.doReturn
 import org.mockito.Mockito.mock
+import su.nnedition.kord.dao.auth.LocalAuthDao
 import su.nnedition.kord.dao.bookmark.MediaBookmarkDao
 import su.nnedition.kord.dao.library.LibraryScanDao
 import su.nnedition.kord.dao.listening.ListeningDao
@@ -40,7 +41,7 @@ class AccountPersistenceTest {
         setUser("sa")
     }
     private val catalog = mock(KtorCoreMediaCatalogService::class.java)
-    private val auth = LocalAuthService(source)
+    private val auth = LocalAuthService(LocalAuthDao(source))
     private val track = CatalogTrack(7, 1, "song.flac", "Song", null, null, null, null, null, null, null, 180, 0, null)
     private var owner = 0L
     private var reader = 0L

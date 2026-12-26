@@ -9,6 +9,7 @@ import io.ktor.client.request.setBody
 import io.ktor.http.contentType
 import io.ktor.client.statement.bodyAsText
 import io.ktor.server.testing.testApplication
+import su.nnedition.kord.dao.auth.LocalAuthDao
 import su.nnedition.kord.api.configureApiRouting
 import su.nnedition.kord.audit.AuditEvent
 import su.nnedition.kord.audit.AuditEventRecorder
@@ -46,7 +47,7 @@ class KtorEventJournalTest {
                     throw SQLException("journal insert failed")
                 }
             }
-            val auth = LocalAuthService(dataSource, auditEventRecorder = failingRecorder)
+            val auth = LocalAuthService(LocalAuthDao(dataSource, failingRecorder))
             auth.createInitialAdmin("admin", "a strong password for tests")
             val userId = auth.createUser("listener", "listener password for tests")
             assertFailsWith<SQLException> {
@@ -75,7 +76,7 @@ class KtorEventJournalTest {
         })
         dataSource.use {
             KordinatorDatabase.migrate(dataSource)
-            val auth = LocalAuthService(dataSource)
+            val auth = LocalAuthService(LocalAuthDao(dataSource))
             auth.createInitialAdmin("admin", "a strong password for tests")
             auth.createUser("listener", "listener password for tests")
             val adminToken = auth.login("admin", "a strong password for tests")!!.token

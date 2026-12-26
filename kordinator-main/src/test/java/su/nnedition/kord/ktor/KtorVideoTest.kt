@@ -14,6 +14,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
+import su.nnedition.kord.dao.auth.LocalAuthDao
 import su.nnedition.kord.dao.bookmark.MediaBookmarkDao
 import su.nnedition.kord.service.library.LibraryCatalogService
 import su.nnedition.kord.domain.MediaFile
@@ -50,7 +51,7 @@ class KtorVideoTest {
         })
         dataSource.use {
             KordinatorDatabase.migrate(dataSource)
-            val auth = LocalAuthService(dataSource)
+            val auth = LocalAuthService(LocalAuthDao(dataSource))
             auth.createInitialAdmin("admin", "a strong password for tests")
             val adminToken = auth.login("admin", "a strong password for tests")!!.token
             val mediaFiles = Mockito.mock(MediaFileService::class.java)
@@ -93,7 +94,7 @@ class KtorVideoTest {
         try {
             dataSource.use {
                 KordinatorDatabase.migrate(dataSource)
-                val auth = LocalAuthService(dataSource)
+                val auth = LocalAuthService(LocalAuthDao(dataSource))
                 val adminId = auth.createInitialAdmin("admin", "a strong password for tests")
                 val listenerId = auth.createUser("listener", "listener password for tests")
                 val adminToken = auth.login("admin", "a strong password for tests")!!.token

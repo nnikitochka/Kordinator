@@ -9,6 +9,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
+import su.nnedition.kord.dao.auth.LocalAuthDao
 import su.nnedition.kord.runtime.RuntimeCompositionRoot
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
@@ -33,7 +34,7 @@ class KtorCacheStatisticsTest {
         try {
             dataSource.use {
                 KordinatorDatabase.migrate(dataSource)
-                val auth = LocalAuthService(dataSource)
+                val auth = LocalAuthService(LocalAuthDao(dataSource))
                 auth.createInitialAdmin("admin", "a strong password for tests")
                 val token = auth.login("admin", "a strong password for tests")!!.token
                 val cache = caches.getCache<String, String>("userCache")!!

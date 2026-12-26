@@ -17,6 +17,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.server.testing.testApplication
+import su.nnedition.kord.dao.auth.LocalAuthDao
 import su.nnedition.kord.dao.playlist.UserPlaylistDao
 import su.nnedition.kord.dao.playback.SavedPlayQueueDao
 import su.nnedition.kord.dao.user.FavoriteDao
@@ -67,7 +68,7 @@ class KtorPlaylistTest {
         try {
             dataSource.use {
                 KordinatorDatabase.migrate(dataSource)
-                val auth = LocalAuthService(dataSource)
+                val auth = LocalAuthService(LocalAuthDao(dataSource))
                 auth.createInitialAdmin("owner", "a strong password for tests")
                 val ownerToken = auth.login("owner", "a strong password for tests")!!.token
                 val mediaCatalogService = su.nnedition.kord.service.KtorCoreMediaCatalogService(CatalogQueries(runtime.coreDataSource, dataSource))
@@ -104,7 +105,7 @@ class KtorPlaylistTest {
         try {
             dataSource.use {
                 KordinatorDatabase.migrate(dataSource)
-                val auth = LocalAuthService(dataSource)
+                val auth = LocalAuthService(LocalAuthDao(dataSource))
                 auth.createInitialAdmin("owner", "a strong password for tests")
                 auth.createUser("other", "another strong password")
                 val ownerToken = auth.login("owner", "a strong password for tests")!!.token

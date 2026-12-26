@@ -2,6 +2,7 @@ package su.nnedition.kord
 
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
+import su.nnedition.kord.dao.auth.LocalAuthDao
 import su.nnedition.kord.dao.user.AvatarMigrationDao
 import su.nnedition.kord.dao.settings.ScrobblingSettingsDao
 import su.nnedition.kord.dao.listening.ListeningDao
@@ -75,7 +76,7 @@ object Kordinator {
         val hotAuditEventStore = JdbcAuditEventStore(JdbcHelper(database.dataSource))
         val auditEventStore = EventJournalArchiveService(database.dataSource, hotAuditEventStore, configuration.kordinatorHome)
         lifecycle.registerShutdown("event-journal-archive", auditEventStore)
-        val authService = LocalAuthService(database.dataSource, auditEventRecorder = auditEventStore)
+        val authService = LocalAuthService(LocalAuthDao(database.dataSource, auditEventStore))
         val libraryScanService: LibraryScanService
         if (configuration.getBooleanProperty("kordinator.create-admin", false)) {
             try {

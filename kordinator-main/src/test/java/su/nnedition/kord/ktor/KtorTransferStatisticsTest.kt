@@ -7,6 +7,7 @@ import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
+import su.nnedition.kord.dao.auth.LocalAuthDao
 import su.nnedition.kord.domain.Player
 import su.nnedition.kord.domain.TransferStatus
 import su.nnedition.kord.service.StatusService
@@ -32,7 +33,7 @@ class KtorTransferStatisticsTest {
         })
         dataSource.use {
             KordinatorDatabase.migrate(dataSource)
-            val auth = LocalAuthService(dataSource)
+            val auth = LocalAuthService(LocalAuthDao(dataSource))
             val adminId = auth.createInitialAdmin("admin", "a strong password for tests")
             val token = auth.login("admin", "a strong password for tests")!!.token
             val player = Player().apply { username = "admin"; type = "test-client"; name = "Test player" }

@@ -1,5 +1,7 @@
 package su.nnedition.kord.service
 
+import su.nnedition.kord.dao.auth.LocalAuthDao
+import su.nnedition.kord.security.LocalAuthService
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.junit.jupiter.api.io.TempDir
@@ -96,7 +98,7 @@ class ListeningServiceTest {
         }
         HikariDataSource(config).use { dataSource ->
             KordinatorDatabase.migrate(dataSource)
-            val userId = su.nnedition.kord.security.LocalAuthService(dataSource)
+            val userId = LocalAuthService(LocalAuthDao(dataSource))
                 .createInitialAdmin("admin", "a strong password for tests")
             val catalog = Mockito.mock(KtorCoreMediaCatalogService::class.java)
             Mockito.`when`(catalog.track(TRACK_ID, null)).thenReturn(

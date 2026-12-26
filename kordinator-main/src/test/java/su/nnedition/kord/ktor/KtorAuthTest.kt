@@ -13,6 +13,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
+import su.nnedition.kord.dao.auth.LocalAuthDao
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LastEnabledAdministratorException
 import su.nnedition.kord.security.LocalAuthService
@@ -38,7 +39,7 @@ class KtorAuthTest {
         })
         dataSource.use {
             KordinatorDatabase.migrate(dataSource)
-            val auth = LocalAuthService(dataSource)
+            val auth = LocalAuthService(LocalAuthDao(dataSource))
             auth.createInitialAdmin("admin", "a strong password for tests")
             val adminToken = auth.login("admin", "a strong password for tests")!!.token
             val userId = auth.createUser("target", "another strong password")
@@ -60,7 +61,7 @@ class KtorAuthTest {
         })
         dataSource.use {
             KordinatorDatabase.migrate(dataSource)
-            val auth = LocalAuthService(dataSource)
+            val auth = LocalAuthService(LocalAuthDao(dataSource))
             testApplication {
                 application { configureApiRouting(auth) }
                 val initial = client.get("/api/v1/auth/setup")
@@ -102,8 +103,8 @@ class KtorAuthTest {
             })
             dataSource.use {
                 KordinatorDatabase.migrate(dataSource)
-                val first = LocalAuthService(dataSource)
-                val second = LocalAuthService(dataSource)
+                val first = LocalAuthService(LocalAuthDao(dataSource))
+                val second = LocalAuthService(LocalAuthDao(dataSource))
                 val start = java.util.concurrent.CountDownLatch(1)
                 val executor = java.util.concurrent.Executors.newFixedThreadPool(2)
                 try {
@@ -141,7 +142,7 @@ class KtorAuthTest {
         })
         dataSource.use {
             KordinatorDatabase.migrate(dataSource)
-            val auth = LocalAuthService(dataSource)
+            val auth = LocalAuthService(LocalAuthDao(dataSource))
             auth.createUser("existing", "secure password 123")
             dataSource.connection.use { connection ->
                 connection.createStatement().use { statement ->
@@ -171,7 +172,7 @@ class KtorAuthTest {
 
         dataSource.use {
             KordinatorDatabase.migrate(dataSource)
-            val auth = LocalAuthService(dataSource)
+            val auth = LocalAuthService(LocalAuthDao(dataSource))
             val adminId = auth.createInitialAdmin("admin", "a strong password for tests")
             val victimId = auth.createUser("listener", "listener password for tests")
             val otherId = auth.createUser("another", "another strong password for tests")
@@ -289,7 +290,7 @@ class KtorAuthTest {
 
         dataSource.use {
             KordinatorDatabase.migrate(dataSource)
-            val auth = LocalAuthService(dataSource)
+            val auth = LocalAuthService(LocalAuthDao(dataSource))
             auth.createInitialAdmin("admin", "a strong password for tests")
             val userId = auth.createUser("listener", "listener password for tests")
             val userSession = auth.login("listener", "listener password for tests")!!
@@ -357,7 +358,7 @@ class KtorAuthTest {
 
         dataSource.use {
             KordinatorDatabase.migrate(dataSource)
-            val auth = LocalAuthService(dataSource)
+            val auth = LocalAuthService(LocalAuthDao(dataSource))
             auth.createInitialAdmin("admin", "a strong password for tests")
             val adminId = auth.users().single().id
             val userId = auth.createUser("listener", "listener password for tests")
@@ -440,7 +441,7 @@ class KtorAuthTest {
 
         dataSource.use {
             KordinatorDatabase.migrate(dataSource)
-            val auth = LocalAuthService(dataSource)
+            val auth = LocalAuthService(LocalAuthDao(dataSource))
             auth.createInitialAdmin("admin", "a strong password for tests")
             val userId = auth.createUser("listener", "listener password for tests")
             val userSession = auth.login("listener", "listener password for tests")!!
@@ -576,11 +577,11 @@ class KtorAuthTest {
         dataSource.use {
             KordinatorDatabase.migrate(dataSource)
             val now = Instant.parse("2026-01-01T00:00:00Z")
-            val auth = LocalAuthService(dataSource, Clock.fixed(now, Clock.systemUTC().zone), Duration.ofSeconds(30))
+            val auth = LocalAuthService(LocalAuthDao(dataSource), Clock.fixed(now, Clock.systemUTC().zone), Duration.ofSeconds(30))
             auth.createInitialAdmin("admin", "a strong password for tests")
             val session = auth.login("admin", "a strong password for tests")!!
             val afterExpiry = LocalAuthService(
-                dataSource,
+                LocalAuthDao(dataSource),
                 Clock.fixed(now.plusSeconds(31), Clock.systemUTC().zone),
                 Duration.ofSeconds(30),
             )

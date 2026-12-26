@@ -7,7 +7,7 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.delete
 import io.ktor.server.routing.put
 import kotlinx.coroutines.withContext
-import su.nnedition.kord.security.AccountConflictException
+import su.nnedition.kord.domain.user.AccountConflictException
 import su.nnedition.kord.security.LastEnabledAdministratorException
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.ApiContext

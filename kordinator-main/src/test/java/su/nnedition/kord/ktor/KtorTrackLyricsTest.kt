@@ -10,6 +10,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import su.nnedition.kord.dao.auth.LocalAuthDao
 import su.nnedition.kord.dao.library.LibraryScanDao
 import su.nnedition.kord.dao.catalog.CatalogQueries
 import su.nnedition.kord.api.configureApiRouting
@@ -65,7 +66,7 @@ class KtorTrackLyricsTest {
         KtorRuntimeFixture(home.resolve("runtime"), music, "track_lyrics_${home.fileName}").use { runtime ->
             val dataSource = runtime.coreDataSource
             KordinatorDatabase.migrate(dataSource)
-            val auth = LocalAuthService(dataSource)
+            val auth = LocalAuthService(LocalAuthDao(dataSource))
             auth.createInitialAdmin("admin", "a strong password for tests")
             val token = auth.login("admin", "a strong password for tests")!!.token
             val restrictedUserId = auth.createUser("lyrics-listener", "lyrics listener password")
