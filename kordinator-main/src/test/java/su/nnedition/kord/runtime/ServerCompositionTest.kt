@@ -24,6 +24,7 @@ import org.junit.jupiter.api.io.TempDir
 import su.nnedition.kord.api.configureApiRouting
 import su.nnedition.kord.api.module.admin.settings.DatabaseSettingsResponse
 import su.nnedition.kord.api.module.admin.settings.GeneralSettingsPayload
+import su.nnedition.kord.api.module.admin.settings.TranscodingSettingsResponse
 import su.nnedition.kord.api.module.admin.settings.UpdateDatabaseSettingsRequest
 import su.nnedition.kord.api.module.catalog.GenreListResponse
 import su.nnedition.kord.domain.MediaFile
@@ -63,6 +64,18 @@ class ServerCompositionTest {
             val response = client.get("/api/v1/$path") { bearerAuth(token) }
             assertEquals(HttpStatusCode.OK, response.status, path)
         }
+    }
+
+    @Test
+    fun adminAndPlaybackUseTheRuntimeTranscodeDirectory() = withAdminApi { runtime, services, token ->
+        val response = client.get("/api/v1/admin/settings/transcoding") { bearerAuth(token) }
+        assertEquals(HttpStatusCode.OK, response.status, response.bodyAsText())
+        val settings = KordinatorJson.api.decodeFromString<TranscodingSettingsResponse>(response.bodyAsText())
+        val directory = home.resolve("transcode")
+        assertEquals(directory.toString(), settings.transcodeDirectory)
+        assertTrue(Files.isDirectory(directory))
+        assertEquals(directory, requireNotNull(services.api.playback.transcoding).transcodeDirectory)
+        assertEquals(directory.parent, runtime.configuration.kordinatorHome)
     }
 
     @Test

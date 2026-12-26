@@ -90,7 +90,8 @@ internal class RuntimeApplicationComposition(private val context: RuntimeComposi
     ): CaptionService = synchronized(context.lock) {
         if (captionService == null) {
             captionService = CaptionService(
-                    mediaFileService, mediaFolderService, settingsService, metaDataParserFactory)
+                mediaFileService, mediaFolderService, settingsService, metaDataParserFactory, context.transcodingTools,
+            )
         }
         return@synchronized captionService!!
     }

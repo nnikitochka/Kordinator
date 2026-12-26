@@ -1,5 +1,6 @@
 package su.nnedition.kord.runtime
 
+import su.nnedition.kord.service.transcoding.TranscodingTools
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.PlayerService
 import su.nnedition.kord.service.PlayerQueueRegistry
@@ -17,9 +18,10 @@ object RuntimePlaybackServiceFactory {
         transcodingDao: TranscodingRepository,
         settingsService: SettingsService,
         mediaFolderService: MediaFolderService,
+        tools: TranscodingTools,
         playerServiceSupplier: Supplier<PlayerService>,
     ): TranscodingService = TranscodingService(
-        transcodingDao, settingsService, mediaFolderService, playerServiceSupplier,
+        transcodingDao, settingsService, mediaFolderService, tools, playerServiceSupplier,
     )
 
     @JvmStatic

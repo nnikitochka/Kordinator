@@ -19,6 +19,7 @@ import java.nio.file.StandardCopyOption
 internal class TranscodingStreamFactory(
     private val settingsService: SettingsService,
     private val mediaFolderService: MediaFolderService,
+    private val tools: TranscodingTools,
 ) {
     @Throws(IOException::class)
     fun create(transcoding: Transcoding, parameters: TranscodingService.Parameters): InputStream {
@@ -82,7 +83,7 @@ internal class TranscodingStreamFactory(
             pathString,
             videoSettings?.outputFilename,
         )
-        val builder = TranscodingCommandSupport.transform(command, variables)
+        val builder = tools.command(command, variables)
         if (audioStartSeconds != null) {
             val executable = Path.of(builder.command().first()).fileName.toString()
             val ffmpeg = executable.equals("ffmpeg", ignoreCase = true) || executable.equals("ffmpeg.exe", ignoreCase = true)

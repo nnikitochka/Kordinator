@@ -64,7 +64,7 @@ internal class RuntimeMediaComposition(private val context: RuntimeCompositionCo
 
     override fun createFFmpegParser(): FFmpegParser = synchronized(context.lock) {
         if (ffmpegParser == null) {
-            ffmpegParser = RuntimeMediaServiceFactory.createFFmpegParser(createMediaFolderService())
+            ffmpegParser = RuntimeMediaServiceFactory.createFFmpegParser(createMediaFolderService(), context.transcodingTools)
         }
         return@synchronized ffmpegParser!!
     }

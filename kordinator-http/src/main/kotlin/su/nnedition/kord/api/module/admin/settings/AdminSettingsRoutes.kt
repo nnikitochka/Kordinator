@@ -1,6 +1,5 @@
 package su.nnedition.kord.api.module.admin.settings
 
-import su.nnedition.kord.service.SettingsEnvironment
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.response.respond
 import kotlinx.coroutines.CoroutineScope
@@ -64,7 +63,7 @@ internal fun AdminRoutes.adminSettingsRoutes(
         call.respondJson(withContext(Dispatchers.IO) {
                 TranscodingSettingsResponse(
                     settings.getBrand(),
-                    SettingsEnvironment.getTranscodeDirectory().toString(),
+                    service.transcodeDirectory.toString(),
                     settings.getDownsamplingCommand().orEmpty(), settings.getHlsCommand().orEmpty(),
                     settings.getVideoImageCommand().orEmpty(),
                     settings.getSubtitlesExtractionCommand().orEmpty(), settings.getTranscodeEstimateTimePadding(),

@@ -22,14 +22,15 @@ import su.nnedition.kord.api.configureApiRouting
 import su.nnedition.kord.api.services.AccountServices
 import su.nnedition.kord.api.services.AdminServices
 import su.nnedition.kord.api.services.PlaybackServices
-import java.nio.file.Files
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class TranscodingSettingsApiTest {
     @Test
-    fun transcodingSettingsAreAdministratorOnlyAndValidateProfileSet() {
+    fun transcodingSettingsAreAdministratorOnlyAndValidateProfileSet(@TempDir home: Path) {
         val dataSource = HikariDataSource(HikariConfig().apply {
             jdbcUrl = "jdbc:hsqldb:mem:kordinator_transcoding_settings"
             driverClassName = "org.hsqldb.jdbc.JDBCDriver"
@@ -47,12 +48,8 @@ class TranscodingSettingsApiTest {
             val transcoding = Mockito.mock(TranscodingService::class.java)
             val settings = Mockito.mock(SettingsService::class.java)
             Mockito.`when`(settings.getBrand()).thenReturn("Kordinator")
-            val previousHome = System.getProperty("kordinator.home")
-            val temporaryHome = Files.createTempDirectory("kordinator-transcoding-test")
-            System.setProperty("kordinator.home", temporaryHome.toString())
-
-            try {
-              testApplication {
+            Mockito.`when`(transcoding.transcodeDirectory).thenReturn(home.resolve("transcode"))
+            testApplication {
                 application {
                     val api = ApiContext(
                         accounts = AccountServices(auth = auth),
@@ -88,10 +85,6 @@ class TranscodingSettingsApiTest {
                     }""")
                 }
                 assertEquals(HttpStatusCode.BadRequest, invalid.status)
-              }
-            } finally {
-                if (previousHome == null) System.clearProperty("kordinator.home") else System.setProperty("kordinator.home", previousHome)
-                Files.walk(temporaryHome).sorted(Comparator.reverseOrder()).forEach(Files::deleteIfExists)
             }
         }
     }

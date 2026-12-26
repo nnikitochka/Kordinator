@@ -1,5 +1,6 @@
 package su.nnedition.kord.runtime
 
+import su.nnedition.kord.service.transcoding.TranscodingTools
 import su.nnedition.kord.service.CoverArtService
 import su.nnedition.kord.service.CoverArtImageService
 import su.nnedition.kord.service.media.MediaFileService
@@ -48,7 +49,8 @@ object RuntimeMediaServiceFactory {
         DefaultMetaDataParser(mediaFolderService)
 
     @JvmStatic
-    fun createFFmpegParser(mediaFolderService: MediaFolderService): FFmpegParser = FFmpegParser(mediaFolderService)
+    fun createFFmpegParser(mediaFolderService: MediaFolderService, tools: TranscodingTools): FFmpegParser =
+        FFmpegParser(mediaFolderService, tools)
 
     @JvmStatic
     fun createJaudiotaggerParser(mediaFolderService: MediaFolderService): JaudiotaggerParser =

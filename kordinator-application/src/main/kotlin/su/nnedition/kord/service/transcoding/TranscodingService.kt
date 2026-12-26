@@ -12,17 +12,20 @@ import su.nnedition.kord.service.SettingsService
 import java.awt.Dimension
 import java.io.IOException
 import java.io.InputStream
+import java.nio.file.Path
 import java.util.function.Supplier
 
 /** Координирует профили транскодирования, решения о его применении и входные потоки внешних процессов. */
 class TranscodingService(
-    private var transcodingDao: TranscodingRepository,
-    private var settingsService: SettingsService,
-    private val mediaFolderService: MediaFolderService,
-    private var playerServiceSupplier: Supplier<PlayerService>,
+    private val transcodingDao: TranscodingRepository,
+    private val settingsService: SettingsService,
+    mediaFolderService: MediaFolderService,
+    private val tools: TranscodingTools,
+    private val playerServiceSupplier: Supplier<PlayerService>,
 ) {
-    private var policy = TranscodingPolicy(transcodingDao, settingsService)
-    private var streams = TranscodingStreamFactory(settingsService, mediaFolderService)
+    val transcodeDirectory: Path get() = tools.directory
+    private val policy = TranscodingPolicy(transcodingDao, settingsService, tools)
+    private val streams = TranscodingStreamFactory(settingsService, mediaFolderService, tools)
 
     val allTranscodings: List<Transcoding> get() = transcodingDao.allTranscodings
 
@@ -103,29 +106,10 @@ class TranscodingService(
 
     fun isDownsamplingSupported(mediaFile: MediaFile?): Boolean = policy.isDownsamplingSupported(mediaFile)
 
-    fun setTranscodingDao(transcodingDao: TranscodingRepository) {
-        this.transcodingDao = transcodingDao
-        policy = TranscodingPolicy(this.transcodingDao, settingsService)
-    }
-
-    fun setSettingsService(settingsService: SettingsService) {
-        this.settingsService = settingsService
-        policy = TranscodingPolicy(transcodingDao, this.settingsService)
-        streams = TranscodingStreamFactory(this.settingsService, mediaFolderService)
-    }
-
     companion object {
         const val FORMAT_RAW = "raw"
         const val DEFAULT_VIDEO_BIT_RATE = 1500
         private val log = LoggerFactory.getLogger(TranscodingService::class.java)
-
-        @JvmStatic
-        fun transformTranscodingVariables(command: String, vars: Map<String, String?>): ProcessBuilder =
-            TranscodingCommandSupport.transform(command, vars)
-
-        @JvmStatic
-        fun substituteTranscodingVariable(index: Int, commandSegment: String, keys: Array<String>, values: Array<String>): String =
-            TranscodingCommandSupport.substitute(index, commandSegment, keys, values)
 
         @JvmStatic
         fun generateTranscodingSubstitutionMap(

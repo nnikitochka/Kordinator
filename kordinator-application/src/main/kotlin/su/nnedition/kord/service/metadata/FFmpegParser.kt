@@ -1,6 +1,6 @@
 package su.nnedition.kord.service.metadata
 
-import su.nnedition.kord.service.SettingsEnvironment
+import su.nnedition.kord.service.transcoding.TranscodingTools
 import su.nnedition.kord.model.ReleaseDate
 
 import kotlinx.serialization.json.*
@@ -14,11 +14,14 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /** Читает медиапотоки и теги с помощью ffprobe. */
-class FFmpegParser(private val mediaFolders: MediaFolderService) : MetaDataParser() {
+class FFmpegParser(
+    private val mediaFolders: MediaFolderService,
+    private val tools: TranscodingTools,
+) : MetaDataParser() {
     override fun getRawMetaData(file: Path): MetaData {
         val metadata = MetaData()
         try {
-            val ffprobe = SettingsEnvironment.resolveTranscodeExecutable("ffprobe", "ffprobe")
+            val ffprobe = tools.resolve("ffprobe")
             val command = listOf(ffprobe, "-v", "quiet", "-print_format", "json", "-show_format", "-show_streams", file.toAbsolutePath().toString())
             val process = Runtime.getRuntime().exec(command.toTypedArray())
             val result = process.inputStream.use { input ->

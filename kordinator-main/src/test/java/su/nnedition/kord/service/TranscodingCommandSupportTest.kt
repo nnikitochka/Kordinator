@@ -1,13 +1,18 @@
 package su.nnedition.kord.service
 
+import su.nnedition.kord.service.transcoding.TranscodingTools
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import su.nnedition.kord.service.transcoding.TranscodingService
 
 class TranscodingCommandSupportTest {
     @Test
-    fun substitutesCommandVariablesAndLeavesUnprovidedVariablesIntact() {
-        val command = TranscodingService.transformTranscodingVariables(
+    fun substitutesCommandVariablesAndLeavesUnprovidedVariablesIntact(@TempDir home: Path) {
+        val command = TranscodingTools(home.resolve("transcode")).command(
             "transcoder -i %s -title %t -rate %b",
             mapOf("%s" to "/music/track.flac", "%t" to "First Track", "%b" to null),
         )
@@ -16,6 +21,25 @@ class TranscodingCommandSupportTest {
             listOf("transcoder", "-i", "/music/track.flac", "-title", "First Track", "-rate", "%b"),
             command.command(),
         )
+    }
+
+    @Test
+    fun identicalToolNamesUseSeparateCachesAndFallBackToPath(@TempDir home: Path) {
+        val systemTool = Path.of("/bin/echo")
+        assumeTrue(Files.isExecutable(systemTool))
+        fun installed(name: String): TranscodingTools {
+            val tools = TranscodingTools(home.resolve(name))
+            Files.createSymbolicLink(tools.directory.resolve("echo"), systemTool)
+            return tools
+        }
+        val first = installed("first server")
+        val second = installed("second server")
+        for (tools in listOf(first, second, first)) {
+            val command = tools.command("echo %s", mapOf("%s" to "a b"))
+            assertEquals(listOf(tools.directory.resolve("echo").toString(), "a b"), command.command())
+        }
+        val third = TranscodingTools(home.resolve("empty"))
+        assertEquals("echo", third.command("echo", emptyMap()).command().first())
     }
 
     @Test

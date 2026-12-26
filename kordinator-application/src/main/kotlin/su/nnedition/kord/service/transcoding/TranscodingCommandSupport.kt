@@ -1,35 +1,10 @@
 package su.nnedition.kord.service.transcoding
 
-import su.nnedition.kord.service.SettingsEnvironment
-import su.nnedition.kord.util.StringUtil
-import org.apache.commons.lang3.StringUtils
 import java.awt.Dimension
-import java.util.stream.Collectors
-import java.util.stream.IntStream
 import kotlin.math.roundToInt
 
-/** Формирует команды внешнего транскодера и вычисляет размеры медиа по битрейту. */
+/** Формирует переменные для команды внешнего транскодера и вычисляет размеры медиа по битрейту. */
 internal object TranscodingCommandSupport {
-    fun transform(command: String, variables: Map<String, String?>): ProcessBuilder {
-        val splitCommand = StringUtil.split(command)
-        val keys = ArrayList<String>(variables.size)
-        val values = ArrayList<String>(variables.size)
-        variables.entries.stream().filter { it.value != null }.forEach {
-            keys.add(it.key)
-            values.add(it.value!!)
-        }
-        val keyArray = keys.toTypedArray()
-        val valueArray = values.toTypedArray()
-        val args = IntStream.range(0, splitCommand.size)
-            .mapToObj { index -> substitute(index, splitCommand[index], keyArray, valueArray) }
-            .collect(Collectors.toList())
-        return ProcessBuilder(args)
-    }
-
-    fun substitute(index: Int, segment: String, keys: Array<String>, values: Array<String>): String =
-        if (index == 0) requireNotNull(SettingsEnvironment.resolveTranscodeExecutable(segment, segment))
-        else StringUtils.replaceEach(segment, keys, values)
-
     fun substitutionMap(
         title: String,
         artist: String,

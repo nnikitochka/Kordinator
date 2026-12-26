@@ -2,7 +2,7 @@ package su.nnedition.kord.service
 
 import com.google.common.io.MoreFiles
 import org.apache.commons.io.input.BOMInputStream
-import org.apache.commons.lang3.StringUtils
+import su.nnedition.kord.service.transcoding.TranscodingTools
 import su.nnedition.kord.controller.captions.CaptionInfo
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.io.InputStreamReaderThread
@@ -22,21 +22,15 @@ open class CaptionService(
     private val mediaFileService: MediaFileService,
     private val mediaFolderService: MediaFolderService,
     private val settingsService: SettingsService,
-    private val metaDataParserFactory: MetaDataParserFactory
+    private val metaDataParserFactory: MetaDataParserFactory,
+    private val tools: TranscodingTools,
 ) {
     @Throws(IOException::class)
     open fun openConverted(inputFile: Path, identifier: String, format: String): InputStream {
-        val split = StringUtils.split(settingsService.getSubtitlesExtractionCommand())!!
-        val command = split.map { argument ->
-            when {
-                argument == split[0] -> SettingsEnvironment.resolveTranscodeExecutable(argument, argument)
-                argument.contains("%s") -> argument.replace("%s", inputFile.toString())
-                argument.contains("%i") -> argument.replace("%i", identifier)
-                argument.contains("%f") -> argument.replace("%f", getForceFormat(format))
-                else -> argument
-            }
-        }
-        val process = ProcessBuilder(command).start()
+        val process = tools.command(
+            settingsService.getSubtitlesExtractionCommand(),
+            mapOf("%s" to inputFile.toString(), "%i" to identifier, "%f" to getForceFormat(format)),
+        ).start()
 
         // Необходимо читать stderr процесса, иначе он может заблокироваться.
         InputStreamReaderThread(

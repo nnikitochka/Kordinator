@@ -58,7 +58,8 @@ internal class RuntimePlaybackComposition(private val context: RuntimeCompositio
     ): TranscodingService = synchronized(context.lock) {
         if (transcodingService == null) {
             transcodingService = RuntimePlaybackServiceFactory.createTranscodingService(
-                    transcodingDao, settingsService, mediaFolderService, playerServiceSupplier)
+                transcodingDao, settingsService, mediaFolderService, context.transcodingTools, playerServiceSupplier,
+            )
         }
         return@synchronized transcodingService!!
     }

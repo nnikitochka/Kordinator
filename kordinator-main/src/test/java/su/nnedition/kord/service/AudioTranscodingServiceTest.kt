@@ -1,5 +1,6 @@
 package su.nnedition.kord.service
 
+import su.nnedition.kord.service.transcoding.TranscodingTools
 import su.nnedition.kord.dao.TranscodingDao
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
@@ -39,7 +40,7 @@ class AudioTranscodingServiceTest {
         `when`(folders.getMusicFolderById(1)).thenReturn(MusicFolder(1, root, "Music", MusicFolder.Type.MEDIA, true, Instant.now()))
         val settings = mock(SettingsService::class.java)
         `when`(settings.getDownsamplingCommand()).thenReturn("/usr/bin/ffmpeg -nostdin -v error -i %s -b:a %bk -f mp3 -")
-        val engine = TranscodingService(dao, settings, folders) { mock(PlayerService::class.java) }
+        val engine = TranscodingService(dao, settings, folders, TranscodingTools(root.resolve("transcode"))) { mock(PlayerService::class.java) }
         val service = AudioTranscodingService(engine)
         val profile = Transcoding(1, "MP3", "wav flac", "mp3",
             "/usr/bin/ffmpeg -nostdin -v error -i %s -b:a %bk -f mp3 -", null, null, true)
@@ -96,7 +97,8 @@ class AudioTranscodingServiceTest {
             TranscodingService(
                 dao,
                 settings,
-                folders
+                folders,
+                TranscodingTools(root.resolve("transcode")),
             ) { mock(PlayerService::class.java) })
         val profile = Transcoding(1, "WAV", "wav", "wav", "", null, null, true)
         `when`(dao.allTranscodings).thenReturn(listOf(profile))
