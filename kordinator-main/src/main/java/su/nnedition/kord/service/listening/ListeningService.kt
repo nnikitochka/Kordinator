@@ -1,12 +1,12 @@
 package su.nnedition.kord.service.listening
 
-import su.nnedition.kord.service.KtorCoreMediaCatalogService
 import java.sql.Connection
 import java.sql.SQLException
 import java.sql.Timestamp
 import java.time.Instant
 import java.util.UUID
 import javax.sql.DataSource
+import su.nnedition.kord.service.KtorCoreMediaCatalogService
 
 /** Durable, idempotent interval log for measuring repeated listening coverage. */
 class ListeningService(
@@ -137,28 +137,9 @@ class ListeningService(
                     }
                 }
             }
-            val endpoints = sortedMapOf<Long, Int>()
-            val maxPosition = currentSession.verifiedDurationSeconds?.toLong()?.times(1000L)
-            intervals.forEach { interval ->
-                val start = maxPosition?.let { interval.startMs.coerceIn(0, it) } ?: interval.startMs.coerceAtLeast(0)
-                val end = maxPosition?.let { interval.endMs.coerceIn(0, it) } ?: interval.endMs.coerceAtLeast(0)
-                if (end > start) {
-                    endpoints[start] = (endpoints[start] ?: 0) + 1
-                    endpoints[end] = (endpoints[end] ?: 0) - 1
-                }
-            }
-            var depth = 0
-            var previous = 0L
-            var uniqueCoveredMs = 0L
-            var totalCoveredMs = 0L
-            endpoints.forEach { (position, change) ->
-                if (position > previous && depth > 0) {
-                    uniqueCoveredMs += position - previous
-                    totalCoveredMs += (position - previous) * depth
-                }
-                depth += change
-                previous = position
-            }
+            val coverage = ListeningCoverage(currentSession.verifiedDurationSeconds?.toLong()?.times(1000L))
+            intervals.forEach { coverage.add(it.startMs, it.endMs) }
+            val (uniqueCoveredMs, totalCoveredMs) = coverage.totals()
             ListeningSessionHistory(
                 currentSession.sessionId, currentSession.trackId, currentSession.startedAt, currentSession.verifiedDurationSeconds,
                 currentSession.completedListens, uniqueCoveredMs, totalCoveredMs, intervals,
@@ -225,39 +206,19 @@ class ListeningService(
         }
     }
 
-    /** Counts every coverage layer that reaches 80%; intervals remain the source of truth for later duration discovery. */
     private fun recompute(connection: Connection, userId: Long, sessionId: UUID, durationSeconds: Int) {
         if (durationSeconds <= 0) return
-        val durationMs = durationSeconds.toLong() * 1000L
-        val events = connection.prepareStatement(
+        val coverage = ListeningCoverage(durationSeconds.toLong() * 1000L)
+        connection.prepareStatement(
             "SELECT start_ms, end_ms FROM listening_interval WHERE user_id = ? AND session_id = ?",
         ).use { statement ->
             statement.setLong(1, userId)
             statement.setString(2, sessionId.toString())
-            statement.executeQuery().use { rows -> buildList { while (rows.next()) add(rows.getLong(1) to rows.getLong(2)) } }
-        }
-        val boundaries = sortedMapOf<Long, Int>()
-        events.forEach { (rawStart, rawEnd) ->
-            val start = rawStart.coerceIn(0, durationMs)
-            val end = rawEnd.coerceIn(0, durationMs)
-            if (end > start) {
-                boundaries[start] = (boundaries[start] ?: 0) + 1
-                boundaries[end] = (boundaries[end] ?: 0) - 1
+            statement.executeQuery().use { rows ->
+                while (rows.next()) coverage.add(rows.getLong(1), rows.getLong(2))
             }
         }
-        val layerCoverage = mutableListOf<Long>()
-        var depth = 0
-        var previous = 0L
-        boundaries.forEach { (position, change) ->
-            if (position > previous && depth > 0) {
-                while (layerCoverage.size < depth) layerCoverage += 0L
-                for (layer in 0 until depth) layerCoverage[layer] += position - previous
-            }
-            depth += change
-            previous = position
-        }
-        val minimumCoverage = (durationMs * 4 + 4) / 5
-        val completed = layerCoverage.count { it >= minimumCoverage }.toLong()
+        val completed = coverage.completedListens()
         connection.prepareStatement(
             "UPDATE listening_session SET completed_listens = ?, verified_duration_seconds = ? WHERE user_id = ? AND session_id = ?",
         ).use { statement ->
