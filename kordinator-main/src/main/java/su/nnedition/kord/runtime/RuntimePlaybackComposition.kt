@@ -3,6 +3,7 @@ package su.nnedition.kord.runtime
 import su.nnedition.kord.dao.PlayerDao
 import su.nnedition.kord.dao.PlayerDaoPlayQueueFactory
 import su.nnedition.kord.dao.TranscodingDao
+import su.nnedition.kord.domain.PlayQueue
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.PlayerService
 import su.nnedition.kord.service.SettingsService
@@ -31,7 +32,10 @@ internal class RuntimePlaybackComposition(private val context: RuntimeCompositio
 
     override fun createPlayerDaoPlayQueueFactory(): PlayerDaoPlayQueueFactory = synchronized(context.lock) {
         if (playerDaoPlayQueueFactory == null) {
-            playerDaoPlayQueueFactory = PlayerDaoPlayQueueFactory(context.root.createMediaFolderService())
+            val folders = context.root.createMediaFolderService()
+            playerDaoPlayQueueFactory = PlayerDaoPlayQueueFactory {
+                PlayQueue { folderId -> folders.getMusicFolderById(folderId)!! }
+            }
         }
         return@synchronized playerDaoPlayQueueFactory!!
     }
