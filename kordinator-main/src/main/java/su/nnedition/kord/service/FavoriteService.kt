@@ -1,14 +1,14 @@
 package su.nnedition.kord.service
 
-import su.nnedition.kord.dao.user.FavoriteDao
-import su.nnedition.kord.dao.user.FavoriteDao.Target
 import su.nnedition.kord.domain.catalog.CatalogAlbum
 import su.nnedition.kord.domain.catalog.CatalogArtist
 import su.nnedition.kord.domain.catalog.CatalogTrack
+import su.nnedition.kord.domain.user.FavoriteTarget
+import su.nnedition.kord.repository.user.FavoriteRepository
 
 /** Хранит избранные треки каждого пользователя для Ktor API. */
 class FavoriteService(
-    private val favorites: FavoriteDao,
+    private val favorites: FavoriteRepository,
     private val mediaCatalog: MediaCatalogService,
 ) {
     fun list(userId: Long, limit: Int, offset: Int, accessibleLibraryIds: Set<Long>? = null): List<CatalogTrack> {
@@ -29,22 +29,22 @@ class FavoriteService(
     }
 
     fun albums(userId: Long, accessibleLibraryIds: Set<Long>? = null): List<CatalogAlbum> =
-        favorites.entries(userId, Target.ALBUM)
-            .filter { accessibleLibraryIds == null || it.first in accessibleLibraryIds }
+        favorites.entries(userId, FavoriteTarget.ALBUM)
+            .filter { accessibleLibraryIds == null || it.libraryId in accessibleLibraryIds }
             .mapNotNull { (libraryId, name) -> mediaCatalog.album(libraryId, name, accessibleLibraryIds) }
 
     fun artists(userId: Long, accessibleLibraryIds: Set<Long>? = null): List<CatalogArtist> =
-        favorites.entries(userId, Target.ARTIST)
-            .filter { accessibleLibraryIds == null || it.first in accessibleLibraryIds }
+        favorites.entries(userId, FavoriteTarget.ARTIST)
+            .filter { accessibleLibraryIds == null || it.libraryId in accessibleLibraryIds }
             .mapNotNull { (libraryId, name) -> mediaCatalog.artist(libraryId, name, accessibleLibraryIds) }
 
     fun setAlbum(userId: Long, libraryId: Long, name: String, favorite: Boolean, accessibleLibraryIds: Set<Long>? = null): Boolean =
-        setCatalogFavorite(userId, libraryId, name, favorite, accessibleLibraryIds, Target.ALBUM) {
+        setCatalogFavorite(userId, libraryId, name, favorite, accessibleLibraryIds, FavoriteTarget.ALBUM) {
             mediaCatalog.album(libraryId, name, accessibleLibraryIds) != null
         }
 
     fun setArtist(userId: Long, libraryId: Long, name: String, favorite: Boolean, accessibleLibraryIds: Set<Long>? = null): Boolean =
-        setCatalogFavorite(userId, libraryId, name, favorite, accessibleLibraryIds, Target.ARTIST) {
+        setCatalogFavorite(userId, libraryId, name, favorite, accessibleLibraryIds, FavoriteTarget.ARTIST) {
             mediaCatalog.artist(libraryId, name, accessibleLibraryIds) != null
         }
 
@@ -54,7 +54,7 @@ class FavoriteService(
         name: String,
         favorite: Boolean,
         accessibleLibraryIds: Set<Long>?,
-        target: Target,
+        target: FavoriteTarget,
         exists: () -> Boolean,
     ): Boolean {
         require(libraryId >= 0) { "Library ID must be non-negative" }

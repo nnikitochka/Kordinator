@@ -4,14 +4,22 @@ import java.sql.SQLException
 import java.sql.Timestamp
 import java.time.Instant
 import javax.sql.DataSource
+import su.nnedition.kord.domain.user.FavoriteEntry
+import su.nnedition.kord.domain.user.FavoriteTarget
+import su.nnedition.kord.repository.user.FavoriteRepository
 
-class FavoriteDao(private val dataSource: DataSource) {
-    enum class Target(internal val table: String, internal val column: String) {
+class FavoriteDao(private val dataSource: DataSource) : FavoriteRepository {
+    private enum class TargetTable(val table: String, val column: String) {
         ALBUM("favorite_album", "album_name"),
         ARTIST("favorite_artist", "artist_name"),
     }
 
-    fun trackIds(userId: Long, ordered: Boolean): List<Long> = dataSource.connection.use { connection ->
+    private fun tableFor(target: FavoriteTarget): TargetTable = when (target) {
+        FavoriteTarget.ALBUM -> TargetTable.ALBUM
+        FavoriteTarget.ARTIST -> TargetTable.ARTIST
+    }
+
+    override fun trackIds(userId: Long, ordered: Boolean): List<Long> = dataSource.connection.use { connection ->
         val order = if (ordered) " ORDER BY created_at DESC, track_id" else ""
         connection.prepareStatement("SELECT track_id FROM favorite_track WHERE user_id = ?" + order).use { statement ->
             statement.setLong(1, userId)
@@ -19,7 +27,7 @@ class FavoriteDao(private val dataSource: DataSource) {
         }
     }
 
-    fun setTrack(userId: Long, trackId: Long, favorite: Boolean): Boolean {
+    override fun setTrack(userId: Long, trackId: Long, favorite: Boolean): Boolean {
         return dataSource.connection.use { connection ->
             if (favorite) {
                 val alreadyFavorite = connection.prepareStatement(
@@ -54,9 +62,10 @@ class FavoriteDao(private val dataSource: DataSource) {
         }
     }
 
-    fun entries(userId: Long, target: Target): List<Pair<Long, String>> = dataSource.connection.use { connection ->
-        val table = target.table
-        val nameColumn = target.column
+    override fun entries(userId: Long, target: FavoriteTarget): List<FavoriteEntry> = dataSource.connection.use { connection ->
+        val targetTable = tableFor(target)
+        val table = targetTable.table
+        val nameColumn = targetTable.column
         connection.prepareStatement(
             "SELECT library_id, $nameColumn FROM $table WHERE user_id = ? ORDER BY created_at DESC, library_id, $nameColumn",
         ).use { statement ->
@@ -64,16 +73,17 @@ class FavoriteDao(private val dataSource: DataSource) {
             statement.executeQuery().use { rows ->
                 buildList {
                     while (rows.next()) {
-                        add(rows.getLong("library_id") to rows.getString(nameColumn))
+                        add(FavoriteEntry(rows.getLong("library_id"), rows.getString(nameColumn)))
                     }
                 }
             }
         }
     }
 
-    fun setEntry(userId: Long, libraryId: Long, name: String, favorite: Boolean, target: Target): Boolean {
-        val table = target.table
-        val nameColumn = target.column
+    override fun setEntry(userId: Long, libraryId: Long, name: String, favorite: Boolean, target: FavoriteTarget): Boolean {
+        val targetTable = tableFor(target)
+        val table = targetTable.table
+        val nameColumn = targetTable.column
         if (!favorite) {
             dataSource.connection.use { connection ->
                 connection.prepareStatement("DELETE FROM $table WHERE user_id = ? AND library_id = ? AND $nameColumn = ?").use { statement ->
