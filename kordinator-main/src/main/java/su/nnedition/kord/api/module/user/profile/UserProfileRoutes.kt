@@ -69,13 +69,17 @@ fun Route.userProfileRoutes(
         try {
             val availableFields = request.hasChanges()
             require(availableFields) { "At least one setting must be provided" }
+            // Тема и локаль принадлежат клиенту, а не каталогу оформления сервера.
             request.themeId?.let { value ->
-                require(value.isEmpty() || service.getAvailableThemes().any { it.id == value }) { "Unknown theme" }
+                require(value.isEmpty() || value.length <= 128 && value.isNotBlank() &&
+                    value == value.trim() && value != "." && value != ".." &&
+                    value.none { it.isISOControl() || it == '/' || it == '\\' || it == ':' }
+                ) { "Invalid theme ID" }
             }
             val parsedLocale = request.locale?.let { value ->
+                require(value.length <= 128) { "Unknown locale" }
                 if (value.isEmpty()) null else Locale.forLanguageTag(value).also {
                     require(it.language.isNotEmpty() && it.toLanguageTag().equals(value, true)) { "Unknown locale" }
-                    require(service.getAvailableLocales().any { option -> option.toLanguageTag().equals(value, true) }) { "Unknown locale" }
                 }
             }
             val albumList = request.defaultAlbumList?.let {

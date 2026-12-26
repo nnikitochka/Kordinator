@@ -29,7 +29,9 @@ import su.nnedition.kord.api.services.PlaybackServices
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import java.util.Locale
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 
@@ -121,6 +123,78 @@ class UserSettingsApiTest {
                 assertTrue(userSettings.showSideBar)
                 Mockito.verify(settings, Mockito.times(1)).modifyUserSettings(Mockito.eq(adminId), anyMutation())
                 assertFalse(invalid.bodyAsText().isEmpty())
+
+                val appearance = client.patch("/api/v1/me/settings") {
+                    bearerAuth(adminToken)
+                    contentType(ContentType.Application.Json)
+                    setBody("""{"themeId":"client-dark","locale":"sr-Latn-RS"}""")
+                }
+                assertEquals(HttpStatusCode.OK, appearance.status)
+                assertTrue(appearance.bodyAsText().contains("\"themeId\":\"client-dark\""))
+                assertTrue(appearance.bodyAsText().contains("\"locale\":\"sr-Latn-RS\""))
+                assertEquals("client-dark", userSettings.themeId)
+                assertEquals("sr-Latn-RS", userSettings.locale?.toLanguageTag())
+
+                for (body in listOf(
+                    """{"themeId":"../theme"}""",
+                    """{"themeId":"\u0000"}""",
+                    """{"locale":"en-"}""",
+                    """{"themeId":"${"a".repeat(129)}"}""",
+                )) {
+                    val rejected = client.patch("/api/v1/me/settings") {
+                        bearerAuth(adminToken)
+                        contentType(ContentType.Application.Json)
+                        setBody(body)
+                    }
+                    assertEquals(HttpStatusCode.BadRequest, rejected.status)
+                    assertEquals("client-dark", userSettings.themeId)
+                    assertEquals("sr-Latn-RS", userSettings.locale?.toLanguageTag())
+                }
+                Mockito.verify(settings, Mockito.times(2)).modifyUserSettings(Mockito.eq(adminId), anyMutation())
+
+                val clearLocale = client.patch("/api/v1/me/settings") {
+                    bearerAuth(adminToken)
+                    contentType(ContentType.Application.Json)
+                    setBody("""{"locale":""}""")
+                }
+                assertEquals(HttpStatusCode.OK, clearLocale.status)
+                assertNull(userSettings.locale)
+                assertEquals("client-dark", userSettings.themeId)
+                val clearedTheme = client.patch("/api/v1/me/settings") {
+                    bearerAuth(adminToken)
+                    contentType(ContentType.Application.Json)
+                    setBody("""{"themeId":""}""")
+                }
+                assertEquals(HttpStatusCode.OK, clearedTheme.status)
+                assertNull(userSettings.themeId)
+                assertNull(userSettings.locale)
+            }
+        }
+    }
+
+    @Test
+    fun clientLocaleAndThemeSurvivePersistedSettingsReload() {
+        val dataSource = HikariDataSource(HikariConfig().apply {
+            jdbcUrl = "jdbc:hsqldb:mem:kordinator_locale_storage"
+            driverClassName = "org.hsqldb.jdbc.JDBCDriver"
+            username = "sa"
+            password = ""
+            maximumPoolSize = 2
+        })
+        dataSource.use {
+            KordinatorDatabase.migrate(dataSource)
+            val adminId = LocalAuthService(LocalAuthDao(dataSource))
+                .createInitialAdmin("admin", "a strong password for tests")
+            val store = LocalUserSettingsStore(dataSource)
+            for (tag in listOf("zh-Hans", "zh-Hant", "en-u-nu-latn", "en-US-a-foo-u-nu-thai", "sr-Latn-RS", "abcd-US", "ru-RU")) {
+                val locale = Locale.forLanguageTag(tag)
+                store.modify(adminId) {
+                    it.themeId = "client-theme"
+                    it.locale = locale
+                }
+                val loaded = LocalUserSettingsStore(dataSource).get(adminId, "admin")
+                assertEquals(locale, loaded.locale)
+                assertEquals("client-theme", loaded.themeId)
             }
         }
     }

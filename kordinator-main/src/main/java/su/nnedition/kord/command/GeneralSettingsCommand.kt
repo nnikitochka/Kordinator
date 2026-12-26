@@ -3,7 +3,6 @@ package su.nnedition.kord.command
 import kotlinx.serialization.Serializable
 
 import su.nnedition.kord.domain.CoverArtSource
-import su.nnedition.kord.domain.Theme
 
 /** Общие настройки сервера, передаваемые через административный API. */
 @Serializable
@@ -25,10 +24,6 @@ class GeneralSettingsCommand {
     var welcomeMessage: String? = null
     var loginMessage: String? = null
     var sessionDuration: String? = null
-    var localeIndex: String? = null
-    var locales: Array<String>? = null
-    var themeIndex: String? = null
-    var themes: Array<Theme>? = null
 
     fun isSortAlbumsByYear(): Boolean = sortAlbumsByYear
 

@@ -14,7 +14,6 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -66,10 +65,8 @@ public class SettingsServiceTestCase {
 
     @Test
     public void testDefaultValues() {
-        assertEquals("Wrong default language.", "en", settingsService.getLocale().getLanguage());
         assertEquals("Wrong default index creation interval.", 1, settingsService.getIndexCreationInterval());
         assertEquals("Wrong default index creation hour.", 3, settingsService.getIndexCreationHour());
-        assertEquals("Wrong default theme.", "default", settingsService.getThemeId());
         assertNull("Wrong default SMTP server.", settingsService.getSmtpServer());
         assertEquals("Wrong default SMTP port.", "25", settingsService.getSmtpPort());
         assertEquals("Wrong default SMTP encryption.", "None", settingsService.getSmtpEncryption());
@@ -166,8 +163,6 @@ public class SettingsServiceTestCase {
         settingsService.setWelcomeMessage("welcomeMessage");
         settingsService.setLoginMessage("loginMessage");
         settingsService.setSessionDuration("60m");
-        settingsService.setLocale(Locale.CANADA_FRENCH);
-        settingsService.setThemeId("dark");
         settingsService.setIndexCreationInterval(4);
         settingsService.setIndexCreationHour(9);
         settingsService.setSmtpServer("smtp.example.test");
@@ -213,8 +208,6 @@ public class SettingsServiceTestCase {
         assertEquals("Wrong welcome message.", "welcomeMessage", ss.getWelcomeMessage());
         assertEquals("Wrong login message.", "loginMessage", ss.getLoginMessage());
         assertEquals("Wrong session duration.", "60m", settingsService.getSessionDuration());
-        assertEquals("Wrong locale.", Locale.CANADA_FRENCH, ss.getLocale());
-        assertEquals("Wrong theme.", "dark", ss.getThemeId());
         assertEquals("Wrong index creation interval.", 4, ss.getIndexCreationInterval());
         assertEquals("Wrong index creation hour.", 9, ss.getIndexCreationHour());
         assertEquals("Wrong SMTP server.", "smtp.example.test", ss.getSmtpServer());

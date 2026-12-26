@@ -38,12 +38,26 @@ class SerializationCompatibilityTest {
 
     @Test fun persistedLocalesKeepScriptsRegionsAndExtensions() {
         val jackson = ObjectMapper().findAndRegisterModules()
-        for (locale in listOf(Locale.ROOT, Locale.forLanguageTag("ru-RU"),
-            Locale.forLanguageTag("sr-Latn-RS"), Locale.forLanguageTag("en-US-u-nu-thai"))) {
+        val locales = listOf(Locale.ROOT) + listOf(
+            "ru-RU", "sr-Latn-RS", "zh-Hans", "zh-Hant", "en-u-nu-latn",
+            "en-US-a-foo-u-nu-thai", "abcd-US",
+        ).map(Locale::forLanguageTag)
+        for (locale in locales) {
             val original = UserSettings("alice").apply { this.locale = locale }
             val loaded = requireNotNull(Util.fromJson<UserSettings>(jackson.writeValueAsString(original)))
             assertEquals(locale, loaded.locale)
+            val rewritten = KordinatorJson.storage.encodeToString(original)
+            assertEquals(locale, KordinatorJson.storage.decodeFromString<UserSettings>(rewritten).locale)
         }
+        assertEquals(Locale.forLanguageTag("zh-Hans"), KordinatorJson.storage.decodeFromString(
+            LocaleJsonSerializer, "\"zh__#Hans\"",
+        ))
+        assertEquals(Locale.forLanguageTag("en-US-a-foo-u-nu-thai"), KordinatorJson.storage.decodeFromString(
+            LocaleJsonSerializer, "\"en_US_#a-foo-u-nu-thai\"",
+        ))
+        assertEquals("\"ru_RU\"", KordinatorJson.storage.encodeToString(
+            LocaleJsonSerializer, Locale.forLanguageTag("ru-RU"),
+        ))
     }
 
     @Test fun oldLuceneMetadataRetainsNanosecondsAndCounters() {

@@ -7,7 +7,6 @@ import su.nnedition.kord.command.GeneralSettingsCommand
 import su.nnedition.kord.command.MusicFolderSettingsCommand
 import su.nnedition.kord.domain.Player
 import su.nnedition.kord.domain.Transcoding
-import su.nnedition.kord.service.GeneralSettingsAdministrationService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.transcoding.TranscodingService
 import su.nnedition.kord.api.module.admin.settings.AdminPlayerResponse
@@ -17,7 +16,7 @@ import su.nnedition.kord.api.module.admin.settings.TranscodingProfileResponse
 import su.nnedition.kord.api.module.admin.settings.UpdateAdvancedSettingsRequest
 import su.nnedition.kord.api.module.admin.settings.UpdateTranscodingSettingsRequest
 
-internal fun validateGeneralSettings(command: GeneralSettingsCommand, service: GeneralSettingsAdministrationService) {
+internal fun validateGeneralSettings(command: GeneralSettingsCommand) {
     require(!command.musicFileTypes.isNullOrBlank()) { "Music file types are required" }
     require(command.videoFileTypes != null && command.coverArtFileTypes != null) { "Media file types are required" }
     require(command.coverArtSource != null) { "Cover art source is required" }
@@ -29,11 +28,6 @@ internal fun validateGeneralSettings(command: GeneralSettingsCommand, service: G
     require(command.welcomeTitle != null && command.welcomeSubtitle != null && command.welcomeMessage != null && command.loginMessage != null) {
         "Welcome and login messages are required"
     }
-    val themes = service.settings.themes ?: emptyArray()
-    val themeIndex = command.themeIndex?.toIntOrNull() ?: throw IllegalArgumentException("Invalid theme index")
-    require(themeIndex in themes.indices) { "Unknown theme index" }
-    val localeIndex = command.localeIndex?.toIntOrNull() ?: throw IllegalArgumentException("Invalid locale index")
-    require(localeIndex in service.availableLocales.indices) { "Unknown locale index" }
     val duration = command.sessionDuration?.trim().orEmpty()
     require(duration.isNotEmpty()) { "Session duration is required" }
     if (duration.startsWith("P", true) || duration.startsWith("-P", true) || duration.startsWith("+P", true)) {

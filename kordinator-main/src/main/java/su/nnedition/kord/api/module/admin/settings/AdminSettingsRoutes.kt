@@ -11,7 +11,9 @@ import io.ktor.server.routing.put
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
 import su.nnedition.kord.command.GeneralSettingsCommand
+import su.nnedition.kord.serialization.KordinatorJson
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.error.respondForbidden
@@ -27,6 +29,9 @@ import su.nnedition.kord.api.support.toMusicFolderSettingsResponse
 import su.nnedition.kord.api.support.toResponse
 import su.nnedition.kord.api.support.updateAdvancedSettings
 import su.nnedition.kord.api.support.validateGeneralSettings
+
+// Принимаем старые поля оформления только на входе PUT, не сохраняя их на сервере.
+private val RETIRED_PRESENTATION_FIELDS = setOf("themeIndex", "themes", "localeIndex", "locales")
 
 fun Route.adminSettingsRoutes(
     context: ApiContext,
@@ -50,9 +55,17 @@ fun Route.adminSettingsRoutes(
         }
         val service = context.admin.generalSettings
             ?: return@put call.respondUnavailable("General settings are not configured")
-        val command = call.receiveJsonRequest<GeneralSettingsCommand>("Expected a JSON general settings object") ?: return@put
+        val body = call.receiveJsonRequest<JsonObject>("Expected a JSON general settings object") ?: return@put
+        val command = try {
+            KordinatorJson.api.decodeFromJsonElement(
+                GeneralSettingsCommand.serializer(),
+                JsonObject(body.filterKeys { it !in RETIRED_PRESENTATION_FIELDS }),
+            )
+        } catch (_: IllegalArgumentException) {
+            return@put call.respondInvalidRequest("Expected a JSON general settings object")
+        }
         try {
-            validateGeneralSettings(command, service)
+            validateGeneralSettings(command)
             withContext(Dispatchers.IO) { service.save(command) }
             context.recordAdminChange(actor, "settings", "general_updated", "server")
             call.respond(HttpStatusCode.NoContent)

@@ -11,9 +11,12 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import su.nnedition.kord.dao.auth.LocalAuthDao
-import su.nnedition.kord.command.GeneralSettingsCommand
-import su.nnedition.kord.domain.Theme
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.service.GeneralSettingsAdministrationService
@@ -26,7 +29,6 @@ import su.nnedition.kord.api.configureApiRouting
 import su.nnedition.kord.api.services.AccountServices
 import su.nnedition.kord.api.services.AdminServices
 import su.nnedition.kord.api.services.PlaybackServices
-import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -82,13 +84,9 @@ class GeneralSettingsApiTest {
             auth.createUser("listener", "listener password for tests")
             val adminToken = auth.login("admin", "a strong password for tests")!!.token
             val listenerToken = auth.login("listener", "listener password for tests")!!.token
-            val service = Mockito.mock(GeneralSettingsAdministrationService::class.java)
-            val current = GeneralSettingsCommand().apply {
-                themes = arrayOf(Theme("dark", "Dark"))
-                themeIndex = "0"
-            }
-            Mockito.`when`(service.settings).thenReturn(current)
-            Mockito.`when`(service.availableLocales).thenReturn(arrayOf(Locale.US))
+            val settings = Mockito.mock(SettingsService::class.java)
+            Mockito.`when`(settings.getMusicFileTypes()).thenReturn("mp3,flac")
+            val service = GeneralSettingsAdministrationService(settings)
 
             testApplication {
                 application {
@@ -102,39 +100,68 @@ class GeneralSettingsApiTest {
                 assertEquals(HttpStatusCode.Forbidden, client.get("/api/v1/admin/settings/general") { bearerAuth(listenerToken) }.status)
                 val read = client.get("/api/v1/admin/settings/general") { bearerAuth(adminToken) }
                 assertEquals(HttpStatusCode.OK, read.status)
-                assertTrue(read.bodyAsText().contains("dark"))
+                val current = Json.parseToJsonElement(read.bodyAsText()).jsonObject
+                assertEquals(JsonPrimitive("mp3,flac"), current["musicFileTypes"])
+                val retired = setOf("themeIndex", "themes", "localeIndex", "locales")
+                assertTrue(current.keys.none { it in retired })
+                val valid = Json.parseToJsonElement("""{
+                    "musicFileTypes":"mp3,flac",
+                    "videoFileTypes":"mp4",
+                    "coverArtFileTypes":"jpg,png",
+                    "coverArtSource":"FILE",
+                    "coverArtQuality":80,
+                    "coverArtConcurrency":2,
+                    "index":"A,B,C",
+                    "ignoredArticles":"the,a",
+                    "genreSeparators":";",
+                    "shortcuts":"",
+                    "sortAlbumsByYear":true,
+                    "gettingStartedEnabled":false,
+                    "welcomeTitle":"Welcome",
+                    "welcomeSubtitle":"Music",
+                    "welcomeMessage":"Hello",
+                    "loginMessage":"",
+                    "sessionDuration":"30d"
+                }""").jsonObject
                 val save = client.put("/api/v1/admin/settings/general") {
                     bearerAuth(adminToken)
                     contentType(ContentType.Application.Json)
-                    setBody("""{
-                        "musicFileTypes":"mp3,flac",
-                        "videoFileTypes":"mp4",
-                        "coverArtFileTypes":"jpg,png",
-                        "coverArtSource":"FILE",
-                        "coverArtQuality":80,
-                        "coverArtConcurrency":2,
-                        "index":"A,B,C",
-                        "ignoredArticles":"the,a",
-                        "genreSeparators":";",
-                        "shortcuts":"",
-                        "sortAlbumsByYear":true,
-                        "gettingStartedEnabled":false,
-                        "welcomeTitle":"Welcome",
-                        "welcomeSubtitle":"Music",
-                        "welcomeMessage":"Hello",
-                        "loginMessage":"",
-                        "sessionDuration":"30d",
-                        "localeIndex":"0",
-                        "themeIndex":"0"
-                    }""")
+                    setBody(valid.toString())
                 }
                 assertEquals(HttpStatusCode.NoContent, save.status)
+                Mockito.verify(settings).setCoverArtQuality(80)
+
+                val legacy = JsonObject(valid + mapOf(
+                    "coverArtQuality" to JsonPrimitive(81),
+                    "themeIndex" to JsonPrimitive("999"),
+                    "localeIndex" to JsonPrimitive("999"),
+                    "themes" to JsonArray(emptyList()),
+                    "locales" to JsonArray(emptyList()),
+                ))
+                val oldClientSave = client.put("/api/v1/admin/settings/general") {
+                    bearerAuth(adminToken)
+                    contentType(ContentType.Application.Json)
+                    setBody(legacy.toString())
+                }
+                assertEquals(HttpStatusCode.NoContent, oldClientSave.status)
+                Mockito.verify(settings).setCoverArtQuality(81)
+
+                val unknown = client.put("/api/v1/admin/settings/general") {
+                    bearerAuth(adminToken)
+                    contentType(ContentType.Application.Json)
+                    setBody(JsonObject(valid + ("unrelatedUnknownKey" to JsonPrimitive(true))).toString())
+                }
+                assertEquals(HttpStatusCode.BadRequest, unknown.status)
+                assertTrue(unknown.bodyAsText().contains("invalid_request"))
+                Mockito.verify(settings, Mockito.times(2)).save()
+
                 val invalid = client.put("/api/v1/admin/settings/general") {
                     bearerAuth(adminToken)
                     contentType(ContentType.Application.Json)
                     setBody("{}")
                 }
                 assertEquals(HttpStatusCode.BadRequest, invalid.status)
+                Mockito.verify(settings, Mockito.times(2)).save()
             }
         }
     }

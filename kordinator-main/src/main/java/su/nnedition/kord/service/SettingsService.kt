@@ -10,7 +10,6 @@ import su.nnedition.kord.service.settings.SettingsCredentialAccess
 import su.nnedition.kord.service.settings.SettingsDatabaseAccess
 import su.nnedition.kord.service.settings.SettingsMailAccess
 import su.nnedition.kord.service.settings.SettingsOperationalAccess
-import su.nnedition.kord.service.settings.SettingsPresentationAccess
 import su.nnedition.kord.service.settings.SettingsRateLimitAccess
 import su.nnedition.kord.service.settings.SettingsServiceComponents
 import su.nnedition.kord.service.settings.SettingsTranscodingAccess
@@ -30,8 +29,7 @@ class SettingsService private constructor(
     SettingsMailAccess by components.mailPreferences,
     SettingsDatabaseAccess by components.databasePreferences,
     SettingsCredentialAccess by components.credentialPreferences,
-    SettingsUserAccess by components.userPreferences,
-    SettingsPresentationAccess by components.presentationPreferences {
+    SettingsUserAccess by components.userPreferences {
 
     private val values: SettingsValueStore = components.valueStore
 
@@ -46,6 +44,8 @@ class SettingsService private constructor(
             properties,
         ),
     )
+
+    fun getBrand(): String = "Kordinator"
 
     fun getLogFile(): String = requireNotNull(
         values.getString(LOG_FILE_NAME_PROPERTY, SettingsEnvironment.getDefaultLogFile(components.properties.home)),

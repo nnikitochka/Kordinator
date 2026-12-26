@@ -1,16 +1,11 @@
 package su.nnedition.kord.service
 
 import su.nnedition.kord.command.GeneralSettingsCommand
-import su.nnedition.kord.domain.Theme
-import java.util.Locale
 
 /** Читает и применяет общие настройки сервера. */
 class GeneralSettingsAdministrationService(
     private val settingsService: SettingsService,
 ) {
-    val availableLocales: Array<Locale>
-        get() = settingsService.getAvailableLocales()
-
     val settings: GeneralSettingsCommand
         get() {
             val command = GeneralSettingsCommand()
@@ -32,30 +27,10 @@ class GeneralSettingsAdministrationService(
             command.loginMessage = settingsService.getLoginMessage()
             command.sessionDuration = settingsService.getSessionDuration()
 
-            val themes = settingsService.getAvailableThemes()
-            command.themes = themes
-            val currentThemeId = settingsService.getThemeId()
-            for (index in themes.indices) {
-                if (currentThemeId == themes[index].id) {
-                    command.themeIndex = index.toString()
-                    break
-                }
-            }
-
-            val currentLocale = settingsService.getLocale()
-            val locales = settingsService.getAvailableLocales()
-            val localeStrings = Array(locales.size) { index ->
-                if (currentLocale == locales[index]) command.localeIndex = index.toString()
-                locales[index].getDisplayName(locales[index])
-            }
-            command.locales = localeStrings
             return command
-    }
+        }
 
     fun save(command: GeneralSettingsCommand) {
-        val theme = settingsService.getAvailableThemes()[command.themeIndex!!.toInt()]
-        val locale = settingsService.getAvailableLocales()[command.localeIndex!!.toInt()]
-
         // Изменение источника обложек требует как минимум одного полного сканирования.
         if (settingsService.getCoverArtSource() != command.coverArtSource && !settingsService.getFullScan()) {
             settingsService.setFullScan(true)
@@ -79,8 +54,6 @@ class GeneralSettingsAdministrationService(
         settingsService.setWelcomeMessage(command.welcomeMessage)
         settingsService.setLoginMessage(command.loginMessage)
         settingsService.setSessionDuration(command.sessionDuration)
-        settingsService.setThemeId(theme.id)
-        settingsService.setLocale(locale)
         settingsService.save()
     }
 }
