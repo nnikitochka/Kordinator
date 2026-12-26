@@ -11,24 +11,24 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import org.slf4j.LoggerFactory
-import su.nnedition.kord.dao.audit.ArchiveRegistryDao
-import su.nnedition.kord.dao.audit.AuditEventDao
-import su.nnedition.kord.dao.audit.SqliteJournalArchive
+import su.nnedition.kord.repository.audit.JournalArchiveRepository
+import su.nnedition.kord.repository.audit.JournalRepository
 
 /** Публикует архивы за полные месяцы по UTC и координирует чтение журнала с публикацией архивов. */
 class EventJournalArchiveService(
-    private val journal: AuditEventDao,
+    private val journal: JournalRepository,
+    private val archiveFiles: JournalArchiveRepository,
     home: Path,
     private val clock: Clock = Clock.systemUTC(),
 ) : AuditEventStore, AutoCloseable {
     private val registry = journal.archives
-    private val reader = EventJournalReader(journal)
+    private val reader = EventJournalReader(journal, archiveFiles)
     private val running = AtomicBoolean(false)
     private val executor = Executors.newSingleThreadScheduledExecutor { task ->
         Thread(task, "event-journal-archive").apply { isDaemon = true }
     }
     private val defaultPath = home.resolve("event-archives").toAbsolutePath().normalize().toString()
-    private val defaults = ArchiveRegistryDao.Settings(defaultPath, 90)
+    private val defaults = StoredArchiveSettings(defaultPath, 90)
 
     init {
         if (registry.settings() == null) registry.saveSettings(defaultPath, defaults.hotDays)
@@ -148,10 +148,10 @@ class EventJournalArchiveService(
         val target = Path.of(entry.path)
         val staged = Files.createTempFile(target.parent, ".${target.fileName}-", ".staging")
         try {
-            SqliteJournalArchive.write(staged, rows)
-            SqliteJournalArchive.verify(staged, rows)
+            archiveFiles.write(staged, rows)
+            archiveFiles.verify(staged, rows)
             if (Files.exists(target)) {
-                SqliteJournalArchive.verify(target, rows)
+                archiveFiles.verify(target, rows)
             } else {
                 Files.move(staged, target, StandardCopyOption.ATOMIC_MOVE)
             }

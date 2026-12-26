@@ -1,23 +1,25 @@
 package su.nnedition.kord.dao.auth
 
-import java.sql.Connection
+import su.nnedition.kord.domain.user.PasswordCredentials
+import su.nnedition.kord.domain.user.RecoveryAccount
+import su.nnedition.kord.repository.auth.PasswordWriteScope
+import su.nnedition.kord.dao.AccountWorkScope
 import java.sql.Timestamp
 import java.time.Instant
 
-internal class PasswordQueries(private val connection: Connection) {
-    data class Credentials(val username: String, val hash: String)
-    data class RecoveryAccount(val id: Long, val username: String)
+internal class PasswordQueries(private val scope: AccountWorkScope) : PasswordWriteScope {
+    private val connection get() = scope.connection
 
-    fun credentials(userId: Long): Credentials? = connection.prepareStatement(
+    override fun credentials(userId: Long): PasswordCredentials? = connection.prepareStatement(
         "SELECT username, password_hash FROM local_user WHERE id = ? AND enabled = TRUE",
     ).use { statement ->
         statement.setLong(1, userId)
         statement.executeQuery().use { rows ->
-            if (rows.next()) Credentials(rows.getString("username"), rows.getString("password_hash")) else null
+            if (rows.next()) PasswordCredentials(rows.getString("username"), rows.getString("password_hash")) else null
         }
     }
 
-    fun update(userId: Long, hash: String, enabledOnly: Boolean): Boolean {
+    override fun update(userId: Long, hash: String, enabledOnly: Boolean): Boolean {
         val sql = "UPDATE local_user SET password_hash = ? WHERE id = ?"
         return connection.prepareStatement(if (enabledOnly) "$sql AND enabled = TRUE" else sql).use { statement ->
             statement.setString(1, hash)
@@ -26,7 +28,7 @@ internal class PasswordQueries(private val connection: Connection) {
         }
     }
 
-    fun recoveryAccount(email: String): RecoveryAccount? = connection.prepareStatement(
+    override fun recoveryAccount(email: String): RecoveryAccount? = connection.prepareStatement(
         "SELECT id, username FROM local_user WHERE LOWER(email) = LOWER(?) AND enabled = TRUE",
     ).use { statement ->
         statement.setString(1, email)
@@ -35,7 +37,7 @@ internal class PasswordQueries(private val connection: Connection) {
         }
     }
 
-    fun insertRecovery(userId: Long, tokenHash: String, createdAt: Instant, expiresAt: Instant) {
+    override fun insertRecovery(userId: Long, tokenHash: String, createdAt: Instant, expiresAt: Instant) {
         connection.prepareStatement(
             "INSERT INTO password_recovery_token (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
         ).use { statement ->
@@ -47,7 +49,7 @@ internal class PasswordQueries(private val connection: Connection) {
         }
     }
 
-    fun lockRecovery(tokenHash: String, now: Instant): Long? = connection.prepareStatement(
+    override fun lockRecovery(tokenHash: String, now: Instant): Long? = connection.prepareStatement(
         "SELECT user_id FROM password_recovery_token WHERE token_hash = ? AND expires_at > ? FOR UPDATE",
     ).use { statement ->
         statement.setString(1, tokenHash)
@@ -55,7 +57,7 @@ internal class PasswordQueries(private val connection: Connection) {
         statement.executeQuery().use { rows -> if (rows.next()) rows.getLong(1) else null }
     }
 
-    fun revokeRecovery(userId: Long) {
+    override fun revokeRecovery(userId: Long) {
         connection.prepareStatement("DELETE FROM password_recovery_token WHERE user_id = ?").use { statement ->
             statement.setLong(1, userId)
             statement.executeUpdate()

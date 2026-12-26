@@ -30,7 +30,7 @@ class EventJournalArchiveServiceTest {
             KordinatorDatabase.migrate(it)
             val hot = AuditEventDao(it)
             val oldPath = temp.resolve("archive-one")
-            val service = EventJournalArchiveService(hot, temp, testClock())
+            val service = EventJournalArchiveService(hot, SqliteJournalArchive, temp, testClock())
             service.use {
                 service.updateSettings(oldPath.toString(), 1)
                 val month = YearMonth.now(ZoneOffset.UTC).minusMonths(1)
@@ -66,7 +66,7 @@ class EventJournalArchiveServiceTest {
             val month = YearMonth.now(ZoneOffset.UTC).minusMonths(2)
             Files.writeString(archivePath.resolve("events-$month.sqlite"), "not a sqlite database")
             hot.record(event("retained", month.atDay(10).atStartOfDay(ZoneOffset.UTC).toInstant()))
-            val service = EventJournalArchiveService(hot, temp, testClock())
+            val service = EventJournalArchiveService(hot, SqliteJournalArchive, temp, testClock())
             service.use {
                 service.updateSettings(archivePath.toString(), 1)
                 service.runNow("admin")
@@ -103,7 +103,7 @@ class EventJournalArchiveServiceTest {
             )
             val before = journal.list(filter.copy(limit = 10))
             assertEquals(listOf("recent", "second", "first"), before.events.map { it.event.action })
-            EventJournalArchiveService(journal, temp, clock).use { service ->
+            EventJournalArchiveService(journal, SqliteJournalArchive, temp, clock).use { service ->
                 service.updateSettings("", 1)
                 service.runNow()
                 assertEquals(1, service.withArchiveSnapshot { it.size })
@@ -144,7 +144,7 @@ class EventJournalArchiveServiceTest {
 
             // Публикация на диске завершилась, но транзакция её регистрации не была зафиксирована.
             SqliteJournalArchive.write(Path.of(entry.path), rows)
-            EventJournalArchiveService(journal, temp, clock).use { service ->
+            EventJournalArchiveService(journal, SqliteJournalArchive, temp, clock).use { service ->
                 service.updateSettings(temp.toString(), 1)
                 service.runNow()
                 service.runNow()

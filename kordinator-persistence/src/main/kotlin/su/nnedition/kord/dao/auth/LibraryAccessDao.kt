@@ -1,11 +1,12 @@
 package su.nnedition.kord.dao.auth
 
+import su.nnedition.kord.repository.auth.LibraryAccessRepository
 import java.sql.Connection
 import javax.sql.DataSource
 import su.nnedition.kord.dao.writeTransaction
 
-internal class LibraryAccessDao(private val source: DataSource) {
-    fun replace(userId: Long, libraryIds: Set<Long>): Boolean = source.writeTransaction { connection ->
+internal class LibraryAccessDao(private val source: DataSource) : LibraryAccessRepository {
+    override fun replace(userId: Long, libraryIds: Set<Long>): Boolean = source.writeTransaction { connection ->
         if (!connection.hasUser(userId)) return@writeTransaction false
         connection.prepareStatement("DELETE FROM local_user_library WHERE user_id = ?").use { statement ->
             statement.setLong(1, userId)
@@ -24,11 +25,11 @@ internal class LibraryAccessDao(private val source: DataSource) {
         true
     }
 
-    fun allowedLibraries(userId: Long): Set<Long>? = source.connection.use { connection ->
+    override fun allowedLibraries(userId: Long): Set<Long>? = source.connection.use { connection ->
         if (connection.hasUser(userId)) connection.libraryIds(userId) else null
     }
 
-    fun remove(libraryId: Long): Int = source.connection.use { connection ->
+    override fun remove(libraryId: Long): Int = source.connection.use { connection ->
         connection.prepareStatement("DELETE FROM local_user_library WHERE library_id = ?").use { statement ->
             statement.setLong(1, libraryId)
             statement.executeUpdate()

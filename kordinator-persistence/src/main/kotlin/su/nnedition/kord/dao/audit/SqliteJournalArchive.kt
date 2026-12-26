@@ -11,8 +11,9 @@ import su.nnedition.kord.audit.AuditEventFilter
 import su.nnedition.kord.audit.AuditEventRecord
 import su.nnedition.kord.dao.writeTransaction
 import su.nnedition.kord.serialization.KordinatorJson
+import su.nnedition.kord.repository.audit.JournalArchiveRepository
 
-internal object SqliteJournalArchive {
+object SqliteJournalArchive : JournalArchiveRepository {
     private val format = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss.SSSSSSSSS'Z'").withZone(ZoneOffset.UTC)
 
     private fun timestamp(at: Instant): String = format.format(at)
@@ -22,10 +23,10 @@ internal object SqliteJournalArchive {
         return DriverManager.getConnection("jdbc:sqlite:${path.toUri()}?mode=ro")
     }
 
-    fun query(path: Path, filter: AuditEventFilter, maxRows: Int): List<AuditEventRecord> =
+    override fun query(path: Path, filter: AuditEventFilter, maxRows: Int): List<AuditEventRecord> =
         openReadOnly(path).use { it.queryEvents(filter, maxRows, ::timestamp) }
 
-    fun write(path: Path, rows: List<AuditEventRecord>) {
+    override fun write(path: Path, rows: List<AuditEventRecord>) {
         Class.forName("org.sqlite.JDBC")
         DriverManager.getConnection("jdbc:sqlite:$path").use { connection ->
             connection.writeTransaction {
@@ -74,7 +75,7 @@ internal object SqliteJournalArchive {
         setString(14, event.operationId)
     }
 
-    fun verify(path: Path, expected: List<AuditEventRecord>) {
+    override fun verify(path: Path, expected: List<AuditEventRecord>) {
         openReadOnly(path).use { connection ->
             connection.createStatement().use { statement ->
                 statement.executeQuery("SELECT * FROM event_journal ORDER BY id").use { rows ->

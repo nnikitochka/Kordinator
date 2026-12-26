@@ -1,14 +1,15 @@
 package su.nnedition.kord.dao.auth
 
+import su.nnedition.kord.domain.user.LoginAccount
+import su.nnedition.kord.domain.user.SessionAccount
+import su.nnedition.kord.repository.auth.SessionRepository
 import java.sql.Timestamp
 import java.time.Instant
 import javax.sql.DataSource
 
-internal class SessionDao(private val source: DataSource) {
-    data class LoginAccount(val id: Long, val passwordHash: String, val enabled: Boolean)
-    data class SessionAccount(val id: Long, val username: String, val role: String, val libraryIds: Set<Long>)
+internal class SessionDao(private val source: DataSource) : SessionRepository {
 
-    fun loginAccount(username: String): LoginAccount? = source.connection.use { connection ->
+    override fun loginAccount(username: String): LoginAccount? = source.connection.use { connection ->
         connection.prepareStatement("SELECT id, password_hash, enabled FROM local_user WHERE username = ?").use { statement ->
             statement.setString(1, username)
             statement.executeQuery().use { rows ->
@@ -18,7 +19,7 @@ internal class SessionDao(private val source: DataSource) {
         }
     }
 
-    fun insert(userId: Long, tokenHash: String, createdAt: Instant, expiresAt: Instant) {
+    override fun insert(userId: Long, tokenHash: String, createdAt: Instant, expiresAt: Instant) {
         source.connection.use { connection ->
             connection.prepareStatement(
                 "INSERT INTO user_session (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
@@ -32,7 +33,7 @@ internal class SessionDao(private val source: DataSource) {
         }
     }
 
-    fun findActive(tokenHash: String, now: Instant): SessionAccount? = source.connection.use { connection ->
+    override fun findActive(tokenHash: String, now: Instant): SessionAccount? = source.connection.use { connection ->
         connection.prepareStatement(
             "SELECT u.id, u.username, u.role FROM user_session s " +
                 "JOIN local_user u ON u.id = s.user_id " +
@@ -48,7 +49,7 @@ internal class SessionDao(private val source: DataSource) {
         }
     }
 
-    fun delete(tokenHash: String) {
+    override fun delete(tokenHash: String) {
         source.connection.use { connection ->
             connection.prepareStatement("DELETE FROM user_session WHERE token_hash = ?").use { statement ->
                 statement.setString(1, tokenHash)

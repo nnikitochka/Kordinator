@@ -3,7 +3,7 @@ package su.nnedition.kord.security
 import java.time.Clock
 import java.time.Duration
 import su.nnedition.kord.audit.AuditEvent
-import su.nnedition.kord.dao.auth.LocalAuthDao
+import su.nnedition.kord.repository.auth.LocalAuthRepository
 import su.nnedition.kord.domain.user.LocalUserAccount
 import su.nnedition.kord.security.local.AccountManagement
 import su.nnedition.kord.security.local.AccountPasswords
@@ -13,7 +13,7 @@ import su.nnedition.kord.service.UserTransferStatisticsService
 
 /** Управляет локальной аутентификацией по паролю и непрозрачными отзывными bearer-сеансами. */
 class LocalAuthService @JvmOverloads constructor(
-    dao: LocalAuthDao,
+    dao: LocalAuthRepository,
     clock: Clock = Clock.systemUTC(),
     sessionDuration: Duration = Duration.ofDays(30),
 ) {

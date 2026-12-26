@@ -1,11 +1,11 @@
 package su.nnedition.kord.audit
 
 import java.nio.file.Path
-import su.nnedition.kord.dao.audit.AuditEventDao
-import su.nnedition.kord.dao.audit.SqliteJournalArchive
+import su.nnedition.kord.repository.audit.JournalRepository
+import su.nnedition.kord.repository.audit.JournalArchiveRepository
 
 /** Объединяет отсортированные страницы текущего журнала и его месячных архивов с помощью одного курсора. */
-internal class EventJournalReader(private val journal: AuditEventDao) {
+internal class EventJournalReader(private val journal: JournalRepository, private val archiveFiles: JournalArchiveRepository) {
     private val newestFirst = compareByDescending<AuditEventRecord> { it.event.occurredAt }.thenByDescending { it.id }
 
     fun list(filter: AuditEventFilter): AuditEventPage = journal.snapshot {
@@ -16,7 +16,7 @@ internal class EventJournalReader(private val journal: AuditEventDao) {
             if (filter.from != null && filter.from >= archive.to) continue
             if (filter.to != null && filter.to < archive.from) continue
             try {
-                candidates += SqliteJournalArchive.query(Path.of(archive.path), filter, limit + 1)
+                candidates += archiveFiles.query(Path.of(archive.path), filter, limit + 1)
             } catch (_: Exception) {
                 unavailable += UnavailableArchiveRange(archive.from.toString(), archive.to.toString())
             }

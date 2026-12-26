@@ -1,12 +1,12 @@
 package su.nnedition.kord.security.local
 
 import su.nnedition.kord.audit.AuditEvent
-import su.nnedition.kord.dao.auth.AccountTransaction
-import su.nnedition.kord.dao.auth.LocalAuthDao
+import su.nnedition.kord.repository.auth.AccountWriteScope
+import su.nnedition.kord.repository.auth.LocalAuthRepository
 import su.nnedition.kord.domain.user.LocalUserAccount
 import su.nnedition.kord.security.LastEnabledAdministratorException
 
-internal class AccountManagement(private val accounts: LocalAuthDao) {
+internal class AccountManagement(private val accounts: LocalAuthRepository) {
     fun setUserEmail(userId: Long, email: String?): Boolean {
         val normalized = normalizeEmail(email)
         return accounts.updateIdentity {
@@ -61,7 +61,7 @@ internal class AccountManagement(private val accounts: LocalAuthDao) {
         }
     }
 
-    private fun AccountTransaction.requireRemovableAdmin(user: LocalUserAccount) {
+    private fun AccountWriteScope.requireRemovableAdmin(user: LocalUserAccount) {
         if (user.role == "ADMIN" && user.enabled && !hasOtherEnabledAdmin(user.id)) {
             throw LastEnabledAdministratorException()
         }

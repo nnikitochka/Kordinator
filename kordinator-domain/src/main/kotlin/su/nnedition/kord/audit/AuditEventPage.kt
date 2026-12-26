@@ -6,7 +6,7 @@ data class AuditEventPage(
     val unavailableArchives: List<UnavailableArchiveRange> = emptyList(),
 ) {
     companion object {
-        internal fun fromOrdered(
+        fun fromOrdered(
             rows: List<AuditEventRecord>,
             limit: Int,
             unavailable: List<UnavailableArchiveRange> = emptyList(),

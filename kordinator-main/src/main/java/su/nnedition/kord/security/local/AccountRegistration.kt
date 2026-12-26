@@ -1,10 +1,10 @@
 package su.nnedition.kord.security.local
 
 import java.time.Clock
-import su.nnedition.kord.dao.auth.LocalAuthDao
+import su.nnedition.kord.repository.auth.LocalAuthRepository
 
 internal class AccountRegistration(
-    private val accounts: LocalAuthDao,
+    private val accounts: LocalAuthRepository,
     private val clock: Clock,
 ) {
     fun createUser(username: String, password: String, role: String, email: String?): Long {

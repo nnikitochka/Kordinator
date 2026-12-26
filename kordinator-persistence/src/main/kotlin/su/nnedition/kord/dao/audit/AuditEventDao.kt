@@ -11,15 +11,16 @@ import su.nnedition.kord.audit.AuditEvent
 import su.nnedition.kord.audit.AuditEventFilter
 import su.nnedition.kord.audit.AuditEventPage
 import su.nnedition.kord.audit.AuditEventRecord
-import su.nnedition.kord.audit.AuditEventStore
+import su.nnedition.kord.repository.audit.ArchiveRegistryRepository
+import su.nnedition.kord.repository.audit.JournalRepository
 
-class AuditEventDao(private val source: DataSource) : AuditEventStore, TransactionalAuditRecorder {
-    internal val archives = ArchiveRegistryDao(source)
+class AuditEventDao(private val source: DataSource) : JournalRepository, TransactionalAuditRecorder {
+    override val archives: ArchiveRegistryRepository = ArchiveRegistryDao(source)
     private val lock = ReentrantReadWriteLock(true)
 
     // Чтение и запись журнала используют общую блокировку с публикацией месячных архивов.
-    internal fun <T> snapshot(block: () -> T): T = lock.read(block)
-    internal fun <T> publish(block: () -> T): T = lock.write(block)
+    override fun <T> snapshot(block: () -> T): T = lock.read(block)
+    override fun <T> publish(block: () -> T): T = lock.write(block)
 
     override fun record(event: AuditEvent) {
         try {
@@ -58,7 +59,7 @@ class AuditEventDao(private val source: DataSource) : AuditEventStore, Transacti
         AuditEventPage.fromOrdered(candidates(filter, limit + 1), limit)
     }
 
-    internal fun candidates(filter: AuditEventFilter, maxRows: Int): List<AuditEventRecord> =
+    override fun candidates(filter: AuditEventFilter, maxRows: Int): List<AuditEventRecord> =
         source.connection.use { it.queryEvents(filter, maxRows, Timestamp::from) }
 
     private companion object {

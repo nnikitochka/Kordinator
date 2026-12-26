@@ -2,12 +2,12 @@ package su.nnedition.kord.security.local
 
 import java.time.Clock
 import java.time.Duration
-import su.nnedition.kord.dao.auth.SessionDao
+import su.nnedition.kord.repository.auth.SessionRepository
 import su.nnedition.kord.security.LocalSessionToken
 import su.nnedition.kord.security.LocalUserPrincipal
 
 internal class UserSessions(
-    private val sessions: SessionDao,
+    private val sessions: SessionRepository,
     private val clock: Clock,
     private val sessionDuration: Duration,
 ) {

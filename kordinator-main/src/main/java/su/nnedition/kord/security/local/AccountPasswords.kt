@@ -3,12 +3,12 @@ package su.nnedition.kord.security.local
 import java.time.Clock
 import java.time.Duration
 import su.nnedition.kord.audit.AuditEvent
-import su.nnedition.kord.dao.auth.AccountTransaction
-import su.nnedition.kord.dao.auth.LocalAuthDao
+import su.nnedition.kord.repository.auth.AccountWriteScope
+import su.nnedition.kord.repository.auth.LocalAuthRepository
 import su.nnedition.kord.security.PasswordRecoveryDelivery
 
 internal class AccountPasswords(
-    private val accounts: LocalAuthDao,
+    private val accounts: LocalAuthRepository,
     private val clock: Clock,
 ) {
     fun changePassword(userId: Long, currentPassword: String, newPassword: String, auditEvent: AuditEvent?): Boolean {
@@ -54,7 +54,7 @@ internal class AccountPasswords(
         }
     }
 
-    private fun AccountTransaction.replacePassword(
+    private fun AccountWriteScope.replacePassword(
         userId: Long,
         username: String,
         newPassword: String,

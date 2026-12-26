@@ -7,29 +7,23 @@ import javax.sql.DataSource
 import su.nnedition.kord.audit.AuditEventRecord
 import su.nnedition.kord.audit.EventJournalArchiveEntry
 import su.nnedition.kord.dao.writeTransaction
+import su.nnedition.kord.audit.StoredArchiveSettings
+import su.nnedition.kord.repository.audit.ArchiveRegistryRepository
 
-internal class ArchiveRegistryDao(private val source: DataSource) {
-    data class Settings(
-        val path: String,
-        val hotDays: Int,
-        val lastRunAt: Instant? = null,
-        val lastRunResult: String? = null,
-        val lastRunMessage: String? = null,
-    )
+internal class ArchiveRegistryDao(private val source: DataSource) : ArchiveRegistryRepository {
+    override fun settings(): StoredArchiveSettings? = source.connection.use { it.readSettings() }
 
-    fun settings(): Settings? = source.connection.use { it.readSettings() }
-
-    private fun Connection.readSettings(): Settings? = prepareStatement(
+    private fun Connection.readSettings(): StoredArchiveSettings? = prepareStatement(
         """SELECT archive_path, hot_days, last_run_at, last_run_result, last_run_message
            FROM event_journal_archive_settings WHERE id = 1""",
     ).use { statement ->
         statement.executeQuery().use { rows ->
             if (!rows.next()) return null
-            Settings(rows.getString(1), rows.getInt(2), rows.getTimestamp(3)?.toInstant(), rows.getString(4), rows.getString(5))
+            StoredArchiveSettings(rows.getString(1), rows.getInt(2), rows.getTimestamp(3)?.toInstant(), rows.getString(4), rows.getString(5))
         }
     }
 
-    fun saveSettings(path: String, hotDays: Int): Settings? = source.writeTransaction { connection ->
+    override fun saveSettings(path: String, hotDays: Int): StoredArchiveSettings? = source.writeTransaction { connection ->
         val previous = connection.readSettings()
         val sql = if (previous == null) {
             "INSERT INTO event_journal_archive_settings (archive_path, hot_days, id) VALUES (?, ?, 1)"
@@ -44,7 +38,7 @@ internal class ArchiveRegistryDao(private val source: DataSource) {
         previous
     }
 
-    fun saveRun(at: Instant, result: String, message: String) {
+    override fun saveRun(at: Instant, result: String, message: String) {
         source.connection.use { connection ->
             connection.prepareStatement(
                 """UPDATE event_journal_archive_settings
@@ -58,7 +52,7 @@ internal class ArchiveRegistryDao(private val source: DataSource) {
         }
     }
 
-    fun entries(): List<EventJournalArchiveEntry> = source.connection.use { connection ->
+    override fun entries(): List<EventJournalArchiveEntry> = source.connection.use { connection ->
         connection.prepareStatement(
             "SELECT archive_path, from_at, to_at FROM event_journal_archive_registry ORDER BY from_at",
         ).use { statement ->
@@ -72,14 +66,14 @@ internal class ArchiveRegistryDao(private val source: DataSource) {
         }
     }
 
-    fun earliestBefore(cutoff: Instant): Instant? = source.connection.use { connection ->
+    override fun earliestBefore(cutoff: Instant): Instant? = source.connection.use { connection ->
         connection.prepareStatement("SELECT MIN(occurred_at) FROM event_journal WHERE occurred_at < ?").use { statement ->
             statement.setTimestamp(1, Timestamp.from(cutoff))
             statement.executeQuery().use { rows -> if (rows.next()) rows.getTimestamp(1)?.toInstant() else null }
         }
     }
 
-    fun events(from: Instant, to: Instant): List<AuditEventRecord> = source.connection.use { connection ->
+    override fun events(from: Instant, to: Instant): List<AuditEventRecord> = source.connection.use { connection ->
         connection.prepareStatement(
             "SELECT * FROM event_journal WHERE occurred_at >= ? AND occurred_at < ? ORDER BY id",
         ).use { statement ->
@@ -90,7 +84,7 @@ internal class ArchiveRegistryDao(private val source: DataSource) {
     }
 
     /** Регистрирует проверенный файл и удаляет именно экспортированные строки в одной транзакции. */
-    fun register(entry: EventJournalArchiveEntry, rows: List<AuditEventRecord>) {
+    override fun register(entry: EventJournalArchiveEntry, rows: List<AuditEventRecord>) {
         source.writeTransaction { connection ->
             connection.prepareStatement(
                 "INSERT INTO event_journal_archive_registry (archive_path, from_at, to_at, row_count) VALUES (?, ?, ?, ?)",

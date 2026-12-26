@@ -44,6 +44,15 @@ class LocalAuthPersistenceTest {
     }
 
     @Test
+    fun transactionScopesCannotBeUsedAfterTheCallback() {
+        val repository: su.nnedition.kord.repository.auth.LocalAuthRepository = LocalAuthDao(source)
+        val escaped = repository.write { this to passwords }
+        assertFailsWith<IllegalStateException> { escaped.first.account(userId) }
+        assertFailsWith<IllegalStateException> { escaped.second.credentials(userId) }
+        assertEquals("listener", repository.write { account(userId)?.username })
+    }
+
+    @Test
     fun failedAuditPreservesPasswordSessionAndRecoveryToken() {
         val session = assertNotNull(auth.login("listener", password))
         val recovery = assertNotNull(auth.createPasswordRecovery(email))
