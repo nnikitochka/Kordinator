@@ -16,6 +16,7 @@ import org.jaudiotagger.audio.AudioFileIO
 import org.jaudiotagger.audio.mp3.MP3File
 import org.jaudiotagger.tag.id3.ID3v24Tag
 import org.jaudiotagger.tag.FieldKey
+import su.nnedition.kord.dao.user.FavoriteDao
 import su.nnedition.kord.dao.library.LibraryScanDao
 import su.nnedition.kord.dao.catalog.CatalogQueries
 import su.nnedition.kord.api.configureApiRouting
@@ -185,7 +186,7 @@ class KtorReleaseDateTest {
             val accountId = LocalAuthService(runtime.coreDataSource).createInitialAdmin("admin", "a strong password for tests")
             val playlists = su.nnedition.kord.service.UserPlaylistService(runtime.coreDataSource, catalog)
             val playlist = playlists.create(accountId, "Keep this playlist", listOf(first.id!!.toLong()))
-            val favorites = su.nnedition.kord.service.FavoriteService(runtime.coreDataSource, catalog)
+            val favorites = su.nnedition.kord.service.FavoriteService(FavoriteDao(runtime.coreDataSource), catalog)
             assertTrue(favorites.set(accountId, first.id!!.toLong(), true))
 
             runtime.coreDataSource.connection.use { c ->

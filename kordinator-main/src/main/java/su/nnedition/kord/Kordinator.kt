@@ -2,6 +2,10 @@ package su.nnedition.kord
 
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
+import su.nnedition.kord.dao.user.FavoriteDao
+import su.nnedition.kord.dao.user.UserRatingDao
+import su.nnedition.kord.dao.user.TrackNoteDao
+import su.nnedition.kord.dao.bookmark.MediaBookmarkDao
 import su.nnedition.kord.dao.library.LibraryScanDao
 import su.nnedition.kord.dao.catalog.CatalogQueries
 import su.nnedition.kord.service.issue.MetadataIssueService
@@ -99,10 +103,11 @@ object Kordinator {
             LyricsSearchService(runtime.createAnalyzerFactory(), runtime.createIndexManager()),
         )
         val playlistService = UserPlaylistService(database.dataSource, mediaCatalogService)
-        val favoriteService = FavoriteService(database.dataSource, mediaCatalogService)
+        val favoriteService = FavoriteService(FavoriteDao(database.dataSource), mediaCatalogService)
         val playQueueService = SavedPlayQueueService(database.dataSource, mediaCatalogService)
-        val bookmarkService = TrackBookmarkService(database.dataSource, mediaCatalogService)
-        val trackNoteService = TrackNoteService(database.dataSource, mediaCatalogService)
+        val bookmarks = MediaBookmarkDao(database.dataSource)
+        val bookmarkService = TrackBookmarkService(bookmarks, mediaCatalogService)
+        val trackNoteService = TrackNoteService(TrackNoteDao(database.dataSource), mediaCatalogService)
         val listeningService = ListeningService(database.dataSource, mediaCatalogService)
         val passwordRecoveryService = PasswordRecoveryService(authService, PasswordRecoveryService.smtp(settingsService))
         val shareService = CatalogShareService(database.dataSource, mediaCatalogService)
@@ -122,7 +127,7 @@ object Kordinator {
         val meterRegistry = runtime.createMeterRegistry()
         val versionService = runtime.createVersionService()
         val serverInfoService = runtime.createServerInfoService(versionService, settingsService)
-        val ratingService = UserRatingService(database.dataSource, mediaCatalogService)
+        val ratingService = UserRatingService(UserRatingDao(database.dataSource), mediaCatalogService)
         val coverArtService = runtime.createCoverArtService(legacyGraph.coverArtDao)
         val mediaFileService = runtime.createMediaFileService(
             settingsService,
@@ -145,7 +150,7 @@ object Kordinator {
         )
         val transcodingService = runtime.createTranscodingService(legacyGraph.transcodingDao, settingsService, mediaFolderService)
         val videoPlaybackService = VideoPlaybackSessionService(mediaFileService, transcodingService)
-        val videoBookmarkService = VideoBookmarkService(database.dataSource, mediaFileService)
+        val videoBookmarkService = VideoBookmarkService(bookmarks, mediaFileService)
         val playerService = runtime.createPlayerService(runtime.createPlayerDao(), statusService, transcodingService)
         val scrobblingSettings = ScrobblingSettingsService(database.dataSource, SettingsService.getKordinatorHome())
         val audioScrobblerService = AudioScrobblerService(scrobblingSettings)

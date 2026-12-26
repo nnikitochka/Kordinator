@@ -1,4 +1,4 @@
-package su.nnedition.kord.service
+package su.nnedition.kord.dao.bookmark
 
 import java.sql.Timestamp
 import java.time.Instant
@@ -18,6 +18,11 @@ internal data class StoredBookmark(
 )
 
 /** Shared JDBC persistence for per-user media resume positions. */
+class MediaBookmarkDao(dataSource: DataSource) {
+    internal val tracks = MediaBookmarkStore(dataSource, BookmarkMediaType.TRACK)
+    internal val videos = MediaBookmarkStore(dataSource, BookmarkMediaType.VIDEO)
+}
+
 internal class MediaBookmarkStore(
     private val dataSource: DataSource,
     private val mediaType: BookmarkMediaType,

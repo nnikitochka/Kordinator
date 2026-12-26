@@ -14,6 +14,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
+import su.nnedition.kord.dao.bookmark.MediaBookmarkDao
 import su.nnedition.kord.service.library.LibraryCatalogService
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.runtime.KordinatorDatabase
@@ -124,7 +125,7 @@ class KtorVideoTest {
                 videos.forEach { video -> Mockito.`when`(mediaFileService.getMediaFile(video.id!!)).thenReturn(video) }
                 val avatarService = UserAvatarService(home.resolve("avatars").resolve("accounts"))
                 val playbackService = VideoPlaybackSessionService(mediaFileService, Mockito.mock(TranscodingService::class.java))
-                val videoBookmarkService = VideoBookmarkService(dataSource, mediaFileService)
+                val videoBookmarkService = VideoBookmarkService(MediaBookmarkDao(dataSource), mediaFileService)
                 val previousHome = System.getProperty("kordinator.home")
                 System.setProperty("kordinator.home", home.resolve("kordinator-home").toString())
 

@@ -20,6 +20,7 @@ import java.sql.SQLException
 import java.util.zip.ZipInputStream
 import org.junit.jupiter.api.io.TempDir
 import org.mockito.Mockito.mock
+import su.nnedition.kord.dao.user.FavoriteDao
 import su.nnedition.kord.dao.catalog.CatalogQueries
 import su.nnedition.kord.api.configureApiRouting
 import su.nnedition.kord.dao.DatabaseDao
@@ -75,7 +76,7 @@ class KtorDatabaseArchiveTest {
                 val trackId = sourceCatalog.tracks(libraryId = libraryId, query = null, limit = 10, offset = 0).single().id
                 val playlist = UserPlaylistService(source.coreDataSource, sourceCatalog)
                     .create(listener, "Плейлист", listOf(trackId, trackId))
-                assertTrue(FavoriteService(source.coreDataSource, sourceCatalog).set(listener, trackId, true))
+                assertTrue(FavoriteService(FavoriteDao(source.coreDataSource), sourceCatalog).set(listener, trackId, true))
                 SavedPlayQueueService(source.coreDataSource, sourceCatalog)
                     .save(listener, listOf(trackId, trackId), trackId, 1200)
                 val adminToken = assertNotNull(sourceAuth.login("export-admin", ADMIN_PASSWORD)).token
@@ -141,7 +142,7 @@ class KtorDatabaseArchiveTest {
                 val targetPlaylists = UserPlaylistService(target.coreDataSource, targetCatalog)
                 assertEquals("Плейлист", targetPlaylists.get(listener, playlist.id)?.name)
                 assertEquals(listOf(trackId, trackId), targetPlaylists.runtimeTrackIds(playlist.id))
-                assertEquals(listOf(trackId), FavoriteService(target.coreDataSource, targetCatalog).list(listener, 10, 0).map { it.id })
+                assertEquals(listOf(trackId), FavoriteService(FavoriteDao(target.coreDataSource), targetCatalog).list(listener, 10, 0).map { it.id })
                 val queue = SavedPlayQueueService(target.coreDataSource, targetCatalog).get(listener)
                 assertEquals(listOf(trackId, trackId), queue.trackIds)
                 assertEquals(trackId, queue.currentTrackId)

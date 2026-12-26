@@ -1,5 +1,6 @@
 package su.nnedition.kord.ktor
 
+import su.nnedition.kord.dao.user.FavoriteDao
 import su.nnedition.kord.dao.library.LibraryScanDao
 import su.nnedition.kord.dao.catalog.CatalogQueries
 import su.nnedition.kord.runtime.KordinatorDatabase
@@ -67,7 +68,7 @@ class KtorFileDatabaseCopyTest {
             trackId = track.id
             val playlistService = UserPlaylistService(database.dataSource, catalog)
             playlistId = playlistService.create(userId, "Saved", listOf(trackId), setOf(libraryId)).id
-            val favorites = FavoriteService(database.dataSource, catalog)
+            val favorites = FavoriteService(FavoriteDao(database.dataSource), catalog)
             assertTrue(favorites.set(userId, trackId, true, setOf(libraryId)))
 
             folder.name = "Renamed library"
@@ -108,7 +109,7 @@ class KtorFileDatabaseCopyTest {
                 assertEquals("piano.mp3", track.relativePath)
                 assertEquals(1, UserPlaylistService(database.dataSource, catalog)
                     .get(userId, playlistId, setOf(libraryId))?.tracks?.size)
-                assertEquals(1, FavoriteService(database.dataSource, catalog)
+                assertEquals(1, FavoriteService(FavoriteDao(database.dataSource), catalog)
                     .count(userId, setOf(libraryId)))
 
                 val scanJobs = database.dataSource.connection.use { connection ->

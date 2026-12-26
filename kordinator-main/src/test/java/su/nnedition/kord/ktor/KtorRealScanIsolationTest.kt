@@ -19,6 +19,8 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
 import kotlinx.coroutines.delay
+import su.nnedition.kord.dao.user.FavoriteDao
+import su.nnedition.kord.dao.user.UserRatingDao
 import su.nnedition.kord.dao.library.LibraryScanDao
 import su.nnedition.kord.dao.catalog.CatalogQueries
 import su.nnedition.kord.runtime.KordinatorDatabase
@@ -118,8 +120,8 @@ class KtorRealScanIsolationTest {
                             mediaFolderService = runtime.mediaFolderService,
                             mediaCatalogService = mediaCatalog,
                             playlistService = UserPlaylistService(dataSource, mediaCatalog),
-                            favoriteService = FavoriteService(dataSource, mediaCatalog),
-                            ratingService = UserRatingService(dataSource, mediaCatalog),
+                            favoriteService = FavoriteService(FavoriteDao(dataSource), mediaCatalog),
+                            ratingService = UserRatingService(UserRatingDao(dataSource), mediaCatalog),
                             shareService = shareService,
                         )
                     }

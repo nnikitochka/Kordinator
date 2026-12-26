@@ -1,7 +1,7 @@
 package su.nnedition.kord.service
 
 import java.time.Instant
-import javax.sql.DataSource
+import su.nnedition.kord.dao.bookmark.MediaBookmarkDao
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.service.media.MediaFileService
 
@@ -15,10 +15,10 @@ data class VideoBookmark(
 
 /** Stores per-account resume positions for videos in the core media catalog. */
 class VideoBookmarkService(
-    dataSource: DataSource,
+    dao: MediaBookmarkDao,
     private val mediaFiles: MediaFileService,
 ) {
-    private val bookmarks = MediaBookmarkStore(dataSource, BookmarkMediaType.VIDEO)
+    private val bookmarks = dao.videos
 
     fun list(userId: Long, accessibleLibraryIds: Set<Long>? = null): List<VideoBookmark> {
         return bookmarks.list(userId).mapNotNull { row ->

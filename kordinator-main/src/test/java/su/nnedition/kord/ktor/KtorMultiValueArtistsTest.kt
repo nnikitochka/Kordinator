@@ -8,6 +8,8 @@ import io.ktor.server.testing.testApplication
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.mockito.Mockito
+import su.nnedition.kord.dao.user.FavoriteDao
+import su.nnedition.kord.dao.bookmark.MediaBookmarkDao
 import su.nnedition.kord.dao.catalog.CatalogQueries
 import su.nnedition.kord.api.configureApiRouting
 import su.nnedition.kord.api.support.kordinatorCatalogId
@@ -67,8 +69,8 @@ class KtorMultiValueArtistsTest {
             auth.createInitialAdmin("admin", "a strong password for tests")
             val token = auth.login("admin", "a strong password for tests")!!.token
             val admin = requireNotNull(auth.authenticate(token))
-            val favorites = FavoriteService(dataSource, catalog)
-            val bookmarks = TrackBookmarkService(dataSource, catalog)
+            val favorites = FavoriteService(FavoriteDao(dataSource), catalog)
+            val bookmarks = TrackBookmarkService(MediaBookmarkDao(dataSource), catalog)
             val firstId = requireNotNull(first.id).toLong()
             val albumName = requireNotNull(first.albumName)
             assertTrue(favorites.set(admin.id, firstId, true))

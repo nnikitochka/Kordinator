@@ -18,6 +18,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
 import kotlinx.coroutines.delay
+import su.nnedition.kord.dao.user.FavoriteDao
 import su.nnedition.kord.dao.library.LibraryScanDao
 import su.nnedition.kord.dao.catalog.CatalogQueries
 import su.nnedition.kord.runtime.KordinatorDatabase
@@ -93,7 +94,7 @@ class KtorScanTest {
                     (runtime.runtime.createPersistenceGraph().daos.mediaFileDao.getMediaFile(coreTrackId.toInt())
                         ?: error("Expected seeded track to be available in the media-file DAO")).apply { duration = 30.0 }
                 }
-                val favoriteService = FavoriteService(dataSource, mediaCatalogService)
+                val favoriteService = FavoriteService(FavoriteDao(dataSource), mediaCatalogService)
                 val mapper = jacksonObjectMapper()
                 val transcoding = org.mockito.Mockito.mock(TranscodingService::class.java)
                 val profile = su.nnedition.kord.domain.Transcoding(1, "test audio", "mp3", "opus", "ffmpeg -i %s -f opus -", null, null, true)

@@ -1,7 +1,7 @@
 package su.nnedition.kord.service
 
 import java.time.Instant
-import javax.sql.DataSource
+import su.nnedition.kord.dao.bookmark.MediaBookmarkDao
 import su.nnedition.kord.domain.catalog.CatalogTrack
 
 data class TrackBookmark(
@@ -14,10 +14,10 @@ data class TrackBookmark(
 
 /** Stores track resume positions for Kordinator accounts. */
 class TrackBookmarkService(
-    dataSource: DataSource,
+    dao: MediaBookmarkDao,
     private val mediaCatalog: KtorCoreMediaCatalogService,
 ) {
-    private val bookmarks = MediaBookmarkStore(dataSource, BookmarkMediaType.TRACK)
+    private val bookmarks = dao.tracks
 
     fun list(userId: Long, accessibleLibraryIds: Set<Long>? = null): List<TrackBookmark> {
         return bookmarks.list(userId).mapNotNull { row ->

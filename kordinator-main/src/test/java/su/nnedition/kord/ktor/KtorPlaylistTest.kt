@@ -17,6 +17,10 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.server.testing.testApplication
+import su.nnedition.kord.dao.user.FavoriteDao
+import su.nnedition.kord.dao.user.UserRatingDao
+import su.nnedition.kord.dao.user.TrackNoteDao
+import su.nnedition.kord.dao.bookmark.MediaBookmarkDao
 import su.nnedition.kord.dao.library.LibraryScanDao
 import su.nnedition.kord.dao.catalog.CatalogQueries
 import su.nnedition.kord.runtime.KordinatorDatabase
@@ -128,10 +132,10 @@ class KtorPlaylistTest {
                 scans.run(scan.id)
                 val playlists = UserPlaylistService(dataSource, mediaCatalogService)
                 val playQueue = SavedPlayQueueService(dataSource, mediaCatalogService)
-                val favorites = FavoriteService(dataSource, mediaCatalogService)
-                val bookmarks = TrackBookmarkService(dataSource, mediaCatalogService)
-                val ratings = UserRatingService(dataSource, mediaCatalogService)
-                val trackNotes = TrackNoteService(dataSource, mediaCatalogService)
+                val favorites = FavoriteService(FavoriteDao(dataSource), mediaCatalogService)
+                val bookmarks = TrackBookmarkService(MediaBookmarkDao(dataSource), mediaCatalogService)
+                val ratings = UserRatingService(UserRatingDao(dataSource), mediaCatalogService)
+                val trackNotes = TrackNoteService(TrackNoteDao(dataSource), mediaCatalogService)
                 val statusService = Mockito.mock(StatusService::class.java)
                 val scrobblerService = Mockito.mock(AudioScrobblerService::class.java)
                 val scrobbleService = ScrobbleService(coreCatalog.mediaFileService, statusService, scrobblerService, Mockito.mock(su.nnedition.kord.service.ScrobblingSettingsService::class.java))
