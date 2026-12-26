@@ -1,5 +1,6 @@
 package su.nnedition.kord.api.module.playlist
 
+import su.nnedition.kord.api.support.catalogLibraryScope
 import su.nnedition.kord.serialization.KordinatorJson
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
@@ -77,8 +78,6 @@ fun Route.playlistImportRoutes(
         call.respondErrorJson(code, message, status, json)
     }
 
-    fun LocalUserPrincipal.libraryScope(): Set<Long>? = if (role == "ADMIN") null else allowedLibraryIds
-
     suspend fun import(call: ApplicationCall) {
         val user = call.principal<LocalUserPrincipal>()
                 ?: return call.respondText("", status = HttpStatusCode.Unauthorized)
@@ -96,7 +95,7 @@ fun Route.playlistImportRoutes(
         if (title.isBlank()) return respondError(call, "invalid_import", "Playlist filename is required", HttpStatusCode.BadRequest)
         val trackIds = try {
             withContext(Dispatchers.IO) {
-                val byPath = catalog.tracksByRelativePaths(paths.toSet(), user.libraryScope())
+                val byPath = catalog.tracksByRelativePaths(paths.toSet(), user.catalogLibraryScope())
                 paths.map { path ->
                     val matches = byPath[path].orEmpty()
                     require(matches.size == 1) { "Playlist contains a missing or ambiguous track: $path" }
@@ -107,7 +106,7 @@ fun Route.playlistImportRoutes(
             return respondError(call, "invalid_import", failure.message ?: "Playlist tracks are invalid", HttpStatusCode.BadRequest)
         }
         val playlist = try {
-            withContext(Dispatchers.IO) { playlists.create(user.id, title, trackIds, user.libraryScope()) }
+            withContext(Dispatchers.IO) { playlists.create(user.id, title, trackIds, user.catalogLibraryScope()) }
         } catch (failure: IllegalArgumentException) {
             return respondError(call, "invalid_import", failure.message ?: "Playlist is invalid", HttpStatusCode.BadRequest)
         }

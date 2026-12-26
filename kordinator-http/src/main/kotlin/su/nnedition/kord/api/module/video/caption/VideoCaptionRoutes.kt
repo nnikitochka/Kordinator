@@ -1,5 +1,6 @@
 package su.nnedition.kord.api.module.video.caption
 
+import su.nnedition.kord.api.support.catalogLibraryScope
 import su.nnedition.kord.serialization.KordinatorJson
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -61,7 +62,7 @@ fun Route.videoCaptionRoutes(
             return null
         }
         val folderId = video.folderId?.toLong()
-        val scope = if (user.role == "ADMIN") null else user.allowedLibraryIds
+        val scope = user.catalogLibraryScope()
         val isReadableFolder = folderId != null && (scope == null || folderId in scope) &&
         withContext(Dispatchers.IO) {
             mediaFolders.getAllMusicFolders(false, false).any { it.id?.toLong() == folderId }

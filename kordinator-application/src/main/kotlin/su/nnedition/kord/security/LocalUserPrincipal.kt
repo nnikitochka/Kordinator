@@ -5,4 +5,6 @@ data class LocalUserPrincipal(
     val username: String,
     val role: String,
     val allowedLibraryIds: Set<Long> = emptySet(),
-)
+) {
+    val isAdmin: Boolean get() = role == "ADMIN"
+}

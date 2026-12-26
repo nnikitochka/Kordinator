@@ -13,6 +13,7 @@ import java.net.URI
 import java.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
+import su.nnedition.kord.api.support.catalogLibraryScope
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.MediaCatalogService
 import su.nnedition.kord.service.ScrobbleService
@@ -92,7 +93,7 @@ fun Route.scrobbleRoutes(
         } catch (_: Exception) {
             return@post call.respondInvalidRequest("Time must be ISO-8601")
         }
-        if (withContext(dispatcher) { catalog.track(trackId, user.libraryScope()) } == null) {
+        if (withContext(dispatcher) { catalog.track(trackId, user.catalogLibraryScope()) } == null) {
             return@post call.respond(HttpStatusCode.NotFound)
         }
         val recorded = withContext(dispatcher) {
@@ -101,5 +102,3 @@ fun Route.scrobbleRoutes(
         if (recorded) call.respond(HttpStatusCode.NoContent) else call.respond(HttpStatusCode.NotFound)
     }
 }
-
-private fun LocalUserPrincipal.libraryScope() = if (role == "ADMIN") null else allowedLibraryIds

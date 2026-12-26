@@ -1,5 +1,6 @@
 package su.nnedition.kord.api.module.video.bookmark
 
+import su.nnedition.kord.api.support.catalogLibraryScope
 import kotlinx.serialization.json.Json
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.principal
@@ -26,7 +27,7 @@ fun Route.videoBookmarkRoutes(
     get("/me/video-bookmarks") {
         val bookmarkService = service ?: return@get call.respondUnavailable("Video bookmark storage is not configured")
         val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        val items = withContext(databaseDispatcher) { bookmarkService.list(user.id, user.libraryScope()) }
+        val items = withContext(databaseDispatcher) { bookmarkService.list(user.id, user.catalogLibraryScope()) }
         call.respondJson(VideoBookmarkPage(items.map(VideoBookmark::toResponse), items.size))
     }
 
@@ -38,7 +39,7 @@ fun Route.videoBookmarkRoutes(
         val request = call.receiveJsonRequest<SetVideoBookmarkRequest>("Expected non-negative positionMillis and optional comment") ?: return@put
         val saved = try {
             withContext(databaseDispatcher) {
-                bookmarkService.set(user.id, videoId, request.positionMillis, request.comment, user.libraryScope())
+                bookmarkService.set(user.id, videoId, request.positionMillis, request.comment, user.catalogLibraryScope())
             }
         } catch (failure: IllegalArgumentException) {
             return@put call.respondInvalidRequest(failure.message ?: "Bookmark is invalid")
@@ -53,12 +54,10 @@ fun Route.videoBookmarkRoutes(
         val user = call.principal<LocalUserPrincipal>() ?: return@delete call.respond(HttpStatusCode.Unauthorized)
         val videoId = call.parameters["id"]?.toIntOrNull()?.takeIf { it >= 0 }
             ?: return@delete call.respondInvalidRequest("Video ID must be a non-negative integer")
-        val deleted = withContext(databaseDispatcher) { bookmarkService.delete(user.id, videoId, user.libraryScope()) }
+        val deleted = withContext(databaseDispatcher) { bookmarkService.delete(user.id, videoId, user.catalogLibraryScope()) }
         if (deleted) call.respond(HttpStatusCode.NoContent) else call.respond(HttpStatusCode.NotFound)
     }
 }
-
-private fun LocalUserPrincipal.libraryScope(): Set<Long>? = if (role == "ADMIN") null else allowedLibraryIds
 
 private fun VideoBookmark.toResponse() = VideoBookmarkResponse(
     videoId, positionMillis, comment, createdAt.toString(), updatedAt.toString(),

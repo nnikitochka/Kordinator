@@ -14,6 +14,7 @@ import io.ktor.server.routing.route
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
+import su.nnedition.kord.api.support.catalogLibraryScope
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.VideoPlaybackSessionService
@@ -29,11 +30,9 @@ fun Route.videoPlaybackRoutes(
     playback: VideoPlaybackSessionService,
     transferStatistics: UserTransferStatisticsService? = null,
 ) {
-    fun LocalUserPrincipal.libraryScope(): Set<Long>? = if (role == "ADMIN") null else allowedLibraryIds
-
     fun su.nnedition.kord.domain.MediaFile?.isAccessibleVideo(user: LocalUserPrincipal): Boolean {
         if (this == null || !isVideo || !isPresent) return false
-        val allowed = user.libraryScope()
+        val allowed = user.catalogLibraryScope()
         return allowed == null || folderId!!.toLong() in allowed
     }
 
@@ -58,7 +57,7 @@ fun Route.videoPlaybackRoutes(
             val sessionId = call.parameters["sessionId"] ?: return@get call.respond(HttpStatusCode.NotFound)
             val video = withContext(Dispatchers.IO) { mediaFiles.getMediaFile(id) }
             if (!video.isAccessibleVideo(user)) return@get call.respond(HttpStatusCode.NotFound)
-            val playlist = playback.playlist(user.id, sessionId, user.libraryScope()) ?: return@get call.respond(HttpStatusCode.NotFound)
+            val playlist = playback.playlist(user.id, sessionId, user.catalogLibraryScope()) ?: return@get call.respond(HttpStatusCode.NotFound)
             if (playlist.first.videoId != id) return@get call.respond(HttpStatusCode.NotFound)
             call.response.headers.append("Cache-Control", "no-store")
             call.respondText(playlist.second, ContentType.parse("application/vnd.apple.mpegurl"))
@@ -71,10 +70,10 @@ fun Route.videoPlaybackRoutes(
                 ?: return@get call.respondInvalidRequest("Segment index must be a non-negative integer")
             val video = withContext(Dispatchers.IO) { mediaFiles.getMediaFile(id) }
             if (!video.isAccessibleVideo(user)) return@get call.respond(HttpStatusCode.NotFound)
-            val session = playback.playlist(user.id, sessionId, user.libraryScope())
+            val session = playback.playlist(user.id, sessionId, user.catalogLibraryScope())
             if (session?.first?.videoId != id) return@get call.respond(HttpStatusCode.NotFound)
             val segment = try {
-                playback.segment(user.id, sessionId, index, user.libraryScope())
+                playback.segment(user.id, sessionId, index, user.catalogLibraryScope())
             } catch (failure: IllegalArgumentException) {
                 return@get call.respondInvalidRequest(failure.message ?: "Invalid segment")
             } catch (_: java.util.concurrent.TimeoutException) {

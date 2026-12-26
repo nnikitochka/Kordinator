@@ -1,6 +1,5 @@
 package su.nnedition.kord.api.module.library
 
-import kotlinx.serialization.json.Json
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
@@ -8,11 +7,14 @@ import io.ktor.server.response.respond
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
+import kotlinx.serialization.json.Json
+import su.nnedition.kord.api.error.respondErrorJson
+import su.nnedition.kord.api.support.catalogLibraryScope
 import su.nnedition.kord.domain.MediaFile
+import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
-import su.nnedition.kord.api.error.respondErrorJson
 
 fun Route.libraryRoutes(
     mediaFileService: MediaFileService,
@@ -21,9 +23,11 @@ fun Route.libraryRoutes(
     json: Json,
     apiPrefix: String = "/api/v1",
 ) {
-    fun accessibleFolders(user: LocalUserPrincipal) = mediaFolderService.getAllMusicFolders(false, false)
-    .filter { folder ->
-        user.role == "ADMIN" || folder.id?.toLong()?.let { it in user.allowedLibraryIds } == true
+    fun accessibleFolders(user: LocalUserPrincipal): List<MusicFolder> {
+        val scope = user.catalogLibraryScope()
+        return mediaFolderService.getAllMusicFolders(false, false).filter { folder ->
+            scope == null || folder.id?.toLong()?.let { it in scope } == true
+        }
     }
 
     fun positiveId(value: String?): Int? = value?.toIntOrNull()?.takeIf { it > 0 }

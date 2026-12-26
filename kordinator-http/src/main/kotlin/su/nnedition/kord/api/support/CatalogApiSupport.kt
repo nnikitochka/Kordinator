@@ -118,7 +118,7 @@ internal fun String.decodeKordinatorCatalogId(): Pair<Long, String>? {
 }
 
 internal fun LocalUserPrincipal.catalogLibraryScope(): Set<Long>? =
-    if (role == "ADMIN") null else allowedLibraryIds
+    if (isAdmin) null else allowedLibraryIds
 
 internal fun ApplicationCall.catalogLibraryScope(): Set<Long>? {
     val user = principal<LocalUserPrincipal>() ?: return emptySet()
