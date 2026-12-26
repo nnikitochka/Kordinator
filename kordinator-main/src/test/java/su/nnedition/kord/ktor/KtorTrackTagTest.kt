@@ -109,10 +109,7 @@ class KtorTrackTagTest {
                     return mapOf("artist" to if (snapshotReads == 1) "Raw artist before" else "Raw artist after")
                 }
             }
-            val recorder = object : AuditEventRecorder {
-                override fun record(event: AuditEvent) { rawBeforeAfter += event }
-                override fun record(connection: java.sql.Connection, event: AuditEvent) { rawBeforeAfter += event }
-            }
+            val recorder = AuditEventRecorder { event -> rawBeforeAfter += event }
 
             testApplication {
                 application {

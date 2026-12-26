@@ -42,7 +42,7 @@ class EventJournalArchiveServiceTest {
                 assertEquals(listOf("boundary", "inside"), service.list(AuditEventFilter(category = "test", limit = 20)).events.map { it.event.action })
                 val firstPage = service.list(AuditEventFilter(category = "test", limit = 1))
                 assertEquals("boundary", firstPage.events.single().event.action)
-                assertEquals("inside", service.list(AuditEventFilter(category = "test", before = JdbcAuditEventStore.decodeCursor(firstPage.nextCursor), limit = 1)).events.single().event.action)
+                assertEquals("inside", service.list(AuditEventFilter(category = "test", before = AuditCursor.decode(firstPage.nextCursor), limit = 1)).events.single().event.action)
                 assertEquals("SUCCESS", service.settings().lastRunResult)
                 service.updateSettings(temp.resolve("archive-two").toString(), 1)
                 assertEquals(listOf("boundary", "inside"), service.list(AuditEventFilter(category = "test", limit = 20)).events.map { it.event.action })

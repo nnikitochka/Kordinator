@@ -1,6 +1,5 @@
 package su.nnedition.kord.security
 
-import java.sql.Connection
 import java.sql.SQLException
 import java.util.UUID
 import kotlin.test.Test
@@ -14,7 +13,7 @@ import org.hsqldb.jdbc.JDBCDataSource
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import su.nnedition.kord.audit.AuditEvent
-import su.nnedition.kord.audit.AuditEventRecorder
+import su.nnedition.kord.dao.audit.TransactionalAuditRecorder
 import su.nnedition.kord.audit.AuditResult
 import su.nnedition.kord.audit.InitiatorType
 import su.nnedition.kord.dao.auth.LocalAuthDao
@@ -49,15 +48,11 @@ class LocalAuthPersistenceTest {
         val session = assertNotNull(auth.login("listener", password))
         val recovery = assertNotNull(auth.createPasswordRecovery(email))
         val event = AuditEvent("user", "reset", InitiatorType.USER, result = AuditResult.SUCCESS)
-        val recorder = object : AuditEventRecorder {
-            override fun record(event: AuditEvent) = error("Expected the caller's transaction")
-
-            override fun record(connection: Connection, event: AuditEvent) {
-                assertFalse(connection.autoCommit)
-                assertEquals(userId.toString(), event.targetId)
-                assertEquals("listener", event.targetName)
-                throw SQLException("Cannot append to journal")
-            }
+        val recorder = TransactionalAuditRecorder { connection, entry ->
+            assertFalse(connection.autoCommit)
+            assertEquals(userId.toString(), entry.targetId)
+            assertEquals("listener", entry.targetName)
+            throw SQLException("Cannot append to journal")
         }
         val audited = LocalAuthService(LocalAuthDao(source, recorder))
         assertFailsWith<SQLException> {

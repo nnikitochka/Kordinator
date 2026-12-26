@@ -17,7 +17,7 @@ import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.audit.AuditEventFilter
 import su.nnedition.kord.audit.AuditResult
 import su.nnedition.kord.audit.InitiatorType
-import su.nnedition.kord.audit.JdbcAuditEventStore
+import su.nnedition.kord.audit.AuditCursor
 import su.nnedition.kord.security.LocalUserPrincipal
 import java.time.Instant
 
@@ -58,7 +58,7 @@ fun Route.adminEventJournalRoutes(context: ApiContext) {
         val store = context.auditEventStore
             ?: return@get call.respondJson(ApiError("unavailable", "Event journal is not configured"), HttpStatusCode.ServiceUnavailable)
         val cursorValue = call.request.queryParameters["cursor"]
-        val cursor = JdbcAuditEventStore.decodeCursor(cursorValue)
+        val cursor = AuditCursor.decode(cursorValue)
         if (cursorValue != null && cursor == null) return@get call.respondJson(ApiError("invalid_request", "Invalid cursor"), HttpStatusCode.BadRequest)
         fun instant(name: String): Instant? = call.request.queryParameters[name]?.let(Instant::parse)
         val filter = try {

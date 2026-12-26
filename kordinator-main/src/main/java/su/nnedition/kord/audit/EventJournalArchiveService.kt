@@ -7,6 +7,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.sql.Connection
+import su.nnedition.kord.dao.audit.TransactionalAuditRecorder
 import java.sql.Timestamp
 import java.time.Instant
 import java.time.Clock
@@ -24,10 +25,10 @@ import kotlin.concurrent.write
 /** Durable archive registry and reader. All journal reads share a lock with export/publication. */
 class EventJournalArchiveService(
     private val dataSource: DataSource,
-    private val hotStore: AuditEventStore,
+    private val hotStore: JdbcAuditEventStore,
     private val home: Path,
     private val clock: Clock = Clock.systemUTC(),
-) : AuditEventStore, AutoCloseable {
+) : AuditEventStore, TransactionalAuditRecorder, AutoCloseable {
     private val lock = ReentrantReadWriteLock(true)
     private val running = AtomicBoolean(false)
     private val executor = Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "event-journal-archive").apply { isDaemon = true } }
@@ -205,7 +206,7 @@ class EventJournalArchiveService(
         val ordered = candidates.distinctBy { it.id }.sortedWith(compareByDescending<AuditEventRecord> { it.event.occurredAt }.thenByDescending { it.id })
         val page = ordered.take(limit)
         val hasMore = ordered.size > limit
-        AuditEventPage(page, if (hasMore) page.lastOrNull()?.let { JdbcAuditEventStore.encodeCursor(AuditCursor(it.event.occurredAt, it.id)) } else null, unavailable)
+        AuditEventPage(page, if (hasMore) page.lastOrNull()?.let { AuditCursor(it.event.occurredAt, it.id).encode() } else null, unavailable)
     }
 
     private fun retainTop(target: MutableList<AuditEventRecord>, rows: List<AuditEventRecord>, limit: Int) {

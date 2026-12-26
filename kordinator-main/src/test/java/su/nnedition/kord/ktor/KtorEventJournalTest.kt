@@ -12,7 +12,7 @@ import io.ktor.server.testing.testApplication
 import su.nnedition.kord.dao.auth.LocalAuthDao
 import su.nnedition.kord.api.configureApiRouting
 import su.nnedition.kord.audit.AuditEvent
-import su.nnedition.kord.audit.AuditEventRecorder
+import su.nnedition.kord.dao.audit.TransactionalAuditRecorder
 import su.nnedition.kord.audit.AuditResult
 import su.nnedition.kord.audit.InitiatorType
 import su.nnedition.kord.audit.JdbcAuditEventStore
@@ -24,7 +24,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.test.assertFailsWith
-import java.sql.Connection
 import java.sql.SQLException
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.ContentType
@@ -41,12 +40,7 @@ class KtorEventJournalTest {
         })
         dataSource.use {
             KordinatorDatabase.migrate(dataSource)
-            val failingRecorder = object : AuditEventRecorder {
-                override fun record(event: AuditEvent) = Unit
-                override fun record(connection: Connection, event: AuditEvent) {
-                    throw SQLException("journal insert failed")
-                }
-            }
+            val failingRecorder = TransactionalAuditRecorder { _, _ -> throw SQLException("journal insert failed") }
             val auth = LocalAuthService(LocalAuthDao(dataSource, failingRecorder))
             auth.createInitialAdmin("admin", "a strong password for tests")
             val userId = auth.createUser("listener", "listener password for tests")

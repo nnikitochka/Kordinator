@@ -4,7 +4,7 @@ import java.sql.Connection
 import java.sql.SQLException
 import java.time.Instant
 import javax.sql.DataSource
-import su.nnedition.kord.audit.AuditEventRecorder
+import su.nnedition.kord.dao.audit.TransactionalAuditRecorder
 import su.nnedition.kord.dao.user.UserTransferStatisticsDao
 import su.nnedition.kord.dao.writeTransaction
 import su.nnedition.kord.domain.user.AccountConflictException
@@ -12,7 +12,7 @@ import su.nnedition.kord.domain.user.LocalUserAccount
 
 class LocalAuthDao(
     private val source: DataSource,
-    private val audit: AuditEventRecorder? = null,
+    private val audit: TransactionalAuditRecorder? = null,
 ) {
     internal val sessions = SessionDao(source)
     internal val libraries = LibraryAccessDao(source)

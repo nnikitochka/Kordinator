@@ -6,12 +6,11 @@ import su.nnedition.kord.dao.RowMapper
 import su.nnedition.kord.serialization.KordinatorJson
 import java.sql.Timestamp
 import java.sql.Connection
-import java.time.Instant
-import java.util.Base64
+import su.nnedition.kord.dao.audit.TransactionalAuditRecorder
 
 class JdbcAuditEventStore(
     private val jdbc: JdbcHelper
-) : AuditEventStore {
+) : AuditEventStore, TransactionalAuditRecorder {
     override fun record(event: AuditEvent) {
         try {
             jdbc.update(INSERT_SQL, *parameters(event))
@@ -49,7 +48,7 @@ class JdbcAuditEventStore(
         )
         val hasMore = rows.size > filter.limit.coerceIn(1, 200)
         val page = rows.take(filter.limit.coerceIn(1, 200))
-        return AuditEventPage(page, if (hasMore) page.lastOrNull()?.let { encodeCursor(AuditCursor(it.event.occurredAt, it.id)) } else null)
+        return AuditEventPage(page, if (hasMore) page.lastOrNull()?.let { AuditCursor(it.event.occurredAt, it.id).encode() } else null)
     }
 
     companion object {
@@ -94,14 +93,6 @@ class JdbcAuditEventStore(
                 targetName = rs.getString("target_name"), result = AuditResult.valueOf(rs.getString("result")), summary = rs.getString("summary"),
                 details = details, operationId = rs.getString("operation_id"), occurredAt = occurredAt,
             ))
-        }
-        fun encodeCursor(cursor: AuditCursor): String = Base64.getUrlEncoder().withoutPadding().encodeToString("${cursor.occurredAt}|${cursor.id}".toByteArray())
-        fun decodeCursor(value: String?): AuditCursor? {
-            if (value.isNullOrBlank()) return null
-            return runCatching {
-                val (time, id) = String(Base64.getUrlDecoder().decode(value)).split('|', limit = 2)
-                AuditCursor(Instant.parse(time), id.toLong())
-            }.getOrNull()
         }
     }
 }

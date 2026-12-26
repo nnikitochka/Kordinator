@@ -5,7 +5,7 @@ import java.sql.ResultSet
 import java.sql.Timestamp
 import java.time.Instant
 import su.nnedition.kord.audit.AuditEvent
-import su.nnedition.kord.audit.AuditEventRecorder
+import su.nnedition.kord.dao.audit.TransactionalAuditRecorder
 import su.nnedition.kord.domain.user.LocalUserAccount
 
 internal fun ResultSet.account() = LocalUserAccount(
@@ -15,7 +15,7 @@ internal fun ResultSet.account() = LocalUserAccount(
 /** All operations, including the audit append, use the same account transaction. */
 internal class AccountTransaction(
     private val connection: Connection,
-    private val audit: AuditEventRecorder?,
+    private val audit: TransactionalAuditRecorder?,
 ) {
     val passwords = PasswordQueries(connection)
 
