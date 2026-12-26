@@ -1,3 +1,4 @@
+import org.gradle.api.artifacts.ProjectDependency
 import org.gradle.api.tasks.Copy
 import org.gradle.api.tasks.Exec
 
@@ -37,4 +38,39 @@ tasks.register<Exec>("dockerBuild") {
     dependsOn("prepareDockerContext")
     workingDir(layout.projectDirectory.dir("install/docker"))
     commandLine("docker", "build", "-t", "ghcr.io/nnikitochka/kordinator:latest", ".")
+}
+
+val expectedModuleDependencies = mapOf(
+    ":kordinator-api" to emptySet<String>(),
+    ":kordinator-domain" to emptySet<String>(),
+    ":kordinator-repositories" to setOf(":kordinator-domain"),
+    ":kordinator-persistence" to setOf(":kordinator-domain", ":kordinator-repositories"),
+    ":kordinator-main" to setOf(":kordinator-api", ":kordinator-domain", ":kordinator-repositories", ":kordinator-persistence"),
+)
+
+val checkModuleDependencies = tasks.register("checkModuleDependencies") {
+    group = "verification"
+    description = "Проверяет согласованный граф межмодульных зависимостей."
+}
+
+gradle.projectsEvaluated {
+    val actual = rootProject.subprojects.associate { module ->
+        module.path to module.configurations.flatMap { configuration ->
+            configuration.dependencies.withType(ProjectDependency::class.java).map { it.path }
+        }.toSet()
+    }
+    checkModuleDependencies.configure {
+        doLast {
+            check(actual == expectedModuleDependencies) {
+                "Несогласованный граф модулей. Ожидалось: $expectedModuleDependencies; фактически: $actual"
+            }
+            logger.lifecycle("Граф межмодульных зависимостей соответствует архитектуре.")
+        }
+    }
+}
+
+subprojects {
+    plugins.withId("java") {
+        tasks.named("check") { dependsOn(checkModuleDependencies) }
+    }
 }
