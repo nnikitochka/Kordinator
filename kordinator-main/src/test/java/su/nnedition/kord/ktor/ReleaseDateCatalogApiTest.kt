@@ -27,7 +27,6 @@ import su.nnedition.kord.api.services.AccountServices
 import su.nnedition.kord.api.services.CatalogServices
 import su.nnedition.kord.api.services.LibraryServices
 import su.nnedition.kord.api.module.album.AlbumPage
-import su.nnedition.kord.api.support.kordinatorCatalogId
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.model.ReleaseDate
 import su.nnedition.kord.runtime.KordinatorDatabase
@@ -108,11 +107,11 @@ class ReleaseDateCatalogApiTest {
                 val response = client.get("/api/v1/tracks/${first.id}") { bearerAuth(token) }
                 assertEquals(200, response.status.value, response.bodyAsText())
                 assertEquals("2026-02-27", mapper.readTree(response.bodyAsText())["releaseDate"].asText())
-                val albumId = kordinatorCatalogId(folder.id!!.toLong(), "Majority")
+                val albumId = "${folder.id!!.toLong()}.TWFqb3JpdHk"
                 val detail = client.get("/api/v1/albums/$albumId") { bearerAuth(token) }
                 assertEquals(200, detail.status.value, detail.bodyAsText())
                 assertEquals("2026-02-27", mapper.readTree(detail.bodyAsText())["releaseDate"].asText())
-                val artistId = kordinatorCatalogId(folder.id!!.toLong(), "Artist")
+                val artistId = "${folder.id!!.toLong()}.QXJ0aXN0"
                 val artist = client.get("/api/v1/artists/$artistId") { bearerAuth(token) }
                 assertEquals(200, artist.status.value, artist.bodyAsText())
                 val artistAlbum = mapper.readTree(artist.bodyAsText())["albums"].single { it["name"].asText() == "Majority" }

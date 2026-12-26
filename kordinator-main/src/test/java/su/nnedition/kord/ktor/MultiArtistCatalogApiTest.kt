@@ -20,7 +20,6 @@ import su.nnedition.kord.api.services.CatalogServices
 import su.nnedition.kord.api.services.LibraryServices
 import su.nnedition.kord.api.services.PlaybackServices
 import su.nnedition.kord.api.services.UserMediaServices
-import su.nnedition.kord.api.support.kordinatorCatalogId
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.model.ReleaseDate
@@ -124,7 +123,7 @@ class MultiArtistCatalogApiTest {
                     configureApiRouting(api)
                 }
                 val mapper = jacksonObjectMapper()
-                val guestId = kordinatorCatalogId(libraryId.toLong(), "Guest; with punctuation")
+                val guestId = "$libraryId.R3Vlc3Q7IHdpdGggcHVuY3R1YXRpb24"
                 val details = client.get("/api/v1/artists/$guestId") { bearerAuth(token) }
                 assertEquals(200, details.status.value, details.bodyAsText())
                 val json = mapper.readTree(details.bodyAsText())
@@ -133,7 +132,7 @@ class MultiArtistCatalogApiTest {
                 assertEquals(listOf("Lead", "Guest; with punctuation"),
                     json["tracks"][0]["artists"].map { it.asText() })
 
-                val ownerId = kordinatorCatalogId(libraryId.toLong(), "Album Owner")
+                val ownerId = "$libraryId.QWxidW0gT3duZXI"
                 val owner = client.get("/api/v1/artists/$ownerId") { bearerAuth(token) }
                 assertEquals(200, owner.status.value, owner.bodyAsText())
                 val ownerJson = mapper.readTree(owner.bodyAsText())
@@ -153,7 +152,7 @@ class MultiArtistCatalogApiTest {
                 val similar = client.get("/api/v1/artists/$guestId/similar-tracks?count=2") { bearerAuth(restrictedToken) }
                 assertEquals(200, similar.status.value, similar.bodyAsText())
                 assertEquals(listOf(firstId), mapper.readTree(similar.bodyAsText())["items"].map { it["id"].asLong() })
-                val hiddenArtist = kordinatorCatalogId(hiddenLibraryId.toLong(), "Guest; with punctuation")
+                val hiddenArtist = "$hiddenLibraryId.R3Vlc3Q7IHdpdGggcHVuY3R1YXRpb24"
                 assertEquals(404, client.get("/api/v1/artists/$hiddenArtist/similar-tracks") {
                     bearerAuth(restrictedToken)
                 }.status.value)
