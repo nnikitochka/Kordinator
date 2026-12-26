@@ -10,7 +10,7 @@ import su.nnedition.kord.service.lyrics.TrackLyricsService
 class CatalogServices(
     val media: MediaCatalogService? = null,
     val search: SearchService? = null,
-    val genreSeparators: String = ";",
+    val genreSeparators: () -> String = { ";" },
     val topSongs: LastFmService? = null,
     val lyrics: TrackLyricsService? = null,
     val artworkSearch: ArtworkSearchService? = null,

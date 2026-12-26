@@ -62,7 +62,7 @@ fun Route.catalogRoutes(
         }
         val user = call.principal<LocalUserPrincipal>()
             ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        val genres = withContext(scanDispatcher) { catalog.genres(user.catalogLibraryScope(), context.catalog.genreSeparators) }
+        val genres = withContext(scanDispatcher) { catalog.genres(user.catalogLibraryScope(), context.catalog.genreSeparators()) }
         call.respondJson(GenreListResponse(genres.map {
                     GenreResponse(it.name, it.trackCount, it.albumCount)
                 }, genres.size))

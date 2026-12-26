@@ -100,7 +100,7 @@ internal class ServerApiFactory(
     private fun createCatalog() = CatalogServices(
         media = catalog,
         search = runtime.createSearchService(files),
-        genreSeparators = settings.getGenreSeparators(),
+        genreSeparators = settings::getGenreSeparators,
         topSongs = runtime.createLastFmService(media.mediaFileDao, files, media.artistDao),
         lyrics = TrackLyricsService(
             catalog, folders, media.lyricsMetadataDao, LyricsSearchService(runtime.createAnalyzerFactory(), index),
