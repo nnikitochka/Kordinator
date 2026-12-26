@@ -96,7 +96,7 @@ class KtorScanTest {
                     coreCatalog.mediaFileService,
                     coreCatalog.mediaScannerService,
                 )
-                val mediaCatalogService = su.nnedition.kord.service.KtorCoreMediaCatalogService(CatalogQueries(runtime.coreDataSource, dataSource))
+                val mediaCatalogService = su.nnedition.kord.service.MediaCatalogService(CatalogQueries(runtime.coreDataSource, dataSource))
                 org.mockito.Mockito.`when`(coreCatalog.mediaFileService.getMediaFile(coreTrackId.toInt())).thenAnswer {
                     (runtime.runtime.createPersistenceGraph().daos.mediaFileDao.getMediaFile(coreTrackId.toInt())
                         ?: error("Expected seeded track to be available in the media-file DAO")).apply { duration = 30.0 }
@@ -440,7 +440,7 @@ class KtorScanTest {
         token: String,
         auth: LocalAuthService,
         scanService: LibraryScanService,
-        mediaCatalogService: su.nnedition.kord.service.KtorCoreMediaCatalogService,
+        mediaCatalogService: su.nnedition.kord.service.MediaCatalogService,
         mediaFiles: MediaFileService,
         transcoding: TranscodingService,
     ) {

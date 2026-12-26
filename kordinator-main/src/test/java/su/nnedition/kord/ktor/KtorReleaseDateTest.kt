@@ -33,7 +33,7 @@ import su.nnedition.kord.model.ReleaseDate
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.serialization.KordinatorJson
-import su.nnedition.kord.service.KtorCoreMediaCatalogService
+import su.nnedition.kord.service.MediaCatalogService
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
@@ -78,7 +78,7 @@ class KtorReleaseDateTest {
             add("Year", "2023-02-27")
             add("Year", "2023-03-27")
             assertEquals(first.releaseDate, dao.getMediaFile(first.id!!)!!.releaseDate)
-            val catalog = KtorCoreMediaCatalogService(CatalogQueries(ds, ds))
+            val catalog = MediaCatalogService(CatalogQueries(ds, ds))
             val albums = catalog.albums(folder.id!!.toLong(), 100, 0).associateBy { it.name }
             assertEquals("2026-02-27", albums.getValue("Majority").releaseDate.toString())
             assertNull(albums.getValue("Tied").releaseDate)
@@ -142,7 +142,7 @@ class KtorReleaseDateTest {
             )
             for ((album, date) in dates) dao.createOrUpdateMediaFile(releaseTrack(libraryId, album, date)) {}
 
-            val catalog = KtorCoreMediaCatalogService(CatalogQueries(ds, ds))
+            val catalog = MediaCatalogService(CatalogQueries(ds, ds))
             val completeMonth = month.atDay(1)..month.atEndOfMonth()
             val cutMonth = month.atDay(1)..month.atEndOfMonth().minusDays(1)
             assertTrue(catalog.albums(null, 100, 0, releaseWindow = completeMonth).any {
@@ -200,7 +200,7 @@ class KtorReleaseDateTest {
             first.comment = "Keep me"
             dao.createOrUpdateMediaFile(first) {}
             KordinatorDatabase.migrate(runtime.coreDataSource)
-            val catalog = KtorCoreMediaCatalogService(CatalogQueries(runtime.coreDataSource, runtime.coreDataSource))
+            val catalog = MediaCatalogService(CatalogQueries(runtime.coreDataSource, runtime.coreDataSource))
             val accountId = LocalAuthService(LocalAuthDao(runtime.coreDataSource)).createInitialAdmin("admin", "a strong password for tests")
             val playlists = su.nnedition.kord.service.UserPlaylistService(UserPlaylistDao(runtime.coreDataSource), catalog)
             val playlist = playlists.create(accountId, "Keep this playlist", listOf(first.id!!.toLong()))

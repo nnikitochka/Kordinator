@@ -40,7 +40,7 @@ class AccountPersistenceTest {
         setUrl("jdbc:hsqldb:mem:account_" + UUID.randomUUID() + ";hsqldb.tx=mvcc;sql.enforce_size=false")
         setUser("sa")
     }
-    private val catalog = mock(KtorCoreMediaCatalogService::class.java)
+    private val catalog = mock(MediaCatalogService::class.java)
     private val auth = LocalAuthService(LocalAuthDao(source))
     private val track = CatalogTrack(7, 1, "song.flac", "Song", null, null, null, null, null, null, null, 180, 0, null)
     private var owner = 0L
@@ -71,7 +71,7 @@ class AccountPersistenceTest {
         assertEquals(2, playlists.list(reader).single().trackCount)
         assertEquals(0, playlists.list(reader, emptySet()).single().trackCount)
         assertNull(playlists.update(reader, id, "Denied", emptyList()))
-        val failingCatalog = mock(KtorCoreMediaCatalogService::class.java)
+        val failingCatalog = mock(MediaCatalogService::class.java)
         doReturn(listOf(track)).doThrow(IllegalStateException("catalog unavailable"))
             .`when`(failingCatalog).tracksByCoreIds(listOf(track.id), null)
         assertFailsWith<IllegalStateException> {

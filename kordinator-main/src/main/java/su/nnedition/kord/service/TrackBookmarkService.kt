@@ -15,7 +15,7 @@ data class TrackBookmark(
 /** Stores track resume positions for Kordinator accounts. */
 class TrackBookmarkService(
     dao: MediaBookmarkDao,
-    private val mediaCatalog: KtorCoreMediaCatalogService,
+    private val mediaCatalog: MediaCatalogService,
 ) {
     private val bookmarks = dao.tracks
 

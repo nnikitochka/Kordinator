@@ -6,7 +6,7 @@ import su.nnedition.kord.domain.user.TrackNote
 /** Stores private per-account notes for tracks without changing media files or shared catalog metadata. */
 class TrackNoteService(
     private val notes: TrackNoteDao,
-    private val mediaCatalog: KtorCoreMediaCatalogService,
+    private val mediaCatalog: MediaCatalogService,
 ) {
     fun get(userId: Long, trackId: Long): TrackNote? = notes.get(userId, trackId)
 

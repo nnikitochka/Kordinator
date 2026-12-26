@@ -10,7 +10,7 @@ import su.nnedition.kord.domain.sharing.ShareRecord
 /** Stores revocable, expiring public links to tracks in the Kordinator catalog. */
 class CatalogShareService(
     private val shares: CatalogShareDao,
-    private val catalog: KtorCoreMediaCatalogService,
+    private val catalog: MediaCatalogService,
 ) {
     fun create(
         ownerId: Long,

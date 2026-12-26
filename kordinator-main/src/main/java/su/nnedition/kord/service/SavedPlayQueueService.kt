@@ -6,7 +6,7 @@ import su.nnedition.kord.domain.playback.SavedPlayQueue
 /** Persists a user's restorable playback queue independently of any live player connection. */
 class SavedPlayQueueService(
     private val queues: SavedPlayQueueDao,
-    private val mediaCatalog: KtorCoreMediaCatalogService,
+    private val mediaCatalog: MediaCatalogService,
 ) {
     fun get(userId: Long): SavedPlayQueue = queues.get(userId)
 

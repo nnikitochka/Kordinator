@@ -11,7 +11,7 @@ import su.nnedition.kord.domain.catalog.CatalogTrack
 import su.nnedition.kord.domain.catalog.summarizeAlbum
 
 /** Reads catalog metadata and stable track IDs from Kordinator's core media tables. */
-class KtorCoreMediaCatalogService(
+class MediaCatalogService(
     private val queries: CatalogQueries,
 ) {
     fun genres(accessibleLibraryIds: Set<Long>?, separators: String): List<CatalogGenre> =

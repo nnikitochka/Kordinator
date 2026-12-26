@@ -77,7 +77,7 @@ class KtorPlaylistTest {
                 val auth = LocalAuthService(LocalAuthDao(dataSource))
                 auth.createInitialAdmin("owner", "a strong password for tests")
                 val ownerToken = auth.login("owner", "a strong password for tests")!!.token
-                val mediaCatalogService = su.nnedition.kord.service.KtorCoreMediaCatalogService(CatalogQueries(runtime.coreDataSource, dataSource))
+                val mediaCatalogService = su.nnedition.kord.service.MediaCatalogService(CatalogQueries(runtime.coreDataSource, dataSource))
                 val playlists = UserPlaylistService(UserPlaylistDao(dataSource), mediaCatalogService)
 
                 testApplication {
@@ -137,7 +137,7 @@ class KtorPlaylistTest {
                     coreCatalog.mediaFileService,
                     coreCatalog.mediaScannerService,
                 )
-                val mediaCatalogService = su.nnedition.kord.service.KtorCoreMediaCatalogService(CatalogQueries(runtime.coreDataSource, dataSource))
+                val mediaCatalogService = su.nnedition.kord.service.MediaCatalogService(CatalogQueries(runtime.coreDataSource, dataSource))
                 val scan = scans.enqueue(libraryId.toLong())
                 scans.run(scan.id)
                 val playlists = UserPlaylistService(UserPlaylistDao(dataSource), mediaCatalogService)

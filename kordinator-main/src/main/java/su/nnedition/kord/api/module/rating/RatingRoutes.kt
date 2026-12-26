@@ -9,7 +9,7 @@ import io.ktor.server.routing.put
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
-import su.nnedition.kord.service.KtorCoreMediaCatalogService
+import su.nnedition.kord.service.MediaCatalogService
 import su.nnedition.kord.service.UserRatingService
 import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.support.decodeKordinatorCatalogId
@@ -19,7 +19,7 @@ import su.nnedition.kord.api.support.respondJson
 
 fun Route.ratingRoutes(
     service: UserRatingService?,
-    mediaCatalog: KtorCoreMediaCatalogService?,
+    mediaCatalog: MediaCatalogService?,
     databaseDispatcher: CoroutineDispatcher,
     accountDispatcher: CoroutineDispatcher,
 ) {

@@ -17,7 +17,7 @@ import su.nnedition.kord.service.AudioScrobblerService
 import su.nnedition.kord.service.CatalogShareService
 import su.nnedition.kord.service.FavoriteService
 import su.nnedition.kord.service.FileArtworkManagementService
-import su.nnedition.kord.service.KtorCoreMediaCatalogService
+import su.nnedition.kord.service.MediaCatalogService
 import su.nnedition.kord.service.SavedPlayQueueService
 import su.nnedition.kord.service.ScrobbleService
 import su.nnedition.kord.service.ScrobblingSettingsService
@@ -56,7 +56,7 @@ private class ServerApiFactory(
     private val media = persistence.media
     private val settings = runtime.createSettingsService()
     private val folders = runtime.createMediaFolderService()
-    private val catalog = KtorCoreMediaCatalogService(persistence.catalogQueries)
+    private val catalog = MediaCatalogService(persistence.catalogQueries)
     private val index = runtime.createIndexManager()
     private val accounts = createAccounts()
     private val watcher = runtime.createPathWatcherService()

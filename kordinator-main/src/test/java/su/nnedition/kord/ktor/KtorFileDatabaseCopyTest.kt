@@ -7,7 +7,7 @@ import su.nnedition.kord.dao.library.LibraryScanDao
 import su.nnedition.kord.dao.catalog.CatalogQueries
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
-import su.nnedition.kord.service.KtorCoreMediaCatalogService
+import su.nnedition.kord.service.MediaCatalogService
 import su.nnedition.kord.service.FavoriteService
 import su.nnedition.kord.service.library.scan.LibraryScanService
 import su.nnedition.kord.service.UserPlaylistService
@@ -65,7 +65,7 @@ class KtorFileDatabaseCopyTest {
             scanService.run(scan.id)
             assertEquals("COMPLETED", scanService.latestScan(libraryId)?.state)
 
-            val catalog = KtorCoreMediaCatalogService(CatalogQueries(source.coreDataSource, database.dataSource))
+            val catalog = MediaCatalogService(CatalogQueries(source.coreDataSource, database.dataSource))
             val track = catalog.tracks(libraryId, null, 10, 0, setOf(libraryId)).single()
             trackId = track.id
             val playlistService = UserPlaylistService(UserPlaylistDao(database.dataSource), catalog)
@@ -106,7 +106,7 @@ class KtorFileDatabaseCopyTest {
                 assertEquals("Renamed library", restoredFolder.name)
                 assertEquals(musicRoot.toRealPath(), restoredFolder.path)
 
-                val catalog = KtorCoreMediaCatalogService(CatalogQueries(restored.coreDataSource, database.dataSource))
+                val catalog = MediaCatalogService(CatalogQueries(restored.coreDataSource, database.dataSource))
                 val track = assertNotNull(catalog.track(trackId, setOf(libraryId)))
                 assertEquals("piano.mp3", track.relativePath)
                 assertEquals(1, UserPlaylistService(UserPlaylistDao(database.dataSource), catalog)

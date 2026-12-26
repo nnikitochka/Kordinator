@@ -1,12 +1,12 @@
 package su.nnedition.kord.service.lyrics
 
 import su.nnedition.kord.dao.lyrics.LyricsMetadataDao
-import su.nnedition.kord.service.KtorCoreMediaCatalogService
+import su.nnedition.kord.service.MediaCatalogService
 import su.nnedition.kord.service.media.MediaFolderService
 
 /** Reads indexed sidecar metadata and returns the current file contents for an accessible track. */
 class TrackLyricsService(
-    private val catalog: KtorCoreMediaCatalogService,
+    private val catalog: MediaCatalogService,
     private val folders: MediaFolderService,
     private val metadata: LyricsMetadataDao,
     private val lyricsSearch: LyricsSearchService? = null,

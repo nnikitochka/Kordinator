@@ -100,7 +100,7 @@ class ListeningServiceTest {
             KordinatorDatabase.migrate(dataSource)
             val userId = LocalAuthService(LocalAuthDao(dataSource))
                 .createInitialAdmin("admin", "a strong password for tests")
-            val catalog = Mockito.mock(KtorCoreMediaCatalogService::class.java)
+            val catalog = Mockito.mock(MediaCatalogService::class.java)
             Mockito.`when`(catalog.track(TRACK_ID, null)).thenReturn(
                 CatalogTrack(TRACK_ID, LIBRARY_ID, "track.flac", "Track", null, null, null, null, null, null, null, 10, 0, Instant.EPOCH),
             )

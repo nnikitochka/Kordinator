@@ -5,7 +5,7 @@ import su.nnedition.kord.serialization.KordinatorJson
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import kotlinx.coroutines.withContext
-import su.nnedition.kord.service.KtorCoreMediaCatalogService
+import su.nnedition.kord.service.MediaCatalogService
 import su.nnedition.kord.domain.library.LibraryScan
 import su.nnedition.kord.domain.playback.SavedPlayQueue
 import su.nnedition.kord.domain.playlist.UserPlaylist
@@ -40,7 +40,7 @@ internal fun UserPlaylist.toResponse() = PlaylistResponse(
 )
 
 internal suspend fun SavedPlayQueue.toResponse(
-    mediaCatalogService: KtorCoreMediaCatalogService,
+    mediaCatalogService: MediaCatalogService,
     accessibleLibraryIds: Set<Long>?,
 ): PlayQueueResponse {
     val tracksById = withContext(scanDispatcher) {

@@ -21,7 +21,7 @@ import su.nnedition.kord.api.services.CatalogServices
 import su.nnedition.kord.api.services.UserMediaServices
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
-import su.nnedition.kord.service.KtorCoreMediaCatalogService
+import su.nnedition.kord.service.MediaCatalogService
 import su.nnedition.kord.service.CatalogShareService
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -47,7 +47,7 @@ class KtorShareBodyTest {
                     val api = ApiContext(
                         accounts = AccountServices(auth = auth),
                         catalog = CatalogServices(
-                            media = Mockito.mock(KtorCoreMediaCatalogService::class.java),
+                            media = Mockito.mock(MediaCatalogService::class.java),
                         ),
                         collection = UserMediaServices(shares = Mockito.mock(CatalogShareService::class.java)),
                     )

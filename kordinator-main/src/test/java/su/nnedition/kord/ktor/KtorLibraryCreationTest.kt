@@ -25,7 +25,7 @@ import su.nnedition.kord.dao.library.LibraryScanDao
 import su.nnedition.kord.dao.catalog.CatalogQueries
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
-import su.nnedition.kord.service.KtorCoreMediaCatalogService
+import su.nnedition.kord.service.MediaCatalogService
 import su.nnedition.kord.service.library.scan.LibraryScanService
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaScannerService
@@ -79,7 +79,7 @@ class KtorLibraryCreationTest {
                     mediaFiles,
                     mediaScanner,
                 )
-                val mediaCatalog = KtorCoreMediaCatalogService(CatalogQueries(runtime.coreDataSource, dataSource))
+                val mediaCatalog = MediaCatalogService(CatalogQueries(runtime.coreDataSource, dataSource))
                 val mapper = jacksonObjectMapper()
 
                 testApplication {

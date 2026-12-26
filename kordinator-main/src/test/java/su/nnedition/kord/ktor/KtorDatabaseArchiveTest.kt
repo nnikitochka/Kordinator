@@ -35,7 +35,7 @@ import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.service.DatabaseService
 import su.nnedition.kord.service.FavoriteService
-import su.nnedition.kord.service.KtorCoreMediaCatalogService
+import su.nnedition.kord.service.MediaCatalogService
 import su.nnedition.kord.service.SavedPlayQueueService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.TaskSchedulingService
@@ -78,7 +78,7 @@ class KtorDatabaseArchiveTest {
                 val libraryId = requireNotNull(library.id).toLong()
                 assertTrue(sourceAuth.setAllowedLibraries(listener, setOf(libraryId)))
                 mockCoreCatalog(source, library, "song.mp3", "NULL", 1, artist = "Автор", album = "Альбом")
-                val sourceCatalog = KtorCoreMediaCatalogService(CatalogQueries(source.coreDataSource, source.coreDataSource))
+                val sourceCatalog = MediaCatalogService(CatalogQueries(source.coreDataSource, source.coreDataSource))
                 val trackId = sourceCatalog.tracks(libraryId = libraryId, query = null, limit = 10, offset = 0).single().id
                 val playlist = UserPlaylistService(UserPlaylistDao(source.coreDataSource), sourceCatalog)
                     .create(listener, "Плейлист", listOf(trackId, trackId))
@@ -149,7 +149,7 @@ class KtorDatabaseArchiveTest {
                 assertEquals(listener, assertNotNull(targetAuth.authenticate(restored.token)).id)
                 assertEquals(setOf(libraryId), targetAuth.allowedLibraries(listener))
 
-                val targetCatalog = KtorCoreMediaCatalogService(CatalogQueries(target.coreDataSource, target.coreDataSource))
+                val targetCatalog = MediaCatalogService(CatalogQueries(target.coreDataSource, target.coreDataSource))
                 assertEquals("NULL", targetCatalog.track(trackId)?.title)
                 val targetPlaylists = UserPlaylistService(UserPlaylistDao(target.coreDataSource), targetCatalog)
                 assertEquals("Плейлист", targetPlaylists.get(listener, playlist.id)?.name)

@@ -8,7 +8,7 @@ import su.nnedition.kord.domain.playlist.UserPlaylistSummary
 /** Stores ordered playlists and account-scoped read access for the Ktor API. */
 class UserPlaylistService(
     private val playlists: UserPlaylistDao,
-    private val mediaCatalog: KtorCoreMediaCatalogService,
+    private val mediaCatalog: MediaCatalogService,
 ) {
     fun getForRuntime(id: Long): UserPlaylist? = playlists.read { getForRuntime(id)?.resolve(null) }
 

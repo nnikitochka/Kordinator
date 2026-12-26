@@ -18,7 +18,7 @@ import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
-import su.nnedition.kord.service.KtorCoreMediaCatalogService
+import su.nnedition.kord.service.MediaCatalogService
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.AudioTranscodingService
 import su.nnedition.kord.service.library.scan.LibraryScanService
@@ -35,7 +35,7 @@ internal suspend fun respondPublicShareTrack(
     call: ApplicationCall,
     shareService: CatalogShareService?,
     scanService: LibraryScanService?,
-    catalogService: KtorCoreMediaCatalogService?,
+    catalogService: MediaCatalogService?,
     head: Boolean,
 ) {
     val service = shareService ?: return call.respondJson(ApiError("unavailable", "Share storage is not configured"), HttpStatusCode.ServiceUnavailable)
@@ -51,7 +51,7 @@ internal suspend fun respondPublicShareTrack(
 internal suspend fun respondTrackFile(
     call: ApplicationCall,
     scanService: LibraryScanService?,
-    catalogService: KtorCoreMediaCatalogService?,
+    catalogService: MediaCatalogService?,
     download: Boolean,
     head: Boolean,
     trackIdOverride: Long? = null,

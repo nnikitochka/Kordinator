@@ -21,7 +21,7 @@ import su.nnedition.kord.api.services.LibraryServices
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.service.ConfigurationPropertiesService
-import su.nnedition.kord.service.KtorCoreMediaCatalogService
+import su.nnedition.kord.service.MediaCatalogService
 import su.nnedition.kord.dao.lyrics.LyricsMetadataDao
 import su.nnedition.kord.service.lyrics.LyricsSearchService
 import su.nnedition.kord.service.lyrics.TrackLyricsService
@@ -91,7 +91,7 @@ class KtorTrackLyricsTest {
             }
             scan()
 
-            val catalog = KtorCoreMediaCatalogService(CatalogQueries(dataSource, dataSource))
+            val catalog = MediaCatalogService(CatalogQueries(dataSource, dataSource))
             val metadata = LyricsMetadataDao(dataSource)
             val trackLyrics = TrackLyricsService(
                 catalog,

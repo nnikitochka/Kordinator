@@ -16,7 +16,7 @@ import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.PlayStatus
 import su.nnedition.kord.domain.TransferStatus
 import su.nnedition.kord.security.LocalUserPrincipal
-import su.nnedition.kord.service.KtorCoreMediaCatalogService
+import su.nnedition.kord.service.MediaCatalogService
 import su.nnedition.kord.domain.catalog.CatalogAlbum
 import su.nnedition.kord.domain.catalog.CatalogArtist
 import su.nnedition.kord.service.library.scan.LibraryScanService
@@ -126,7 +126,7 @@ internal fun ApplicationCall.catalogLibraryScope(): Set<Long>? {
 
 internal suspend fun respondTrackArtwork(
     call: ApplicationCall,
-    catalog: KtorCoreMediaCatalogService?,
+    catalog: MediaCatalogService?,
     scan: LibraryScanService?,
     head: Boolean,
 ) {
@@ -148,7 +148,7 @@ internal suspend fun respondTrackArtwork(
 
 internal suspend fun respondCatalogEntityArtwork(
     call: ApplicationCall,
-    catalog: KtorCoreMediaCatalogService?,
+    catalog: MediaCatalogService?,
     scan: LibraryScanService?,
     artist: Boolean,
     head: Boolean,

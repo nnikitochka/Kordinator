@@ -26,7 +26,7 @@ import su.nnedition.kord.model.ReleaseDate
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.service.FavoriteService
-import su.nnedition.kord.service.KtorCoreMediaCatalogService
+import su.nnedition.kord.service.MediaCatalogService
 import su.nnedition.kord.service.TrackBookmarkService
 import su.nnedition.kord.service.lastfm.LastFmService
 import java.nio.file.Files
@@ -55,7 +55,7 @@ class KtorMultiValueArtistsTest {
             val restored = dao.getMediaFile(first.id!!)!!
             assertEquals(listOf("Lead", "Guest; with punctuation"), restored.artists)
 
-            val catalog = KtorCoreMediaCatalogService(CatalogQueries(dataSource, dataSource))
+            val catalog = MediaCatalogService(CatalogQueries(dataSource, dataSource))
             val (items, total) = catalog.artistPage(libraryId.toLong(), 100, 0)
             val summaries = items.associateBy { it.name }
             assertEquals(3L, total)

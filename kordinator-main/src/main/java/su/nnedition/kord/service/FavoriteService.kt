@@ -9,7 +9,7 @@ import su.nnedition.kord.domain.catalog.CatalogTrack
 /** Stores each user's favorite tracks for the Ktor API. */
 class FavoriteService(
     private val favorites: FavoriteDao,
-    private val mediaCatalog: KtorCoreMediaCatalogService,
+    private val mediaCatalog: MediaCatalogService,
 ) {
     fun list(userId: Long, limit: Int, offset: Int, accessibleLibraryIds: Set<Long>? = null): List<CatalogTrack> {
         val safeLimit = limit.coerceIn(1, 100)

@@ -5,12 +5,12 @@ import su.nnedition.kord.dao.listening.ListeningDao
 import su.nnedition.kord.dao.listening.ListeningWriter
 import su.nnedition.kord.domain.listening.ListeningIntervalEvent
 import su.nnedition.kord.domain.listening.ListeningSessionHistory
-import su.nnedition.kord.service.KtorCoreMediaCatalogService
+import su.nnedition.kord.service.MediaCatalogService
 
 /** Durable, idempotent interval log for measuring repeated listening coverage. */
 class ListeningService(
     private val sessions: ListeningDao,
-    private val mediaCatalog: KtorCoreMediaCatalogService,
+    private val mediaCatalog: MediaCatalogService,
 ) {
     fun openSession(userId: Long, sessionId: UUID, trackId: Long, accessibleLibraryIds: Set<Long>?): Boolean {
         val track = mediaCatalog.track(trackId, accessibleLibraryIds) ?: return false

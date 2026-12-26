@@ -14,7 +14,7 @@ import java.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.security.LocalUserPrincipal
-import su.nnedition.kord.service.KtorCoreMediaCatalogService
+import su.nnedition.kord.service.MediaCatalogService
 import su.nnedition.kord.service.ScrobbleService
 import su.nnedition.kord.service.ScrobblingSettingsInput
 import su.nnedition.kord.api.error.ApiError
@@ -23,7 +23,7 @@ import su.nnedition.kord.api.support.respondJson
 
 fun Route.scrobbleRoutes(
     service: ScrobbleService?,
-    mediaCatalog: KtorCoreMediaCatalogService?,
+    mediaCatalog: MediaCatalogService?,
     dispatcher: CoroutineDispatcher,
 ) {
     get("/me/scrobbling") {

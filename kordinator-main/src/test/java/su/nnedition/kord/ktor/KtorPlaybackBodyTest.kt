@@ -22,7 +22,7 @@ import su.nnedition.kord.api.services.PlaybackServices
 import su.nnedition.kord.api.services.UserMediaServices
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
-import su.nnedition.kord.service.KtorCoreMediaCatalogService
+import su.nnedition.kord.service.MediaCatalogService
 import su.nnedition.kord.service.TrackBookmarkService
 import su.nnedition.kord.service.SavedPlayQueueService
 import su.nnedition.kord.service.UserRatingService
@@ -53,7 +53,7 @@ class KtorPlaybackBodyTest {
                     val api = ApiContext(
                         accounts = AccountServices(auth = auth),
                         catalog = CatalogServices(
-                            media = Mockito.mock(KtorCoreMediaCatalogService::class.java),
+                            media = Mockito.mock(MediaCatalogService::class.java),
                         ),
                         collection = UserMediaServices(
                             ratings = Mockito.mock(UserRatingService::class.java),

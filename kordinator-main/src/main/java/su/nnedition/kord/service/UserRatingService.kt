@@ -5,7 +5,7 @@ import su.nnedition.kord.dao.user.UserRatingDao
 /** Stores a user's 1–5 rating for a catalog track; rating zero removes it. */
 class UserRatingService(
     private val ratings: UserRatingDao,
-    private val mediaCatalog: KtorCoreMediaCatalogService,
+    private val mediaCatalog: MediaCatalogService,
 ) {
     fun get(userId: Long, trackId: Long): Int? = ratings.get(userId, trackId)
 
