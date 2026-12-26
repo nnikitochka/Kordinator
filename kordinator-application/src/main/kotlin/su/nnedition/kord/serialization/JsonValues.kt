@@ -3,7 +3,7 @@ package su.nnedition.kord.serialization
 import kotlinx.serialization.json.*
 import java.nio.file.Path
 
-internal fun Any?.toJsonValue(): JsonElement = when (this) {
+fun Any?.toJsonValue(): JsonElement = when (this) {
     null -> JsonNull
     is JsonElement -> this
     is String -> JsonPrimitive(this)

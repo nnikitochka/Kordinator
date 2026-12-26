@@ -78,7 +78,7 @@ class RuntimeConfiguration {
         get() = properties.keys
 
     /** Собирает параметры драйвера и changelog, отдавая приоритет каноническим именам. */
-    internal fun prefixedOptions(prefix: String, legacyPrefix: String): Map<String, String> = buildMap {
+    fun prefixedOptions(prefix: String, legacyPrefix: String): Map<String, String> = buildMap {
         for (candidate in listOf(legacyPrefix, prefix)) {
             for ((key, value) in properties) {
                 if (key.startsWith(candidate)) put(key.removePrefix(candidate), value)

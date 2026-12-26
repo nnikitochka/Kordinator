@@ -1,7 +1,7 @@
 package su.nnedition.kord.runtime
 
 import su.nnedition.kord.dao.PlayerDao
-import su.nnedition.kord.dao.PlayerDaoPlayQueueFactory
+import su.nnedition.kord.domain.playback.PlayerQueueFactory
 import su.nnedition.kord.domain.PlayQueue
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.PlayerService
@@ -18,7 +18,7 @@ internal class RuntimePlaybackComposition(private val context: RuntimeCompositio
     private var playerDao: PlayerRepository? = null
     private var transcodingService: TranscodingService? = null
     private var playerService: PlayerService? = null
-    private var playerDaoPlayQueueFactory: PlayerDaoPlayQueueFactory? = null
+    private var playerQueueFactory: PlayerQueueFactory? = null
 
     @Throws(Exception::class)
     override fun createPlayerDao(): PlayerRepository = synchronized(context.lock) {
@@ -29,17 +29,17 @@ internal class RuntimePlaybackComposition(private val context: RuntimeCompositio
         return@synchronized playerDao!!
     }
 
-    override fun createPlayerDaoPlayQueueFactory(): PlayerDaoPlayQueueFactory = synchronized(context.lock) {
-        if (playerDaoPlayQueueFactory == null) {
+    override fun createPlayerQueueFactory(): PlayerQueueFactory = synchronized(context.lock) {
+        if (playerQueueFactory == null) {
             val folders = context.root.createMediaFolderService()
-            playerDaoPlayQueueFactory = PlayerDaoPlayQueueFactory {
+            playerQueueFactory = PlayerQueueFactory {
                 PlayQueue { file ->
                     val folder = folders.getMusicFolderById(file.folderId!!)!!
                     Files.exists(file.getFullPath(folder.path))
                 }
             }
         }
-        return@synchronized playerDaoPlayQueueFactory!!
+        return@synchronized playerQueueFactory!!
     }
 
     override fun createTranscodingService(
@@ -77,7 +77,7 @@ internal class RuntimePlaybackComposition(private val context: RuntimeCompositio
     ): PlayerService = synchronized(context.lock) {
         if (playerService == null) {
             playerService = RuntimePlaybackServiceFactory.createPlayerService(
-                    playerDao, statusService, transcodingService, PlayerQueueRegistry(createPlayerDaoPlayQueueFactory()),
+                    playerDao, statusService, transcodingService, PlayerQueueRegistry(createPlayerQueueFactory()),
             )
             playerService!!.init()
         }

@@ -1,11 +1,11 @@
 package su.nnedition.kord.service
 
-import su.nnedition.kord.dao.PlayerDaoPlayQueueFactory
+import su.nnedition.kord.domain.playback.PlayerQueueFactory
 import su.nnedition.kord.domain.PlayQueue
 import su.nnedition.kord.domain.Player
 
 /** Владеет текущими очередями проигрывателей в пределах одной среды выполнения. */
-class PlayerQueueRegistry(private val factory: PlayerDaoPlayQueueFactory) {
+class PlayerQueueRegistry(private val factory: PlayerQueueFactory) {
     private val queues = HashMap<Int, PlayQueue>()
 
     @Synchronized

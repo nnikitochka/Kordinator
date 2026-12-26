@@ -1,7 +1,7 @@
-package su.nnedition.kord.dao
+package su.nnedition.kord.domain.playback
 
 import su.nnedition.kord.domain.PlayQueue
 
-fun interface PlayerDaoPlayQueueFactory {
+fun interface PlayerQueueFactory {
     fun createPlayQueue(): PlayQueue
 }

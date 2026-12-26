@@ -205,9 +205,9 @@ class RuntimeCompositionRootGraphTest {
         assertSame(musicFolderAdministrationService, runtimeRoot.createMusicFolderAdministrationService(
                 settingsService, mediaScannerService, mediaFolderService, artistDao, albumDao, mediaFileDao,
                 indexManager, coverArtService));
-        su.nnedition.kord.dao.PlayerDaoPlayQueueFactory playQueueFactory =
-                runtimeRoot.createPlayerDaoPlayQueueFactory();
-        assertSame(playQueueFactory, runtimeRoot.createPlayerDaoPlayQueueFactory());
+        su.nnedition.kord.domain.playback.PlayerQueueFactory playQueueFactory =
+                runtimeRoot.createPlayerQueueFactory();
+        assertSame(playQueueFactory, runtimeRoot.createPlayerQueueFactory());
 
         DatabaseService databaseService = runtimeRoot.createDatabaseService(settingsService, databaseDao, scheduler);
         assertSame(databaseService, runtimeRoot.createDatabaseService(settingsService, databaseDao, scheduler));

@@ -1,6 +1,6 @@
 package su.nnedition.kord.runtime
 
-import su.nnedition.kord.dao.PlayerDaoPlayQueueFactory
+import su.nnedition.kord.domain.playback.PlayerQueueFactory
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.PlayerService
 import su.nnedition.kord.service.SettingsService
@@ -14,7 +14,7 @@ interface RuntimePlaybackComponents {
     @Throws(Exception::class)
     fun createPlayerDao(): PlayerRepository
 
-    fun createPlayerDaoPlayQueueFactory(): PlayerDaoPlayQueueFactory
+    fun createPlayerQueueFactory(): PlayerQueueFactory
 
     fun createTranscodingService(
         transcodingDao: TranscodingRepository,
