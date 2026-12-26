@@ -19,7 +19,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.withContext
-import su.nnedition.kord.dao.MediaFileDao
+import su.nnedition.kord.service.issue.MetadataIssueService
+import su.nnedition.kord.service.library.LibraryCatalogService
 import su.nnedition.kord.audit.AuditEventRecorder
 import su.nnedition.kord.audit.AuditEventStore
 import su.nnedition.kord.audit.EventJournalArchiveService
@@ -95,7 +96,7 @@ internal const val MAX_AVATAR_BYTES = 5 * 1024 * 1024
 internal const val MAX_DATABASE_IMPORT_BYTES = 256L * 1024 * 1024
 internal const val MAX_DATABASE_IMPORT_EXPANDED_BYTES = 1024L * 1024 * 1024
 
-/** Minimal new API module used while the application is moving to a Kordinator server process. */
+/** Installs Ktor plugins and registers the HTTP routes for the configured services. */
 fun Application.configureApiRouting(
     authService: LocalAuthService? = null,
     libraryScanService: LibraryScanService? = null,
@@ -111,7 +112,8 @@ fun Application.configureApiRouting(
     genreSeparators: String = ";",
     topSongsService: LastFmService? = null,
     mediaFileService: MediaFileService? = null,
-    mediaFileDao: MediaFileDao? = null,
+    libraryCatalog: LibraryCatalogService? = null,
+    metadataIssueService: MetadataIssueService? = null,
     captionService: CaptionService? = null,
     shareService: CatalogShareService? = null,
     avatarService: UserAvatarService? = null,
@@ -174,7 +176,8 @@ fun Application.configureApiRouting(
         genreSeparators = genreSeparators,
         topSongsService = topSongsService,
         mediaFileService = mediaFileService,
-        mediaFileDao = mediaFileDao,
+        libraryCatalog = libraryCatalog,
+        metadataIssueService = metadataIssueService,
         captionService = captionService,
         shareService = shareService,
         avatarService = avatarService,

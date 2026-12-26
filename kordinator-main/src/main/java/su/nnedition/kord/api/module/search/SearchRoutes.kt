@@ -97,10 +97,7 @@ fun Route.searchRoutes(
             return@get
         }
         val allowedFolders = withContext(authDispatcher) {
-            folders.getAllMusicFolders(false, false).filter { folder ->
-                val id = folder.id?.toLong()
-                id != null && (libraryScope == null || id in libraryScope) && (libraryId == null || id == libraryId)
-            }
+            folders.accessibleFolders(libraryScope, libraryId)
         }
         val result = withContext(scanDispatcher) {
             search.getRandomSongs(RandomSearchCriteria(size, parameters["genre"], fromYear, toYear, allowedFolders))
@@ -133,10 +130,7 @@ fun Route.searchRoutes(
         }
         val scope = user.catalogLibraryScope()
         val allowedFolders = withContext(authDispatcher) {
-            folders.getAllMusicFolders(false, false).filter { folder ->
-                val id = folder.id?.toLong()
-                id != null && (scope == null || id in scope)
-            }
+            folders.accessibleFolders(scope)
         }
         val recommendations = withContext(scanDispatcher) {
             service.getTopSongs(artist.second, count, allowedFolders)
@@ -179,10 +173,7 @@ fun Route.searchRoutes(
             return@get
         }
         val allowedFolders = withContext(authDispatcher) {
-            folders.getAllMusicFolders(false, false).filter { folder ->
-                val id = folder.id?.toLong()
-                id != null && (scope == null || id in scope)
-            }
+            folders.accessibleFolders(scope)
         }
         val tracks = withContext(scanDispatcher) {
             val folderIds = allowedFolders.mapNotNull { it.id?.toLong() }.toSet()
@@ -220,10 +211,7 @@ fun Route.searchRoutes(
             return@get
         }
         val allowedFolders = withContext(authDispatcher) {
-            folders.getAllMusicFolders(false, false).filter { folder ->
-                val id = folder.id?.toLong()
-                id != null && (scope == null || id in scope)
-            }
+            folders.accessibleFolders(scope)
         }
         val mediaFile = withContext(scanDispatcher) { files.getMediaFile(trackId.toInt()) }
                 ?: return@get call.respond(HttpStatusCode.NotFound)

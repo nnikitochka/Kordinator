@@ -2,6 +2,8 @@ package su.nnedition.kord
 
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
+import su.nnedition.kord.service.issue.MetadataIssueService
+import su.nnedition.kord.service.library.LibraryCatalogService
 import su.nnedition.kord.api.configureApiRouting
 import su.nnedition.kord.audit.JdbcAuditEventStore
 import su.nnedition.kord.audit.EventJournalArchiveService
@@ -201,7 +203,8 @@ object Kordinator {
                 settingsService.getGenreSeparators(),
                 topSongsService,
                 mediaFileService,
-                legacyGraph.mediaFileDao,
+                LibraryCatalogService(legacyGraph.mediaFileDao, mediaFolderService),
+                MetadataIssueService(legacyGraph.mediaFileDao, mediaFolderService),
                 captionService,
                 shareService,
                 avatarService,

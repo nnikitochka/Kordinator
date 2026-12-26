@@ -24,16 +24,12 @@ import su.nnedition.kord.api.support.catalogLibraryScope
 import su.nnedition.kord.api.support.apiJson
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.toVideoResponse
-import su.nnedition.kord.service.issue.MetadataIssueService
 import su.nnedition.kord.domain.metadata.MetadataIssueType
 
 fun Route.catalogRoutes(
     context: ApiContext,
 ) {
     val monitor = context.application.monitor
-    val metadataIssueService = context.mediaFileDao?.let { dao ->
-        context.mediaFolderService?.let { folders -> MetadataIssueService(dao, folders) }
-    }
     if (context.mediaFileService != null && context.mediaFolderService != null) {
         libraryRoutes(context.mediaFileService, context.mediaFolderService,
             currentUser = { applicationCall: ApplicationCall -> applicationCall.principal<LocalUserPrincipal>() },
@@ -50,6 +46,7 @@ fun Route.catalogRoutes(
             call.respondForbidden("Administrator role required")
             return@get
         }
+        val metadataIssueService = context.metadataIssueService
         if (metadataIssueService == null) {
             call.respondJson(ApiError("unavailable", "Metadata issue scanner is not configured"), HttpStatusCode.ServiceUnavailable)
             return@get
@@ -81,13 +78,9 @@ fun Route.catalogRoutes(
             ?: return@get call.respondJson(ApiError("unavailable", "Library service is not configured"), HttpStatusCode.ServiceUnavailable)
         val scope = user.catalogLibraryScope()
         val libraries = withContext(authDispatcher) {
-            folders.getAllMusicFolders(false, false)
-            .filter { folder ->
-                val id = folder.id?.toLong()
-                id != null && (scope == null || id in scope)
-            }
-            .sortedWith(compareBy<MusicFolder> { it.name }.thenBy { it.id })
-            .map { folder -> AvailableLibraryResponse(requireNotNull(folder.id).toLong(), folder.name) }
+            folders.accessibleFolders(scope)
+                .sortedWith(compareBy<MusicFolder> { it.name }.thenBy { it.id })
+                .map { folder -> AvailableLibraryResponse(requireNotNull(folder.id).toLong(), folder.name) }
         }
         call.respondJson(libraries)
     }
@@ -107,9 +100,8 @@ fun Route.catalogRoutes(
     get("/videos") {
         val user = call.principal<LocalUserPrincipal>()
             ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        val dao = context.mediaFileDao
-        val foldersService = context.mediaFolderService
-        if (dao == null || foldersService == null) {
+        val catalog = context.libraryCatalog
+        if (catalog == null) {
             call.respondJson(ApiError("unavailable", "Video catalog is not configured"), HttpStatusCode.ServiceUnavailable)
             return@get
         }
@@ -125,15 +117,8 @@ fun Route.catalogRoutes(
             return@get
         }
         val scope = user.catalogLibraryScope()
-        val folders = withContext(authDispatcher) {
-            foldersService.getAllMusicFolders(false, false).filter { folder ->
-                val id = folder.id?.toLong()
-                id != null && (scope == null || id in scope)
-            }
-        }
-        val page = withContext(scanDispatcher) { dao.getVideos(limit + 1, offset, folders) }
-        val hasMore = page.size > limit
-        call.respondJson(VideoPage(page.take(limit).map { it.toVideoResponse() }, limit, offset, hasMore))
+        val page = withContext(scanDispatcher) { catalog.videos(scope, limit, offset) }
+        call.respondJson(VideoPage(page.items.map { it.toVideoResponse() }, limit, offset, page.hasMore))
     }
     if (context.captionService != null && context.mediaFileService != null && context.mediaFolderService != null) {
         videoCaptionRoutes(context.captionService, context.mediaFileService, context.mediaFolderService)

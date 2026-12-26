@@ -13,6 +13,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
+import su.nnedition.kord.service.library.LibraryCatalogService
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.security.LocalAuthService
@@ -89,7 +90,7 @@ class KtorLibraryTest {
                             authService = auth,
                             mediaFolderService = runtime.mediaFolderService,
                             libraryScanService = scans,
-                            mediaFileDao = mediaFileDao,
+                            libraryCatalog = LibraryCatalogService(mediaFileDao, runtime.mediaFolderService),
                         )
                     }
 

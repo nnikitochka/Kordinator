@@ -23,6 +23,13 @@ class MediaFolderService @JvmOverloads constructor(
     private var cachedMusicFolders: List<MusicFolder>? = null
     private val cachedMusicFoldersPerUser = ConcurrentHashMap<String, List<MusicFolder>>()
 
+    /** A null scope grants access to all active libraries, an empty scope to none. */
+    fun accessibleFolders(scope: Set<Long>?, libraryId: Long? = null): List<MusicFolder> =
+        getAllMusicFolders(false, false).filter { folder ->
+            val id = folder.id?.toLong()
+            id != null && (scope == null || id in scope) && (libraryId == null || id == libraryId)
+        }
+
     fun getAllMusicFolders(): List<MusicFolder> = getAllMusicFolders(false, false)
 
     fun getAllMusicFolders(includeDisabled: Boolean, includeNonExisting: Boolean): List<MusicFolder> {

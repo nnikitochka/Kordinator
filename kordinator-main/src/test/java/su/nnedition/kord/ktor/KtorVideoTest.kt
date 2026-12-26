@@ -14,6 +14,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
+import su.nnedition.kord.service.library.LibraryCatalogService
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.security.LocalAuthService
@@ -133,7 +134,7 @@ class KtorVideoTest {
                         configureApiRouting(
                             authService = auth,
                             mediaFolderService = runtime.mediaFolderService,
-                            mediaFileDao = mediaFileDao,
+                            libraryCatalog = LibraryCatalogService(mediaFileDao, runtime.mediaFolderService),
                             mediaFileService = mediaFileService,
                             videoPlaybackService = playbackService,
                             videoBookmarkService = videoBookmarkService,

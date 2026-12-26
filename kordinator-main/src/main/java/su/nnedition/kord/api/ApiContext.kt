@@ -4,7 +4,8 @@ import io.ktor.server.application.Application
 import io.micrometer.core.instrument.MeterRegistry
 import javax.cache.CacheManager
 import kotlinx.coroutines.CoroutineScope
-import su.nnedition.kord.dao.MediaFileDao
+import su.nnedition.kord.service.issue.MetadataIssueService
+import su.nnedition.kord.service.library.LibraryCatalogService
 import su.nnedition.kord.audit.AuditEventRecorder
 import su.nnedition.kord.audit.AuditEventStore
 import su.nnedition.kord.audit.EventJournalArchiveService
@@ -65,7 +66,8 @@ class ApiContext(
     val genreSeparators: String,
     val topSongsService: LastFmService?,
     val mediaFileService: MediaFileService?,
-    val mediaFileDao: MediaFileDao?,
+    val libraryCatalog: LibraryCatalogService?,
+    val metadataIssueService: MetadataIssueService?,
     val captionService: CaptionService?,
     val shareService: CatalogShareService?,
     val avatarService: UserAvatarService?,

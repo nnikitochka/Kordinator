@@ -41,7 +41,7 @@ fun Route.adminLibraryRoutes(
                 service.getAllMusicFolders(true, true)
                     .sortedBy { it.id }
                     .map { folder ->
-                        val trackCount = folder.id?.let { id -> context.mediaFileDao?.getAudioTrackCount(id) }
+                        val trackCount = folder.id?.let { id -> context.libraryCatalog?.audioTrackCount(id) }
                         folder.toLibraryResponse().copy(trackCount = trackCount)
                     }
                 }
