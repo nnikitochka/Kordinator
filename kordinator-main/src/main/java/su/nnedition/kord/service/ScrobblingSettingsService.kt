@@ -9,10 +9,11 @@ import java.util.concurrent.ConcurrentHashMap
 import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
-import su.nnedition.kord.dao.settings.ScrobblingSettingsDao
+import su.nnedition.kord.domain.user.StoredScrobblingSettings
+import su.nnedition.kord.repository.settings.ScrobblingSettingsRepository
 
 /** Хранит настройки скробблинга каждого локального пользователя с защитой учётных данных посредством AES-GCM. */
-class ScrobblingSettingsService(private val store: ScrobblingSettingsDao, private val home: Path) {
+class ScrobblingSettingsService(private val store: ScrobblingSettingsRepository, private val home: Path) {
     private val key: ByteArray by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         val path = home.resolve(KEY_FILE)
         if (!Files.exists(path)) {
@@ -46,7 +47,7 @@ class ScrobblingSettingsService(private val store: ScrobblingSettingsDao, privat
         val url = settings.listenBrainzUrl?.trim()?.takeIf(String::isNotEmpty)
         val encryptedPassword = password?.let(::encrypt)
         val encryptedToken = token?.let(::encrypt)
-        store.save(userId, ScrobblingSettingsDao.Stored(
+        store.save(userId, StoredScrobblingSettings(
             username, encryptedPassword, settings.lastFmEnabled, encryptedToken, url, settings.listenBrainzEnabled,
         ))
     }

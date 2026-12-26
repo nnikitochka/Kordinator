@@ -105,10 +105,10 @@ object Util {
     }
 
     inline fun <reified T> toJson(value: T): String? =
-        runCatching { KordinatorJson.storage.encodeToString(value) }.getOrNull()
+        KordinatorJson.storageEncodeOrNull(value)
 
     inline fun <reified T> fromJson(json: String): T? =
-        runCatching { KordinatorJson.storage.decodeFromString<T>(json) }.getOrNull()
+        KordinatorJson.storageDecodeOrNull<T>(json)
 
     @JvmStatic
     fun objectToStringMap(value: MediaLibraryStatistics?): Map<String, String>? = IndexStatisticsJson.encode(value)

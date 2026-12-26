@@ -8,11 +8,12 @@ import kotlinx.serialization.encodeToString
 import su.nnedition.kord.domain.user.UserSettings
 import su.nnedition.kord.domain.user.defaultSettings
 import su.nnedition.kord.serialization.KordinatorJson
+import su.nnedition.kord.repository.settings.LocalUserSettingsRepository
 
 /** Сохраняет настройки локальных учётных записей, не удерживая копию в памяти. */
-class LocalUserSettingsStore(private val dataSource: DataSource) {
+class LocalUserSettingsStore(private val dataSource: DataSource) : LocalUserSettingsRepository {
     /** Возвращает сохранённые настройки или прежние значения по умолчанию, если строка учётной записи или настроек отсутствует. */
-    fun get(userId: Long, username: String): UserSettings = dataSource.connection.use { connection ->
+    override fun get(userId: Long, username: String): UserSettings = dataSource.connection.use { connection ->
         connection.prepareStatement(
             "SELECT s.settings_json FROM local_user_settings s JOIN local_user u ON u.id=s.user_id WHERE u.id=?",
         ).use { statement ->
@@ -24,7 +25,7 @@ class LocalUserSettingsStore(private val dataSource: DataSource) {
     }
 
     /** Определяет текущую учётную запись по имени пользователя; для отсутствующих или удалённых записей используются значения по умолчанию. */
-    fun get(username: String): UserSettings = dataSource.connection.use { connection ->
+    override fun get(username: String): UserSettings = dataSource.connection.use { connection ->
         connection.prepareStatement(
             "SELECT s.settings_json FROM local_user u LEFT JOIN local_user_settings s ON s.user_id=u.id WHERE u.username=?",
         ).use { statement ->
@@ -37,7 +38,7 @@ class LocalUserSettingsStore(private val dataSource: DataSource) {
     }
 
     /** Блокирует строку учётной записи и применяет изменения настроек в одной транзакции. */
-    fun modify(userId: Long, mutation: (UserSettings) -> Unit): UserSettings? = serializable { connection ->
+    override fun modify(userId: Long, mutation: (UserSettings) -> Unit): UserSettings? = serializable { connection ->
         val currentUsername = connection.prepareStatement(
             "SELECT username FROM local_user WHERE id=? FOR UPDATE",
         ).use { statement ->
@@ -73,7 +74,7 @@ class LocalUserSettingsStore(private val dataSource: DataSource) {
     }
 
     /** Сохраняет настройки по идентификатору учётной записи. Возвращает false, если запись уже удалена. */
-    fun save(userId: Long, settings: UserSettings): Boolean = try { serializable { connection ->
+    override fun save(userId: Long, settings: UserSettings): Boolean = try { serializable { connection ->
         val exists = connection.prepareStatement("SELECT 1 FROM local_user WHERE id=?").use { statement ->
             statement.setLong(1, userId)
             statement.executeQuery().use { it.next() }
@@ -98,7 +99,7 @@ class LocalUserSettingsStore(private val dataSource: DataSource) {
     }
 
     /** Определяет учётную запись по имени пользователя в рамках сериализуемой транзакции записи. */
-    fun save(username: String, settings: UserSettings): Boolean = try { serializable { connection ->
+    override fun save(username: String, settings: UserSettings): Boolean = try { serializable { connection ->
         val userId = connection.prepareStatement("SELECT id FROM local_user WHERE username=?").use { statement ->
             statement.setString(1, username)
             statement.executeQuery().use { rows -> if (rows.next()) rows.getLong(1) else null }

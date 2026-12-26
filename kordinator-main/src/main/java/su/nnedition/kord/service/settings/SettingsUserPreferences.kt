@@ -1,11 +1,11 @@
 package su.nnedition.kord.service.settings
 
-import su.nnedition.kord.dao.settings.LocalUserSettingsStore
+import su.nnedition.kord.repository.settings.LocalUserSettingsRepository
 import su.nnedition.kord.domain.user.UserSettings
 
 /** Управляет значениями по умолчанию пользовательских настроек, их сохранением, инвалидацией кэша и доступом к аватарам. */
 internal class SettingsUserPreferences(
-    private val store: LocalUserSettingsStore,
+    private val store: LocalUserSettingsRepository,
 ) : SettingsUserAccess {
     override fun getUserSettings(username: String): UserSettings = store.get(username)
 

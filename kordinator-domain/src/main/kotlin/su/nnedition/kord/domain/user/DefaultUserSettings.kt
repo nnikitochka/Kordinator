@@ -3,7 +3,7 @@ package su.nnedition.kord.domain.user
 import java.time.Instant
 import su.nnedition.kord.domain.AlbumListType
 
-internal fun defaultSettings(username: String): UserSettings = UserSettings(username).apply {
+fun defaultSettings(username: String): UserSettings = UserSettings(username).apply {
     changed = Instant.now()
     finalVersionNotificationEnabled = true
     betaVersionNotificationEnabled = false

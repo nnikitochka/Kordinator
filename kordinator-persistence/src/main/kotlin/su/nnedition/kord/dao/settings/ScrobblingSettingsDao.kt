@@ -2,25 +2,18 @@ package su.nnedition.kord.dao.settings
 
 import java.sql.ResultSet
 import javax.sql.DataSource
+import su.nnedition.kord.domain.user.StoredScrobblingSettings
+import su.nnedition.kord.repository.settings.ScrobblingSettingsRepository
 
-class ScrobblingSettingsDao(private val dataSource: DataSource) {
-    internal data class Stored(
-        val username: String?,
-        val passwordCiphertext: String?,
-        val lastFmEnabled: Boolean,
-        val tokenCiphertext: String?,
-        val url: String?,
-        val listenBrainzEnabled: Boolean,
-    )
-
-    fun hasEncryptedData(): Boolean = dataSource.connection.use { connection ->
+class ScrobblingSettingsDao(private val dataSource: DataSource) : ScrobblingSettingsRepository {
+    override fun hasEncryptedData(): Boolean = dataSource.connection.use { connection ->
         connection.prepareStatement(
             """SELECT 1 FROM local_user_scrobbling_settings
                WHERE lastfm_password_ciphertext IS NOT NULL OR listenbrainz_token_ciphertext IS NOT NULL""",
         ).use { it.executeQuery().use(ResultSet::next) }
     }
 
-    internal fun readRow(userId: Long): Stored? = dataSource.connection.use { connection ->
+    override fun readRow(userId: Long): StoredScrobblingSettings? = dataSource.connection.use { connection ->
         connection.prepareStatement(
             """SELECT lastfm_username, lastfm_password_ciphertext, lastfm_enabled,
                       listenbrainz_token_ciphertext, listenbrainz_url, listenbrainz_enabled
@@ -29,7 +22,7 @@ class ScrobblingSettingsDao(private val dataSource: DataSource) {
             statement.setLong(1, userId)
             statement.executeQuery().use { rows ->
                 if (!rows.next()) return null
-                Stored(
+                StoredScrobblingSettings(
                     rows.getString(1), rows.getString(2), rows.getBoolean(3),
                     rows.getString(4), rows.getString(5), rows.getBoolean(6),
                 )
@@ -37,7 +30,7 @@ class ScrobblingSettingsDao(private val dataSource: DataSource) {
         }
     }
 
-    internal fun save(userId: Long, settings: Stored) {
+    override fun save(userId: Long, settings: StoredScrobblingSettings) {
         dataSource.connection.use { connection ->
             val exists = connection.prepareStatement(
                 "SELECT 1 FROM local_user_scrobbling_settings WHERE user_id = ?",
@@ -69,7 +62,7 @@ class ScrobblingSettingsDao(private val dataSource: DataSource) {
         }
     }
 
-    fun disable(userId: Long) {
+    override fun disable(userId: Long) {
         dataSource.connection.use { connection ->
             connection.prepareStatement("DELETE FROM local_user_scrobbling_settings WHERE user_id = ?").use {
                 it.setLong(1, userId)

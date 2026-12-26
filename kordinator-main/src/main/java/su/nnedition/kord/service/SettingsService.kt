@@ -3,7 +3,7 @@ package su.nnedition.kord.service
 import java.util.HashMap
 import java.util.function.Function
 import java.util.function.Supplier
-import su.nnedition.kord.dao.settings.LocalUserSettingsStore
+import su.nnedition.kord.repository.settings.LocalUserSettingsRepository
 import su.nnedition.kord.runtime.RuntimeConfiguration
 import su.nnedition.kord.service.settings.SettingsCatalogAccess
 import su.nnedition.kord.service.settings.SettingsCredentialAccess
@@ -34,7 +34,7 @@ class SettingsService private constructor(
     private val values: SettingsValueStore = components.valueStore
 
     constructor(
-        userSettingsStore: LocalUserSettingsStore,
+        userSettingsStore: LocalUserSettingsRepository,
         configuration: RuntimeConfiguration,
         properties: ConfigurationPropertiesService,
     ) : this(

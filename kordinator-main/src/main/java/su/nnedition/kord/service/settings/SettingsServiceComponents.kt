@@ -1,6 +1,6 @@
 package su.nnedition.kord.service.settings
 
-import su.nnedition.kord.dao.settings.LocalUserSettingsStore
+import su.nnedition.kord.repository.settings.LocalUserSettingsRepository
 import su.nnedition.kord.service.ConfigurationPropertiesService
 import java.util.function.Function
 
@@ -19,7 +19,7 @@ internal class SettingsServiceComponents private constructor(
 ) {
     companion object {
         fun create(
-            userSettingsStore: LocalUserSettingsStore,
+            userSettingsStore: LocalUserSettingsRepository,
             propertyLookup: Function<String, String?>,
             properties: ConfigurationPropertiesService,
         ): SettingsServiceComponents {
