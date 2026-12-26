@@ -10,8 +10,7 @@ import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.FavoriteService
 import su.nnedition.kord.api.error.respondInvalidRequest
 import su.nnedition.kord.api.error.respondUnavailable
-import su.nnedition.kord.api.support.decodeAlbumId
-import su.nnedition.kord.api.support.decodeKordinatorCatalogId
+import su.nnedition.kord.api.support.decodeCatalogId
 import su.nnedition.kord.api.support.catalogLibraryScope
 
 internal fun parsePage(limitValue: String?, offsetValue: String?): Pair<Int, Int>? {
@@ -29,15 +28,12 @@ internal suspend fun ApplicationCall.updateCatalogFavorite(
 ) {
     val user = principal<LocalUserPrincipal>() ?: return respond(HttpStatusCode.Unauthorized)
     val favoriteService = favoriteService ?: return respondUnavailable("Favorite storage is not configured")
-    val id = parameters["id"]
+    val id = parameters["id"]?.decodeCatalogId() ?: return respondInvalidRequest("Catalog ID is invalid")
     val scope = user.catalogLibraryScope()
     val saved = try {
-        if (artist) {
-            val selector = id?.decodeKordinatorCatalogId() ?: return respondInvalidRequest("Artist ID is invalid")
-            withContext(dispatcher) { favoriteService.setArtist(user.id, selector.first, selector.second, favorite, scope) }
-        } else {
-            val albumId = id?.decodeAlbumId() ?: return respondInvalidRequest("Album ID is invalid")
-            withContext(dispatcher) { favoriteService.setAlbum(user.id, albumId, favorite, scope) }
+        withContext(dispatcher) {
+            if (artist) favoriteService.setArtist(user.id, id, favorite, scope)
+            else favoriteService.setAlbum(user.id, id, favorite, scope)
         }
     } catch (failure: IllegalArgumentException) {
         return respondInvalidRequest(failure.message ?: "Catalog favorite is invalid")

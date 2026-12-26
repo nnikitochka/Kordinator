@@ -27,7 +27,7 @@ import su.nnedition.kord.api.services.UserMediaServices
 import su.nnedition.kord.dao.LeafAccountRepositoryFixture
 import su.nnedition.kord.dao.auth.LocalAuthDao
 import su.nnedition.kord.dao.catalog.CatalogQueries
-import su.nnedition.kord.dao.user.AlbumPreferenceMigration
+import su.nnedition.kord.dao.user.CatalogPreferenceMigration
 import su.nnedition.kord.dao.user.FavoriteDao
 import su.nnedition.kord.dao.user.UserRatingDao
 import su.nnedition.kord.domain.MediaFile
@@ -151,7 +151,7 @@ class AlbumIdentityTest {
                     }
                 }
             }
-            val migration = AlbumPreferenceMigration(source, accounts.source)
+            val migration = CatalogPreferenceMigration(source, accounts.source)
             migration.migrate()
             source.connection.use { it.createStatement().use { sql -> sql.executeUpdate("DELETE FROM media_file WHERE id = " + second.id) } }
             migration.migrate()
@@ -186,7 +186,7 @@ class AlbumIdentityTest {
         val scanner = createRealMediaServices(runtime).mediaScannerService
         val daos = runtime.runtime.createPersistenceGraph().daos
         val catalog = MediaCatalogService(CatalogQueries(runtime.coreDataSource, runtime.coreDataSource))
-        fun scan(): Map<Long, Long> {
+        fun scan(): Map<Long, Pair<Long, Long>> {
             scanner.startOrJoinScan(automatic = false).completion.get(30, TimeUnit.SECONDS)
             val albums = catalog.albums(null, 10, 0)
             assertEquals(2, albums.size)
@@ -200,7 +200,16 @@ class AlbumIdentityTest {
                 assertEquals("TestAlbum", album.name)
                 assertEquals("TestArtist", album.artist)
             }
-            return albums.associate { it.libraryId to it.id }
+            val artists = catalog.artistPage(null, 10, 0).first
+            assertEquals(2, artists.size)
+            assertEquals(2, artists.map { it.id }.distinct().size)
+            for (artist in artists) {
+                val album = albums.single { it.libraryId == artist.libraryId }
+                assertEquals(artist.id, album.artistId)
+                assertEquals(1, daos.artistDao.getArtist(artist.id.toInt())?.albumCount)
+                assertEquals(3L, artist.trackCount)
+            }
+            return albums.associate { it.libraryId to (it.id to requireNotNull(it.artistId)) }
         }
         assertEquals(scan(), scan())
     }

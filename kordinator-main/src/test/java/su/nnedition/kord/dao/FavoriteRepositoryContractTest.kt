@@ -2,7 +2,6 @@ package su.nnedition.kord.dao
 
 import org.junit.jupiter.api.Test
 import su.nnedition.kord.dao.user.FavoriteDao
-import su.nnedition.kord.domain.user.FavoriteEntry
 import su.nnedition.kord.repository.user.FavoriteRepository
 import java.sql.Timestamp
 import java.time.Instant
@@ -38,16 +37,15 @@ class FavoriteRepositoryContractTest {
 
         repeat(2) { assertTrue(favorites.setAlbum(owner, 1, true)) }
         assertTrue(favorites.setAlbum(owner, 2, true))
-        assertTrue(favorites.setArtist(owner, 1, "Shared name", true))
+        assertTrue(favorites.setArtist(owner, 1, true))
         assertTrue(favorites.setAlbum(reader, 1, true))
-        val firstEntry = FavoriteEntry(1, "Shared name")
         val albums = favorites.albumIds(owner)
         assertEquals(2, albums.size)
         assertEquals(setOf(1L, 2L), albums.toSet())
-        assertEquals(listOf(firstEntry), favorites.artists(owner))
+        assertEquals(listOf(1L), favorites.artistIds(owner))
         assertTrue(favorites.setAlbum(owner, 1, false))
         assertEquals(listOf(2L), favorites.albumIds(owner))
-        assertEquals(listOf(firstEntry), favorites.artists(owner))
+        assertEquals(listOf(1L), favorites.artistIds(owner))
         assertEquals(listOf(1L), favorites.albumIds(reader))
     }
 }

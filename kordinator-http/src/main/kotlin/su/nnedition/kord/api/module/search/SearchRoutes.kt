@@ -14,7 +14,7 @@ import su.nnedition.kord.api.error.respondInvalidRequest
 import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.scanDispatcher
 import su.nnedition.kord.api.support.catalogLibraryScope
-import su.nnedition.kord.api.support.decodeKordinatorCatalogId
+import su.nnedition.kord.api.support.decodeCatalogId
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.toResponse
 
@@ -116,28 +116,26 @@ fun Route.searchRoutes(
         }
         val user = call.principal<LocalUserPrincipal>()
                 ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        val artist = call.parameters["id"]?.decodeKordinatorCatalogId()
-        if (artist == null || user.catalogLibraryScope()?.contains(artist.first) == false) {
-            call.respond(HttpStatusCode.NotFound)
-            return@get
-        }
+        val artistId = call.parameters["id"]?.decodeCatalogId() ?: return@get call.respondInvalidRequest("Artist ID is invalid")
+        val scope = user.catalogLibraryScope()
+        val artist = withContext(scanDispatcher) { catalog.artist(artistId, scope) }
+            ?: return@get call.respond(HttpStatusCode.NotFound)
         val requestedCount = call.request.queryParameters["count"]
         val count = requestedCount?.toIntOrNull() ?: if (requestedCount == null) 50 else null
         if (count == null || count !in 0..500) {
             call.respondInvalidRequest("count must be between 0 and 500")
             return@get
         }
-        val scope = user.catalogLibraryScope()
         val allowedFolders = withContext(authDispatcher) {
-            folders.accessibleFolders(scope)
+            folders.accessibleFolders(scope, artist.libraryId)
         }
         val recommendations = withContext(scanDispatcher) {
-            service.getTopSongs(artist.second, count, allowedFolders)
+            service.getTopSongs(artist.name, count, allowedFolders)
         }
         val tracks = withContext(scanDispatcher) {
-            catalog.tracksByCoreIds(recommendations.map { it.id!!.toLong() }, scope)
+            catalog.tracksByCoreIds(recommendations.map { it.id!!.toLong() }, setOf(artist.libraryId))
         }
-        call.respondJson(TopTrackPage(artist.second, tracks.map { it.toResponse() }, tracks.size))
+        call.respondJson(TopTrackPage(artist.name, tracks.map { it.toResponse() }, tracks.size))
     }
     get("/artists/{id}/similar-tracks") {
         val recommendations = context.catalog.topSongs
@@ -149,12 +147,10 @@ fun Route.searchRoutes(
         }
         val user = call.principal<LocalUserPrincipal>()
                 ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        val artist = call.parameters["id"]?.decodeKordinatorCatalogId()
+        val artistId = call.parameters["id"]?.decodeCatalogId() ?: return@get call.respondInvalidRequest("Artist ID is invalid")
         val scope = user.catalogLibraryScope()
-        if (artist == null || scope?.contains(artist.first) == false) {
-            call.respond(HttpStatusCode.NotFound)
-            return@get
-        }
+        val artist = withContext(scanDispatcher) { catalog.artist(artistId, scope) }
+            ?: return@get call.respond(HttpStatusCode.NotFound)
         val requestedCount = call.request.queryParameters["count"]
         val count = requestedCount?.toIntOrNull() ?: if (requestedCount == null) 50 else null
         if (count == null || count !in 0..500) {
@@ -162,14 +158,7 @@ fun Route.searchRoutes(
             return@get
         }
         val performerTracks = withContext(scanDispatcher) {
-            catalog.tracksForArtist(artist.first, artist.second, scope)
-        }
-        val exists = performerTracks.isNotEmpty() || withContext(scanDispatcher) {
-            catalog.tracksForAlbumOwner(artist.first, artist.second, scope).isNotEmpty()
-        }
-        if (!exists) {
-            call.respond(HttpStatusCode.NotFound)
-            return@get
+            catalog.tracksForArtist(artistId, scope)
         }
         val allowedFolders = withContext(authDispatcher) {
             folders.accessibleFolders(scope)
@@ -177,10 +166,10 @@ fun Route.searchRoutes(
         val tracks = withContext(scanDispatcher) {
             val folderIds = allowedFolders.mapNotNull { it.id?.toLong() }.toSet()
             val seedTrackIds = performerTracks.filter { it.libraryId in folderIds }.map { it.id }
-            val similarIds = recommendations.getSimilarTrackIds(artist.second, seedTrackIds, count, allowedFolders)
+            val similarIds = recommendations.getSimilarTrackIds(artist.name, seedTrackIds, count, allowedFolders)
             catalog.tracksByCoreIds(similarIds, scope)
         }
-        call.respondJson(SimilarTrackPage(artist.second, tracks.map { it.toResponse() }, tracks.size))
+        call.respondJson(SimilarTrackPage(artist.name, tracks.map { it.toResponse() }, tracks.size))
     }
     get("/tracks/{id}/similar-tracks") {
         val recommendations = context.catalog.topSongs

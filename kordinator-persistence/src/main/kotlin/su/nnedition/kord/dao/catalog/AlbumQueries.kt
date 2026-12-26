@@ -29,7 +29,7 @@ internal class AlbumQueries(
             return albumsByRating(libraryId, limit, offset, accessibleLibraryIds, genre, fromYear, toYear)
         }
         val order = if (releaseWindow == null) albumOrder(sort) else AlbumReleaseDateSql.NEWEST_FIRST
-        val sql = AlbumReleaseDateSql.ctes + " SELECT album_id, folder_id, album, MAX(COALESCE(NULLIF(TRIM(album_artist), ''), TRIM(artist))) AS album_artist, " +
+        val sql = AlbumReleaseDateSql.ctes + " SELECT album_id, folder_id, album, MAX(owner_id) AS owner_id, MAX(COALESCE(NULLIF(TRIM(album_artist), ''), TRIM(artist))) AS album_artist, " +
             "MAX(release_year) AS year, MAX(release_month) AS release_month, MAX(release_day) AS release_day, MAX(genre) AS genre, COUNT(*) AS track_count, " +
             "CAST(SUM(COALESCE(duration, 0)) AS BIGINT) AS duration_seconds " + filter.sql + " ORDER BY $order LIMIT ? OFFSET ?"
         return coreDataSource.connection.use { connection ->
@@ -50,6 +50,7 @@ internal class AlbumQueries(
                                         rows.getObject("release_day")?.let { rows.getInt("release_day") },
                                     )
                                 },
+                                rows.getObject("owner_id")?.let { rows.getLong("owner_id") },
                             ),
                         )
                     }
@@ -88,6 +89,8 @@ internal class AlbumQueries(
     ) {
         private val folderId = libraryId?.toCoreFolderId()
         val sql = "FROM media_file LEFT JOIN album_release_dates USING (album_id) " +
+            "LEFT JOIN (SELECT track_id, artist_id AS owner_id FROM media_file_artist WHERE album_owner) owners " +
+            "ON owners.track_id = media_file.id " +
             "WHERE present AND type IN ('MUSIC', 'AUDIOBOOK') AND (? IS NULL OR folder_id = ?) " +
             "AND album_id IS NOT NULL" + libraryScope(accessibleLibraryIds) + " " +
             "GROUP BY album_id, folder_id, album HAVING (? IS NULL OR MAX(genre) = ?) " +

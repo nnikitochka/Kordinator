@@ -10,7 +10,6 @@ import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytes
 import io.micrometer.core.instrument.MeterRegistry
 import java.security.MessageDigest
-import java.util.Base64
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.PlayStatus
@@ -78,16 +77,17 @@ internal fun ShareRecord.toResponse(token: String?, tracks: List<TrackResponse>)
     tracks,
 )
 internal fun CatalogAlbum.toResponse() = AlbumSummaryResponse(
-    id.toString(), libraryId, name, artist, year, genre, trackCount, durationSeconds, releaseDate?.toString(),
+    id.toString(), libraryId, name, artist, year, genre, trackCount, durationSeconds, releaseDate?.toString(), artistId?.toString(),
 )
 
 internal fun CatalogArtist.toResponse() = ArtistSummaryResponse(
-    kordinatorCatalogId(libraryId, name), libraryId, name, albumCount, trackCount,
+    id.toString(), libraryId, name, albumCount, trackCount,
 )
 
 internal fun CatalogTrack.toResponse() = TrackResponse(
     id, libraryId, relativePath, title, artist, album, albumArtist, durationSeconds, sizeBytes, modifiedAt?.toString(),
     discNumber, trackNumber, year, genre, releaseDate?.toString(), accentColor, artists, albumId?.toString(),
+    artistIds.map { it.toString() }, albumArtistId?.toString(),
 )
 
 internal fun MediaFile.toVideoResponse() = VideoResponse(
@@ -102,22 +102,7 @@ internal fun MediaFile.toVideoResponse() = VideoResponse(
     format = format,
 )
 
-internal fun String.decodeAlbumId(): Long? = toIntOrNull()?.takeIf { it >= 0 }?.toLong()
-
-internal fun kordinatorCatalogId(libraryId: Long, name: String): String =
-    "$libraryId.${Base64.getUrlEncoder().withoutPadding().encodeToString(name.toByteArray(Charsets.UTF_8))}"
-
-internal fun String.decodeKordinatorCatalogId(): Pair<Long, String>? {
-    return try {
-        val separator = indexOf('.')
-        if (separator < 1 || separator == lastIndex) return null
-        val libraryId = substring(0, separator).toLongOrNull()?.takeIf { it >= 0 } ?: return null
-        val name = Base64.getUrlDecoder().decode(substring(separator + 1)).toString(Charsets.UTF_8)
-        if (name.isBlank()) null else libraryId to name
-    } catch (_: IllegalArgumentException) {
-        null
-    }
-}
+internal fun String.decodeCatalogId(): Long? = toIntOrNull()?.takeIf { it >= 0 }?.toLong()
 
 internal fun LocalUserPrincipal.catalogLibraryScope(): Set<Long>? =
     if (isAdmin) null else allowedLibraryIds
@@ -163,14 +148,14 @@ internal suspend fun respondCatalogEntityArtwork(
     val id = call.parameters["id"]
     val scope = call.catalogLibraryScope()
     val tracks = if (artist) {
-        val selector = id?.decodeKordinatorCatalogId() ?: return call.respondInvalidRequest("Artist ID is invalid")
+        val selector = id?.decodeCatalogId() ?: return call.respondInvalidRequest("Artist ID is invalid")
         withContext(scanDispatcher) {
-            catalog.tracksForArtist(selector.first, selector.second, scope).ifEmpty {
-                catalog.tracksForAlbumOwner(selector.first, selector.second, scope)
+            catalog.tracksForArtist(selector, scope).ifEmpty {
+                catalog.tracksForAlbumOwner(selector, scope)
             }
         }
     } else {
-        val albumId = id?.decodeAlbumId() ?: return call.respondInvalidRequest("Album ID is invalid")
+        val albumId = id?.decodeCatalogId() ?: return call.respondInvalidRequest("Album ID is invalid")
         withContext(scanDispatcher) { catalog.tracksForAlbum(albumId, scope) }
     }
     val track = tracks.firstOrNull()

@@ -12,6 +12,7 @@ data class CatalogAlbum(
     val trackCount: Long,
     val durationSeconds: Long,
     val releaseDate: ReleaseDate? = ReleaseDate.fromYear(year),
+    val artistId: Long? = null,
 )
 
 /** Собирает сводку из уже отобранных треков, сохраняя их порядок и область доступа. */
@@ -28,5 +29,6 @@ fun summarizeAlbum(tracks: List<CatalogTrack>): CatalogAlbum {
         trackCount = tracks.size.toLong(),
         durationSeconds = tracks.sumOf { it.durationSeconds.toLong() },
         releaseDate = releaseDate,
+        artistId = first.albumArtistId,
     )
 }

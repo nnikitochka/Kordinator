@@ -22,4 +22,6 @@ data class CatalogTrack(
     val accentColor: String? = null,
     val artists: List<String> = listOfNotNull(artist),
     val albumId: Long? = null,
+    val artistIds: List<Long> = emptyList(),
+    val albumArtistId: Long? = null,
 )

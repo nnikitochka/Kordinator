@@ -9,7 +9,7 @@ import kotlinx.coroutines.withContext
 import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.scanDispatcher
 import su.nnedition.kord.api.support.catalogLibraryScope
-import su.nnedition.kord.api.support.decodeAlbumId
+import su.nnedition.kord.api.support.decodeCatalogId
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.domain.catalog.CatalogTrack
 import java.nio.file.Files
@@ -62,7 +62,7 @@ fun Route.archiveDownloadRoutes(context: ApiContext) {
         val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
         val catalog = context.catalog.media ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
         if (context.library.scans == null) return@get call.respond(HttpStatusCode.ServiceUnavailable)
-        val albumId = call.parameters["id"]?.decodeAlbumId() ?: return@get call.respond(HttpStatusCode.BadRequest)
+        val albumId = call.parameters["id"]?.decodeCatalogId() ?: return@get call.respond(HttpStatusCode.BadRequest)
         val tracks = withContext(scanDispatcher) { catalog.tracksForAlbum(albumId, user.catalogLibraryScope()) }
         if (tracks.isEmpty()) return@get call.respond(HttpStatusCode.NotFound)
         val files = filesForTracks(tracks) ?: return@get call.respond(HttpStatusCode.NotFound)

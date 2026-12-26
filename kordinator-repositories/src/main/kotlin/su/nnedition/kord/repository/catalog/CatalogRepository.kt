@@ -22,9 +22,9 @@ interface CatalogRepository {
 
     fun tracksForAlbum(albumId: Long, accessibleLibraryIds: Set<Long>?): List<CatalogTrack>
 
-    fun tracksForArtist(libraryId: Long, artist: String, accessibleLibraryIds: Set<Long>?): List<CatalogTrack>
+    fun tracksForArtist(artistId: Long, accessibleLibraryIds: Set<Long>?): List<CatalogTrack>
 
-    fun tracksForAlbumOwner(libraryId: Long, artist: String, accessibleLibraryIds: Set<Long>?): List<CatalogTrack>
+    fun tracksForAlbumOwner(artistId: Long, accessibleLibraryIds: Set<Long>?): List<CatalogTrack>
 
     fun albums(
         libraryId: Long?, limit: Int, offset: Int, accessibleLibraryIds: Set<Long>?, sort: String,
@@ -35,6 +35,8 @@ interface CatalogRepository {
         libraryId: Long?, accessibleLibraryIds: Set<Long>?, genre: String?, fromYear: Int?,
         toYear: Int?, releaseWindow: ClosedRange<LocalDate>?,
     ): Long
+
+    fun artist(artistId: Long, accessibleLibraryIds: Set<Long>?): CatalogArtist?
 
     fun artistPage(libraryId: Long?, limit: Int, offset: Int, accessibleLibraryIds: Set<Long>?, prefix: String?): Pair<List<CatalogArtist>, Long>
 }

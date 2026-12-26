@@ -80,6 +80,8 @@ class DatabaseArchiveApiTest {
                 mockCoreCatalog(source, library, "song.mp3", "NULL", 1, artist = "Автор", album = "Альбом")
                 val sourceCatalog = MediaCatalogService(CatalogQueries(source.coreDataSource, source.coreDataSource))
                 val trackId = sourceCatalog.tracks(libraryId = libraryId, query = null, limit = 10, offset = 0).single().id
+                val artistId = assertNotNull(sourceCatalog.track(trackId)).artistIds.single()
+                assertTrue(FavoriteService(FavoriteDao(source.coreDataSource), sourceCatalog).setArtist(listener, artistId, true))
                 val playlist = UserPlaylistService(UserPlaylistDao(source.coreDataSource), sourceCatalog)
                     .create(listener, "Плейлист", listOf(trackId, trackId))
                 assertTrue(FavoriteService(FavoriteDao(source.coreDataSource), sourceCatalog).set(listener, trackId, true))
@@ -151,6 +153,9 @@ class DatabaseArchiveApiTest {
 
                 val targetCatalog = MediaCatalogService(CatalogQueries(target.coreDataSource, target.coreDataSource))
                 assertEquals("NULL", targetCatalog.track(trackId)?.title)
+                assertEquals(listOf(artistId), targetCatalog.track(trackId)?.artistIds)
+                val restoredFavorites = FavoriteService(FavoriteDao(target.coreDataSource), targetCatalog)
+                assertEquals(artistId, restoredFavorites.artists(listener).single().id)
                 val targetPlaylists = UserPlaylistService(UserPlaylistDao(target.coreDataSource), targetCatalog)
                 assertEquals("Плейлист", targetPlaylists.get(listener, playlist.id)?.name)
                 assertEquals(listOf(trackId, trackId), targetPlaylists.runtimeTrackIds(playlist.id))

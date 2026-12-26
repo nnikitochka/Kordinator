@@ -47,11 +47,11 @@ class MediaCatalogService(
     fun tracksForAlbum(albumId: Long, accessibleLibraryIds: Set<Long>? = null): List<CatalogTrack> =
         repository.tracksForAlbum(albumId, accessibleLibraryIds)
 
-    fun tracksForArtist(libraryId: Long, artist: String, accessibleLibraryIds: Set<Long>? = null): List<CatalogTrack> =
-        repository.tracksForArtist(libraryId, artist, accessibleLibraryIds)
+    fun tracksForArtist(artistId: Long, accessibleLibraryIds: Set<Long>? = null): List<CatalogTrack> =
+        repository.tracksForArtist(artistId, accessibleLibraryIds)
 
-    fun tracksForAlbumOwner(libraryId: Long, artist: String, accessibleLibraryIds: Set<Long>? = null): List<CatalogTrack> =
-        repository.tracksForAlbumOwner(libraryId, artist, accessibleLibraryIds)
+    fun tracksForAlbumOwner(artistId: Long, accessibleLibraryIds: Set<Long>? = null): List<CatalogTrack> =
+        repository.tracksForAlbumOwner(artistId, accessibleLibraryIds)
 
     fun album(albumId: Long, accessibleLibraryIds: Set<Long>? = null): CatalogAlbum? =
         albumDetails(albumId, accessibleLibraryIds)?.album
@@ -62,14 +62,15 @@ class MediaCatalogService(
         return CatalogAlbumDetails(summarizeAlbum(tracks), tracks)
     }
 
-    fun artist(libraryId: Long, name: String, accessibleLibraryIds: Set<Long>? = null): CatalogArtist? =
-        artistDetails(libraryId, name, accessibleLibraryIds)?.summary()
+    fun artist(artistId: Long, accessibleLibraryIds: Set<Long>? = null): CatalogArtist? =
+        repository.artist(artistId, accessibleLibraryIds)
 
-    fun artistDetails(libraryId: Long, name: String, accessibleLibraryIds: Set<Long>? = null): CatalogArtistDetails? {
-        val performerTracks = tracksForArtist(libraryId, name, accessibleLibraryIds)
-        val ownedTracks = tracksForAlbumOwner(libraryId, name, accessibleLibraryIds)
-        if (performerTracks.isEmpty() && ownedTracks.isEmpty()) return null
-        return CatalogArtistDetails(libraryId, name, performerTracks, ownedTracks)
+    fun artistDetails(artistId: Long, accessibleLibraryIds: Set<Long>? = null): CatalogArtistDetails? {
+        val artist = artist(artistId, accessibleLibraryIds) ?: return null
+        return CatalogArtistDetails(
+            artist.id, artist.libraryId, artist.name,
+            tracksForArtist(artistId, accessibleLibraryIds), tracksForAlbumOwner(artistId, accessibleLibraryIds),
+        )
     }
 
     fun albums(

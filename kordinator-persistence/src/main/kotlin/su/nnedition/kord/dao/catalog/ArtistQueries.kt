@@ -1,7 +1,6 @@
 package su.nnedition.kord.dao.catalog
 
 import javax.sql.DataSource
-import su.nnedition.kord.domain.ArtistNames
 import su.nnedition.kord.domain.catalog.CatalogArtist
 
 internal class ArtistQueries(
@@ -16,7 +15,7 @@ internal class ArtistQueries(
     ): Pair<List<CatalogArtist>, Long> {
         val folderId = libraryId?.toCoreFolderId()
         val query = prefix?.trim()?.takeIf(String::isNotEmpty)
-        val matching = catalogArtists(folderId, accessibleLibraryIds).filter {
+        val matching = catalogArtists(folderId, accessibleLibraryIds, null).filter {
             query == null || it.name.contains(query, ignoreCase = true)
         }
         val items = matching.sortedWith(compareBy<CatalogArtist> { it.name.lowercase() }.thenBy { it.name }.thenBy { it.libraryId })
@@ -24,37 +23,36 @@ internal class ArtistQueries(
         return items to matching.size.toLong()
     }
 
-    private fun catalogArtists(folderId: Int?, accessibleLibraryIds: Set<Long>?): List<CatalogArtist> {
-        val sql = "SELECT folder_id, artist, album_artist, album_id, artist_names FROM media_file " +
-            "WHERE present AND type IN ('MUSIC', 'AUDIOBOOK') AND (? IS NULL OR folder_id = ?)" +
-            libraryScope(accessibleLibraryIds)
-        data class Aggregate(val albums: MutableSet<Long> = linkedSetOf(), var tracks: Long = 0)
-        val aggregates = linkedMapOf<Pair<Int, String>, Aggregate>()
-        coreDataSource.connection.use { connection ->
+    fun artist(id: Long, scope: Set<Long>?): CatalogArtist? = catalogArtists(null, scope, id).singleOrNull()
+
+    private fun catalogArtists(folderId: Int?, scope: Set<Long>?, artistId: Long?): List<CatalogArtist> {
+        val sql = """
+            SELECT a.id, a.folder_id, a.name, COUNT(c.performer_order) AS track_count,
+                   COUNT(DISTINCT CASE WHEN c.album_owner THEN m.album_id END) AS album_count
+            FROM artist a
+            JOIN media_file_artist c ON c.artist_id = a.id
+            JOIN media_file m ON m.id = c.track_id AND m.folder_id = a.folder_id
+            WHERE m.present AND m.type IN ('MUSIC', 'AUDIOBOOK')
+        """.trimIndent() + (if (folderId == null) "" else " AND a.folder_id = ?") +
+            (if (artistId == null) "" else " AND a.id = ?") + libraryScope(scope, "a.") +
+            " GROUP BY a.id, a.folder_id, a.name"
+        return coreDataSource.connection.use { connection ->
             connection.prepareStatement(sql).use { statement ->
-                statement.setObject(1, folderId)
-                statement.setObject(2, folderId)
-                bindLibraryScope(statement, 3, accessibleLibraryIds)
+                var index = 1
+                if (folderId != null) statement.setInt(index++, folderId)
+                if (artistId != null) statement.setLong(index++, artistId)
+                bindLibraryScope(statement, index, scope)
                 statement.executeQuery().use { rows ->
-                    while (rows.next()) {
-                        val albumOwner = rows.getString("album_artist")?.trim()?.takeIf(String::isNotEmpty)
-                        val names = ArtistNames.decode(rows.getString("artist_names"), rows.getString("artist"))
-                        names.forEach { rawName ->
-                            val name = rawName.trim().takeIf(String::isNotEmpty) ?: return@forEach
-                            val aggregate = aggregates.getOrPut(rows.getInt("folder_id") to name) { Aggregate() }
-                            aggregate.tracks++
-                        }
-                        val albumOwnerName = albumOwner ?: rows.getString("artist")?.trim()?.takeIf(String::isNotEmpty)
-                        val albumId = rows.getObject("album_id")?.let { rows.getLong("album_id") }
-                        if (albumOwnerName != null && albumId != null) {
-                            aggregates.getOrPut(rows.getInt("folder_id") to albumOwnerName) { Aggregate() }.albums.add(albumId)
-                        }
+                    buildList {
+                        while (rows.next()) add(
+                            CatalogArtist(
+                                rows.getLong("id"), rows.getLong("folder_id"), rows.getString("name"),
+                                rows.getLong("album_count"), rows.getLong("track_count"),
+                            )
+                        )
                     }
                 }
             }
-        }
-        return aggregates.map { (key, value) ->
-            CatalogArtist(key.first.toLong(), key.second, value.albums.size.toLong(), value.tracks)
         }
     }
 }

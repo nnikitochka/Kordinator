@@ -10,7 +10,7 @@ import su.nnedition.kord.api.error.respondInvalidRequest
 import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.scanDispatcher
 import su.nnedition.kord.api.support.catalogLibraryScope
-import su.nnedition.kord.api.support.decodeAlbumId
+import su.nnedition.kord.api.support.decodeCatalogId
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.toResponse
 import java.time.LocalDate
@@ -75,7 +75,7 @@ fun Route.albumRoutes(
         call.respondJson(AlbumPage(albums.map { it.toResponse() }, albums.size, total, limit, offset))
     }
     get("/albums/{id}") {
-        val albumId = call.parameters["id"]?.decodeAlbumId()
+        val albumId = call.parameters["id"]?.decodeCatalogId()
         if (albumId == null) {
             call.respondInvalidRequest("Album ID is invalid")
             return@get
@@ -100,6 +100,7 @@ fun Route.albumRoutes(
                 album.durationSeconds,
                 tracks.map { it.toResponse() },
                 album.releaseDate?.toString(),
+                album.artistId?.toString(),
             )
         )
     }

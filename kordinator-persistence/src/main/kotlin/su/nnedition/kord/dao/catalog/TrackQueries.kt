@@ -3,7 +3,6 @@ package su.nnedition.kord.dao.catalog
 import java.sql.PreparedStatement
 import java.sql.ResultSet
 import javax.sql.DataSource
-import su.nnedition.kord.domain.ArtistNames
 import su.nnedition.kord.model.ReleaseDate
 import su.nnedition.kord.domain.catalog.CatalogTrack
 
@@ -29,7 +28,7 @@ internal class TrackQueries(
                 val nextParameter = filter.bind(statement)
                 statement.setInt(nextParameter, safeLimit)
                 statement.setInt(nextParameter + 1, safeOffset)
-                statement.executeQuery().use { result -> buildList { while (result.next()) add(result.toCatalogTrack()) } }
+                statement.readTracks()
             }
         }
     }
@@ -83,7 +82,7 @@ internal class TrackQueries(
             ).use { statement ->
                 statement.setLong(1, trackId)
                 bindLibraryScope(statement, 2, accessibleLibraryIds)
-                statement.executeQuery().use { rows -> if (rows.next()) rows.toCatalogTrack() else null }
+                statement.readTracks().singleOrNull()
             }
         }
     }
@@ -99,7 +98,7 @@ internal class TrackQueries(
                 ).use { statement ->
                     ids.forEachIndexed { index, id -> statement.setLong(index + 1, id) }
                     bindLibraryScope(statement, ids.size + 1, accessibleLibraryIds)
-                    statement.executeQuery().use { rows -> buildList { while (rows.next()) add(rows.toCatalogTrack()) } }
+                    statement.readTracks()
                 }
             }
         }.associateBy { it.id }
@@ -116,13 +115,7 @@ internal class TrackQueries(
                 connection.prepareStatement(sql).use { statement ->
                     chunk.forEachIndexed { index, path -> statement.setString(index + 1, path) }
                     bindLibraryScope(statement, chunk.size + 1, accessibleLibraryIds)
-                    statement.executeQuery().use { rows ->
-                        buildList {
-                            while (rows.next()) {
-                                add(rows.toCatalogTrack())
-                            }
-                        }
-                    }
+                    statement.readTracks()
                 }
             }
         }.groupBy { it.relativePath }
@@ -131,22 +124,22 @@ internal class TrackQueries(
     fun tracksForAlbum(albumId: Long, accessibleLibraryIds: Set<Long>?): List<CatalogTrack> =
         tracksForCatalogEntry("album_id = ?", albumId, accessibleLibraryIds)
 
-    fun tracksForArtist(libraryId: Long, artist: String, accessibleLibraryIds: Set<Long>?): List<CatalogTrack> =
-        tracksForCatalogEntry("folder_id = ?", libraryId, accessibleLibraryIds).filter { track ->
-            track.artists.any { it.equals(artist, ignoreCase = true) }
-        }
-
-    fun tracksForAlbumOwner(libraryId: Long, artist: String, accessibleLibraryIds: Set<Long>?): List<CatalogTrack> =
+    fun tracksForArtist(artistId: Long, accessibleLibraryIds: Set<Long>?): List<CatalogTrack> =
         tracksForCatalogEntry(
-            "folder_id = ? AND COALESCE(NULLIF(TRIM(album_artist), ''), TRIM(artist)) = ?",
-            libraryId, accessibleLibraryIds, artist,
+            "id IN (SELECT track_id FROM media_file_artist WHERE artist_id = ? AND performer_order IS NOT NULL)",
+            artistId, accessibleLibraryIds,
+        )
+
+    fun tracksForAlbumOwner(artistId: Long, accessibleLibraryIds: Set<Long>?): List<CatalogTrack> =
+        tracksForCatalogEntry(
+            "id IN (SELECT track_id FROM media_file_artist WHERE artist_id = ? AND album_owner)",
+            artistId, accessibleLibraryIds,
         )
 
     private fun tracksForCatalogEntry(
         predicate: String,
         id: Long,
         accessibleLibraryIds: Set<Long>?,
-        artist: String? = null,
     ): List<CatalogTrack> {
         val sql = "SELECT $TRACK_COLUMNS FROM media_file WHERE present AND type IN ('MUSIC', 'AUDIOBOOK') " +
             "AND $predicate" + libraryScope(accessibleLibraryIds) + " " +
@@ -154,9 +147,42 @@ internal class TrackQueries(
         return coreDataSource.connection.use { connection ->
             connection.prepareStatement(sql).use { statement ->
                 statement.setLong(1, id)
-                if (artist != null) statement.setString(2, artist)
-                bindLibraryScope(statement, if (artist == null) 2 else 3, accessibleLibraryIds)
-                statement.executeQuery().use { result -> buildList { while (result.next()) add(result.toCatalogTrack()) } }
+                bindLibraryScope(statement, 2, accessibleLibraryIds)
+                statement.readTracks()
+            }
+        }
+    }
+
+    private fun PreparedStatement.readTracks(): List<CatalogTrack> {
+        val tracks = executeQuery().use { rows -> buildList { while (rows.next()) add(rows.toCatalogTrack()) } }
+        return tracks.chunked(500).flatMap { batch ->
+            val ids = batch.joinToString(",") { "?" }
+            val sql = "SELECT c.track_id, c.artist_id, a.name, a.folder_id, c.performer_order, c.album_owner " +
+                "FROM media_file_artist c JOIN artist a ON a.id = c.artist_id " +
+                "WHERE c.track_id IN ($ids) ORDER BY c.track_id, c.performer_order"
+            val libraries = batch.associate { it.id to it.libraryId }
+            val performers = mutableMapOf<Long, MutableList<Pair<Long, String>>>()
+            val owners = mutableMapOf<Long, Long>()
+            connection.prepareStatement(sql).use { credits ->
+                batch.forEachIndexed { index, track -> credits.setLong(index + 1, track.id) }
+                credits.executeQuery().use { rows ->
+                    while (rows.next()) {
+                        val trackId = rows.getLong("track_id")
+                        if (rows.getLong("folder_id") != libraries[trackId]) continue
+                        val artistId = rows.getLong("artist_id")
+                        if (rows.getObject("performer_order") != null) {
+                            performers.getOrPut(trackId) { mutableListOf() }.add(artistId to rows.getString("name"))
+                        }
+                        if (rows.getBoolean("album_owner")) owners[trackId] = artistId
+                    }
+                }
+            }
+            batch.map { track ->
+                val artists = performers[track.id].orEmpty()
+                track.copy(
+                    artists = artists.map { it.second }, artistIds = artists.map { it.first },
+                    albumArtistId = owners[track.id],
+                )
             }
         }
     }
@@ -170,13 +196,13 @@ internal class TrackQueries(
         ReleaseDate.parse(getString("release_date"))
             ?: ReleaseDate.fromYear(getObject("year")?.let { getInt("year") }),
         getString("accent_color"),
-        ArtistNames.decode(getString("artist_names"), getString("artist")),
+        emptyList(),
         getObject("album_id")?.let { getLong("album_id") },
     )
 
     private companion object {
         const val TRACK_COLUMNS = "id, folder_id, path, title, artist, album, album_artist, album_id, disc_number, " +
-            "track_number, year, genre, duration, file_size, changed, release_date, artist_names, " +
+            "track_number, year, genre, duration, file_size, changed, release_date, " +
             "(SELECT ca.accent_color FROM cover_art ca WHERE ca.entity_id = media_file.id " +
             "AND ca.entity_type = 'MEDIA_FILE') AS accent_color"
     }

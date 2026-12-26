@@ -706,4 +706,22 @@
                                  constraintName="fk_album_rating_id_user" referencedTableName="local_user"
                                  referencedColumnNames="id" onDelete="CASCADE"/>
     </changeSet>
+    <changeSet id="artist-favorites-by-id" author="kordinator">
+        <renameTable oldTableName="favorite_artist" newTableName="legacy_favorite_artist"/>
+        <addColumn tableName="legacy_favorite_artist">
+            <column name="unresolved" type="BOOLEAN" defaultValueBoolean="false"><constraints nullable="false"/></column>
+        </addColumn>
+        <createTable tableName="favorite_artist">
+            <column name="user_id" type="BIGINT">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_favorite_artist_id"/>
+            </column>
+            <column name="artist_id" type="BIGINT">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_favorite_artist_id"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP"><constraints nullable="false"/></column>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="favorite_artist" baseColumnNames="user_id"
+                                 constraintName="fk_favorite_artist_id_user" referencedTableName="local_user"
+                                 referencedColumnNames="id" onDelete="CASCADE"/>
+    </changeSet>
 </databaseChangeLog>

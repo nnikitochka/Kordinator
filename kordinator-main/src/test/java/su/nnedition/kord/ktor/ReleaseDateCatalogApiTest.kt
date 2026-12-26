@@ -111,7 +111,7 @@ class ReleaseDateCatalogApiTest {
                 val detail = client.get("/api/v1/albums/$albumId") { bearerAuth(token) }
                 assertEquals(200, detail.status.value, detail.bodyAsText())
                 assertEquals("2026-02-27", mapper.readTree(detail.bodyAsText())["releaseDate"].asText())
-                val artistId = "${folder.id!!.toLong()}.QXJ0aXN0"
+                val artistId = requireNotNull(albums.getValue("Majority").artistId)
                 val artist = client.get("/api/v1/artists/$artistId") { bearerAuth(token) }
                 assertEquals(200, artist.status.value, artist.bodyAsText())
                 val artistAlbum = mapper.readTree(artist.bodyAsText())["albums"].single { it["name"].asText() == "Majority" }

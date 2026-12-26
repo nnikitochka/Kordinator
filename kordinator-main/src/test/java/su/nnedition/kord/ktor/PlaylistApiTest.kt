@@ -28,6 +28,7 @@ import su.nnedition.kord.dao.library.LibraryScanDao
 import su.nnedition.kord.dao.catalog.CatalogQueries
 import su.nnedition.kord.runtime.KordinatorDatabase
 import su.nnedition.kord.domain.AlbumNotes
+import su.nnedition.kord.domain.Artist
 import su.nnedition.kord.domain.ArtistBio
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.service.library.scan.LibraryScanService
@@ -664,6 +665,9 @@ class PlaylistApiTest {
     private fun configureExternalMetadata(lastFm: LastFmService) {
         Mockito.`when`(lastFm.getArtistBio(
             Mockito.any(su.nnedition.kord.domain.MediaFile::class.java), Mockito.any(java.util.Locale::class.java),
+        )).thenReturn(ArtistBio("Artist biography", "artist-mbid", "https://last.fm/artist", "small", "medium", "large"))
+        Mockito.`when`(lastFm.getArtistBio(
+            Mockito.any(Artist::class.java), Mockito.any(java.util.Locale::class.java),
         )).thenReturn(ArtistBio("Artist biography", "artist-mbid", "https://last.fm/artist", "small", "medium", "large"))
         Mockito.`when`(lastFm.getAlbumNotes(Mockito.any(su.nnedition.kord.domain.MediaFile::class.java)))
             .thenReturn(AlbumNotes("Album notes", "album-mbid", "https://last.fm/album", "small", "medium", "large"))

@@ -29,11 +29,11 @@ class CatalogQueries(core: DataSource, ratings: DataSource) : CatalogRepository 
     override fun tracksForAlbum(albumId: Long, accessibleLibraryIds: Set<Long>?) =
         tracks.tracksForAlbum(albumId, accessibleLibraryIds)
 
-    override fun tracksForArtist(libraryId: Long, artist: String, accessibleLibraryIds: Set<Long>?) =
-        tracks.tracksForArtist(libraryId, artist, accessibleLibraryIds)
+    override fun tracksForArtist(artistId: Long, accessibleLibraryIds: Set<Long>?) =
+        tracks.tracksForArtist(artistId, accessibleLibraryIds)
 
-    override fun tracksForAlbumOwner(libraryId: Long, artist: String, accessibleLibraryIds: Set<Long>?) =
-        tracks.tracksForAlbumOwner(libraryId, artist, accessibleLibraryIds)
+    override fun tracksForAlbumOwner(artistId: Long, accessibleLibraryIds: Set<Long>?) =
+        tracks.tracksForAlbumOwner(artistId, accessibleLibraryIds)
 
     override fun albums(
         libraryId: Long?, limit: Int, offset: Int, accessibleLibraryIds: Set<Long>?, sort: String,
@@ -44,6 +44,8 @@ class CatalogQueries(core: DataSource, ratings: DataSource) : CatalogRepository 
         libraryId: Long?, accessibleLibraryIds: Set<Long>?, genre: String?, fromYear: Int?,
         toYear: Int?, releaseWindow: ClosedRange<LocalDate>?,
     ) = albums.countAlbums(libraryId, accessibleLibraryIds, genre, fromYear, toYear, releaseWindow)
+
+    override fun artist(artistId: Long, accessibleLibraryIds: Set<Long>?) = artists.artist(artistId, accessibleLibraryIds)
 
     override fun artistPage(libraryId: Long?, limit: Int, offset: Int, accessibleLibraryIds: Set<Long>?, prefix: String?) =
         artists.artistPage(libraryId, limit, offset, accessibleLibraryIds, prefix)

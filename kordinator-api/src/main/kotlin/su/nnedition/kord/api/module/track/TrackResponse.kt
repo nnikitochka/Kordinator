@@ -22,4 +22,6 @@ data class TrackResponse(
     val accentColor: String? = null,
     val artists: List<String> = listOfNotNull(artist),
     val albumId: String? = null,
+    val artistIds: List<String> = emptyList(),
+    val albumArtistId: String? = null,
 )

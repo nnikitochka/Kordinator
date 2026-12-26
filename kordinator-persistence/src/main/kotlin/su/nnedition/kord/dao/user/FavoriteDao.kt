@@ -4,12 +4,16 @@ import java.sql.SQLException
 import java.sql.Timestamp
 import java.time.Instant
 import javax.sql.DataSource
-import su.nnedition.kord.domain.user.FavoriteEntry
 import su.nnedition.kord.repository.user.FavoriteRepository
 
 class FavoriteDao(private val dataSource: DataSource) : FavoriteRepository {
     override fun trackIds(userId: Long, ordered: Boolean) = ids("favorite_track", "track_id", userId, ordered)
     override fun albumIds(userId: Long) = ids("favorite_album", "album_id", userId, true)
+
+    override fun artistIds(userId: Long) = ids("favorite_artist", "artist_id", userId, true)
+
+    override fun setArtist(userId: Long, artistId: Long, favorite: Boolean) =
+        set("favorite_artist", "artist_id", userId, artistId, favorite)
 
     override fun setTrack(userId: Long, trackId: Long, favorite: Boolean) =
         set("favorite_track", "track_id", userId, trackId, favorite)
@@ -58,50 +62,5 @@ class FavoriteDao(private val dataSource: DataSource) : FavoriteRepository {
             }
             true
         }
-    }
-
-    override fun artists(userId: Long): List<FavoriteEntry> = dataSource.connection.use { connection ->
-        connection.prepareStatement(
-            "SELECT library_id, artist_name FROM favorite_artist WHERE user_id = ? ORDER BY created_at DESC, library_id, artist_name",
-        ).use { statement ->
-            statement.setLong(1, userId)
-            statement.executeQuery().use { rows ->
-                buildList {
-                    while (rows.next()) {
-                        add(FavoriteEntry(rows.getLong("library_id"), rows.getString("artist_name")))
-                    }
-                }
-            }
-        }
-    }
-
-    override fun setArtist(userId: Long, libraryId: Long, name: String, favorite: Boolean): Boolean {
-        if (!favorite) {
-            dataSource.connection.use { connection ->
-                connection.prepareStatement("DELETE FROM favorite_artist WHERE user_id = ? AND library_id = ? AND artist_name = ?").use { statement ->
-                    statement.setLong(1, userId)
-                    statement.setLong(2, libraryId)
-                    statement.setString(3, name)
-                    statement.executeUpdate()
-                }
-            }
-            return true
-        }
-        try {
-            dataSource.connection.use { connection ->
-                connection.prepareStatement(
-                    "INSERT INTO favorite_artist (user_id, library_id, artist_name, created_at) VALUES (?, ?, ?, ?)",
-                ).use { statement ->
-                    statement.setLong(1, userId)
-                    statement.setLong(2, libraryId)
-                    statement.setString(3, name)
-                    statement.setTimestamp(4, Timestamp.from(Instant.now()))
-                    statement.executeUpdate()
-                }
-            }
-        } catch (failure: SQLException) {
-            if (failure.sqlState?.startsWith("23") != true) throw failure
-        }
-        return true
     }
 }

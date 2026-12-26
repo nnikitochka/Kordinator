@@ -56,15 +56,15 @@ class CatalogContractSerializationTest {
         "artist":"Artist","album":"Album","albumArtist":null,"durationSeconds":180,
         "sizeBytes":5000000000,"modifiedAt":null,"discNumber":null,"trackNumber":null,
         "year":1999,"genre":null,"releaseDate":"1999-03","accentColor":null,
-        "artists":["Artist","Guest"],"albumId":"17"
+        "artists":["Artist","Guest"],"albumId":"17","artistIds":["4","8"],"albumArtistId":"4"
     }"""
 
     private val albumJson = """{
         "id":"17","libraryId":1,"name":"Album","artist":"Artist","year":1999,
-        "genre":null,"trackCount":1,"durationSeconds":180,"releaseDate":"1999-03"
+        "genre":null,"trackCount":1,"durationSeconds":180,"releaseDate":"1999-03","artistId":"4"
     }"""
 
-    private val artistJson = """{"id":"artist:1","libraryId":1,"name":"Artist","albumCount":1,"trackCount":1}"""
+    private val artistJson = """{"id":"4","libraryId":1,"name":"Artist","albumCount":1,"trackCount":1}"""
     private val videoJson = """{"id":7,"title":"Video","artist":null,"album":null,
         "durationSeconds":null,"sizeBytes":5000000000,"width":1920,"height":1080,"format":"mp4"}"""
     private val genreJson = """{"name":"Rock","trackCount":3,"albumCount":2}"""
@@ -87,14 +87,16 @@ class CatalogContractSerializationTest {
         assertEquals(5_000_000_000L, track.sizeBytes)
         assertEquals("1999-03", track.releaseDate)
         assertEquals(listOf("Artist", "Guest"), track.artists)
+        assertEquals(listOf("4", "8"), track.artistIds)
+        assertEquals("4", track.albumArtistId)
         golden<TrackPage>("""{"items":[$trackJson],"count":1,"total":4000000002,"limit":10,"offset":0}""")
         golden<AlbumSummaryResponse>(albumJson)
         golden<AlbumPage>("""{"items":[$albumJson],"count":1,"total":1,"limit":10,"offset":0}""")
         golden<AlbumDetailsResponse>("""{"id":"17","name":"Album","artist":"Artist","year":1999,
-            "genre":null,"trackCount":1,"durationSeconds":180,"tracks":[$trackJson],"releaseDate":"1999-03"}""")
+            "genre":null,"trackCount":1,"durationSeconds":180,"tracks":[$trackJson],"releaseDate":"1999-03","artistId":"4"}""")
         golden<ArtistSummaryResponse>(artistJson)
         golden<ArtistPage>("""{"items":[$artistJson],"count":1,"total":1,"limit":10,"offset":0}""")
-        golden<ArtistDetailsResponse>("""{"id":"artist:1","name":"Artist","tracks":[$trackJson],
+        golden<ArtistDetailsResponse>("""{"id":"4","name":"Artist","tracks":[$trackJson],
             "albumCount":1,"albums":[$albumJson]}""")
         val popular = """{"trackId":4000000001,"title":"Трек","artist":"Artist","album":"Album","completedListens":5000000000}"""
         golden<PopularTrackResponse>(popular)
@@ -108,7 +110,7 @@ class CatalogContractSerializationTest {
 
     @Test
     fun trackDefaultsAndRequiredFieldsAreCompatible() {
-        val old = json.parseToJsonElement(trackJson).jsonObject - "artists" - "albumId"
+        val old = json.parseToJsonElement(trackJson).jsonObject - "artists" - "albumId" - "artistIds" - "albumArtistId"
         assertEquals(null, json.decodeFromString<TrackResponse>(JsonObject(old).toString()).albumId)
         assertEquals(listOf("Artist"), json.decodeFromString<TrackResponse>(JsonObject(old).toString()).artists)
         val missingArtist = JsonObject(old + ("artist" to JsonNull))

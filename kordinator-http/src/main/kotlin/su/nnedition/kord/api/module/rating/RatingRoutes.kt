@@ -13,7 +13,7 @@ import su.nnedition.kord.service.MediaCatalogService
 import su.nnedition.kord.service.UserRatingService
 import su.nnedition.kord.api.error.respondInvalidRequest
 import su.nnedition.kord.api.error.respondUnavailable
-import su.nnedition.kord.api.support.decodeAlbumId
+import su.nnedition.kord.api.support.decodeCatalogId
 import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.catalogLibraryScope
 import su.nnedition.kord.api.support.respondJson
@@ -66,7 +66,7 @@ fun Route.ratingRoutes(
         val catalog = mediaCatalog
             ?: return@get call.respondUnavailable("Track catalog is not configured")
         val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
-        val albumId = call.parameters["id"]?.decodeAlbumId()
+        val albumId = call.parameters["id"]?.decodeCatalogId()
             ?: return@get call.respondInvalidRequest("Album ID is invalid")
         val scope = user.catalogLibraryScope()
         if (withContext(databaseDispatcher) { catalog.album(albumId, scope) } == null) {
@@ -80,7 +80,7 @@ fun Route.ratingRoutes(
         val ratingService = service
             ?: return@put call.respondUnavailable("Rating storage is not configured")
         val user = call.principal<LocalUserPrincipal>() ?: return@put call.respond(HttpStatusCode.Unauthorized)
-        val albumId = call.parameters["id"]?.decodeAlbumId()
+        val albumId = call.parameters["id"]?.decodeCatalogId()
             ?: return@put call.respondInvalidRequest("Album ID is invalid")
         val request = call.receiveJsonRequest<SetTrackRatingRequest>("Expected rating from 0 to 5") ?: return@put
         val saved = try {

@@ -31,9 +31,7 @@ class FavoriteService(
         favorites.albumIds(userId).mapNotNull { mediaCatalog.album(it, accessibleLibraryIds) }
 
     fun artists(userId: Long, accessibleLibraryIds: Set<Long>? = null): List<CatalogArtist> =
-        favorites.artists(userId)
-            .filter { accessibleLibraryIds == null || it.libraryId in accessibleLibraryIds }
-            .mapNotNull { (libraryId, name) -> mediaCatalog.artist(libraryId, name, accessibleLibraryIds) }
+        favorites.artistIds(userId).mapNotNull { mediaCatalog.artist(it, accessibleLibraryIds) }
 
     fun setAlbum(userId: Long, albumId: Long, favorite: Boolean, accessibleLibraryIds: Set<Long>? = null): Boolean {
         require(albumId >= 0) { "Album ID must be non-negative" }
@@ -41,14 +39,9 @@ class FavoriteService(
         return favorites.setAlbum(userId, albumId, favorite)
     }
 
-    fun setArtist(userId: Long, libraryId: Long, name: String, favorite: Boolean, accessibleLibraryIds: Set<Long>? = null): Boolean {
-        require(libraryId >= 0) { "Library ID must be non-negative" }
-        require(name.isNotBlank() && name.length <= MAX_CATALOG_NAME_LENGTH) { "Catalog name must contain 1 to $MAX_CATALOG_NAME_LENGTH characters" }
-        if (favorite && (accessibleLibraryIds?.contains(libraryId) == false || mediaCatalog.artist(libraryId, name, accessibleLibraryIds) == null)) return false
-        return favorites.setArtist(userId, libraryId, name, favorite)
-    }
-
-    private companion object {
-        const val MAX_CATALOG_NAME_LENGTH = 512
+    fun setArtist(userId: Long, artistId: Long, favorite: Boolean, accessibleLibraryIds: Set<Long>? = null): Boolean {
+        require(artistId >= 0) { "Artist ID must be non-negative" }
+        if (mediaCatalog.artist(artistId, accessibleLibraryIds) == null) return false
+        return favorites.setArtist(userId, artistId, favorite)
     }
 }

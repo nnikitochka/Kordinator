@@ -15,4 +15,5 @@ data class AlbumDetailsResponse(
     val durationSeconds: Long,
     val tracks: List<TrackResponse>,
     val releaseDate: String? = null,
+    val artistId: String? = null,
 )

@@ -68,10 +68,10 @@ class MultiArtistCatalogApiTest {
             assertEquals(0L, summaries.getValue("Guest; with punctuation").albumCount)
             assertEquals(0L, summaries.getValue("Album Owner").trackCount)
             assertEquals(1L, summaries.getValue("Album Owner").albumCount)
-            assertEquals(1, catalog.tracksForArtist(libraryId.toLong(), "Guest; with punctuation").size)
+            assertEquals(1, catalog.tracksForArtist(summaries.getValue("Guest; with punctuation").id).size)
             assertEquals(1L, catalog.countTracks(libraryId.toLong(), "Guest; with punctuation"))
-            assertTrue(catalog.tracksForArtist(libraryId.toLong(), "Album Owner").isEmpty())
-            assertEquals(2, catalog.tracksForAlbumOwner(libraryId.toLong(), "Album Owner").size)
+            assertTrue(catalog.tracksForArtist(summaries.getValue("Album Owner").id).isEmpty())
+            assertEquals(2, catalog.tracksForAlbumOwner(summaries.getValue("Album Owner").id).size)
 
             val auth = LocalAuthService(LocalAuthDao(dataSource))
             auth.createInitialAdmin("admin", "a strong password for tests")
@@ -123,16 +123,19 @@ class MultiArtistCatalogApiTest {
                     configureApiRouting(api)
                 }
                 val mapper = jacksonObjectMapper()
-                val guestId = "$libraryId.R3Vlc3Q7IHdpdGggcHVuY3R1YXRpb24"
+                val guestId = summaries.getValue("Guest; with punctuation").id
                 val details = client.get("/api/v1/artists/$guestId") { bearerAuth(token) }
                 assertEquals(200, details.status.value, details.bodyAsText())
                 val json = mapper.readTree(details.bodyAsText())
+                assertEquals(guestId.toString(), json["id"].asText())
+                assertEquals(listOf(summaries.getValue("Lead").id, guestId), json["tracks"][0]["artistIds"].map { it.asLong() })
+                assertEquals(summaries.getValue("Album Owner").id, json["tracks"][0]["albumArtistId"].asLong())
                 assertTrue(json["albums"].isEmpty)
                 assertEquals(1, json["tracks"].size())
                 assertEquals(listOf("Lead", "Guest; with punctuation"),
                     json["tracks"][0]["artists"].map { it.asText() })
 
-                val ownerId = "$libraryId.QWxidW0gT3duZXI"
+                val ownerId = summaries.getValue("Album Owner").id
                 val owner = client.get("/api/v1/artists/$ownerId") { bearerAuth(token) }
                 assertEquals(200, owner.status.value, owner.bodyAsText())
                 val ownerJson = mapper.readTree(owner.bodyAsText())
@@ -152,7 +155,11 @@ class MultiArtistCatalogApiTest {
                 val similar = client.get("/api/v1/artists/$guestId/similar-tracks?count=2") { bearerAuth(restrictedToken) }
                 assertEquals(200, similar.status.value, similar.bodyAsText())
                 assertEquals(listOf(firstId), mapper.readTree(similar.bodyAsText())["items"].map { it["id"].asLong() })
-                val hiddenArtist = "$hiddenLibraryId.R3Vlc3Q7IHdpdGggcHVuY3R1YXRpb24"
+                val hiddenArtist = catalog.track(hiddenId)!!.artistIds.single()
+                assertTrue(hiddenArtist != guestId)
+                assertEquals(404, client.get("/api/v1/artists/$hiddenArtist") { bearerAuth(restrictedToken) }.status.value)
+                assertEquals(404, client.get("/api/v1/artists/$hiddenArtist/top-tracks") { bearerAuth(restrictedToken) }.status.value)
+                assertEquals(400, client.get("/api/v1/artists/$libraryId.R3Vlc3Q") { bearerAuth(token) }.status.value)
                 assertEquals(404, client.get("/api/v1/artists/$hiddenArtist/similar-tracks") {
                     bearerAuth(restrictedToken)
                 }.status.value)

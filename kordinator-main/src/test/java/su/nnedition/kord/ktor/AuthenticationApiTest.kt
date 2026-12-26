@@ -213,7 +213,7 @@ class AuthenticationApiTest {
                     statement.executeUpdate()
                 }
                 connection.prepareStatement(
-                    "INSERT INTO favorite_artist (user_id, library_id, artist_name, created_at) VALUES (?, 77, 'Artist', CURRENT_TIMESTAMP)",
+                    "INSERT INTO favorite_artist (user_id, artist_id, created_at) VALUES (?, 77, CURRENT_TIMESTAMP)",
                 ).use { statement ->
                     statement.setLong(1, victimId)
                     statement.executeUpdate()

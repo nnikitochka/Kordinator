@@ -7,10 +7,10 @@ internal fun Long.toCoreFolderId(): Int {
     return toInt()
 }
 
-internal fun libraryScope(libraryIds: Set<Long>?): String = when {
+internal fun libraryScope(libraryIds: Set<Long>?, prefix: String = ""): String = when {
     libraryIds == null -> ""
     libraryIds.isEmpty() -> " AND 1 = 0"
-    else -> " AND folder_id IN (${libraryIds.joinToString(",") { "?" }})"
+    else -> " AND ${prefix}folder_id IN (${libraryIds.joinToString(",") { "?" }})"
 }
 
 internal fun bindLibraryScope(statement: PreparedStatement, firstIndex: Int, libraryIds: Set<Long>?): Int {

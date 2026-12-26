@@ -10,8 +10,7 @@ import su.nnedition.kord.api.error.respondInvalidRequest
 import su.nnedition.kord.api.error.respondUnavailable
 import su.nnedition.kord.api.scanDispatcher
 import su.nnedition.kord.api.support.catalogLibraryScope
-import su.nnedition.kord.api.support.decodeKordinatorCatalogId
-import su.nnedition.kord.api.support.kordinatorCatalogId
+import su.nnedition.kord.api.support.decodeCatalogId
 import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.toResponse
 
@@ -50,8 +49,8 @@ fun Route.artistRoutes(
         call.respondJson(ArtistPage(artists.map { it.toResponse() }, artists.size, total, limit, offset))
     }
     get("/artists/{id}/popular-tracks") {
-        val selector = call.parameters["id"]?.decodeKordinatorCatalogId()
-        if (selector == null) {
+        val artistId = call.parameters["id"]?.decodeCatalogId()
+        if (artistId == null) {
             call.respondInvalidRequest("Artist ID is invalid")
             return@get
         }
@@ -62,17 +61,13 @@ fun Route.artistRoutes(
             return@get
         }
         val scope = call.catalogLibraryScope()
-        if (scope?.contains(selector.first) == false) {
-            call.respond(HttpStatusCode.NotFound)
-            return@get
-        }
         val limit = call.request.queryParameters["limit"]?.toIntOrNull() ?: 20
         if (limit !in 1..100) {
             call.respondInvalidRequest("limit must be between 1 and 100")
             return@get
         }
         val tracks = withContext(scanDispatcher) {
-            catalog.tracksForArtist(selector.first, selector.second, scope)
+            catalog.tracksForArtist(artistId, scope)
         }
         if (tracks.isEmpty()) {
             call.respond(HttpStatusCode.NotFound)
@@ -87,8 +82,8 @@ fun Route.artistRoutes(
         call.respondJson(PopularTracksResponse(popular))
     }
     get("/artists/{id}") {
-        val selector = call.parameters["id"]?.decodeKordinatorCatalogId()
-        if (selector == null) {
+        val artistId = call.parameters["id"]?.decodeCatalogId()
+        if (artistId == null) {
             call.respondInvalidRequest("Artist ID is invalid")
             return@get
         }
@@ -98,18 +93,14 @@ fun Route.artistRoutes(
             return@get
         }
         val accessibleLibraries = call.catalogLibraryScope()
-        if (accessibleLibraries?.contains(selector.first) == false) {
-            call.respond(HttpStatusCode.NotFound)
-            return@get
-        }
         val details = withContext(scanDispatcher) {
-            service.artistDetails(selector.first, selector.second, accessibleLibraries)
+            service.artistDetails(artistId, accessibleLibraries)
         } ?: return@get call.respond(HttpStatusCode.NotFound)
         val albums = details.albums().map { it.toResponse() }
         call.respondJson(
             ArtistDetailsResponse(
-                kordinatorCatalogId(selector.first, selector.second),
-                selector.second,
+                details.id.toString(),
+                details.name,
                 details.tracks.map { it.toResponse() },
                 albums.size,
                 albums,

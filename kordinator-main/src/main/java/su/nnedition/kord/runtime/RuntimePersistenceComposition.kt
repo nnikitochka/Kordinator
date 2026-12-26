@@ -1,6 +1,6 @@
 package su.nnedition.kord.runtime
 
-import su.nnedition.kord.dao.user.AlbumPreferenceMigration
+import su.nnedition.kord.dao.user.CatalogPreferenceMigration
 import java.util.Objects
 import javax.sql.DataSource
 
@@ -21,7 +21,7 @@ internal class RuntimePersistenceComposition(
         }
         val catalog = createPersistenceGraph()
         database.migrate()
-        AlbumPreferenceMigration(catalog.dataSource, database.dataSource).migrate()
+        CatalogPreferenceMigration(catalog.dataSource, database.dataSource).migrate()
         ServerPersistence(catalog, database).also { server = it }
     }
 
