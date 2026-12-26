@@ -3,8 +3,6 @@ package su.nnedition.kord.service.settings
 import su.nnedition.kord.dao.settings.LocalUserSettingsStore
 import su.nnedition.kord.domain.user.UserSettings
 
-class LocalUserSettingsAccountMissingException : IllegalStateException("User account no longer exists")
-
 /** Owns user preference defaults, persistence, cache invalidation, and avatar access. */
 internal class SettingsUserPreferences(
     private val store: LocalUserSettingsStore,
