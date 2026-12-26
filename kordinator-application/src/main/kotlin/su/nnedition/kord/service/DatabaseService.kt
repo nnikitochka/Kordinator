@@ -7,13 +7,13 @@ import java.time.Instant
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import kotlinx.serialization.Serializable
-import org.apache.commons.lang3.StringUtils
 import org.slf4j.LoggerFactory
 import su.nnedition.kord.audit.AuditEvent
 import su.nnedition.kord.audit.AuditResult
 import su.nnedition.kord.audit.EventJournalArchiveService
 import su.nnedition.kord.audit.InitiatorType
 import su.nnedition.kord.repository.database.DatabaseRepository
+import su.nnedition.kord.runtime.RuntimeConfiguration
 import su.nnedition.kord.service.database.DatabaseBackupFiles
 import su.nnedition.kord.service.database.DatabaseExportArchive
 
@@ -21,7 +21,16 @@ class DatabaseService(
     private val settingsService: SettingsService,
     private val databaseDao: DatabaseRepository,
     private val taskService: TaskSchedulingService,
+    configuration: RuntimeConfiguration,
 ) {
+    // Настройки следующего запуска не должны менять источник резервных копий работающей БД.
+    private val backupDatabasePath = configuration.databaseUrl
+        ?.takeIf { configuration.databaseJndiName.isNullOrBlank() && it.startsWith(HSQL_FILE_PREFIX) }
+        ?.removePrefix(HSQL_FILE_PREFIX)
+        ?.substringBefore(';')
+        ?.takeIf(String::isNotBlank)
+    private val backupDirectory = configuration.kordinatorHome.resolve("backups")
+
     @Volatile private var eventJournalArchiveService: EventJournalArchiveService? = null
 
     fun setEventJournalArchiveService(service: EventJournalArchiveService) {
@@ -96,9 +105,9 @@ class DatabaseService(
     private fun backupInternal(automatic: Boolean) {
         backupStatus = OperationStatus(backupStatus.version + 1, true, false, STARTED)
         try {
-            if (backuppable()) {
+            val dbPath = backupDatabasePath
+            if (dbPath != null) {
                 try {
-                    val dbPath = StringUtils.substringBetween(settingsService.getDatabaseUrl(), "jdbc:hsqldb:file:", ";")
                     val backupLocation = eventJournalArchiveService?.withArchiveSnapshot { archives ->
                         val destination = databaseDao.backupHsql(dbPath)
                         DatabaseBackupFiles.copyEventJournalArchives(destination, archives)
@@ -143,8 +152,7 @@ class DatabaseService(
         }.onFailure { LOG.warn("Could not record scheduled database backup event") }
     }
 
-    fun backuppable(): Boolean = settingsService.getDatabaseJNDIName() == null &&
-        StringUtils.startsWith(settingsService.getDatabaseUrl(), "jdbc:hsqldb:file:")
+    fun backuppable(): Boolean = backupDatabasePath != null
 
     @Synchronized
     fun exportDB(): Path? {
@@ -195,23 +203,21 @@ class DatabaseService(
         }
     }
 
+    fun createImportDirectory(): Path =
+        Files.createTempDirectory(Files.createDirectories(backupDirectory), "kordinator.import.")
+
+    private fun getChangeLogFolder(): Path {
+        val timestamp = LocalDateTime.now().format(DATE_TIME_FORMATTER)
+        val parent = Files.createDirectories(backupDirectory)
+        // Экспорт содержит хэши паролей. Закрытая временная папка создаётся атомарно.
+        return Files.createTempDirectory(parent, "kordinator.exportDB.$timestamp.")
+    }
+
     companion object {
+        private const val HSQL_FILE_PREFIX = "jdbc:hsqldb:file:"
         private val LOG = LoggerFactory.getLogger(DatabaseService::class.java)
         private val DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyyMMddHHmmss")
         private const val INITIAL_BACKUP_DELAY_MILLIS = 5L * 60L * 1000L
         private const val STARTED = "started"
-
-        @JvmStatic
-        fun getImportDBFolder(): Path {
-            val timestamp = LocalDateTime.now().format(DATE_TIME_FORMATTER)
-            return SettingsEnvironment.getKordinatorHome().resolve("backups").resolve("kordinator.importDB.$timestamp")
-        }
-
-        private fun getChangeLogFolder(): Path {
-            val timestamp = LocalDateTime.now().format(DATE_TIME_FORMATTER)
-            val parent = Files.createDirectories(SettingsEnvironment.getKordinatorHome().resolve("backups"))
-            // Экспорт содержит хэши паролей. Закрытая временная папка создаётся атомарно.
-            return Files.createTempDirectory(parent, "kordinator.exportDB.$timestamp.")
-        }
     }
 }

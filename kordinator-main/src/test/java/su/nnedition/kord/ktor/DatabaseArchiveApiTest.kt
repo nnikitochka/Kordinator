@@ -54,16 +54,6 @@ class DatabaseArchiveApiTest {
 
     @Test
     fun currentArchiveRestoresAccountsAndCatalogAndOldArchiveDoesNotReplaceAccounts() {
-        val previousHome = System.getProperty("kordinator.home")
-        System.setProperty("kordinator.home", home.toString())
-        try {
-            verifyArchive()
-        } finally {
-            if (previousHome == null) System.clearProperty("kordinator.home") else System.setProperty("kordinator.home", previousHome)
-        }
-    }
-
-    private fun verifyArchive() {
         val sourceMusic = Files.createDirectory(home.resolve("source-music"))
         val targetMusic = Files.createDirectory(home.resolve("target-music"))
         ApiRuntimeFixture(home.resolve("source"), sourceMusic, "export_${home.fileName}").use { source ->
@@ -94,7 +84,7 @@ class DatabaseArchiveApiTest {
                 val archive = singleSlotPool(source).use { pool ->
                     val database = DatabaseService(
                         mock(SettingsService::class.java), DatabaseDao(JdbcHelper(pool), pool),
-                        mock(TaskSchedulingService::class.java),
+                        mock(TaskSchedulingService::class.java), source.runtime.configuration,
                     )
                     export(sourceAuth, database, adminToken)
                 }
@@ -247,7 +237,7 @@ class DatabaseArchiveApiTest {
     private fun databaseService(runtime: ApiRuntimeFixture) = DatabaseService(
         mock(SettingsService::class.java),
         runtime.runtime.createPersistenceGraph().daos.databaseDao.withAccounts(runtime.coreDataSource),
-        mock(TaskSchedulingService::class.java),
+        mock(TaskSchedulingService::class.java), runtime.runtime.configuration,
     )
 
     private companion object {

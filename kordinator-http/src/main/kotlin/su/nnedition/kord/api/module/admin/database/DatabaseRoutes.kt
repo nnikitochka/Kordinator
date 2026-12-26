@@ -1,6 +1,5 @@
 package su.nnedition.kord.api.module.admin.database
 
-import su.nnedition.kord.service.SettingsEnvironment
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -34,9 +33,7 @@ internal fun AdminRoutes.databaseRoutes(
         val db = context.admin.database
         val type = when {
             settings.getDatabaseJNDIName() != null -> "JNDI"
-            settings.getDatabaseUrl() == SettingsEnvironment.getDefaultJDBCUrl() &&
-            settings.getDatabaseUsername() == SettingsEnvironment.getDefaultJDBCUsername() &&
-            settings.getDatabasePassword() == SettingsEnvironment.getDefaultJDBCPassword() -> "BUILTIN"
+            settings.usesBuiltInDatabase() -> "BUILTIN"
             else -> "EXTERNAL"
         }
         call.respondJson(DatabaseSettingsResponse(

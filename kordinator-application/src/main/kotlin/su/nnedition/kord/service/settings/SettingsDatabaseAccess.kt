@@ -13,5 +13,6 @@ interface SettingsDatabaseAccess {
     fun setDatabaseJNDIName(name: String?)
     fun getDatabaseMysqlVarcharMaxlength(): Int
     fun setDatabaseMysqlVarcharMaxlength(maxlength: Int)
+    fun usesBuiltInDatabase(): Boolean
     fun resetDatabaseToDefault()
 }

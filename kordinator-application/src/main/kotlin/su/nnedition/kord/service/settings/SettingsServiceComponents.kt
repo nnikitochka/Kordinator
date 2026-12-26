@@ -33,7 +33,7 @@ internal class SettingsServiceComponents private constructor(
                 SettingsRateLimitPreferences(values),
                 SettingsMailPreferences(values),
                 SettingsCredentialPreferences(values),
-                SettingsDatabasePreferences(values),
+                SettingsDatabasePreferences(values, properties.home),
                 SettingsTranscodingPreferences(values),
             )
         }

@@ -1,6 +1,5 @@
 package su.nnedition.kord.api.support
 
-import su.nnedition.kord.service.SettingsEnvironment
 import io.ktor.http.HttpHeaders
 import io.ktor.http.content.PartData
 import io.ktor.http.content.forEachPart
@@ -73,9 +72,7 @@ internal suspend fun importDatabaseUpload(call: ApplicationCall, database: Datab
     require((call.request.headers[HttpHeaders.ContentLength]?.toLongOrNull() ?: 0L) <= MAX_DATABASE_IMPORT_BYTES + 65_536L) {
         "Import exceeds 256 MiB"
     }
-    val parent = SettingsEnvironment.getKordinatorHome().resolve("backups")
-    Files.createDirectories(parent)
-    val staging = Files.createTempDirectory(parent, "kordinator.import.")
+    val staging = database.createImportDirectory()
     try {
         val files = mutableListOf<Pair<String, Path>>()
         var total = 0L

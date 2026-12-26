@@ -101,10 +101,8 @@ class DatabaseSettingsApiTest {
             val exportBytes = "database-export".toByteArray()
             Files.write(exportFile, exportBytes)
             Mockito.`when`(database.exportDB()).thenReturn(exportFile)
-            val previousHome = System.getProperty("kordinator.home")
-            System.setProperty("kordinator.home", home.toString())
-            try {
-                testApplication {
+            Mockito.`when`(database.createImportDirectory()).thenAnswer { Files.createTempDirectory(home, "import-") }
+            testApplication {
                 application {
                     val api = ApiContext(
                         accounts = AccountServices(auth = auth),
@@ -164,9 +162,6 @@ class DatabaseSettingsApiTest {
                 }
                 assertEquals(HttpStatusCode.BadRequest, traversal.status)
                 Mockito.verify(database, Mockito.times(1)).importDB(anyPath())
-                }
-            } finally {
-                if (previousHome == null) System.clearProperty("kordinator.home") else System.setProperty("kordinator.home", previousHome)
             }
         }
     }

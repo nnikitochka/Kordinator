@@ -1,10 +1,12 @@
 package su.nnedition.kord.service;
 
 import su.nnedition.kord.dao.DatabaseDao;
+import su.nnedition.kord.runtime.RuntimeConfiguration;
 import org.junit.Test;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
 
 import static org.junit.Assert.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -15,8 +17,9 @@ public class DatabaseStatusTest {
     public void reportsImportFailureAndAllowsLaterOperations() throws Exception {
         SettingsService settings = mock(SettingsService.class);
         DatabaseDao dao = mock(DatabaseDao.class);
-        DatabaseService service = new DatabaseService(settings, dao, mock(TaskSchedulingService.class));
         Path folder = Files.createTempDirectory("database-status-test");
+        RuntimeConfiguration configuration = new RuntimeConfiguration(Map.of("kordinator.home", folder.toString()));
+        DatabaseService service = new DatabaseService(settings, dao, mock(TaskSchedulingService.class), configuration);
         Path file = Files.createFile(folder.resolve("import.xml"));
         try {
             doThrow(new IllegalStateException("test")).when(dao).importDB(any());

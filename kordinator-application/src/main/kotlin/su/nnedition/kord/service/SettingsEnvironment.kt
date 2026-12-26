@@ -61,8 +61,9 @@ object SettingsEnvironment {
     }
 
     @JvmStatic
-    fun getDefaultJDBCUrl(): String {
-        val home = getKordinatorHome()
+    fun getDefaultJDBCUrl(): String = getDefaultJDBCUrl(getKordinatorHome())
+
+    internal fun getDefaultJDBCUrl(home: Path): String {
         return "jdbc:hsqldb:file:${home.resolve("db").resolve(RuntimePropertyFiles.fileSystemAppName(home))}" +
             ";hsqldb.tx=mvcc;sql.enforce_size=false;sql.char_literal=false;sql.nulls_first=false;" +
             "sql.pad_space=false;hsqldb.defrag_limit=50;shutdown=true"

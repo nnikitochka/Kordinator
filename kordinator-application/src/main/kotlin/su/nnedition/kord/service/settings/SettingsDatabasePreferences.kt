@@ -1,9 +1,15 @@
 package su.nnedition.kord.service.settings
 
+import java.nio.file.Path
 import su.nnedition.kord.runtime.RuntimeConfiguration
+import su.nnedition.kord.runtime.config.RuntimeDefaults
+import su.nnedition.kord.service.SettingsEnvironment
 
 /** Управляет настроенными параметрами подключения к базе данных, используемыми средой выполнения. */
-internal class SettingsDatabasePreferences(private val values: SettingsValueStore) : SettingsDatabaseAccess {
+internal class SettingsDatabasePreferences(
+    private val values: SettingsValueStore,
+    private val home: Path,
+) : SettingsDatabaseAccess {
     override fun getDatabaseDriver(): String? = values.getString(RuntimeConfiguration.DATABASE_DRIVER_KEY, null)
     override fun setDatabaseDriver(driver: String?) = values.setProperty(RuntimeConfiguration.DATABASE_DRIVER_KEY, driver)
     override fun getDatabaseUrl(): String? = values.getString(RuntimeConfiguration.DATABASE_URL_KEY, null)
@@ -19,6 +25,15 @@ internal class SettingsDatabasePreferences(private val values: SettingsValueStor
         DEFAULT_MYSQL_VARCHAR_MAXLENGTH,
     )
     override fun setDatabaseMysqlVarcharMaxlength(maxlength: Int) = values.setProperty(RuntimeConfiguration.DATABASE_MIGRATION_MYSQL_VARCHAR_LIMIT_KEY, maxlength)
+
+    override fun usesBuiltInDatabase(): Boolean {
+        val defaults = RuntimeDefaults.properties(home)
+        val url = getDatabaseUrl()
+        return getDatabaseJNDIName() == null &&
+            (url == defaults[RuntimeConfiguration.DATABASE_URL_KEY] || url == SettingsEnvironment.getDefaultJDBCUrl(home)) &&
+            getDatabaseUsername() == defaults[RuntimeConfiguration.DATABASE_USERNAME_KEY] &&
+            getDatabasePassword() == defaults[RuntimeConfiguration.DATABASE_PASSWORD_KEY]
+    }
 
     override fun resetDatabaseToDefault() {
         setDatabaseDriver(null)

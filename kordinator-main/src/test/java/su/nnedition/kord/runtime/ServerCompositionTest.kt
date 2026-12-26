@@ -2,6 +2,7 @@ package su.nnedition.kord.runtime
 
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
+import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
@@ -21,7 +22,9 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import org.junit.jupiter.api.io.TempDir
 import su.nnedition.kord.api.configureApiRouting
+import su.nnedition.kord.api.module.admin.settings.DatabaseSettingsResponse
 import su.nnedition.kord.api.module.admin.settings.GeneralSettingsPayload
+import su.nnedition.kord.api.module.admin.settings.UpdateDatabaseSettingsRequest
 import su.nnedition.kord.api.module.catalog.GenreListResponse
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
@@ -105,6 +108,50 @@ class ServerCompositionTest {
         assertEquals(update.welcomeTitle, settings().welcomeTitle)
         assertEquals(setOf("flac", "opus"), runtime.createSettingsService().getMusicFileTypesSet())
         assertEquals(setOf("Rock|Jazz", "Rock", "Jazz"), genres())
+    }
+
+    @Test
+    fun pendingDatabaseChangesDoNotRedirectBackups() = withAdminApi { runtime, _, token ->
+        val path = "/api/v1/admin/settings/database"
+        suspend fun settings() = KordinatorJson.api.decodeFromString<DatabaseSettingsResponse>(
+            client.get(path) { bearerAuth(token) }.bodyAsText(),
+        )
+        suspend fun save(request: UpdateDatabaseSettingsRequest) {
+            val response = client.put(path) {
+                bearerAuth(token)
+                contentType(ContentType.Application.Json)
+                setBody(KordinatorJson.api.encodeToString(request))
+            }
+            assertEquals(HttpStatusCode.OK, response.status, response.bodyAsText())
+            assertEquals(
+                mapOf("saved" to true, "restartRequired" to true),
+                KordinatorJson.api.decodeFromString<Map<String, Boolean>>(response.bodyAsText()),
+            )
+        }
+
+        val before = settings()
+        assertEquals("BUILTIN", before.configType)
+        assertTrue(before.backuppable)
+        val external = UpdateDatabaseSettingsRequest(
+            configType = "EXTERNAL", driver = before.driver, url = "jdbc:hsqldb:mem:pending",
+            username = "sa", mysqlVarcharMaxlength = 255, backupIntervalHours = -1, backupRetentionCount = 2,
+        )
+        save(external)
+        val pending = settings()
+        assertEquals("EXTERNAL", pending.configType)
+        assertEquals(external.url, pending.url)
+        assertTrue(pending.backuppable)
+        assertEquals(before.url, runtime.configuration.databaseUrl)
+
+        val backup = client.post("/api/v1/admin/database/backup") { bearerAuth(token) }
+        assertEquals(HttpStatusCode.OK, backup.status, backup.bodyAsText())
+        val copy = Files.list(home.resolve("backups")).use { it.toList().single() }
+        assertTrue(Files.isRegularFile(copy.resolve("kordinator.properties")))
+
+        save(external.copy(configType = "BUILTIN"))
+        val restored = settings()
+        assertEquals("BUILTIN", restored.configType)
+        assertEquals(before.url, restored.url)
     }
 
     private fun withAdminApi(

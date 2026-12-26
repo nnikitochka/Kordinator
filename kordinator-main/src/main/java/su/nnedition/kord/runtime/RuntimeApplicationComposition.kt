@@ -62,7 +62,9 @@ internal class RuntimeApplicationComposition(private val context: RuntimeComposi
         taskSchedulingService: TaskSchedulingService,
     ): DatabaseService = synchronized(context.lock) {
         if (databaseService == null) {
-            databaseService = DatabaseService(settingsService, databaseDao, taskSchedulingService).also { it.init() }
+            databaseService = DatabaseService(
+                settingsService, databaseDao, taskSchedulingService, context.configuration,
+            ).also { it.init() }
         }
         return@synchronized databaseService!!
     }
