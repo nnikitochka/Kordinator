@@ -14,8 +14,11 @@ object LocaleJsonSerializer : KSerializer<Locale> {
     override fun serialize(encoder: Encoder, value: Locale) {
         val legacy = value.toString()
         // Для простых локалей сохраняем прежний формат, для остальных используем BCP 47.
-        val compatible = value.script.isEmpty() && !value.hasExtensions() &&
-            runCatching { LocaleUtils.toLocale(legacy) }.getOrNull() == value
+        val compatible = value.script.isEmpty() && !value.hasExtensions() && try {
+            LocaleUtils.toLocale(legacy) == value
+        } catch (_: IllegalArgumentException) {
+            false
+        }
         encoder.encodeString(if (compatible) legacy else value.toLanguageTag())
     }
 
