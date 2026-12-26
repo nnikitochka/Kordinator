@@ -1,12 +1,12 @@
 package su.nnedition.kord.runtime
 
 import java.nio.file.Path
-import java.nio.file.Paths
 import java.util.Collections
 import java.util.LinkedHashMap
 import java.util.Locale
 import java.util.function.Function
 import java.util.regex.Pattern
+import su.nnedition.kord.runtime.config.RuntimeDefaults
 
 /** Framework-neutral configuration used by the application runtime. */
 class RuntimeConfiguration {
@@ -97,15 +97,7 @@ class RuntimeConfiguration {
     fun getHealthStatusOrder(): List<String> = healthStatusOrder
 
     val kordinatorHome: Path
-        get() {
-            getProperty("kordinator.home")?.takeIf(String::isNotBlank)?.let { return Paths.get(it.trim()) }
-            getProperty("libresonic.home")?.takeIf(String::isNotBlank)?.let { return Paths.get(it.trim()) }
-            return if (System.getProperty("os.name", "unknown").lowercase(Locale.ROOT).contains("win")) {
-                KORDINATOR_HOME_WINDOWS
-            } else {
-                KORDINATOR_HOME_OTHER
-            }
-        }
+        get() = RuntimeDefaults.resolveHome(::getProperty)
 
     val logFile: String
         get() = getProperty("logging.file.name")
@@ -175,8 +167,6 @@ class RuntimeConfiguration {
         const val DATABASE_MIGRATION_MYSQL_VARCHAR_LIMIT_KEY = DATABASE_MIGRATION_PARAMETERS_PREFIX + "mysqlVarcharLimit"
         const val DATABASE_MIGRATION_DEFAULT_MUSIC_FOLDER_KEY = DATABASE_MIGRATION_PARAMETERS_PREFIX + "defaultMusicFolder"
 
-        private val KORDINATOR_HOME_WINDOWS: Path = Paths.get("c:/kordinator")
-        private val KORDINATOR_HOME_OTHER: Path = Paths.get("/var/kordinator")
         private val SENSITIVE_KEY_PATTERN = Pattern.compile(
             ".*(password|secret|key|token|credential).*",
             Pattern.CASE_INSENSITIVE,
