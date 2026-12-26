@@ -3,9 +3,11 @@ package su.nnedition.kord.runtime
 import liquibase.Contexts
 import liquibase.LabelExpression
 import liquibase.Liquibase
+import liquibase.Scope
 import liquibase.database.DatabaseFactory
 import liquibase.database.jvm.JdbcConnection
 import liquibase.resource.ClassLoaderResourceAccessor
+import su.nnedition.kord.runtime.migrations.ExtractCustomAvatars
 import javax.sql.DataSource
 
 /** Выполняет независимые changelog каталога и учётных записей с общим жизненным циклом Liquibase. */
@@ -35,7 +37,11 @@ object RuntimeLiquibaseMigrator {
             RuntimeConfiguration.DATABASE_MIGRATION_PARAMETERS_PREFIX,
             "spring.liquibase.parameters.",
         )
-        migrate(dataSource, changelog, contexts, labels, parameters)
+        // Контекст действует только во время миграции каталога. XML и контрольные суммы остаются прежними.
+        val avatars = configuration.kordinatorHome.resolve("avatars").toAbsolutePath().normalize()
+        Scope.child(ExtractCustomAvatars.DIRECTORY_KEY, avatars) {
+            migrate(dataSource, changelog, contexts, labels, parameters)
+        }
     }
 
     internal fun updateAccounts(dataSource: DataSource) {
