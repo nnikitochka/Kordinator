@@ -1,11 +1,14 @@
-package su.nnedition.kord.service
+package su.nnedition.kord.service.library
 
+import su.nnedition.kord.service.media.FolderOverlapException
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.domain.library.LibraryScan
 import su.nnedition.kord.service.library.scan.LibraryScanService
 import su.nnedition.kord.service.media.MediaFolderService
+import java.nio.file.Files
 import java.nio.file.Path
+import java.time.Instant
 
 /** Общие операции изменения библиотек. Формат HTTP-ответов остаётся у вызывающего маршрута. */
 class LibraryAdministrationService(
@@ -14,15 +17,64 @@ class LibraryAdministrationService(
     private val scans: LibraryScanService?,
 ) {
     @Synchronized
-    fun create(folder: MusicFolder) = folders.createMusicFolder(folder)
+    fun create(name: String, path: String): MusicFolder {
+        val normalized = name.trim()
+        if (normalized.length !in 1..120 || path.isBlank()) {
+            throw UpdateException(UpdateFailure.INVALID, "Library name and path are required")
+        }
+        val root = readableDirectory(path, creating = true)
+        ensureUniqueName(normalized, folders.getAllMusicFolders(true, true, true))
+        val folder = MusicFolder(null, root, normalized, MusicFolder.Type.MEDIA, true, Instant.now())
+        try {
+            folders.createMusicFolder(folder)
+        } catch (_: FolderOverlapException) {
+            throw UpdateException(UpdateFailure.EXISTS, "Library path overlaps an existing music folder")
+        } catch (_: IllegalArgumentException) {
+            throw UpdateException(UpdateFailure.INVALID, "Library path is invalid")
+        }
+        return folder
+    }
 
     @Synchronized
-    fun renameOrMove(id: Int, name: String, path: Path?): Update = withScanLock {
-        val before = currentFolder(id)
-        val after = MusicFolder(before.id, path ?: before.path, name, before.type, before.isEnabled(), before.changed)
-        // Одиночный PUT по контракту возвращает 202 только вместе с ID задания.
-        validatePathChange(before, after, enqueueScan = true)
-        applyUpdate(before, after, enqueueScan = true)
+    fun renameOrMove(id: Int, name: String, path: String?): Update {
+        val normalized = name.trim()
+        if (normalized.length !in 1..120) {
+            throw UpdateException(UpdateFailure.INVALID, "Library name must contain 1 to 120 characters")
+        }
+        val all = folders.getAllMusicFolders(true, true, true)
+        if (all.none { it.id == id }) throw UpdateException(UpdateFailure.NOT_FOUND, "Library does not exist")
+        ensureUniqueName(normalized, all, id)
+        val root = path?.let { readableDirectory(it, creating = false) }
+        return withScanLock {
+            val before = currentFolder(id)
+            val after = MusicFolder(before.id, root ?: before.path, normalized, before.type, before.isEnabled(), before.changed)
+            validatePathChange(before, after, enqueueScan = true)
+            try {
+                applyUpdate(before, after, enqueueScan = true)
+            } catch (failure: FolderOverlapException) {
+                throw UpdateException(UpdateFailure.EXISTS, requireNotNull(failure.message))
+            }
+        }
+    }
+
+    private fun ensureUniqueName(name: String, all: List<MusicFolder>, exceptId: Int? = null) {
+        if (all.any { (exceptId == null || it.id != exceptId) && it.name.equals(name, ignoreCase = true) }) {
+            throw UpdateException(UpdateFailure.EXISTS, "A library with that name already exists")
+        }
+    }
+
+    private fun readableDirectory(value: String, creating: Boolean): Path {
+        if (value.isBlank()) throw UpdateException(UpdateFailure.INVALID, "Library path must not be blank")
+        val invalidPath = "Library path is not an accessible directory"
+        val path = try {
+            Path.of(value).toRealPath()
+        } catch (_: Exception) {
+            throw UpdateException(UpdateFailure.INVALID, if (creating) "Library path is not accessible" else invalidPath)
+        }
+        if (!Files.isDirectory(path) || !Files.isReadable(path)) {
+            throw UpdateException(UpdateFailure.INVALID, if (creating) "Library path must be a readable directory" else invalidPath)
+        }
+        return path
     }
 
     /** Проверяем весь пакет на конфликт со сканом до первой мутации. */
@@ -39,7 +91,7 @@ class LibraryAdministrationService(
         changes.forEach { (before, after) ->
             applyUpdate(before, after, enqueueScan = after.isEnabled()).scan?.let(onQueued)
         }
-        if (newFolder != null) create(newFolder)
+        if (newFolder != null) folders.createMusicFolder(newFolder)
     }
 
     private fun currentFolder(id: Int) = folders.getMusicFolderById(id, true, true)
@@ -97,7 +149,7 @@ class LibraryAdministrationService(
 
     data class Update(val folder: MusicFolder, val pathChanged: Boolean, val nameChanged: Boolean, val scan: LibraryScan?)
 
-    enum class UpdateFailure { NOT_FOUND, SCAN_REQUIRED, SCAN_IN_PROGRESS, SCAN_UNAVAILABLE }
+    enum class UpdateFailure { INVALID, EXISTS, NOT_FOUND, SCAN_REQUIRED, SCAN_IN_PROGRESS, SCAN_UNAVAILABLE }
 
     class UpdateException(val failure: UpdateFailure, message: String) : IllegalArgumentException(message)
 }

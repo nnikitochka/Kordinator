@@ -24,7 +24,7 @@ import su.nnedition.kord.service.lyrics.TrackLyricsService
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.MusicFolderAdministrationService
-import su.nnedition.kord.service.LibraryAdministrationService
+import su.nnedition.kord.service.library.LibraryAdministrationService
 import su.nnedition.kord.service.PathWatcherService
 import su.nnedition.kord.service.PlayerService
 import su.nnedition.kord.service.SearchService

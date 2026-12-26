@@ -90,7 +90,7 @@ class MediaFolderService @JvmOverloads constructor(
     fun createMusicFolder(musicFolder: MusicFolder) {
         val overlaps = getMusicFolderPathOverlaps(musicFolder, getAllMusicFolders(true, true, true))
         if (overlaps.left.isNotEmpty()) {
-            throw IllegalArgumentException(
+            throw FolderOverlapException(
                 "Music folder with path ${musicFolder.path} overlaps with existing music folder path(s) " +
                     "(${logMusicFolderOverlap(overlaps)}) and can therefore not be created.",
             )
@@ -148,7 +148,7 @@ class MediaFolderService @JvmOverloads constructor(
         if (existing != null && existing.path != musicFolder.path &&
             (overlaps.left.isNotEmpty() || overlaps.middle.isNotEmpty() || overlaps.right.isNotEmpty())
         ) {
-            throw IllegalArgumentException(
+            throw FolderOverlapException(
                 "Music folder with path ${musicFolder.path} overlaps with existing music folder path(s) " +
                     "(${logMusicFolderOverlap(overlaps)}) and can therefore not be updated.",
             )
@@ -211,3 +211,5 @@ class MediaFolderService @JvmOverloads constructor(
         }
     }
 }
+
+internal class FolderOverlapException(message: String) : IllegalArgumentException(message)
