@@ -50,8 +50,8 @@ application {
 dependencies {
     implementation("com.github.nnikitochka:LrcLib:1.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
-    implementation("org.jetbrains.kotlin:kotlin-stdlib:2.3.20")
-    implementation("org.jetbrains.kotlin:kotlin-reflect:2.3.20")
+    implementation("org.jetbrains.kotlin:kotlin-stdlib:2.5.0")
+    implementation("org.jetbrains.kotlin:kotlin-reflect:2.5.0")
     testImplementation("com.fasterxml.jackson.module:jackson-module-kotlin:2.19.2")
     testImplementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.19.2")
 
@@ -73,7 +73,7 @@ dependencies {
     implementation("com.github.ben-manes.caffeine:jcache:3.2.2")
     implementation("io.micrometer:micrometer-core:1.15.3")
 
-    testImplementation("org.jetbrains.kotlin:kotlin-test-junit5:2.3.20")
+    testImplementation("org.jetbrains.kotlin:kotlin-test-junit5:2.5.0")
     testImplementation("org.junit.jupiter:junit-jupiter:5.12.2")
     testImplementation("org.junit.vintage:junit-vintage-engine:5.12.2") {
         exclude(group = "org.hamcrest", module = "hamcrest-core")
