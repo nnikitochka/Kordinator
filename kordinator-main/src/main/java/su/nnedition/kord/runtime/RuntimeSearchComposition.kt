@@ -71,9 +71,12 @@ internal class RuntimeSearchComposition(private val context: RuntimeCompositionC
     override fun createIndexManager(): IndexManager = synchronized(context.lock) {
         if (indexManager == null) {
             val daos = context.persistence.requireGraph("IndexManager").daos
-            indexManager = RuntimeSearchServiceFactory.createIndexManager(
-                    createAnalyzerFactory(), createDocumentFactory(), daos.mediaFileDao,
-                    daos.artistDao, daos.albumDao, context.configuration.kordinatorHome, daos.lyricsMetadataDao)
+            val manager = RuntimeSearchServiceFactory.createIndexManager(
+                createAnalyzerFactory(), createDocumentFactory(), daos.mediaFileDao,
+                daos.artistDao, daos.albumDao, context.configuration.kordinatorHome, daos.lyricsMetadataDao,
+            )
+            context.lifecycleRegistry.registerShutdown("indexSearchers", manager::closeSearchers)
+            indexManager = manager
         }
         return@synchronized indexManager!!
     }

@@ -7,7 +7,9 @@ import org.apache.lucene.document.TextField
 import org.apache.lucene.index.DirectoryReader
 import org.apache.lucene.index.IndexWriter
 import org.apache.lucene.index.IndexWriterConfig
+import org.apache.lucene.store.AlreadyClosedException
 import org.apache.lucene.store.FSDirectory
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.mockito.Mockito.mock
@@ -31,6 +33,10 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Instant
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import javax.sql.DataSource
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -41,6 +47,52 @@ import kotlin.test.assertTrue
 class IndexCompatibilityTest {
     @TempDir
     lateinit var home: Path
+
+    private val managers = mutableListOf<IndexManager>()
+
+    @AfterEach
+    fun closeReaders() = managers.forEach { it.closeSearchers() }
+
+    @Test
+    fun runtimeShutdownWaitsForSearchAndClosesReadersAndDirectoriesOnce() {
+        val runtime = RuntimeCompositionRoot(RuntimeConfiguration(mapOf("kordinator.home" to home.toString())))
+        val lifecycle = runtime.lifecycleRegistry
+        val executor = Executors.newSingleThreadExecutor()
+        try {
+            runtime.createPersistenceGraph(mock(DataSource::class.java))
+            val manager = runtime.createIndexManager()
+            assertTrue(manager === runtime.createIndexManager())
+            assertEquals(1, lifecycle.getShutdownItems().count { it.name() == "indexSearchers" })
+            commitTrack(manager, home)
+            val readers = IndexType.entries.map { type ->
+                requireNotNull(manager.withSearcher(type) { searcher ->
+                    val reader = searcher.indexReader as DirectoryReader
+                    reader to reader.directory()
+                })
+            }
+            val started = CountDownLatch(1)
+            val shutdown = requireNotNull(manager.withSearcher(IndexType.SONG) { searcher ->
+                val future = executor.submit {
+                    started.countDown()
+                    lifecycle.shutdown()
+                }
+                assertTrue(started.await(5, TimeUnit.SECONDS))
+                assertFailsWith<TimeoutException> { future.get(100, TimeUnit.MILLISECONDS) }
+                assertEquals(1, searcher.indexReader.numDocs())
+                future
+            })
+            shutdown.get(5, TimeUnit.SECONDS)
+            manager.closeSearchers()
+            readers.forEach { (reader, directory) ->
+                assertEquals(0, reader.refCount)
+                assertFailsWith<AlreadyClosedException> { directory.listAll() }
+            }
+            assertNull(manager.withSearcher(IndexType.SONG) { it.indexReader })
+        } finally {
+            executor.shutdownNow()
+            lifecycle.shutdown()
+        }
+    }
 
     @Test
     fun newVersionAndSeparateHomesNeverReadOrRemoveOldIndex() {
@@ -109,9 +161,13 @@ class IndexCompatibilityTest {
         }
         assertEquals(1, readers.getValue(IndexType.SONG).refCount)
 
-        manager.startIndexing()
-        manager.index(track(2), folder(home))
-        manager.stopIndexing(MediaLibraryStatistics().apply { setSongCount(2) })
+        manager.withSearcher(IndexType.SONG) { previous ->
+            manager.startIndexing()
+            manager.index(track(2), folder(home))
+            manager.stopIndexing(MediaLibraryStatistics().apply { setSongCount(2) })
+            assertEquals(1, previous.indexReader.numDocs())
+            assertEquals(2, manager.withSearcher(IndexType.SONG) { it.indexReader.numDocs() })
+        }
         assertEquals(0, readers.getValue(IndexType.SONG).refCount)
         assertEquals(2, manager.getStatistics()?.getSongCount())
     }
@@ -206,7 +262,7 @@ class IndexCompatibilityTest {
         RuntimeSearchServiceFactory.createIndexManager(
             AnalyzerFactory(), DocumentFactory(), mock(MediaFileDao::class.java),
             mock(ArtistDao::class.java), mock(AlbumDao::class.java), path, metadata,
-        )
+        ).also(managers::add)
 
     private fun track(trackId: Int): MediaFile = MediaFile().apply {
         id = trackId

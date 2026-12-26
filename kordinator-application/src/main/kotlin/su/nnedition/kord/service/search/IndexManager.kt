@@ -17,7 +17,6 @@ import org.apache.lucene.index.IndexWriter
 import org.apache.lucene.index.IndexWriterConfig
 import org.apache.lucene.index.Term
 import org.apache.lucene.search.IndexSearcher
-import org.apache.lucene.search.SearcherManager
 import org.apache.lucene.store.FSDirectory
 import org.slf4j.LoggerFactory
 import java.io.IOException
@@ -26,7 +25,6 @@ import java.nio.file.Path
 import java.util.EnumMap
 import java.util.EnumSet
 import java.util.concurrent.ConcurrentHashMap
-import java.util.function.Function
 
 /** Управляет объектами записи и поиска Lucene и жизненным циклом индекса на диске. */
 class IndexManager @JvmOverloads constructor(
@@ -40,8 +38,8 @@ class IndexManager @JvmOverloads constructor(
     lyricsMetadataDao: LyricsMetadataRepository? = null,
 ) {
     private val rootIndexDirectory: Path = home.resolve(INDEX_ROOT_DIR_NAME + INDEX_VERSION)
-    private val getIndexDirectory = Function<IndexType, Path> { rootIndexDirectory.resolve(it.toString().lowercase()) }
-    private val searchers = ConcurrentHashMap<IndexType, SearcherManager>()
+    private fun indexDirectory(type: IndexType): Path = rootIndexDirectory.resolve(type.name.lowercase())
+    private val searchers = IndexSearchers(::indexDirectory)
     private val writers = ConcurrentHashMap<IndexType, IndexWriter>()
     private val lyricsLifecycle = LyricsIndexLifecycle(lyricsReader, documentFactory, lyricsMetadataDao)
 
@@ -112,7 +110,7 @@ class IndexManager @JvmOverloads constructor(
 
     @Throws(IOException::class)
     private fun createIndexWriter(indexType: IndexType, recreate: Boolean = false): IndexWriter {
-        val indexDirectory = getIndexDirectory.apply(indexType)
+        val indexDirectory = indexDirectory(indexType)
         val config = IndexWriterConfig(if (indexType == IndexType.LYRICS) analyzerFactory.getLyricsAnalyzer() else analyzerFactory.getAnalyzer())
         if (recreate) config.setOpenMode(IndexWriterConfig.OpenMode.CREATE)
         val directory = FSDirectory.open(indexDirectory)
@@ -166,7 +164,7 @@ class IndexManager @JvmOverloads constructor(
         writers.computeIfPresent(IndexType.LYRICS) { type, writer ->
             try {
                 writer.directory.use { writer.rollback() }
-                searchers[type]?.maybeRefresh()
+                searchers.refresh(type)
             } catch (failure: Exception) {
                 LOG.error("Failed to roll back the lyrics index", failure)
             }
@@ -183,18 +181,7 @@ class IndexManager @JvmOverloads constructor(
                         it.setLiveCommitData(userData.entries)
                         val updated = -1L != it.commit()
                         LOG.trace("Success to create or update search index : [{}]", mapType)
-                        if (updated) {
-                            searchers.computeIfPresent(mapType) { searcherType, manager ->
-                                try {
-                                    manager.maybeRefresh()
-                                    LOG.trace("SearcherManager has been refreshed : [{}]", searcherType)
-                                    manager
-                                } catch (error: IOException) {
-                                    LOG.error("Failed to refresh SearcherManager : [{}]", searcherType, error)
-                                    null
-                                }
-                            }
-                        }
+                        if (updated) searchers.refresh(mapType)
                     }
                 }
             } catch (error: IOException) {
@@ -230,42 +217,10 @@ class IndexManager @JvmOverloads constructor(
         }
     }
 
-    /** Возвращает поисковик тому же менеджеру даже при ошибке запроса или обновлении индекса. */
-    internal fun <T> withSearcher(indexType: IndexType, action: (IndexSearcher) -> T): T? {
-        val manager = searchers[indexType] ?: synchronized(searchers) {
-            searchers[indexType] ?: createSearcherManager(indexType)?.also { searchers[indexType] = it }
-        } ?: return null
-        val searcher = try {
-            manager.acquire()
-        } catch (error: IOException) {
-            LOG.warn("Failed to acquire IndexSearcher for {}.", indexType, error)
-            return null
-        }
-        try {
-            return action(searcher)
-        } finally {
-            try {
-                manager.release(searcher)
-            } catch (error: IOException) {
-                LOG.error("Failed to release IndexSearcher for {}.", indexType, error)
-            }
-        }
-    }
+    internal fun <T> withSearcher(type: IndexType, action: (IndexSearcher) -> T): T? =
+        searchers.withSearcher(type, action)
 
-    private fun createSearcherManager(indexType: IndexType): SearcherManager? {
-        val indexDirectory = getIndexDirectory.apply(indexType)
-        return try {
-            if (Files.exists(indexDirectory)) {
-                SearcherManager(FSDirectory.open(indexDirectory), null)
-            } else {
-                LOG.warn("{} does not exist. Please run a scan.", indexDirectory.toString())
-                null
-            }
-        } catch (error: IOException) {
-            LOG.error("Failed to initialize SearcherManager for {}", indexType, error)
-            null
-        }
-    }
+    fun closeSearchers() = searchers.close()
 
     fun initializeIndexDirectory() {
         if (Files.isDirectory(rootIndexDirectory)) {
