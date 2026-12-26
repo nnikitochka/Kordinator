@@ -19,7 +19,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
- * Unit test of {@link PlayQueue}.
+ * Модульный тест {@link PlayQueue}.
  *
  * @author Sindre Mehus
  */
@@ -235,7 +235,7 @@ public class PlayQueueTestCase {
         playQueue.setIndex(2);
         assertThat(playQueue.getCurrentFile().getTrackNumber()).isEqualTo(3);
 
-        // Order by track.
+        // Сортировка по треку.
         playQueue.sort(PlayQueue.SortOrder.TRACK);
         assertThat(playQueue.getFile(0).getTrackNumber()).isNull();
         assertThat(playQueue.getFile(1).getTrackNumber()).isEqualTo(1);
@@ -243,7 +243,7 @@ public class PlayQueueTestCase {
         assertThat(playQueue.getFile(3).getTrackNumber()).isEqualTo(3);
         assertThat(playQueue.getCurrentFile().getTrackNumber()).isEqualTo(3);
 
-        // Order by artist.
+        // Сортировка по исполнителю.
         playQueue.sort(PlayQueue.SortOrder.ARTIST);
         assertEquals("A", playQueue.getFile(0).getArtist());
         assertEquals("B", playQueue.getFile(1).getArtist());
@@ -251,7 +251,7 @@ public class PlayQueueTestCase {
         assertEquals("D", playQueue.getFile(3).getArtist());
         assertThat(playQueue.getCurrentFile().getTrackNumber()).isEqualTo(3);
 
-        // Order by album.
+        // Сортировка по альбому.
         playQueue.sort(PlayQueue.SortOrder.ALBUM);
         assertEquals("Album A", playQueue.getFile(0).getAlbumName());
         assertEquals("Album B", playQueue.getFile(1).getAlbumName());

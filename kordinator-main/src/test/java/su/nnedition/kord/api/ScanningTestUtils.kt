@@ -27,7 +27,7 @@ class ScanningTestUtils private constructor() {
         @JvmStatic
         fun after(id: UUID, mediaFolderService: MediaFolderService) {
             foldersById.remove(id).orEmpty().forEach { folder ->
-                // Maybe consider deleting media files too.
+                // Возможно, стоит удалять и медиафайлы.
                 mediaFolderService.deleteMusicFolder(folder.id)
             }
         }

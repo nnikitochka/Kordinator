@@ -12,7 +12,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Unit test of {@link MusicFolderDao}.
+ * Модульный тест {@link MusicFolderDao}.
  *
  * @author Sindre Mehus
  */
@@ -28,7 +28,7 @@ public class MusicFolderDaoTestCase extends DaoTestCase {
         MusicFolder musicFolder = new MusicFolder(Paths.get("path"), "name", Type.MEDIA, true, Instant.now());
         daos().getMusicFolderDao().createMusicFolder(musicFolder);
 
-        // no duplicates
+        // Без дубликатов
         daos().getMusicFolderDao().createMusicFolder(new MusicFolder(Paths.get("path"), "name", Type.MEDIA, true, Instant.now()));
 
         assertThat(daos().getMusicFolderDao().getAllMusicFolders()).usingElementComparatorIgnoringFields("id")

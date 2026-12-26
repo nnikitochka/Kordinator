@@ -40,7 +40,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.Assert.assertEquals;
 
 /**
- * Verifies media scanning against a migrated test database and the /MEDIAS fixtures.
+ * Проверяет сканирование медиафайлов на мигрированной тестовой БД и фикстурах /MEDIAS.
  */
 
 
@@ -84,7 +84,7 @@ public class MediaScannerServiceTestCase {
     }
 
     /**
-     * Tests the MediaScannerService by scanning the test media library into an empty database.
+     * Проверяет MediaScannerService сканированием тестовой медиатеки в пустую базу данных.
      */
     @Test
     public void testScanLibrary() {
@@ -95,10 +95,10 @@ public class MediaScannerServiceTestCase {
         cleanupId = ScanningTestUtils.before(testFolders, mediaFolderService, mediaScannerService);
         globalTimerContext.stop();
 
-        // Music Folder Music must have 3 children
+        // У музыкальной папки Music должно быть 3 дочерних элемента
         List<MediaFile> listeMusicChildren = daoGraph.getMediaFileDao().getChildrenOf("", testFolders.get(0).getId(), false);
         Assert.assertEquals(3, listeMusicChildren.size());
-        // Music Folder Music2 must have 1 children
+        // У музыкальной папки Music2 должен быть 1 дочерний элемент
         List<MediaFile> listeMusic2Children = daoGraph.getMediaFileDao().getChildrenOf("", testFolders.get(1).getId(), false);
         Assert.assertEquals(1, listeMusic2Children.size());
 
@@ -118,7 +118,7 @@ public class MediaScannerServiceTestCase {
         List<MediaFile> listeSongs = daoGraph.getMediaFileDao().getSongsByGenre("Baroque Instrumental", 0, Integer.MAX_VALUE, daoGraph.getMusicFolderDao().getAllMusicFolders());
         Assert.assertEquals(2, listeSongs.size());
 
-        // display out metrics report
+        // Вывод отчёта о метриках
         ConsoleReporter reporter = ConsoleReporter.forRegistry(metrics)
                 .convertRatesTo(TimeUnit.SECONDS)
                 .convertDurationsTo(TimeUnit.MILLISECONDS)
@@ -153,26 +153,26 @@ public class MediaScannerServiceTestCase {
     @Test
     public void testMusicBrainzReleaseIdTag() {
 
-        // Add the "Music3" folder to the database
+        // Добавляем папку "Music3" в базу данных
         Path musicFolderFile = MusicFolderTestData.resolveMusic3FolderPath();
         MusicFolder musicFolder = new MusicFolder(1, musicFolderFile, "Music3", Type.MEDIA, true, Instant.now());
         cleanupId = ScanningTestUtils.before(Arrays.asList(musicFolder), mediaFolderService, mediaScannerService);
 
-        // Retrieve the "Music3" folder from the database to make
-        // sure that we don't accidentally operate on other folders
-        // from previous tests.
+        // Получаем папку "Music3" из базы данных,
+        // чтобы случайно не работать с другими папками
+        // из предыдущих тестов.
         musicFolder = daoGraph.getMusicFolderDao().getMusicFolderForPath(musicFolder.getPath().toString());
         List<MusicFolder> folders = new ArrayList<>();
         folders.add(musicFolder);
 
-        // Test that the artist is correctly imported
+        // Проверяем корректный импорт исполнителя
         List<Artist> allArtists = daoGraph.getArtistDao().getAlphabetialArtists(0, Integer.MAX_VALUE, folders);
         Assert.assertEquals(1, allArtists.size());
         Artist artist = allArtists.get(0);
         Assert.assertEquals("TestArtist", artist.getName());
         Assert.assertEquals(1, artist.getAlbumCount());
 
-        // Test that the album is correctly imported, along with its MusicBrainz release ID
+        // Проверяем корректный импорт альбома вместе с его MusicBrainz release ID
         List<Album> allAlbums = daoGraph.getAlbumDao().getAlphabeticalAlbums(0, Integer.MAX_VALUE, true, true, folders);
         Assert.assertEquals(1, allAlbums.size());
         Album album = allAlbums.get(0);
@@ -182,7 +182,7 @@ public class MediaScannerServiceTestCase {
         Assert.assertEquals("0820752d-1043-4572-ab36-2df3b5cc15fa", album.getMusicBrainzReleaseId());
         Assert.assertEquals("TestAlbum", album.getPath());
 
-        // Test that the music file is correctly imported, along with its MusicBrainz release ID and recording ID
+        // Проверяем корректный импорт музыкального файла вместе с его MusicBrainz release ID и recording ID
         List<MediaFile> albumFiles = daoGraph.getMediaFileDao().getChildrenOf(allAlbums.get(0).getPath(), allAlbums.get(0).getFolderId(), false);
         Assert.assertEquals(1, albumFiles.size());
         MediaFile file = albumFiles.get(0);

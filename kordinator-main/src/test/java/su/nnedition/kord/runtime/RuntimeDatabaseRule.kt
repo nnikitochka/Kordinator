@@ -5,7 +5,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.Description
 import org.junit.runners.model.Statement
 
-/** Runs the JDBC schema migrations against a fresh database owned by the test. */
+/** Выполняет миграции схемы JDBC в новой базе данных, принадлежащей тесту. */
 class RuntimeDatabaseRule : ExternalResource() {
     private val home = TemporaryFolder()
     private var previousHome: String? = null

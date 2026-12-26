@@ -159,7 +159,7 @@ class RuntimeConfigurationLoaderTest {
 
     @Test
     fun migrationAliasesResolveWithProperPrecedence() {
-        // DatabaseConfigEmbedUrl is a legacy alias for the canonical database URL.
+        // DatabaseConfigEmbedUrl — прежний псевдоним канонического URL базы данных.
         val env = mapOf("DatabaseConfigEmbedUrl" to "jdbc:mysql://localhost:3306/kordinator")
         val config = loader.load(emptyArray(), Properties(), env, Properties(), emptyMap())
 
@@ -169,7 +169,7 @@ class RuntimeConfigurationLoaderTest {
 
     @Test
     fun chainMigrationAliasesResolveCorrectly() {
-        // database.config.embed.url -> DatabaseConfigEmbedUrl -> canonical database URL
+        // database.config.embed.url -> DatabaseConfigEmbedUrl -> канонический URL базы данных
         val fileProps = mapOf("database.config.embed.url" to "jdbc:mariadb://localhost/kordinator")
         val config = loader.load(emptyArray(), Properties(), emptyMap(), Properties(), fileProps)
 
@@ -179,7 +179,7 @@ class RuntimeConfigurationLoaderTest {
 
     @Test
     fun directConfigurationOverridesMigratedAlias() {
-        // App defines current property name, but File defines old alias
+        // В App задано текущее имя свойства, а в File — прежний псевдоним
         val appProps = Properties().apply { setProperty("spring.datasource.url", "jdbc:hsqldb:mem:test") }
         val fileProps = mapOf("DatabaseConfigEmbedUrl" to "jdbc:mysql://legacy")
 
@@ -241,7 +241,7 @@ class RuntimeConfigurationLoaderTest {
         assertEquals("******", masked["DatabaseConfigEmbedPassword"])
         assertEquals("******", masked["server.remember-me-key"])
         assertEquals("******", masked["service.managerPassword"])
-        // Non-sensitive keys remain unmasked
+        // Неконфиденциальные ключи остаются без маскирования
         assertEquals("8080", masked["server.port"])
         assertEquals("/var/kordinator", masked["kordinator.home"])
     }

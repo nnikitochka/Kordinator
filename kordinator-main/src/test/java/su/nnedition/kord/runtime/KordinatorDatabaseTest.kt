@@ -59,7 +59,7 @@ class KordinatorDatabaseTest {
             val userId = auth.createInitialAdmin("existing-admin", "a strong password for tests")
             val token = auth.login("existing-admin", "a strong password for tests")!!.token
 
-            // Recreate the latest schema state before the ACL changeSet while retaining user/session data.
+            // Воссоздаём последнее состояние схемы до ACL changeSet с сохранением данных пользователей и сессий.
             dataSource.connection.use { connection ->
                 connection.createStatement().use { it.execute("DROP TABLE local_user_library") }
                 connection.prepareStatement(

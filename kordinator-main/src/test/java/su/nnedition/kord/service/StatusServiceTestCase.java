@@ -24,7 +24,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doReturn;
 
 /**
- * Unit test of {@link StatusService}.
+ * Модульный тест {@link StatusService}.
  *
  * @author Sindre Mehus
  */
@@ -69,7 +69,7 @@ public class StatusServiceTestCase {
         assertThat(service.getStreamStatusesForPlayer(player1)).containsExactly(status);
         assertThat(service.getStreamStatusesForPlayer(player2)).isEmpty();
         assertThat(service.getInactivePlays()).isEmpty();
-        // won't start until file starts playing
+        // Не запустится, пока не начнётся воспроизведение файла
         assertThat(service.getActivePlays()).isEmpty();
 
         service.removeStreamStatus(status);
@@ -99,7 +99,7 @@ public class StatusServiceTestCase {
 
     @Test
     public void testFilteredStatusesAreNotVisible() {
-        // No media file
+        // Нет медиафайла
         TransferStatus tStatus = service.createStreamStatus(player1);
         service.removeStreamStatus(tStatus);
 
@@ -108,13 +108,13 @@ public class StatusServiceTestCase {
         service.removeActiveLocalPlay(pStatus);
         service.addRemotePlay(pStatus);
 
-        // Old status
+        // Старый статус
         pStatus = new PlayStatus(UUID.randomUUID(), new MediaFile(), player1, Instant.now().minus(75, ChronoUnit.MINUTES));
         service.addActiveLocalPlay(pStatus);
         service.removeActiveLocalPlay(pStatus);
         service.addRemotePlay(pStatus);
 
-        // User settings
+        // Настройки пользователя
         doReturn(false).when(settings).getNowPlayingAllowed();
 
         pStatus = new PlayStatus(UUID.randomUUID(), new MediaFile(), player1, 0);
@@ -140,20 +140,20 @@ public class StatusServiceTestCase {
         assertThat(service.getAllStreamStatuses()).containsExactly(statusA, statusB);
         assertThat(service.getStreamStatusesForPlayer(player1)).containsExactly(statusA, statusB);
 
-        // Stop stream A.
+        // Останавливаем поток A.
         service.removeStreamStatus(statusA);
         assertThat(statusA.isActive()).isFalse();
         assertThat(statusB.isActive()).isTrue();
         assertThat(service.getAllStreamStatuses()).containsExactly(statusB);
         assertThat(service.getStreamStatusesForPlayer(player1)).containsExactly(statusB);
 
-        // Stop stream B.
+        // Останавливаем поток B.
         service.removeStreamStatus(statusB);
         assertThat(statusB.isActive()).isFalse();
         assertThat(service.getAllStreamStatuses()).containsExactly(statusB);
         assertThat(service.getStreamStatusesForPlayer(player1)).isEmpty();
 
-        // Start stream C.
+        // Запускаем поток C.
         TransferStatus statusC = service.createStreamStatus(player1);
         assertThat(statusC.isActive()).isTrue();
         assertThat(service.getAllStreamStatuses()).containsExactly(statusC);

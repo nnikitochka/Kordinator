@@ -63,7 +63,7 @@ internal class ApiRuntimeFixture(
     }
 }
 
-/** Lucene and other legacy helpers still require the process-wide home. Settings files are owned by the runtime. */
+/** Lucene и другие прежние вспомогательные механизмы пока требуют общего домашнего каталога процесса. Файлы настроек принадлежат конкретному экземпляру runtime. */
 internal fun <T> ApiRuntimeFixture.useWithSettingsHome(block: (ApiRuntimeFixture) -> T): T {
     val home = runtime.configuration.kordinatorHome
     val previousHome = System.setProperty("kordinator.home", home.toString())
@@ -71,7 +71,7 @@ internal fun <T> ApiRuntimeFixture.useWithSettingsHome(block: (ApiRuntimeFixture
         use {
             val properties = runtime.createConfigurationPropertiesService()
             val settings = runtime.createSettingsService()
-            // These fixtures exercise multiple preference values in one runtime, without restarting it.
+            // Эти фикстуры проверяют разные значения настроек в одном экземпляре runtime без его перезапуска.
             settings.setPropertyLookup { key ->
                 properties.getProperty(key)?.toString() ?: runtime.configuration.getProperty(key)
             }

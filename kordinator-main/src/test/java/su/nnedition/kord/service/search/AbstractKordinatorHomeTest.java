@@ -19,7 +19,7 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /*
- * Abstract class for scanning MusicFolder.
+ * Абстрактный класс для сканирования MusicFolder.
  */
 public abstract class AbstractKordinatorHomeTest {
 
@@ -27,13 +27,13 @@ public abstract class AbstractKordinatorHomeTest {
     public static final RuntimeDatabaseRule database = new RuntimeDatabaseRule();
 
     /*
-     * Currently, Maven is executing test classes in series,
-     * so this class can hold the state.
-     * When executing in parallel, subclasses should override this.
+     * В настоящее время Maven выполняет тестовые классы последовательно,
+     * поэтому этот класс может хранить состояние.
+     * При параллельном выполнении подклассы должны переопределить это поведение.
      */
     private static AtomicBoolean dataBasePopulated = new AtomicBoolean();
 
-    // Above.
+    // См. выше.
     private static AtomicBoolean dataBaseReady = new AtomicBoolean();
 
     protected MediaScannerService mediaScannerService;
@@ -75,7 +75,7 @@ public abstract class AbstractKordinatorHomeTest {
         if (!dataBasePopulated().get()) {
             dataBasePopulated().set(true);
             cleanupMediaFolderService = mediaFolderService;
-            // wait for previous startup scan to finish
+            // Ждём завершения предыдущего сканирования при запуске
             while (mediaScannerService.isScanning()) {
                 try {
                     Thread.sleep(10);
@@ -90,7 +90,7 @@ public abstract class AbstractKordinatorHomeTest {
         } else {
             while (!dataBaseReady().get()) {
                 try {
-                    // The subsequent test method waits while reading DB data.
+                    // Следующий тестовый метод ждёт при чтении данных БД.
                     for (int i = 0; i < 10; i++) {
                         Thread.sleep(100);
                     }

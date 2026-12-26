@@ -17,31 +17,31 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.fail;
 
 /**
- * Test case for Analyzer.
- * These cases have the purpose of observing the current situation
- * and observing the impact of upgrading Lucene.
+ * Тестовый класс для Analyzer.
+ * Эти тесты предназначены для наблюдения за текущим поведением
+ * и влиянием обновления Lucene.
  */
 public class AnalyzerFactoryTestCase {
 
     private AnalyzerFactory analyzerFactory = new AnalyzerFactory();
 
     /**
-     * Test for the number of character separators per field.
+     * Проверка количества разделителей символов для каждого поля.
      */
     @Test
     public void testTokenCounts() {
 
         /*
-         * Analyzer used in legacy uses the same Tokenizer for all fields.
-         * (Some fields are converted to their own input string for integrity.)
-         * As a result, specifications for strings are scattered and difficult to understand.
-         * Using PerFieldAnalyzerWrapper,
-         * it is possible to use different Analyzer (Tokenizer/Filter) for each field.
-         * This allows consistent management of parsing definitions.
-         * It is also possible to apply definitions such as "id3 delimiters Tokenizer" to specific fields.
+         * Прежний Analyzer использует один и тот же Tokenizer для всех полей.
+         * (Для сохранения целостности некоторые поля преобразуются в собственные входные строки.)
+         * В результате правила обработки строк разбросаны и трудны для понимания.
+         * PerFieldAnalyzerWrapper позволяет
+         * использовать разные Analyzer (Tokenizer/Filter) для каждого поля.
+         * Это позволяет согласованно управлять правилами разбора.
+         * Также можно применять правила вроде "id3 delimiters Tokenizer" к отдельным полям.
          */
 
-        // The number of words excluding articles is 7.
+        // Количество слов без артиклей равно 7.
         String query = "The quick brown fox jumps over the lazy dog.";
 
         Arrays.stream(IndexType.values()).flatMap(i -> Arrays.stream(i.getFields())).forEach(n -> {
@@ -49,8 +49,8 @@ public class AnalyzerFactoryTestCase {
             switch (n) {
 
                 /*
-                 * In the legacy, these field divide input into 7. It is not necessary to delimit
-                 * this field originally.
+                 * В прежней реализации эти поля разбивают входную строку на 7 частей.
+                 * Изначально разделять это поле не требуется.
                  */
                 case FieldNames.FOLDER:
                 case FieldNames.MEDIA_TYPE:
@@ -59,7 +59,7 @@ public class AnalyzerFactoryTestCase {
                     break;
 
                 /*
-                 * These should be divided into 7.
+                 * Здесь должно получиться 7 частей.
                  */
                 case FieldNames.ARTIST:
                 case FieldNames.ALBUM:
@@ -68,7 +68,7 @@ public class AnalyzerFactoryTestCase {
                     break;
                 /*
                  * ID, FOLDER_ID, YEAR
-                 * This is not a problem because the input value does not contain a delimiter.
+                 * Это не проблема, так как входное значение не содержит разделителя.
                  */
                 default:
                     assertEquals("oneTokenFields : " + n, 7, terms.size());
@@ -79,8 +79,8 @@ public class AnalyzerFactoryTestCase {
     }
 
     /**
-     * Detailed tests on Punctuation.
-     * In addition to the common delimiters, there are many delimiters.
+     * Подробные тесты обработки пунктуации.
+     * Помимо обычных разделителей существует множество других.
      */
     @Test
     public void testPunctuation1() {
@@ -90,16 +90,15 @@ public class AnalyzerFactoryTestCase {
 
         /*
          * XXX 3.x -> 8.x :
-         * The definition of punctuation has changed.
+         * Определение пунктуации изменилось.
          */
         Arrays.stream(IndexType.values()).flatMap(i -> Arrays.stream(i.getFields())).forEach(n -> {
             List<String> terms = toTermString(n, query);
             switch (n) {
 
                 /*
-                 * In the legacy, these field divide input into 2.
-                 * It is not necessary to delimit
-                 * this field originally.
+                 * В прежней реализации эти поля разбивают входную строку на 2 части.
+                 * Изначально разделять это поле не требуется.
                  */
                 case FieldNames.FOLDER:
                 case FieldNames.GENRE:
@@ -109,8 +108,8 @@ public class AnalyzerFactoryTestCase {
                     break;
 
                 /*
-                 * What should the fields of this be?
-                 * Generally discarded.
+                 * Как следует обрабатывать эти поля?
+                 * Обычно они отбрасываются.
                  */
                 case FieldNames.ARTIST:
                 case FieldNames.ALBUM:
@@ -120,7 +119,7 @@ public class AnalyzerFactoryTestCase {
                     break;
                 /*
                  * ID, FOLDER_ID, YEAR
-                 * This is not a problem because the input value does not contain a delimiter.
+                 * Это не проблема, так как входное значение не содержит разделителя.
                  */
                 default:
                     assertEquals("tokenized : " + n, 2, terms.size());
@@ -130,8 +129,8 @@ public class AnalyzerFactoryTestCase {
     }
 
     /*
-     * Detailed tests on Punctuation.
-     * Many of the symbols are delimiters or target to be removed.
+     * Подробные тесты обработки пунктуации.
+     * Многие символы служат разделителями либо удаляются.
      */
     @Test
     public void testPunctuation2() {
@@ -155,7 +154,7 @@ public class AnalyzerFactoryTestCase {
     }
 
     /**
-     * Detailed tests on Stopward.
+     * Подробные тесты обработки стоп-слов.
      *
      * @see org.apache.lucene.analysis.core.StopAnalyzer#ENGLISH_STOP_WORDS_SET
      */
@@ -163,33 +162,33 @@ public class AnalyzerFactoryTestCase {
     public void testStopward() {
 
         /*
-         * Legacy behavior is to remove ENGLISH_STOP_WORDS_SET from the Token stream.
-         * (Putting whether or not it matches the specification of the music search.)
+         * Прежнее поведение — удаление ENGLISH_STOP_WORDS_SET из потока токенов.
+         * (Оставим открытым вопрос, соответствует ли это требованиям музыкального поиска.)
          */
 
         /*
-         * article.
-         * This is included in ENGLISH_STOP_WORDS_SET.
+         * Артикль.
+         * Входит в ENGLISH_STOP_WORDS_SET.
          */
         String queryArticle = "a an the";
 
         /*
-         * The default set as index stop word.
-         * But these are not included in ENGLISH_STOP_WORDS_SET.
+         * Набор, используемый по умолчанию как стоп-слова индекса.
+         * Но эти слова не входят в ENGLISH_STOP_WORDS_SET.
          */
         String queryArticle4Index = "el la los las le les";
 
         /*
-         * Non-article in the ENGLISH_STOP_WORDS_SET.
-         * Stopwords are essential for newspapers and documents,
-         * but offten they are over-processed for song titles.
-         * For example, "we will rock you" can not be searched by "will".
+         * Слова, не являющиеся артиклями, в ENGLISH_STOP_WORDS_SET.
+         * Стоп-слова необходимы для газет и документов,
+         * но для названий песен их часто фильтруют слишком агрессивно.
+         * Например, "we will rock you" нельзя найти по "will".
          */
         String queryStop = "and are as at be but by for if in into is it no not of on " //
                 + "or such that their then there these they this to was will with";
 
         /*
-         * Unique conjunctions often used in artist fields.
+         * Особые союзы, часто используемые в полях исполнителей.
          */
         String stopwordsForArtist = "by cv feat vs with";
 
@@ -204,30 +203,30 @@ public class AnalyzerFactoryTestCase {
                 case FieldNames.ALBUM:
                 case FieldNames.TITLE:
 
-                    // Deleted because it is a stopword.
+                    // Удаляется, поскольку это стоп-слово.
                     assertEquals("article : " + n, 0, articleTerms.size());
-                    // "la los" is not deleted(#1235).
+                    // "la los" не удаляется (#1235).
                     assertEquals("sonic server index article: " + n, 2, indexArticleTerms.size());
-                    // Not deleted because it is not a stopword.
+                    // Не удаляется, поскольку это не стоп-слово.
                     assertEquals("non-article stop words : " + n, 30, stopedTerms.size());
-                    // Not deleted because it is not a stopword.
+                    // Не удаляется, поскольку это не стоп-слово.
                     assertEquals("stop words for artsist : " + n, 5, artistTerms.size());
                     break;
 
                 case FieldNames.ARTIST:
 
-                    // Deleted because it is a stopword.
+                    // Удаляется, поскольку это стоп-слово.
                     assertEquals("article : " + n, 0, articleTerms.size());
-                    // "la los" is not deleted(#1235).
+                    // "la los" не удаляется (#1235).
                     assertEquals("sonic server index article: " + n, 2, indexArticleTerms.size());
-                    // Not deleted because it is not a stopword(Except by and with).
+                    // Не удаляется, поскольку это не стоп-слово (кроме by и with).
                     assertEquals("non-article stop words : " + n, 28, stopedTerms.size());
-                    // Deleted because it is a stopword.
+                    // Удаляется, поскольку это стоп-слово.
                     assertEquals("stop words for artsist : " + n, 0, artistTerms.size());
                     break;
 
                 default:
-                    fail(); // no analyze field is not applicable
+                    fail(); // К полю без анализа это неприменимо
                     break;
             }
         });
@@ -235,7 +234,7 @@ public class AnalyzerFactoryTestCase {
     }
 
     /**
-     * Simple test on FullWidth.
+     * Простая проверка полноширинных символов.
      */
     @Test
     public void testFullWidth() {
@@ -247,13 +246,13 @@ public class AnalyzerFactoryTestCase {
     }
 
     /**
-     * Combined case of Stop and full-width.
+     * Совместная проверка стоп-слов и полноширинных символов.
      */
     @Test
     public void testStopwardAndFullWidth() {
 
         /*
-         * This and is not deleted because they are different from the default stopword.
+         * Слова this и is не удаляются, поскольку отличаются от стоп-слов по умолчанию.
          */
         String queryHalfWidth = "THIS IS FULL-WIDTH SENTENCES.";
         List<String> terms = toTermString(queryHalfWidth);
@@ -265,20 +264,20 @@ public class AnalyzerFactoryTestCase {
         assertEquals("sentences", terms.get(4));
 
         /*
-         * Legacy can avoid Stopward if it is full width.
-         * It is unclear whether it is a specification or not.
-         * (Problems due to a defect in filter application order?
-         * or
-         * Is it popular in English speaking countries?)
+         * В прежней реализации полноширинная запись позволяет обойти фильтрацию стоп-слов.
+         * Неясно, предусмотрено ли это требованиями.
+         * (Проблема из-за неправильного порядка применения фильтров?
+         * Или
+         * это распространённая практика в англоязычных странах?)
          */
         String queryFullWidth = "ＴＨＩＳ　ＩＳ　ＦＵＬＬ－ＷＩＤＴＨ　ＳＥＮＴＥＮＣＥＳ.";
         terms = toTermString(queryFullWidth);
         /*
          * XXX 3.x -> 8.x :
          *
-         * This is not a change due to the library but an intentional change.
-         * The filter order has been changed properly
-         * as it is probably not a deliberate specification.
+         * Это намеренное изменение, а не следствие обновления библиотеки.
+         * Порядок фильтров исправлен,
+         * поскольку прежнее поведение, вероятно, не было предусмотрено специально.
          */
         assertEquals(5, terms.size());
         assertEquals("this", terms.get(0));
@@ -290,10 +289,10 @@ public class AnalyzerFactoryTestCase {
     }
 
     /**
-     * Tests on ligature and diacritical marks.
-     * In UAX#29, determination of non-practical word boundaries is not considered.
-     * Languages ​​that use special strings require "practical word" sample.
-     * Unit testing with only ligature and diacritical marks is not possible.
+     * Тесты лигатур и диакритических знаков.
+     * UAX#29 не учитывает определение непрактичных границ слов.
+     * Для языков с особыми строками нужны примеры «реальных слов».
+     * Модульное тестирование только лигатур и диакритических знаков невозможно.
      */
     @Test
     public void testAsciiFoldingStop() {
@@ -310,7 +309,7 @@ public class AnalyzerFactoryTestCase {
             switch (n) {
 
                 /*
-                 * It is decomposed into the expected string.
+                 * Раскладывается в ожидаемую строку.
                  */
                 case FieldNames.FOLDER:
                 case FieldNames.MEDIA_TYPE:
@@ -324,7 +323,7 @@ public class AnalyzerFactoryTestCase {
                     assertEquals("Café : " + n, expectedDiacritical, termsDiacritical.get(0));
                     break;
 
-                // Legacy has common behavior for all fields.
+                // В прежней реализации поведение одинаково для всех полей.
                 default:
                     assertEquals("Cæsar : " + n, 1, termsLigature.size());
                     assertEquals("Cæsar : " + n, expectedLigature, termsLigature.get(0));
@@ -338,12 +337,12 @@ public class AnalyzerFactoryTestCase {
     }
 
     /**
-     * Detailed tests on LowerCase.
+     * Подробные тесты преобразования в нижний регистр.
      */
     @Test
     public void testLowerCase() {
 
-        // Filter operation check only. Verify only some settings.
+        // Проверяем только работу фильтра и отдельные настройки.
         String query = "ABCDEFG";
         String expected = "abcdefg";
 
@@ -352,7 +351,7 @@ public class AnalyzerFactoryTestCase {
             switch (n) {
 
                 /*
-                 * In legacy, it is converted to lower. (over-processed?)
+                 * В прежней реализации преобразуется в нижний регистр. (Избыточная обработка?)
                  */
                 case FieldNames.FOLDER:
                 case FieldNames.MEDIA_TYPE:
@@ -361,7 +360,7 @@ public class AnalyzerFactoryTestCase {
                     break;
 
                 /*
-                 * These are searchable fields in lower case.
+                 * В этих полях поиск выполняется по нижнему регистру.
                  */
                 case FieldNames.GENRE:
                 case FieldNames.ARTIST:
@@ -371,7 +370,7 @@ public class AnalyzerFactoryTestCase {
                     assertEquals("lower : " + n, expected, terms.get(0));
                     break;
 
-                // Legacy has common behavior for all fields.
+                // В прежней реализации поведение одинаково для всех полей.
                 default:
                     assertEquals("lower : " + n, 1, terms.size());
                     assertEquals("lower : " + n, expected, terms.get(0));
@@ -382,10 +381,10 @@ public class AnalyzerFactoryTestCase {
     }
 
     /**
-     * Detailed tests on EscapeRequires.
-     * The reserved string is discarded unless it is purposely Escape.
-     * This is fine as a search specification(if it is considered as a kind of reserved stop word).
-     * However, in the case of file path, it may be a problem.
+     * Подробные тесты EscapeRequires.
+     * Зарезервированная строка отбрасывается, если её специально не экранировать.
+     * Для поиска это допустимо, если считать её зарезервированным стоп-словом.
+     * Однако для пути к файлу это может стать проблемой.
      */
     @Test
     public void testLuceneEscapeRequires() {
@@ -398,7 +397,7 @@ public class AnalyzerFactoryTestCase {
             switch (n) {
 
                 /*
-                 * Will be removed. (Can not distinguish the directory of a particular pattern?)
+                 * Будет удалено. (Нельзя различить каталог определённого шаблона?)
                  */
                 case FieldNames.FOLDER:
                     assertEquals("escape : " + n, 0, terms.size());
@@ -407,7 +406,7 @@ public class AnalyzerFactoryTestCase {
                     break;
 
                 /*
-                 * Will be removed.
+                 * Будет удалено.
                  */
                 case FieldNames.MEDIA_TYPE:
                 case FieldNames.GENRE:
@@ -417,7 +416,7 @@ public class AnalyzerFactoryTestCase {
                     assertEquals("escape : " + n, 0, terms.size());
                     break;
 
-                // Will be removed.
+                // Будет удалено.
                 default:
                     assertEquals("escape : " + n, 0, terms.size());
                     break;
@@ -428,16 +427,16 @@ public class AnalyzerFactoryTestCase {
     }
 
     /**
-     * Create an example that makes UAX 29 differences easy to understand.
+     * Создаём пример, который наглядно показывает различия UAX 29.
      */
     @Test
     public void testUax29() {
 
         /*
-         * Case using test resource name
+         * Случай с использованием имени тестового ресурса
          */
 
-        // Semicolon, comma and hyphen.
+        // Точка с запятой, запятая и дефис.
         String query = "Bach: Goldberg Variations, BWV 988 - Aria";
         List<String> terms = toTermString(query);
         assertEquals(6, terms.size());
@@ -448,14 +447,14 @@ public class AnalyzerFactoryTestCase {
         assertEquals("988", terms.get(4));
         assertEquals("aria", terms.get(5));
 
-        // Underscores around words, ascii and semicolon.
+        // Подчёркивания вокруг слов, ascii и точка с запятой.
         query = "_ID3_ARTIST_ Céline Frisch: Café Zimmermann";
         terms = toTermString(query);
         assertEquals(5, terms.size());
 
         /*
-         * XXX 3.x -> 8.x : _id3_artist_　in UAX#29.
-         * Since the effect is large, trim with Filter.
+         * XXX 3.x -> 8.x : _id3_artist_　в UAX#29.
+         * Из-за существенного влияния убираем лишние символы с помощью Filter.
          */
         assertEquals("id3_artist", terms.get(0));
         assertEquals("celine", terms.get(1));
@@ -463,14 +462,14 @@ public class AnalyzerFactoryTestCase {
         assertEquals("cafe", terms.get(3));
         assertEquals("zimmermann", terms.get(4));
 
-        // Underscores around words and slashes.
+        // Подчёркивания вокруг слов и косые черты.
         query = "_ID3_ARTIST_ Sarah Walker/Nash Ensemble";
         terms = toTermString(query);
         assertEquals(5, terms.size());
 
         /*
-         * XXX 3.x -> 8.x : _id3_artist_　in UAX#29.
-         * Since the effect is large, trim with Filter.
+         * XXX 3.x -> 8.x : _id3_artist_　в UAX#29.
+         * Из-за существенного влияния убираем лишние символы с помощью Filter.
          */
         assertEquals("id3_artist", terms.get(0));
         assertEquals("sarah", terms.get(1));
@@ -478,11 +477,11 @@ public class AnalyzerFactoryTestCase {
         assertEquals("nash", terms.get(3));
         assertEquals("ensemble", terms.get(4));
 
-        // Space
+        // Пробел
         assertEquals(asList("abc", "def"), toTermString(" ABC DEF "));
         assertEquals(asList("abc1", "def"), toTermString(" ABC1 DEF "));
 
-        // trim and delimiter
+        // Обрезка краёв и разделитель
         assertEquals(asList("abc", "def"), toTermString("+ABC+DEF+"));
         assertEquals(asList("abc", "def"), toTermString("|ABC|DEF|"));
         assertEquals(asList("abc", "def"), toTermString("!ABC!DEF!"));
@@ -502,8 +501,8 @@ public class AnalyzerFactoryTestCase {
         assertEquals(asList("abc", "def"), toTermString("-ABC-DEF-"));
         assertEquals(asList("abc", "def"), toTermString("/ABC/DEF/"));
         /*
-         * XXX 3.x -> 8.x : _abc_def_　in UAX#29.
-         * Since the effect is large, trim with Filter.
+         * XXX 3.x -> 8.x : _abc_def_　в UAX#29.
+         * Из-за существенного влияния убираем лишние символы с помощью Filter.
          */
         assertEquals(asList("abc_def"), toTermString("_ABC_DEF_"));             // XXX 3.x -> 8.x : abc def -> abc_def
         assertEquals(asList("abc", "def"), toTermString(",ABC,DEF,"));
@@ -512,7 +511,7 @@ public class AnalyzerFactoryTestCase {
         assertEquals(asList("abc", "def"), toTermString("@ABC@DEF@"));          // XXX 3.x -> 8.x : abc@def -> abc def
         assertEquals(asList("abc'def"), toTermString("'ABC'DEF'"));
 
-        // trim and delimiter and number
+        // Обрезка краёв, разделитель и число
         assertEquals(asList("abc1", "def"), toTermString("+ABC1+DEF+"));
         assertEquals(asList("abc1", "def"), toTermString("|ABC1|DEF|"));
         assertEquals(asList("abc1", "def"), toTermString("!ABC1!DEF!"));
@@ -533,8 +532,8 @@ public class AnalyzerFactoryTestCase {
         assertEquals(asList("abc1", "def"), toTermString("-ABC1-DEF-"));        // XXX 3.x -> 8.x : abc1-def -> abc1 def
         assertEquals(asList("abc1", "def"), toTermString("/ABC1/DEF/"));        // XXX 3.x -> 8.x : abc1/def -> abc1 def
         /*
-         * XXX 3.x -> 8.x : _abc1_def_　in UAX#29.
-         * Since the effect is large, trim with Filter.
+         * XXX 3.x -> 8.x : _abc1_def_　в UAX#29.
+         * Из-за существенного влияния убираем лишние символы с помощью Filter.
          */
         assertEquals(asList("abc1_def"), toTermString("_ABC1_DEF_"));
         assertEquals(asList("abc1", "def"), toTermString(".ABC1.DEF."));        // XXX 3.x -> 8.x : abc1.def -> abc1 def
@@ -545,19 +544,19 @@ public class AnalyzerFactoryTestCase {
     }
 
     /**
-     * Special handling of single quotes.
+     * Особая обработка одинарных кавычек.
      */
     @Test
     public void testSingleQuotes() {
 
         /*
-         * A somewhat cultural that seems to be related to a specific language.
+         * Культурная особенность, по-видимому связанная с конкретным языком.
          */
         String query = "This is Kordinator's analysis.";
         List<String> terms = toTermString(query);
         assertEquals(4, terms.size());
-        assertEquals("this", terms.get(0));// Not deleted because it is not a stopword
-        assertEquals("is", terms.get(1));// Not deleted because it is not a stopword
+        assertEquals("this", terms.get(0));// Не удаляется, поскольку это не стоп-слово
+        assertEquals("is", terms.get(1));// Не удаляется, поскольку это не стоп-слово
         assertEquals("kordinator", terms.get(2));
         assertEquals("analysis", terms.get(3));
 
@@ -596,46 +595,46 @@ public class AnalyzerFactoryTestCase {
     }
 
     /*
-     * There is also a filter that converts the tense to correspond to the search by the present
-     * tense.
+     * Также существует фильтр, преобразующий грамматическое время так,
+     * чтобы поиск соответствовал настоящему времени.
      */
     @Test
     public void testPastParticiple() {
 
         /*
-         * Confirming no conversion to present tense.
+         * Убеждаемся, что преобразования в настоящее время нет.
          */
         String query = "This is formed with a form of the verb \"have\" and a past participl.";
         List<String> terms = toTermString(query);
         assertEquals(11, terms.size());
-        assertEquals("this", terms.get(0));// Not deleted because it is not a stopword
-        assertEquals("is", terms.get(1));// Not deleted because it is not a stopword
-        assertEquals("formed", terms.get(2));// leave passive / not "form"
-        assertEquals("with", terms.get(3));// Not deleted because it is not a stopword
+        assertEquals("this", terms.get(0));// Не удаляется, поскольку это не стоп-слово
+        assertEquals("is", terms.get(1));// Не удаляется, поскольку это не стоп-слово
+        assertEquals("formed", terms.get(2));// Оставляем пассивную форму, а не "form"
+        assertEquals("with", terms.get(3));// Не удаляется, поскольку это не стоп-слово
         assertEquals("form", terms.get(4));
         assertEquals("of", terms.get(5));
         assertEquals("verb", terms.get(6));
         assertEquals("have", terms.get(7));
-        assertEquals("and", terms.get(8));// Not deleted because it is not a stopword
+        assertEquals("and", terms.get(8));// Не удаляется, поскольку это не стоп-слово
         assertEquals("past", terms.get(9));
         assertEquals("participl", terms.get(10));
 
     }
 
     /*
-     * There are also filters that convert plurals to singular.
+     * Также есть фильтры, преобразующие множественное число в единственное.
      */
     @Test
     public void testNumeral() {
 
         /*
-         * Confirming no conversion to singular.
+         * Убеждаемся, что преобразования в единственное число нет.
          */
 
         String query = "books boxes cities leaves men glasses";
         List<String> terms = toTermString(query);
         assertEquals(6, terms.size());
-        assertEquals("books", terms.get(0));// leave numeral / not singular
+        assertEquals("books", terms.get(0));// Оставляем числительное, не преобразуем в единственное число
         assertEquals("boxes", terms.get(1));
         assertEquals("cities", terms.get(2));
         assertEquals("leaves", terms.get(3));
@@ -647,7 +646,7 @@ public class AnalyzerFactoryTestCase {
     public void testGenre() {
 
         /*
-         * Confirming no conversion to singular.
+         * Убеждаемся, что преобразования в единственное число нет.
          */
 
         String query = "{}";
@@ -679,7 +678,7 @@ public class AnalyzerFactoryTestCase {
     }
 
     /*
-     * Should be added in later versions.
+     * Следует добавить в следующих версиях.
      */
     public void testWildCard() {
     }

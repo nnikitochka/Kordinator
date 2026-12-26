@@ -142,7 +142,7 @@ class EventJournalArchiveServiceTest {
             assertTrue(journal.archives.entries().isEmpty())
             assertEquals(rows, journal.archives.events(from, end))
 
-            // Publication completed on disk, but its registration did not commit.
+            // Публикация на диске завершилась, но транзакция её регистрации не была зафиксирована.
             SqliteJournalArchive.write(Path.of(entry.path), rows)
             EventJournalArchiveService(journal, temp, clock).use { service ->
                 service.updateSettings(temp.toString(), 1)

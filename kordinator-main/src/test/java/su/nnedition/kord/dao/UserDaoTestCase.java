@@ -16,7 +16,7 @@ import static org.junit.Assert.assertNull;
 
 
 /**
- * Unit test of {@link UserDao}.
+ * Модульный тест {@link UserDao}.
  *
  * @author Sindre Mehus
  */
@@ -113,7 +113,7 @@ public class UserDaoTestCase extends DaoTestCase {
         assertThat(legacyUserDao().getUserByName("sindre", true)).isEqualToComparingFieldByField(user);
 
         assertNull("Error in getUserByName().", legacyUserDao().getUserByName("sindre2", true));
-        // assertNull("Error in getUserByName().", legacyUserDao().getUserByName("Sindre ", true)); // depends on the collation of the DB
+        // assertNull("Error in getUserByName().", legacyUserDao().getUserByName("Sindre ", true)); // Зависит от правил сопоставления строк в БД
         assertNull("Error in getUserByName().", legacyUserDao().getUserByName("bente", true));
         assertNull("Error in getUserByName().", legacyUserDao().getUserByName("", true));
         assertNull("Error in getUserByName().", legacyUserDao().getUserByName(null, true));

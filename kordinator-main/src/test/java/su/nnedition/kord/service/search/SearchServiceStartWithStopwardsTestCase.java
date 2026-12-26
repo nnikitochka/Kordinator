@@ -18,11 +18,11 @@ import java.util.List;
 import java.util.UUID;
 
 /*
- * Test cases related to #1142.
- * The filter is not properly applied when analyzing the query,
+ * Тесты, относящиеся к #1142.
+ * Фильтр неправильно применяется при анализе запроса.
  *
- * In the process of hardening the Analyzer implementation,
- * this problem is solved side by side.
+ * Эта проблема решается попутно
+ * в процессе усиления реализации Analyzer.
  */
 public class SearchServiceStartWithStopwardsTestCase extends AbstractKordinatorHomeTest {
 
@@ -65,22 +65,22 @@ public class SearchServiceStartWithStopwardsTestCase extends AbstractKordinatorH
 
         criteria.setQuery("will");
         SearchResult result = searchService.search(criteria, folders, IndexType.ARTIST_ID3);
-        // Will hit because Kordinator's stopword is defined(#1235)
+        // Совпадение будет найдено, поскольку определено стоп-слово Kordinator (#1235)
         Assert.assertEquals("Williams hit by \"will\" ", 1, result.getTotalHits());
 
         criteria.setQuery("the");
         result = searchService.search(criteria, folders, IndexType.SONG);
-        // XXX 3.x -> 8.x : The filter is properly applied to the input(Stopward)
+        // XXX 3.x -> 8.x : Фильтр корректно применяется ко входным данным (стоп-слова)
         Assert.assertEquals("Theater hit by \"the\" ", 0, result.getTotalHits());
 
         criteria.setQuery("willi");
         result = searchService.search(criteria, folders, IndexType.ARTIST_ID3);
-        // XXX 3.x -> 8.x : Normal forward matching
+        // XXX 3.x -> 8.x : Обычное совпадение по началу строки
         Assert.assertEquals("Williams hit by \"Williams\" ", 1, result.getTotalHits());
 
         criteria.setQuery("thea");
         result = searchService.search(criteria, folders, IndexType.SONG);
-        // XXX 3.x -> 8.x : Normal forward matching
+        // XXX 3.x -> 8.x : Обычное совпадение по началу строки
         Assert.assertEquals("Theater hit by \"thea\" ", 1, result.getTotalHits());
 
     }

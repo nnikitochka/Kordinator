@@ -1,4 +1,4 @@
 package su.nnedition.kord.util
 
-/** Marker category for tests that require an embedded database. */
+/** Категория-маркер для тестов, требующих встроенной базы данных. */
 interface EmbeddedTestCategory

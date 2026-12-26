@@ -15,8 +15,8 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
- * Verifies that the dominant (accent) color is extracted from a cover art
- * image at upsert time and persisted to the database.
+ * Проверяет извлечение доминирующего (акцентного) цвета из обложки
+ * при операции upsert и его сохранение в базе данных.
  */
 public class CoverArtServiceAccentColorTest {
 
@@ -53,10 +53,10 @@ public class CoverArtServiceAccentColorTest {
         CoverArt art = new CoverArt(ENTITY_ID, EntityType.MEDIA_FILE, coverPath, null, false);
         coverArtService.upsert(art);
 
-        // The dominant color of the cover is known/deterministic for this image.
+        // Доминирующий цвет этой обложки известен и однозначно определён.
         assertEquals("#A58866", art.getAccentColor());
 
-        // Color is readable back from the service and the database.
+        // Цвет можно прочитать через сервис и непосредственно из базы данных.
         assertEquals("#A58866", coverArtService.getAccentColor(EntityType.MEDIA_FILE, ENTITY_ID));
         CoverArt stored = daoGraph.getCoverArtDao().get(EntityType.MEDIA_FILE, ENTITY_ID);
         assertNotNull(stored);
@@ -71,7 +71,7 @@ public class CoverArtServiceAccentColorTest {
         coverArtService.upsert(art);
         assertEquals("#A58866", art.getAccentColor());
 
-        // Second upsert of the same image must keep the stored color.
+        // Повторный upsert того же изображения должен сохранить записанный цвет.
         CoverArt art2 = new CoverArt(ENTITY_ID, EntityType.MEDIA_FILE, coverPath, null, false);
         coverArtService.upsert(art2);
         assertEquals("#A58866", art2.getAccentColor());
@@ -81,8 +81,8 @@ public class CoverArtServiceAccentColorTest {
     public void testBackfillComputesColorForLegacyRows() throws Exception {
         String coverPath = coverPath();
 
-        // Simulate a cover art row persisted before the accent color feature existed:
-        // insert directly through the DAO, bypassing the service-level computation.
+        // Имитируем запись обложки, сохранённую до появления акцентного цвета:
+        // Вставляем её напрямую через DAO, минуя вычисление на уровне сервиса.
         CoverArt art = new CoverArt(ENTITY_ID, EntityType.MEDIA_FILE, coverPath, null, false);
         daoGraph.getCoverArtDao().upsert(art);
         CoverArt stored = daoGraph.getCoverArtDao().get(EntityType.MEDIA_FILE, ENTITY_ID);

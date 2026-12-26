@@ -8,7 +8,7 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Paths
 
-/** Shared home-directory and scan helpers for the legacy integration tests. */
+/** Общие вспомогательные методы работы с домашним каталогом и сканирования для прежних интеграционных тестов. */
 class TestCaseUtils private constructor() {
     companion object {
         private val log = LoggerFactory.getLogger(TestCaseUtils::class.java)
@@ -27,7 +27,7 @@ class TestCaseUtils private constructor() {
             return requireNotNull(kordinatorHomeDirForTest).toAbsolutePath().toString()
         }
 
-        /** Cleans the test home without deleting the directory itself. */
+        /** Очищает домашний каталог теста, не удаляя сам каталог. */
         @JvmStatic
         @Throws(IOException::class)
         fun cleanKordinatorHomeForTest() {

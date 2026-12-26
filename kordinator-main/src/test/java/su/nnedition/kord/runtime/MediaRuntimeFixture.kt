@@ -1,6 +1,6 @@
 package su.nnedition.kord.runtime
 
-/** Builds the media services used in scanner and search tests. */
+/** Создаёт медиа-сервисы, используемые в тестах сканирования и поиска. */
 class MediaRuntimeFixture(database: RuntimeDatabaseRule) {
     private val runtime = database.runtime
     val daos: DaoGraph = database.persistence.daos

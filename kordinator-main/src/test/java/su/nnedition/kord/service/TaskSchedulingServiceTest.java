@@ -41,7 +41,7 @@ class TaskSchedulingServiceTest {
         assertTrue(latch.await(2, TimeUnit.SECONDS), "Task should execute within 2 seconds");
         assertEquals(1, count.get());
 
-        // Wait a bit more to ensure it only ran once
+        // Ждём ещё немного, чтобы убедиться, что задача выполнилась только один раз
         Thread.sleep(50);
         assertEquals(1, count.get());
     }

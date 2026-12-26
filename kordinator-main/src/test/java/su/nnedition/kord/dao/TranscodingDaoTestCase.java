@@ -10,7 +10,7 @@ import java.util.List;
 import static org.junit.Assert.assertEquals;
 
 /**
- * Unit test of {@link TranscodingDao}.
+ * Модульный тест {@link TranscodingDao}.
  *
  * @author Sindre Mehus
  */

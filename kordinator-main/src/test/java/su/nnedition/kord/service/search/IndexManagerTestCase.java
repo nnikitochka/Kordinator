@@ -75,9 +75,9 @@ public class IndexManagerTestCase extends AbstractKordinatorHomeTest {
         criteriaAlbumId3.setCount(Integer.MAX_VALUE);
         criteriaAlbumId3.setQuery("Complete Piano Works");
 
-        /* Delete DB record. */
+        /* Удаляем запись из БД. */
 
-        // artist
+        // Исполнитель
         SearchResult result = searchService.search(criteria, musicFolders, IndexType.ARTIST);
         assertThat(result.getMediaFiles()).extracting(MediaFile::getName)
                 .containsExactlyInAnyOrder("_DIR_ Ravel", "_DIR_ Sixteen Horsepower");
@@ -90,7 +90,7 @@ public class IndexManagerTestCase extends AbstractKordinatorHomeTest {
         candidates = daoGraph.getMediaFileDao().getArtistExpungeCandidates();
         assertEquals(2, candidates.size());
 
-        // album
+        // Альбом
         result = searchService.search(criteria, musicFolders, IndexType.ALBUM);
         assertThat(result.getMediaFiles()).extracting(MediaFile::getName)
                 .containsExactlyInAnyOrder("_DIR_ Ravel - Complete Piano Works", "_DIR_ Ravel - Chamber Music With Voice");
@@ -103,7 +103,7 @@ public class IndexManagerTestCase extends AbstractKordinatorHomeTest {
         candidates = daoGraph.getMediaFileDao().getAlbumExpungeCandidates();
         assertEquals(2, candidates.size());
 
-        // song
+        // Песня
         result = searchService.search(criteriaSong, musicFolders, IndexType.SONG);
         assertThat(result.getMediaFiles()).extracting(MediaFile::getName)
                 .containsExactlyInAnyOrder("01 - Gaspard de la Nuit - i. Ondine", "02 - Gaspard de la Nuit - ii. Le Gibet");
@@ -142,14 +142,14 @@ public class IndexManagerTestCase extends AbstractKordinatorHomeTest {
         candidates = daoGraph.getAlbumDao().getExpungeCandidates();
         assertEquals(4, candidates.size());
 
-        /* Does not scan, only expunges the index. */
+        /* Не сканирует, только окончательно удаляет записи из индекса. */
         indexManager.startIndexing();
         indexManager.expunge();
         indexManager.stopIndexing(indexManager.getStatistics());
 
         /*
-         * Subsequent search results.
-         * Results can also be confirmed with Luke.
+         * Результаты последующего поиска.
+         * Их также можно проверить в Luke.
          */
 
         result = searchService.search(criteria, musicFolders, IndexType.ARTIST);

@@ -21,7 +21,7 @@ public class TranscodingServiceIntTest {
         var transcodingService = runtime.createTranscodingService(
                 database.getPersistence().getDaos().getTranscodingDao(), runtime.createSettingsService(),
                 runtime.createMediaFolderService(), () -> playerService);
-        // Given
+        // Подготовка
         Transcoding transcoding = new Transcoding(null,
                 "test-transcoding",
                 "mp3",

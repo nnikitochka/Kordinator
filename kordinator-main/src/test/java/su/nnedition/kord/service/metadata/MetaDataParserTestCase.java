@@ -9,7 +9,7 @@ import java.nio.file.Path;
 import static org.junit.Assert.assertEquals;
 
 /**
- * Unit test of {@link MetaDataParser}.
+ * Модульный тест {@link MetaDataParser}.
  *
  * @author Sindre Mehus
  */

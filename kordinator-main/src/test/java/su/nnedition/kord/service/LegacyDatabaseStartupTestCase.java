@@ -30,7 +30,7 @@ public class LegacyDatabaseStartupTestCase {
         Path dbDirectory = Paths.get(homeParent, "db");
         FileUtils.copyRecursively(LegacyDatabaseStartupTestCase.class.getResource("/db/pre-liquibase/db"), dbDirectory);
 
-        // The fixture uses the database basename from before the Kordinator rename.
+        // Фикстура использует базовое имя базы данных, существовавшее до переименования в Kordinator.
         Properties properties = new Properties();
         properties.putAll(System.getProperties());
         properties.setProperty(RuntimeConfiguration.DATABASE_URL_KEY,

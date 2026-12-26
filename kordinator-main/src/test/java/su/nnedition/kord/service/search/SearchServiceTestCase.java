@@ -50,8 +50,8 @@ public class SearchServiceTestCase extends AbstractKordinatorHomeTest {
     public void testSearchTypical() {
 
         /*
-         * A simple test that is expected to easily detect API syntax differences when updating lucene.
-         * Complete route coverage and data coverage in this case alone are not conscious.
+         * Простой тест, который должен легко выявлять различия синтаксиса API при обновлении Lucene.
+         * Полное покрытие маршрутов и данных в этом отдельном тесте не предполагается.
          */
 
         List<MusicFolder> allMusicFolders = daoGraph.getMusicFolderDao().getAllMusicFolders();
@@ -67,7 +67,7 @@ public class SearchServiceTestCase extends AbstractKordinatorHomeTest {
 
         /*
          * _ID3_ALBUMARTIST_ Sarah Walker/Nash Ensemble
-         * Should find any version of Lucene.
+         * Должно находиться в любой версии Lucene.
          */
         SearchResult result = searchService.search(searchCriteria, allMusicFolders,
                 IndexType.ALBUM);
@@ -91,7 +91,7 @@ public class SearchServiceTestCase extends AbstractKordinatorHomeTest {
 
         /*
          * _ID3_ALBUM_ Ravel - Chamber Music With Voice
-         * Should find any version of Lucene.
+         * Должно находиться в любой версии Lucene.
          */
         query = "music";
         searchCriteria.setQuery(query);
@@ -114,7 +114,7 @@ public class SearchServiceTestCase extends AbstractKordinatorHomeTest {
 
         /*
          * _ID3_ALBUM_ Ravel - Chamber Music With Voice
-         * Should find any version of Lucene.
+         * Должно находиться в любой версии Lucene.
          */
         query = "Ravel - Chamber Music";
         searchCriteria.setQuery(query);
@@ -129,8 +129,8 @@ public class SearchServiceTestCase extends AbstractKordinatorHomeTest {
                 2, result.getMediaFiles().size());
 
         /*
-         * The result is not sort, so the album can be arrive in any order. So we didn't have AssertJ or Hamcrest.
-         * We use a test before test, but we really use hamcrest!
+         * Результат не отсортирован, поэтому альбом может появиться в любом порядке. На тот момент у нас не было AssertJ или Hamcrest.
+         * Мы сначала проверяем условие, хотя на самом деле используем Hamcrest!
          */
         if (result.getMediaFiles().get(0).getTitle().startsWith("01")) {
             Assert.assertEquals("(15) Specify album '" + query + "', and get songs. The first song is ",
@@ -139,7 +139,7 @@ public class SearchServiceTestCase extends AbstractKordinatorHomeTest {
                     "(16) Specify album '" + query + "', and get songs. The second song is ",
                     "02 - Gaspard de la Nuit - ii. Le Gibet", result.getMediaFiles().get(1).getTitle());
 
-        // else we test in reverse order.
+        // Иначе проверяем в обратном порядке.
         } else {
             Assert.assertEquals("(15) Specify album '" + query + "', and get songs. The first song is ",
                     "01 - Gaspard de la Nuit - i. Ondine", result.getMediaFiles().get(1).getTitle());
@@ -151,7 +151,7 @@ public class SearchServiceTestCase extends AbstractKordinatorHomeTest {
 
         /*
          * _ID3_ALBUM_ Sackcloth 'n' Ashes
-         * Should be 1 in Lucene 3.0(Because Single quate is not a delimiter).
+         * В Lucene 3.0 должно быть 1 совпадение (одинарная кавычка не разделитель).
          */
         query = "Sackcloth 'n' Ashes";
         ParamSearchResult<Album> albumResult = searchService.searchByName(query, 0,
@@ -168,7 +168,7 @@ public class SearchServiceTestCase extends AbstractKordinatorHomeTest {
                         .count());
 
         /*
-         * Should be 0 in Lucene 3.0(Since the slash is not a delimiter).
+         * В Lucene 3.0 должно быть 0 совпадений (косая черта не разделитель).
          */
         query = "lker/Nash";
         ParamSearchResult<Artist> artistResult = searchService.searchByName(query, 0,
@@ -176,7 +176,7 @@ public class SearchServiceTestCase extends AbstractKordinatorHomeTest {
 
         /*
          * // XXX 3.x -> 8.x :
-         * Hit 'Nash*' as ​​the slash becomes a delimiter.
+         * Находит 'Nash*', так как косая черта стала разделителем.
          */
         Assert.assertEquals("(21) Specify '" + query + "' as the name, and get an artist.", 1,
                 artistResult.getItems().size());
@@ -184,9 +184,9 @@ public class SearchServiceTestCase extends AbstractKordinatorHomeTest {
         // *** testGetRandomSongs() ***
 
         /*
-         * Regardless of the Lucene version,
-         * RandomSearchCriteria can specify null and means the maximum range.
-         * 11 should be obtainable.
+         * Независимо от версии Lucene,
+         * в RandomSearchCriteria можно указать null, что означает максимальный диапазон.
+         * Должно получиться 11 результатов.
          */
         RandomSearchCriteria randomSearchCriteria = new RandomSearchCriteria(Integer.MAX_VALUE, // count
                 null, // genre,
@@ -200,8 +200,8 @@ public class SearchServiceTestCase extends AbstractKordinatorHomeTest {
                 allRandomSongs.size());
 
         /*
-         * Regardless of the Lucene version,
-         * 7 should be obtainable.
+         * Независимо от версии Lucene,
+         * должно получиться 7 результатов.
          */
         randomSearchCriteria = new RandomSearchCriteria(Integer.MAX_VALUE, // count
                 null, // genre,
@@ -214,8 +214,8 @@ public class SearchServiceTestCase extends AbstractKordinatorHomeTest {
                 allRandomSongs.size());
 
         /*
-         * Regardless of the Lucene version,
-         * It should be 0 because it is a non-existent genre.
+         * Независимо от версии Lucene,
+         * должно быть 0 результатов, поскольку жанра не существует.
          */
         randomSearchCriteria = new RandomSearchCriteria(Integer.MAX_VALUE, // count
                 "Chamber Music", // genre,
@@ -228,8 +228,8 @@ public class SearchServiceTestCase extends AbstractKordinatorHomeTest {
                 allRandomSongs.size());
 
         /*
-         * Genre including blank.
-         * Regardless of the Lucene version, It should be 2.
+         * Жанр с пробелом.
+         * Независимо от версии Lucene, должно быть 2 результата.
          */
         randomSearchCriteria = new RandomSearchCriteria(Integer.MAX_VALUE, // count
                 "Baroque Instrumental", // genre,
@@ -244,7 +244,7 @@ public class SearchServiceTestCase extends AbstractKordinatorHomeTest {
         // *** testGetRandomAlbums() ***
 
         /*
-         * Acquisition of maximum number(5).
+         * Получение максимального количества результатов (5).
          */
         List<Album> allAlbums = daoGraph.getAlbumDao().getAlphabeticalAlbums(0, Integer.MAX_VALUE, true, true, allMusicFolders);
         Assert.assertEquals("(26) Get all albums with Dao.", 5, allAlbums.size());
@@ -254,7 +254,7 @@ public class SearchServiceTestCase extends AbstractKordinatorHomeTest {
                 + "and randomly acquire albums(file struct).", 5, allRandomAlbums.size());
 
         /*
-         * Acquisition of maximum number(5).
+         * Получение максимального количества результатов (5).
          */
         List<Album> allRandomAlbumsId3 = searchService.getRandomAlbumsId3(Integer.MAX_VALUE,
                 allMusicFolders);
@@ -263,7 +263,7 @@ public class SearchServiceTestCase extends AbstractKordinatorHomeTest {
                 5, allRandomAlbumsId3.size());
 
         /*
-         * Total is 4.
+         * Всего 4.
          */
         query = "ID 3 ARTIST";
         searchCriteria.setQuery(query);
@@ -278,9 +278,9 @@ public class SearchServiceTestCase extends AbstractKordinatorHomeTest {
                 0, result.getMediaFiles().size());
 
         /*
-         * Three hits to the artist.
-         * ALBUMARTIST is not registered with these.
-         * Therefore, the registered value of ARTIST is substituted in ALBUMARTIST.
+         * Три совпадения с исполнителем.
+         * У этих записей не задан ALBUMARTIST.
+         * Поэтому в ALBUMARTIST подставляется значение ARTIST.
          */
         long count = result.getArtists().stream()
                 .filter(a -> a.getName().startsWith("_ID3_ARTIST_")).count();
@@ -288,18 +288,18 @@ public class SearchServiceTestCase extends AbstractKordinatorHomeTest {
                 3L, count);
 
         /*
-         * The structure of "01 - Sonata Violin & Cello I. Allegro.ogg"
+         * Структура файла "01 - Sonata Violin & Cello I. Allegro.ogg"
          * ARTIST -> _ID3_ARTIST_ Sarah Walker/Nash Ensemble
          * ALBUMARTIST -> _ID3_ALBUMARTIST_ Sarah Walker/Nash Ensemble
-         * (The result must not contain duplicates. And ALBUMARTIST must be returned correctly.)
+         * (В результате не должно быть дубликатов, и ALBUMARTIST должен возвращаться корректно.)
          */
         count = result.getArtists().stream()
                 .filter(a -> a.getName().startsWith("_ID3_ALBUMARTIST_")).count();
         Assert.assertEquals("(34) Artist whose name is \"_ID3_ARTIST_\" is 1 records.", 1L, count);
 
         /*
-         * Below is a simple loop test.
-         * How long is the total time?
+         * Ниже — простой циклический тест.
+         * Сколько времени занимает выполнение всех итераций?
          */
         int countForEachMethod = 500;
         String[] randomWords4Search = createRandomWords(countForEachMethod);
@@ -346,7 +346,7 @@ public class SearchServiceTestCase extends AbstractKordinatorHomeTest {
         globalTimerContext.stop();
 
         /*
-         * Whether or not IndexReader is exhausted.
+         * Проверка того, не исчерпан ли IndexReader.
          */
         query = "Sarah Walker";
         searchCriteria.setQuery(query);

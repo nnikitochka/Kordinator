@@ -14,7 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.Assert.*;
 
 /**
- * Unit test of {@link PlayerDao}.
+ * Модульный тест {@link PlayerDao}.
  *
  * @author Sindre Mehus
  */

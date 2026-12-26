@@ -8,11 +8,11 @@ class KotlinSmokeTest {
 
     @Test
     fun testKotlinCompilationAndJavaInterop() {
-        // Kotlin stdlib verification
+        // Проверка стандартной библиотеки Kotlin
         val list = listOf("kordinator", "kotlin")
         assertEquals(2, list.size)
 
-        // Kotlin calling Java code from kordinator-main
+        // Вызов Kotlin-кодом Java-кода из kordinator-main
         val tokens = StringUtil.split("kordinator advanced kotlin")
         assertEquals(3, tokens.size)
         assertEquals("kotlin", tokens[2])

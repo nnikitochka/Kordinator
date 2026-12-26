@@ -19,7 +19,7 @@ import java.util.UUID;
 import java.util.function.Function;
 
 /*
- * Tests to prove what kind of strings/chars can be used in the genre field.
+ * Тесты, демонстрирующие, какие строки и символы допустимы в поле жанра.
  */
 public class SearchServiceSpecialGenreTestCase extends AbstractKordinatorHomeTest {
 
@@ -52,19 +52,19 @@ public class SearchServiceSpecialGenreTestCase extends AbstractKordinatorHomeTes
     }
 
     /*
-     * There are 19 files
-     * in src/test/resources/MEDIAS/Search/SpecialGenre/ARTIST1/ALBUM_A.
-     * In FILE01 to FILE16, Special strings for Lucene syntax are stored
-     * as tag values ​​of Genre.
+     * В каталоге
+     * src/test/resources/MEDIAS/Search/SpecialGenre/ARTIST1/ALBUM_A находится 19 файлов.
+     * В FILE01–FILE16 специальные строки синтаксиса Lucene сохранены
+     * в качестве значений тега Genre.
      *
-     * Legacy can not search all these genres.
-     * (Strictly speaking, the genre field is not created at index creation.)
+     * Прежняя реализация не позволяет искать все эти жанры.
+     * (Строго говоря, поле жанра не создаётся при построении индекса.)
      *
-     * // XXX 3.x -> 8.x : Do the process more strictly.
+     * // XXX 3.x -> 8.x : Обработка выполняется более строго.
      *
-     *  - Values ​​that can be cross-referenced with DB are stored in the index.
-     *  - Search is also possible with user's readable value (file tag value).
-     *  - However, there is an exception in parentheses.
+     *  - В индексе сохраняются значения, которые можно сопоставить с БД.
+     *  - Поиск возможен и по понятному пользователю значению (значению тега файла).
+     *  - Однако для скобок есть исключение.
      */
     @Test
     public void testQueryEscapeRequires() {
@@ -78,124 +78,124 @@ public class SearchServiceSpecialGenreTestCase extends AbstractKordinatorHomeTes
         );
 
         List<MediaFile> songs = searchService.getRandomSongs(simpleStringCriteria.apply("+"));
-        Assert.assertEquals(1, songs.size());// XXX 3.x -> 8.x : Searchable
+        Assert.assertEquals(1, songs.size());// XXX 3.x -> 8.x : Доступно для поиска
         Assert.assertEquals("+", songs.get(0).getGenre());
         Assert.assertEquals("Query Escape Requires 1", songs.get(0).getTitle());
 
         songs = searchService.getRandomSongs(simpleStringCriteria.apply("-"));
-        Assert.assertEquals(1, songs.size());// XXX 3.x -> 8.x : Searchable
+        Assert.assertEquals(1, songs.size());// XXX 3.x -> 8.x : Доступно для поиска
         Assert.assertEquals("-", songs.get(0).getGenre());
         Assert.assertEquals("Query Escape Requires 2", songs.get(0).getTitle());
 
         songs = searchService.getRandomSongs(simpleStringCriteria.apply("&&"));
-        Assert.assertEquals(1, songs.size());// XXX 3.x -> 8.x : Searchable
+        Assert.assertEquals(1, songs.size());// XXX 3.x -> 8.x : Доступно для поиска
         Assert.assertEquals("&&", songs.get(0).getGenre());
         Assert.assertEquals("Query Escape Requires 3", songs.get(0).getTitle());
 
         songs = searchService.getRandomSongs(simpleStringCriteria.apply("||"));
-        Assert.assertEquals(1, songs.size());// XXX 3.x -> 8.x : Searchable
+        Assert.assertEquals(1, songs.size());// XXX 3.x -> 8.x : Доступно для поиска
         Assert.assertEquals("||", songs.get(0).getGenre());
         Assert.assertEquals("Query Escape Requires 4", songs.get(0).getTitle());
 
         /*
-         * // XXX 3.x -> 8.x : Brackets ()
+         * // XXX 3.x -> 8.x : Круглые скобки ()
          *
-         * Lucene can handle these.
-         * However, brackets are specially parsed before the index creation process.
+         * Lucene умеет их обрабатывать.
+         * Однако скобки специально разбираются до создания индекса.
          *
-         * This string is never stored in the index.
-         * This is the only exception.
+         * Эта строка никогда не сохраняется в индексе.
+         * Это единственное исключение.
          */
-        songs = searchService.getRandomSongs(simpleStringCriteria.apply(" ("));// space & bracket
+        songs = searchService.getRandomSongs(simpleStringCriteria.apply(" ("));// Пробел и скобка
         Assert.assertEquals(0, songs.size());
 
         songs = searchService.getRandomSongs(simpleStringCriteria.apply(")"));
         Assert.assertEquals(0, songs.size());
 
         /*
-         * // XXX 3.x -> 8.x : Brackets {}[]
+         * // XXX 3.x -> 8.x : Скобки {}[]
          *
-         * Lucene can handle these.
-         * However, brackets are specially parsed before the index creation process.
+         * Lucene умеет их обрабатывать.
+         * Однако скобки специально разбираются до создания индекса.
          *
-         * This can be done with a filter that performs the reverse process
-         * on the input values ​​when searching.
-         * As a result, the values ​​stored in the file can be retrieved by search.
+         * Решение — фильтр, выполняющий обратное преобразование
+         * входных значений при поиске.
+         * В результате значения, сохранённые в файле, можно найти.
          *
          * @see AnalyzerFactory
          *
          * >>>>>
          */
         songs = searchService.getRandomSongs(simpleStringCriteria.apply("{}"));
-        Assert.assertEquals(1, songs.size());// XXX 3.x -> 8.x : Searchable
+        Assert.assertEquals(1, songs.size());// XXX 3.x -> 8.x : Доступно для поиска
         /*
-         * This is the result of the tag parser and domain value.
-         * It is different from the tag value in file.
+         * Это результат работы парсера тегов и доменное значение.
+         * Оно отличается от значения тега в файле.
          */
         Assert.assertEquals("{ }", songs.get(0).getGenre());
         Assert.assertEquals("Query Escape Requires 7", songs.get(0).getTitle());
         songs = searchService.getRandomSongs(simpleStringCriteria.apply("{ }"));
-        Assert.assertEquals(1, songs.size());// XXX 3.x -> 8.x : Searchable
+        Assert.assertEquals(1, songs.size());// XXX 3.x -> 8.x : Доступно для поиска
         Assert.assertEquals("Query Escape Requires 7", songs.get(0).getTitle());
 
         songs = searchService.getRandomSongs(simpleStringCriteria.apply("[]"));
-        Assert.assertEquals(1, songs.size());// XXX 3.x -> 8.x : Searchable
+        Assert.assertEquals(1, songs.size());// XXX 3.x -> 8.x : Доступно для поиска
         /*
-         * This is the result of the tag parser and domain value.
-         * It is different from the tag value in file.
+         * Это результат работы парсера тегов и доменное значение.
+         * Оно отличается от значения тега в файле.
          */
         Assert.assertEquals("[ ]", songs.get(0).getGenre());
         Assert.assertEquals("Query Escape Requires 8", songs.get(0).getTitle());
         songs = searchService.getRandomSongs(simpleStringCriteria.apply("[ ]"));
-        Assert.assertEquals(1, songs.size());// XXX 3.x -> 8.x : Searchable
+        Assert.assertEquals(1, songs.size());// XXX 3.x -> 8.x : Доступно для поиска
         Assert.assertEquals("Query Escape Requires 8", songs.get(0).getTitle());
         // <<<<<
 
         songs = searchService.getRandomSongs(simpleStringCriteria.apply("^"));
-        Assert.assertEquals(1, songs.size());// XXX 3.x -> 8.x : Searchable
+        Assert.assertEquals(1, songs.size());// XXX 3.x -> 8.x : Доступно для поиска
         Assert.assertEquals("^", songs.get(0).getGenre());
         Assert.assertEquals("Query Escape Requires 9", songs.get(0).getTitle());
 
         songs = searchService.getRandomSongs(simpleStringCriteria.apply("\""));
-        Assert.assertEquals(1, songs.size());// XXX 3.x -> 8.x : Searchable
+        Assert.assertEquals(1, songs.size());// XXX 3.x -> 8.x : Доступно для поиска
         Assert.assertEquals("\"", songs.get(0).getGenre());
         Assert.assertEquals("Query Escape Requires 10", songs.get(0).getTitle());
 
         songs = searchService.getRandomSongs(simpleStringCriteria.apply("~"));
-        Assert.assertEquals(1, songs.size());// XXX 3.x -> 8.x : Searchable
+        Assert.assertEquals(1, songs.size());// XXX 3.x -> 8.x : Доступно для поиска
         Assert.assertEquals("~", songs.get(0).getGenre());
         Assert.assertEquals("Query Escape Requires 11", songs.get(0).getTitle());
 
         songs = searchService.getRandomSongs(simpleStringCriteria.apply("*"));
-        Assert.assertEquals(1, songs.size());// XXX 3.x -> 8.x : Searchable
+        Assert.assertEquals(1, songs.size());// XXX 3.x -> 8.x : Доступно для поиска
         Assert.assertEquals("*", songs.get(0).getGenre());
         Assert.assertEquals("Query Escape Requires 12", songs.get(0).getTitle());
 
         songs = searchService.getRandomSongs(simpleStringCriteria.apply("?"));
-        Assert.assertEquals(1, songs.size());// XXX 3.x -> 8.x : Searchable
+        Assert.assertEquals(1, songs.size());// XXX 3.x -> 8.x : Доступно для поиска
         Assert.assertEquals("?", songs.get(0).getGenre());
         Assert.assertEquals("Query Escape Requires 13", songs.get(0).getTitle());
 
         songs = searchService.getRandomSongs(simpleStringCriteria.apply(":"));
-        Assert.assertEquals(1, songs.size());// XXX 3.x -> 8.x : Searchable
+        Assert.assertEquals(1, songs.size());// XXX 3.x -> 8.x : Доступно для поиска
         Assert.assertEquals(":", songs.get(0).getGenre());
         Assert.assertEquals("Query Escape Requires 14", songs.get(0).getTitle());
 
         songs = searchService.getRandomSongs(simpleStringCriteria.apply("\\"));
-        Assert.assertEquals(1, songs.size());// XXX 3.x -> 8.x : Searchable
+        Assert.assertEquals(1, songs.size());// XXX 3.x -> 8.x : Доступно для поиска
         Assert.assertEquals("\\", songs.get(0).getGenre());
         Assert.assertEquals("Query Escape Requires 15", songs.get(0).getTitle());
 
         songs = searchService.getRandomSongs(simpleStringCriteria.apply("/"));
-        Assert.assertEquals(1, songs.size());// XXX 3.x -> 8.x : Searchable
+        Assert.assertEquals(1, songs.size());// XXX 3.x -> 8.x : Доступно для поиска
         Assert.assertEquals("/", songs.get(0).getGenre());
         Assert.assertEquals("Query Escape Requires 16", songs.get(0).getTitle());
 
     }
 
     /*
-     * Jaudiotagger applies special treatment to bracket (FILE17).
-     * XXX 3.x -> 8.x : Specification of genre search became more natural.
+     * Jaudiotagger особым образом обрабатывает скобки (FILE17).
+     * XXX 3.x -> 8.x : Правила поиска по жанрам стали естественнее.
      */
     @Test
     public void testBrackets() {
@@ -208,13 +208,13 @@ public class SearchServiceSpecialGenreTestCase extends AbstractKordinatorHomeTes
                 getMusicFolders() // musicFolders
         );
 
-        // -(GENRE)- is registered as genre of FILE17.
+        // -(GENRE)- записан как жанр FILE17.
 
         /*
-         * Search by genre string registered in file.
+         * Поиск по строке жанра, записанной в файле.
          *
-         * The value stored in the index is different from legacy.
-         * Domain value is kept as it is.
+         * Значение, сохранённое в индексе, отличается от прежней реализации.
+         * Доменное значение остаётся без изменений.
          */
         List<MediaFile> songs = searchService.getRandomSongs(simpleStringCriteria.apply("-(GENRE)-"));
         Assert.assertEquals(1, songs.size());
@@ -222,7 +222,7 @@ public class SearchServiceSpecialGenreTestCase extends AbstractKordinatorHomeTes
         Assert.assertEquals("Consistency with Tag Parser 1", songs.get(0).getTitle());
 
         /*
-         * Search by Domain value.
+         * Поиск по доменному значению.
          */
         songs = searchService.getRandomSongs(simpleStringCriteria.apply("-GENRE -"));
         Assert.assertEquals(1, songs.size());
@@ -230,16 +230,16 @@ public class SearchServiceSpecialGenreTestCase extends AbstractKordinatorHomeTes
         Assert.assertEquals("Consistency with Tag Parser 1", songs.get(0).getTitle());
 
         /*
-         * Legacy genre search
+         * Прежний поиск по жанрам
          */
         songs = searchService.getRandomSongs(simpleStringCriteria.apply(" genre"));
-        // Strong unique parsing rules have been removed.
+        // Избыточно строгие особые правила разбора удалены.
         Assert.assertEquals(0, songs.size());
 
     }
 
     /*
-     * Jaudiotagger applies special treatment to numeric. (FILE18)
+     * Jaudiotagger особым образом обрабатывает числовые значения (FILE18).
      */
     @Test
     public void testNumericMapping() {
@@ -257,18 +257,18 @@ public class SearchServiceSpecialGenreTestCase extends AbstractKordinatorHomeTes
         Assert.assertEquals(1, songs.size());
         Assert.assertEquals("Numeric mapping specification of genre 1", songs.get(0).getTitle());
 
-        // The value registered in the file is 17
+        // В файле записано значение 17
         Assert.assertEquals("Rock", songs.get(0).getGenre());
 
     }
 
     /*
-     * Other special strings. (FILE19)
+     * Другие специальные строки. (FILE19)
      *
      * {'“『【【】】[︴○◎@ $〒→+]ＦＵＬＬ－ＷＩＤＴＨCæsar's
      *
-     * Legacy stores with Analyze,
-     * so searchable characters are different.
+     * Прежняя реализация сохраняет с анализом,
+     * поэтому доступные для поиска символы отличаются.
      *
      */
     @Test
@@ -282,7 +282,7 @@ public class SearchServiceSpecialGenreTestCase extends AbstractKordinatorHomeTes
                 getMusicFolders() // musicFolders
         );
 
-        // XXX 3.x -> 8.x : Do the process more strictly.
+        // XXX 3.x -> 8.x : Обработка выполняется более строго.
         List<MediaFile> songs = searchService
                 .getRandomSongs(simpleStringCriteria.apply("{'“『【【】】[︴○◎@ $〒→+]ＦＵＬＬ－ＷＩＤＴＨCæsar's"));
         Assert.assertEquals(1, songs.size());
@@ -291,8 +291,8 @@ public class SearchServiceSpecialGenreTestCase extends AbstractKordinatorHomeTes
         Assert.assertEquals("{'“『【【】】[︴○◎@ $〒→+]ＦＵＬＬ－ＷＩＤＴＨCæsar's", songs.get(0).getGenre());
 
         /*
-         * Legacy kept "widthcaesar" using their own rules.
-         * The previous rule has been discarded.
+         * Прежняя реализация сохраняла "widthcaesar" по своим правилам.
+         * Прежнее правило отброшено.
          */
         songs = searchService.getRandomSongs(simpleStringCriteria.apply("widthcaesar"));
         Assert.assertEquals(0, songs.size());

@@ -93,7 +93,7 @@ class RuntimeCompositionRootGraphTest {
         assertNotNull(musicFolderDao);
         assertNotNull(transcodingDao);
 
-        // Cache & Settings
+        // Кеш и настройки
         MediaFolderService mediaFolderService = runtimeRoot.createMediaFolderService();
         assertSame(mediaFolderService, runtimeRoot.createMediaFolderService());
         CacheManager cacheManager = runtimeRoot.createCacheManager();
@@ -105,7 +105,7 @@ class RuntimeCompositionRootGraphTest {
 
         SettingsService settingsService = runtimeRoot.createSettingsService();
         assertSame(settingsService, runtimeRoot.createSettingsService());
-        // This composition-only fixture intentionally does not migrate the database.
+        // Эта фикстура проверяет только композицию компонентов и намеренно не мигрирует БД.
         assertEquals(-1, settingsService.getIndexCreationInterval());
         assertNotNull(settingsService);
         VersionService versionService = runtimeRoot.createVersionService();
@@ -114,14 +114,14 @@ class RuntimeCompositionRootGraphTest {
         assertSame(serverInfoService, runtimeRoot.createServerInfoService(versionService, settingsService));
         com.fasterxml.jackson.databind.ObjectMapper objectMapper = new com.fasterxml.jackson.databind.ObjectMapper();
 
-        // MediaFolderService and PlayerDao
+        // MediaFolderService и PlayerDao
         assertNotNull(mediaFolderService);
 
         PlayerDao playerDao = runtimeRoot.createPlayerDao();
         assertSame(playerDao, runtimeRoot.createPlayerDao());
         assertNotNull(playerDao);
 
-        // Media services
+        // Медиа-сервисы
         assertNotNull(runtimeRoot.createDefaultMetaDataParser());
         assertSame(runtimeRoot.createDefaultMetaDataParser(), runtimeRoot.createDefaultMetaDataParser());
         assertNotNull(runtimeRoot.createFFmpegParser());
@@ -218,7 +218,7 @@ class RuntimeCompositionRootGraphTest {
         io.micrometer.core.instrument.MeterRegistry meterRegistry = runtimeRoot.createMeterRegistry();
         assertSame(meterRegistry, runtimeRoot.createMeterRegistry());
 
-        // Custom lifecycle items to verify ordering and shutdown
+        // Пользовательские элементы жизненного цикла для проверки порядка и завершения работы
         AtomicBoolean customStarted = new AtomicBoolean(false);
         AtomicBoolean customClosed = new AtomicBoolean(false);
         lifecycleRegistry.registerStartup("customStartup", () -> customStarted.set(true));

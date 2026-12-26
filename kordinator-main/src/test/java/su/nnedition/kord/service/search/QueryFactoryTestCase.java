@@ -18,9 +18,9 @@ import java.util.List;
 import static org.junit.Assert.assertEquals;
 
 /**
- * Test case for QueryFactory.
- * These cases have the purpose of observing the current situation
- * and observing the impact of upgrading Lucene.
+ * Тестовый класс для QueryFactory.
+ * Эти тесты предназначены для наблюдения за текущим поведением
+ * и влиянием обновления Lucene.
  */
 
 
@@ -49,27 +49,27 @@ public class QueryFactoryTestCase {
 
     /*
      * XXX 3.x -> 8.x :
-     * It does not change the basic functional requirements for the query.
-     * However, some minor improvements are included.
+     * Основные функциональные требования к запросам не изменились.
+     * Однако внесено несколько небольших улучшений.
      *
-     *  - Use 'Or' instead of 'SpanOr'.
-     *    This is suitable for 8.x document definition and query grammar.
-     *    A more rigorous comparison.
+     *  - Используется 'Or' вместо 'SpanOr'.
+     *    Это соответствует определению документов и грамматике запросов 8.x.
+     *    Сравнение стало более строгим.
      *
-     *  - Removed comparison of input value and path from condition of search.
-     *    It causes a false search that the user can not imagine.
-     *    Originally unnecessary.
+     *  - Из условий поиска исключено сравнение входного значения и пути.
+     *    Оно приводило к ложным результатам поиска, неожиданным для пользователя.
+     *    Изначально оно не требовалось.
      *
-     *  - mediaType and genre changed to raw string key comparison.
-     *    Currently, these are "key" strings, both in the requirements and in the implementation.
-     *    The legacy "normalize" is dirty code that compensates for the incomplete analytics implementation
-     *    and is not necessary as long as proper key comparison can be done.
+     *  - mediaType и genre переведены на сравнение необработанных строковых ключей.
+     *    Сейчас это строки-«ключи» и по требованиям, и по реализации.
+     *    Прежняя «normalize» — грязный код, компенсирующий неполную реализацию анализа,
+     *    который не нужен при корректном сравнении ключей.
      *
-     *    => Treating these strictly as keys enables DB reference.
-     *       For example, can support multi-genre by creating a new genre field that implements another Tokenizer.
+     *    => Строгое использование ключей позволяет сопоставлять их с БД.
+     *       Например, можно поддержать несколько жанров, создав новое поле жанра с другим Tokenizer.
      *
-     *  - The method for comparing ranges of numbers has changed.
-     *    This is suitable for 8.x.
+     *  - Изменён способ сравнения диапазонов чисел.
+     *    Он соответствует 8.x.
      */
 
     @Test

@@ -27,7 +27,7 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 
 /**
- * Unit test of {@link SettingsService}.
+ * Модульный тест {@link SettingsService}.
  *
  * @author Sindre Mehus
  */
@@ -360,7 +360,7 @@ public class SettingsServiceTestCase {
         keyMaps.put("bla3", "bla4");
 
         Map<String, Object> migrated = new LinkedHashMap<>();
-        // higher precedence starts earlier in the chain order
+        // Более высокий приоритет начинается раньше в порядке цепочки
         migratePropertySourceKeys(keyMaps,
                 ImmutableMap.of("bla", "1"), migrated);
         migratePropertySourceKeys(keyMaps,
@@ -377,7 +377,7 @@ public class SettingsServiceTestCase {
         keyMaps.put("bla3", "bla4");
 
         Map<String, Object> migrated = new LinkedHashMap<>();
-        // higher precedence starts later in the chain order
+        // Более высокий приоритет начинается позже в порядке цепочки
         migratePropertySourceKeys(keyMaps,
                 ImmutableMap.of("bla3", "1"), migrated);
         migratePropertySourceKeys(keyMaps,
@@ -394,7 +394,7 @@ public class SettingsServiceTestCase {
         keyMaps.put("bla3", null);
 
         Map<String, Object> migrated = new LinkedHashMap<>();
-        // higher precedence starts later in the chain order
+        // Более высокий приоритет начинается позже в порядке цепочки
         migratePropertySourceKeys(keyMaps,
                 ImmutableMap.of("bla3", "1"), migrated);
         migratePropertySourceKeys(keyMaps,

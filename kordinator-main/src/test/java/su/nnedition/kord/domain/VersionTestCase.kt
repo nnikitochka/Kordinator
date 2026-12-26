@@ -2,7 +2,7 @@ package su.nnedition.kord.domain
 
 import junit.framework.TestCase
 
-/** Unit tests for version comparison and preview detection. */
+/** Модульные тесты сравнения версий и определения предварительных версий. */
 class VersionTestCase : TestCase() {
     fun testVersion() {
         doTestVersion("0.0", "0.1")
@@ -23,19 +23,19 @@ class VersionTestCase : TestCase() {
 
         doTestVersion("6.2-SNAPSHOT", "6.11-SNAPSHOT")
 
-        // Internal stable comparisons.
+        // Сравнение внутренних стабильных версий.
         doTestVersion("10.6.0.20200424173747", "10.6.0.20200424173748")
         doTestVersion("10.6.0.20200424173747", "11.0.0.20200424173747")
-        // Internal stable vs external stable.
+        // Внутренняя стабильная версия и внешняя стабильная.
         doTestVersion("10.6.0", "10.6.0.20200424173747")
         doTestVersion("10.6.0.20200424173747", "11.0.0")
-        // Internal stable vs external snapshots.
+        // Внутренняя стабильная версия и внешние snapshot-версии.
         doTestVersion("10.6.0-SNAPSHOT.20200424173747", "10.6.0.20200424173747")
         doTestVersion("10.6.0.20200424173747", "11.0.0-SNAPSHOT.20200424173747")
-        // Internal snapshot vs external stable.
+        // Внутренняя snapshot-версия и внешняя стабильная.
         doTestVersion("10.6.0-SNAPSHOT.20200424173747", "10.6.0")
         doTestVersion("10.6.0-SNAPSHOT.20200424173747", "11.0.0")
-        // Internal snapshot vs external snapshot.
+        // Внутренняя snapshot-версия и внешняя snapshot-версия.
         doTestVersion("10.6.0-SNAPSHOT.20200424173747", "10.6.0-SNAPSHOT.20200424173748")
         doTestVersion("10.6.0-SNAPSHOT.20200424173747", "11.0.0-SNAPSHOT.20200424173747")
     }

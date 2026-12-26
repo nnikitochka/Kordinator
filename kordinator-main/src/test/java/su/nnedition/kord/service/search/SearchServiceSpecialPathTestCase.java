@@ -18,14 +18,14 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /*
- * Test cases related to #1139.
- * Confirming whether shuffle search can be performed correctly in MusicFolder containing special strings.
+ * Тесты, относящиеся к #1139.
+ * Проверяется корректность случайной выборки в MusicFolder, содержащем специальные строки.
  *
- * (Since the query of getRandomAlbums consists of folder paths only,
- * this verification is easy to perform.)
+ * (Поскольку запрос getRandomAlbums состоит только из путей папок,
+ * эту проверку легко выполнить.)
  *
- * This test case is a FalsePattern for search,
- * but there may be problems with the data flow prior to creating the search index.
+ * Этот тест представляет ложный шаблон (FalsePattern) для поиска,
+ * но проблемы могут возникать в потоке данных до создания поискового индекса.
  */
 public class SearchServiceSpecialPathTestCase extends AbstractKordinatorHomeTest {
 
@@ -69,25 +69,25 @@ public class SearchServiceSpecialPathTestCase extends AbstractKordinatorHomeTest
 
         List<MusicFolder> folders = getMusicFolders();
 
-        // ALL Songs
+        // Все песни
         List<MediaFile> randomAlbums = searchService.getRandomAlbums(Integer.MAX_VALUE, folders);
         Assert.assertEquals("ALL Albums ", 3, randomAlbums.size());
 
-        // dir - accessible
+        // Папка - accessible
         List<MusicFolder> folder01 = folders.stream()
                 .filter(m -> "accessible".equals(m.getName()))
                 .collect(Collectors.toList());
         randomAlbums = searchService.getRandomAlbums(Integer.MAX_VALUE, folder01);
         Assert.assertEquals("Albums in \"accessible\" ", 1, randomAlbums.size());
 
-        // dir - accessible's
+        // Папка - accessible's
         List<MusicFolder> folder02 = folders.stream()
                 .filter(m -> "accessible's".equals(m.getName()))
                 .collect(Collectors.toList());
         randomAlbums = searchService.getRandomAlbums(Integer.MAX_VALUE, folder02);
         Assert.assertEquals("Albums in \"accessible's\" ", 1, randomAlbums.size());
 
-        // dir - accessible+s
+        // Папка - accessible+s
         List<MusicFolder> folder03 = folders.stream()
                 .filter(m -> "accessible+s".equals(m.getName()))
                 .collect(Collectors.toList());

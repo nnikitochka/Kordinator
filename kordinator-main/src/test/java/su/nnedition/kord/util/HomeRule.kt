@@ -4,7 +4,7 @@ import su.nnedition.kord.TestCaseUtils
 import org.junit.rules.ExternalResource
 import java.nio.file.Paths
 
-/** Sets and resets the test home before the tests that depend on it run. */
+/** Устанавливает и восстанавливает домашний каталог для тестов, которые от него зависят. */
 class HomeRule : ExternalResource() {
     override fun before() {
         super.before()

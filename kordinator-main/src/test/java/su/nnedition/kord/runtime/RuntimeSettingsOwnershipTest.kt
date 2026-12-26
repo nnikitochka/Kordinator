@@ -67,7 +67,7 @@ class RuntimeSettingsOwnershipTest {
             firstSettings.setWelcomeTitle("first updated")
             firstSettings.save()
 
-            // Use the startup loader to verify the actual on-disk files, not a mutable snapshot.
+            // Используем загрузчик запуска для проверки реальных файлов на диске, а не изменяемого снимка.
             assertEquals("first updated", reload(firstHome).getProperty("WelcomeTitle"))
             assertEquals("second title", reload(legacyHome).getProperty("WelcomeTitle"))
             assertEquals("cli title", reload(firstHome, "--WelcomeTitle=cli title").getProperty("WelcomeTitle"))

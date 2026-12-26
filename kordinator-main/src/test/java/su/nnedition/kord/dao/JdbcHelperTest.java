@@ -92,7 +92,7 @@ class JdbcHelperTest {
     void basicCrudAndGeneratedKeys() {
         Instant now = Instant.ofEpochMilli(System.currentTimeMillis());
 
-        // Insert and return generated key
+        // Вставка записи и получение сгенерированного ключа
         Integer id = jdbcHelper.insertAndReturnKey(
                 "INSERT INTO test_item (name, status, path_val, created) VALUES (?, ?, ?, ?)",
                 "id",
@@ -101,7 +101,7 @@ class JdbcHelperTest {
         assertNotNull(id);
         assertTrue(id > 0);
 
-        // Query with RowMapper
+        // Запрос с RowMapper
         List<TestRecord> items = jdbcHelper.query(
                 "SELECT id, name, status, created FROM test_item WHERE id = ?",
                 (rs, rowNum) -> new TestRecord(
@@ -117,15 +117,15 @@ class JdbcHelperTest {
         assertEquals("ACTIVE", items.get(0).status);
         assertEquals(now, items.get(0).created);
 
-        // Update
+        // Обновление
         int updated = jdbcHelper.update("UPDATE test_item SET name = ? WHERE id = ?", "UpdatedName", id);
         assertEquals(1, updated);
 
-        // Query for single types
+        // Запрос отдельных значений
         List<String> names = jdbcHelper.queryForList("SELECT name FROM test_item WHERE id = ?", String.class, id);
         assertEquals(List.of("UpdatedName"), names);
 
-        // Delete
+        // Удаление
         int deleted = jdbcHelper.update("DELETE FROM test_item WHERE id = ?", id);
         assertEquals(1, deleted);
 
@@ -178,7 +178,7 @@ class JdbcHelperTest {
         jdbcHelper.update("INSERT INTO test_item (name, status) VALUES (?, ?)", "Two", "ACTIVE");
         jdbcHelper.update("INSERT INTO test_item (name, status) VALUES (?, ?)", "Three", "INACTIVE");
 
-        // Named query with scalar parameters
+        // Именованный запрос со скалярными параметрами
         Map<String, Object> scalarArgs = Map.of("status", "ACTIVE");
         List<String> activeNames = jdbcHelper.namedQueryForList(
                 "SELECT name FROM test_item WHERE status = :status ORDER BY name",
@@ -186,7 +186,7 @@ class JdbcHelperTest {
                 scalarArgs);
         assertEquals(List.of("One", "Two"), activeNames);
 
-        // Named query with Collection expansion for 'IN (:names)'
+        // Именованный запрос с разворачиванием Collection для 'IN (:names)'
         Map<String, Object> collectionArgs = Map.of("names", List.of("One", "Three"));
         List<String> inNames = jdbcHelper.namedQueryForList(
                 "SELECT name FROM test_item WHERE name IN (:names) ORDER BY name",
@@ -194,7 +194,7 @@ class JdbcHelperTest {
                 collectionArgs);
         assertEquals(List.of("One", "Three"), inNames);
 
-        // Named update with collection
+        // Именованное обновление с коллекцией
         Map<String, Object> deleteArgs = Map.of("names", List.of("One", "Two"));
         int deleted = jdbcHelper.namedUpdate("DELETE FROM test_item WHERE name IN (:names)", deleteArgs);
         assertEquals(2, deleted);

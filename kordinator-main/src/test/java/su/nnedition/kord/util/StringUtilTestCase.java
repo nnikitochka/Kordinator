@@ -6,7 +6,7 @@ import org.apache.commons.lang.StringEscapeUtils;
 import java.util.Locale;
 
 /**
- * Unit test of {@link StringUtil}.
+ * Модульный тест {@link StringUtil}.
  *
  * @author Sindre Mehus
  */
