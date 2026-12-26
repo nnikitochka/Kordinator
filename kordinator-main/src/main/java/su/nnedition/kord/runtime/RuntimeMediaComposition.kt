@@ -1,9 +1,5 @@
 package su.nnedition.kord.runtime
 
-import su.nnedition.kord.dao.AlbumDao
-import su.nnedition.kord.dao.ArtistDao
-import su.nnedition.kord.dao.CoverArtDao
-import su.nnedition.kord.dao.MediaFileDao
 import su.nnedition.kord.service.CoverArtImageService
 import su.nnedition.kord.service.CoverArtService
 import su.nnedition.kord.service.media.MediaFileService
@@ -16,6 +12,10 @@ import su.nnedition.kord.service.metadata.DefaultMetaDataParser
 import su.nnedition.kord.service.metadata.FFmpegParser
 import su.nnedition.kord.service.metadata.JaudiotaggerParser
 import su.nnedition.kord.service.metadata.MetaDataParserFactory
+import su.nnedition.kord.repository.media.AlbumRepository
+import su.nnedition.kord.repository.media.ArtistRepository
+import su.nnedition.kord.repository.media.MediaFileRepository
+import su.nnedition.kord.repository.media.CoverArtRepository
 
 /** Лениво собирает медиакомпоненты под общей блокировкой среды выполнения. */
 internal class RuntimeMediaComposition(private val context: RuntimeCompositionContext) : RuntimeMediaComponents {
@@ -41,8 +41,8 @@ internal class RuntimeMediaComposition(private val context: RuntimeCompositionCo
 
     override fun createMediaFileService(
         settingsService: SettingsService,
-        mediaFileDao: MediaFileDao,
-        albumDao: AlbumDao,
+        mediaFileDao: MediaFileRepository,
+        albumDao: AlbumRepository,
         parser: JaudiotaggerParser,
         metaDataParserFactory: MetaDataParserFactory,
         coverArtService: CoverArtService,
@@ -85,7 +85,7 @@ internal class RuntimeMediaComposition(private val context: RuntimeCompositionCo
     }
 
     override fun createCoverArtService(
-        coverArtDao: CoverArtDao,
+        coverArtDao: CoverArtRepository,
     ): CoverArtService = synchronized(context.lock) {
         if (coverArtService == null) {
             coverArtService = RuntimeMediaServiceFactory.createCoverArtService(
@@ -111,8 +111,8 @@ internal class RuntimeMediaComposition(private val context: RuntimeCompositionCo
         transcodingService: TranscodingService,
         settingsService: SettingsService,
         playlistService: PlaylistService,
-        artistDao: ArtistDao,
-        albumDao: AlbumDao,
+        artistDao: ArtistRepository,
+        albumDao: AlbumRepository,
     ): CoverArtImageService = synchronized(context.lock) {
         if (coverArtImageService == null) {
             coverArtImageService = RuntimeMediaServiceFactory.createCoverArtImageService(

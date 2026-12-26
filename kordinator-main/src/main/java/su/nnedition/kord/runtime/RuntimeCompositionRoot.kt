@@ -1,6 +1,5 @@
 package su.nnedition.kord.runtime
 
-import su.nnedition.kord.dao.PlayerDao
 import su.nnedition.kord.service.CoverArtService
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.PathWatcherService
@@ -8,6 +7,7 @@ import su.nnedition.kord.service.PlaylistService
 import su.nnedition.kord.service.PlaylistRuntimeStorage
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.VersionService
+import su.nnedition.kord.repository.playback.PlayerRepository
 
 /** Владеет графом приложения; группы компонентов используют общую блокировку и реестр жизненного цикла. */
 class RuntimeCompositionRoot private constructor(
@@ -31,7 +31,7 @@ class RuntimeCompositionRoot private constructor(
     override fun createPathWatcherService(): PathWatcherService = context.infrastructure.createPathWatcherService()
 
     @Throws(Exception::class)
-    override fun createPlayerDao(): PlayerDao = context.playback.createPlayerDao()
+    override fun createPlayerDao(): PlayerRepository = context.playback.createPlayerDao()
 
     @Throws(java.io.IOException::class)
     override fun createVersionService(): VersionService = context.application.createVersionService()

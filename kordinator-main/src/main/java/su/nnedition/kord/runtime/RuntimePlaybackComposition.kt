@@ -2,28 +2,29 @@ package su.nnedition.kord.runtime
 
 import su.nnedition.kord.dao.PlayerDao
 import su.nnedition.kord.dao.PlayerDaoPlayQueueFactory
-import su.nnedition.kord.dao.TranscodingDao
 import su.nnedition.kord.domain.PlayQueue
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.PlayerService
+import su.nnedition.kord.service.PlayerQueueRegistry
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.StatusService
 import su.nnedition.kord.service.transcoding.TranscodingService
+import su.nnedition.kord.repository.playback.PlayerRepository
+import su.nnedition.kord.repository.playback.TranscodingRepository
+import java.nio.file.Files
 
 /** Лениво собирает компоненты воспроизведения под общей блокировкой среды выполнения. */
 internal class RuntimePlaybackComposition(private val context: RuntimeCompositionContext) : RuntimePlaybackComponents {
-    private var playerDao: PlayerDao? = null
+    private var playerDao: PlayerRepository? = null
     private var transcodingService: TranscodingService? = null
     private var playerService: PlayerService? = null
     private var playerDaoPlayQueueFactory: PlayerDaoPlayQueueFactory? = null
 
     @Throws(Exception::class)
-    override fun createPlayerDao(): PlayerDao = synchronized(context.lock) {
+    override fun createPlayerDao(): PlayerRepository = synchronized(context.lock) {
         val graph = context.persistence.requireGraph("PlayerDao")
         if (playerDao == null) {
-            val queueFactory = createPlayerDaoPlayQueueFactory()
-            playerDao = PlayerDao(queueFactory, graph.jdbcHelper)
-            playerDao!!.register()
+            playerDao = PlayerDao(graph.jdbcHelper).apply { register() }
         }
         return@synchronized playerDao!!
     }
@@ -32,14 +33,17 @@ internal class RuntimePlaybackComposition(private val context: RuntimeCompositio
         if (playerDaoPlayQueueFactory == null) {
             val folders = context.root.createMediaFolderService()
             playerDaoPlayQueueFactory = PlayerDaoPlayQueueFactory {
-                PlayQueue { folderId -> folders.getMusicFolderById(folderId)!! }
+                PlayQueue { file ->
+                    val folder = folders.getMusicFolderById(file.folderId!!)!!
+                    Files.exists(file.getFullPath(folder.path))
+                }
             }
         }
         return@synchronized playerDaoPlayQueueFactory!!
     }
 
     override fun createTranscodingService(
-        transcodingDao: TranscodingDao,
+        transcodingDao: TranscodingRepository,
         settingsService: SettingsService,
         mediaFolderService: MediaFolderService,
     ): TranscodingService = synchronized(context.lock) {
@@ -47,7 +51,7 @@ internal class RuntimePlaybackComposition(private val context: RuntimeCompositio
     }
 
     override fun createTranscodingService(
-        transcodingDao: TranscodingDao,
+        transcodingDao: TranscodingRepository,
         settingsService: SettingsService,
         mediaFolderService: MediaFolderService,
         playerServiceSupplier: java.util.function.Supplier<PlayerService>,
@@ -67,13 +71,14 @@ internal class RuntimePlaybackComposition(private val context: RuntimeCompositio
     }
 
     override fun createPlayerService(
-        playerDao: PlayerDao,
+        playerDao: PlayerRepository,
         statusService: StatusService,
         transcodingService: TranscodingService,
     ): PlayerService = synchronized(context.lock) {
         if (playerService == null) {
             playerService = RuntimePlaybackServiceFactory.createPlayerService(
-                    playerDao, statusService, transcodingService)
+                    playerDao, statusService, transcodingService, PlayerQueueRegistry(createPlayerDaoPlayQueueFactory()),
+            )
             playerService!!.init()
         }
         return@synchronized playerService!!

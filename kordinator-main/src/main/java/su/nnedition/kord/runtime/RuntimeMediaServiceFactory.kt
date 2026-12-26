@@ -1,9 +1,5 @@
 package su.nnedition.kord.runtime
 
-import su.nnedition.kord.dao.AlbumDao
-import su.nnedition.kord.dao.CoverArtDao
-import su.nnedition.kord.dao.MediaFileDao
-import su.nnedition.kord.dao.MusicFolderDao
 import su.nnedition.kord.service.CoverArtService
 import su.nnedition.kord.service.CoverArtImageService
 import su.nnedition.kord.service.media.MediaFileService
@@ -17,21 +13,26 @@ import su.nnedition.kord.service.metadata.FFmpegParser
 import su.nnedition.kord.service.metadata.JaudiotaggerParser
 import su.nnedition.kord.service.metadata.MetaDataParserFactory
 import javax.cache.CacheManager
+import su.nnedition.kord.repository.media.AlbumRepository
+import su.nnedition.kord.repository.media.ArtistRepository
+import su.nnedition.kord.repository.media.MediaFileRepository
+import su.nnedition.kord.repository.media.MusicFolderRepository
+import su.nnedition.kord.repository.media.CoverArtRepository
 
 /** Конструкторы компонентов графа среды выполнения для медиакаталога и разбора метаданных. */
 object RuntimeMediaServiceFactory {
     @JvmStatic
     fun createMediaFolderService(
-        musicFolderDao: MusicFolderDao,
-        mediaFileDao: MediaFileDao,
+        musicFolderDao: MusicFolderRepository,
+        mediaFileDao: MediaFileRepository,
         cacheManager: CacheManager,
     ): MediaFolderService = MediaFolderService(musicFolderDao, mediaFileDao, cacheManager)
 
     @JvmStatic
     fun createMediaFileService(
         settingsService: SettingsService,
-        mediaFileDao: MediaFileDao,
-        albumDao: AlbumDao,
+        mediaFileDao: MediaFileRepository,
+        albumDao: AlbumRepository,
         mediaFolderService: MediaFolderService,
         parser: JaudiotaggerParser,
         metaDataParserFactory: MetaDataParserFactory,
@@ -64,7 +65,7 @@ object RuntimeMediaServiceFactory {
 
     @JvmStatic
     fun createCoverArtService(
-        coverArtDao: CoverArtDao,
+        coverArtDao: CoverArtRepository,
         mediaFolderService: MediaFolderService,
         jaudiotaggerParser: JaudiotaggerParser,
         cacheManager: CacheManager,
@@ -84,8 +85,8 @@ object RuntimeMediaServiceFactory {
         transcodingService: TranscodingService,
         settingsService: SettingsService,
         playlistService: PlaylistService,
-        artistDao: su.nnedition.kord.dao.ArtistDao,
-        albumDao: AlbumDao,
+        artistDao: ArtistRepository,
+        albumDao: AlbumRepository,
         jaudiotaggerParser: JaudiotaggerParser,
     ): CoverArtImageService = CoverArtImageService(
         mediaFileService, coverArtService, transcodingService, settingsService, playlistService,

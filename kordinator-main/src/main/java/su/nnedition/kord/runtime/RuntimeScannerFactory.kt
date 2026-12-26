@@ -1,8 +1,5 @@
 package su.nnedition.kord.runtime
 
-import su.nnedition.kord.dao.AlbumDao
-import su.nnedition.kord.dao.ArtistDao
-import su.nnedition.kord.dao.MediaFileDao
 import su.nnedition.kord.service.CoverArtService
 import su.nnedition.kord.audit.AuditEventRecorder
 import su.nnedition.kord.service.media.MediaFileService
@@ -11,6 +8,9 @@ import su.nnedition.kord.service.media.MediaScannerService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.TaskSchedulingService
 import su.nnedition.kord.service.search.IndexManager
+import su.nnedition.kord.repository.media.AlbumRepository
+import su.nnedition.kord.repository.media.ArtistRepository
+import su.nnedition.kord.repository.media.MediaFileRepository
 
 /** Создаёт сканер медиабиблиотеки из его явных зависимостей среды выполнения. */
 object RuntimeScannerFactory {
@@ -21,9 +21,9 @@ object RuntimeScannerFactory {
         mediaFileService: MediaFileService,
         mediaFolderService: MediaFolderService,
         coverArtService: CoverArtService,
-        mediaFileDao: MediaFileDao,
-        artistDao: ArtistDao,
-        albumDao: AlbumDao,
+        mediaFileDao: MediaFileRepository,
+        artistDao: ArtistRepository,
+        albumDao: AlbumRepository,
         taskSchedulingService: TaskSchedulingService,
         scannerParallelism: Int,
         auditEventRecorder: AuditEventRecorder? = null,

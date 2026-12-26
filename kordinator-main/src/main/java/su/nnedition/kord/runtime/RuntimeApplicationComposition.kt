@@ -1,8 +1,6 @@
 package su.nnedition.kord.runtime
 
-import su.nnedition.kord.dao.ArtistDao
-import su.nnedition.kord.dao.DatabaseDao
-import su.nnedition.kord.dao.MediaFileDao
+import su.nnedition.kord.repository.database.DatabaseRepository
 import su.nnedition.kord.service.CaptionService
 import su.nnedition.kord.service.DatabaseService
 import su.nnedition.kord.service.lastfm.LastFmService
@@ -14,6 +12,8 @@ import su.nnedition.kord.service.StatusService
 import su.nnedition.kord.service.TaskSchedulingService
 import su.nnedition.kord.service.VersionService
 import su.nnedition.kord.service.metadata.MetaDataParserFactory
+import su.nnedition.kord.repository.media.ArtistRepository
+import su.nnedition.kord.repository.media.MediaFileRepository
 
 /** Лениво собирает компоненты приложения под общей блокировкой среды выполнения. */
 internal class RuntimeApplicationComposition(private val context: RuntimeCompositionContext) : RuntimeApplicationComponents {
@@ -58,7 +58,7 @@ internal class RuntimeApplicationComposition(private val context: RuntimeComposi
 
     override fun createDatabaseService(
         settingsService: SettingsService,
-        databaseDao: DatabaseDao,
+        databaseDao: DatabaseRepository,
         taskSchedulingService: TaskSchedulingService,
     ): DatabaseService = synchronized(context.lock) {
         if (databaseService == null) {
@@ -68,9 +68,9 @@ internal class RuntimeApplicationComposition(private val context: RuntimeComposi
     }
 
     override fun createLastFmService(
-        mediaFileDao: MediaFileDao,
+        mediaFileDao: MediaFileRepository,
         mediaFileService: MediaFileService,
-        artistDao: ArtistDao,
+        artistDao: ArtistRepository,
     ): LastFmService = synchronized(context.lock) {
         if (lastFmService == null) {
             lastFmService = LastFmService(mediaFileDao, mediaFileService, artistDao)

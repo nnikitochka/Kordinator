@@ -69,13 +69,13 @@ class RuntimeCompositionRootGraphTest {
         assertNotNull(jdbcHelper);
 
         DaoGraph daoGraph = persistence.getDaos();
-        AlbumDao albumDao = daoGraph.getAlbumDao();
-        ArtistDao artistDao = daoGraph.getArtistDao();
-        CoverArtDao coverArtDao = daoGraph.getCoverArtDao();
+        var albumDao = daoGraph.getAlbumDao();
+        var artistDao = daoGraph.getArtistDao();
+        var coverArtDao = daoGraph.getCoverArtDao();
         DatabaseDao databaseDao = daoGraph.getDatabaseDao();
-        MediaFileDao mediaFileDao = daoGraph.getMediaFileDao();
-        MusicFolderDao musicFolderDao = daoGraph.getMusicFolderDao();
-        TranscodingDao transcodingDao = daoGraph.getTranscodingDao();
+        var mediaFileDao = daoGraph.getMediaFileDao();
+        var musicFolderDao = daoGraph.getMusicFolderDao();
+        var transcodingDao = daoGraph.getTranscodingDao();
 
         su.nnedition.kord.service.search.AnalyzerFactory analyzerFactory = runtimeRoot.createAnalyzerFactory();
         assertSame(analyzerFactory, runtimeRoot.createAnalyzerFactory());
@@ -117,7 +117,7 @@ class RuntimeCompositionRootGraphTest {
         // MediaFolderService и PlayerDao
         assertNotNull(mediaFolderService);
 
-        PlayerDao playerDao = runtimeRoot.createPlayerDao();
+        var playerDao = runtimeRoot.createPlayerDao();
         assertSame(playerDao, runtimeRoot.createPlayerDao());
         assertNotNull(playerDao);
 

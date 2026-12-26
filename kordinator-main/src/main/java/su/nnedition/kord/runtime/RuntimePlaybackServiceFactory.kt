@@ -1,19 +1,20 @@
 package su.nnedition.kord.runtime
 
-import su.nnedition.kord.dao.PlayerDao
-import su.nnedition.kord.dao.TranscodingDao
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.PlayerService
+import su.nnedition.kord.service.PlayerQueueRegistry
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.StatusService
 import su.nnedition.kord.service.transcoding.TranscodingService
 import java.util.function.Supplier
+import su.nnedition.kord.repository.playback.PlayerRepository
+import su.nnedition.kord.repository.playback.TranscodingRepository
 
 /** Создаёт сервисы воспроизведения и транскодирования, используемые графом среды выполнения. */
 object RuntimePlaybackServiceFactory {
     @JvmStatic
     fun createTranscodingService(
-        transcodingDao: TranscodingDao,
+        transcodingDao: TranscodingRepository,
         settingsService: SettingsService,
         mediaFolderService: MediaFolderService,
         playerServiceSupplier: Supplier<PlayerService>,
@@ -23,9 +24,10 @@ object RuntimePlaybackServiceFactory {
 
     @JvmStatic
     fun createPlayerService(
-        playerDao: PlayerDao,
+        playerDao: PlayerRepository,
         statusService: StatusService,
         transcodingService: TranscodingService,
-    ): PlayerService = PlayerService(playerDao, statusService, transcodingService)
+        queueRegistry: PlayerQueueRegistry,
+    ): PlayerService = PlayerService(playerDao, statusService, transcodingService, queueRegistry)
 
 }

@@ -1,8 +1,5 @@
 package su.nnedition.kord.runtime
 
-import su.nnedition.kord.dao.AlbumDao
-import su.nnedition.kord.dao.ArtistDao
-import su.nnedition.kord.dao.MediaFileDao
 import su.nnedition.kord.service.ConfigurationPropertiesService
 import su.nnedition.kord.service.CoverArtAccentColorBackfill
 import su.nnedition.kord.service.CoverArtService
@@ -12,6 +9,9 @@ import su.nnedition.kord.service.media.MediaScannerService
 import su.nnedition.kord.service.MusicFolderAdministrationService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.search.IndexManager
+import su.nnedition.kord.repository.media.AlbumRepository
+import su.nnedition.kord.repository.media.ArtistRepository
+import su.nnedition.kord.repository.media.MediaFileRepository
 
 /** Лениво собирает компоненты настроек под общей блокировкой среды выполнения. */
 internal class RuntimeSettingsComposition(private val context: RuntimeCompositionContext) : RuntimeSettingsComponents {
@@ -52,9 +52,9 @@ internal class RuntimeSettingsComposition(private val context: RuntimeCompositio
         settingsService: SettingsService,
         mediaScannerService: MediaScannerService,
         mediaFolderService: MediaFolderService,
-        artistDao: ArtistDao,
-        albumDao: AlbumDao,
-        mediaFileDao: MediaFileDao,
+        artistDao: ArtistRepository,
+        albumDao: AlbumRepository,
+        mediaFileDao: MediaFileRepository,
         indexManager: IndexManager,
         coverArtService: CoverArtService,
     ): MusicFolderAdministrationService = synchronized(context.lock) {
