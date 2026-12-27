@@ -77,16 +77,11 @@ internal class ServerApiFactory(
         )
     }
 
-    private fun createAccounts(): AccountServices {
-        val root = runtime.configuration.kordinatorHome.resolve("avatars")
-        val avatars = UserAvatarService(root.resolve("accounts"))
-        avatars.migrateLegacyAvatars(persistence.avatarMigration, root)
-        return AccountServices(
-            auth = auth,
-            passwordRecovery = PasswordRecoveryService(auth, PasswordRecoveryService.smtp(settings)),
-            avatars = avatars,
-        )
-    }
+    private fun createAccounts() = AccountServices(
+        auth = auth,
+        passwordRecovery = PasswordRecoveryService(auth, PasswordRecoveryService.smtp(settings)),
+        avatars = UserAvatarService(runtime.configuration.kordinatorHome.resolve("avatars").resolve("accounts")),
+    )
 
     private fun createLibrary(scanner: MediaScannerService) = LibraryServices(
         folders = folders,

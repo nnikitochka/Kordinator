@@ -60,7 +60,7 @@ class HsqlStartupTest {
                     }
                 }
                 val count = catalog.jdbcHelper.queryForList(
-                    "SELECT COUNT(*) FROM databasechangelog WHERE id = ?", Int::class.javaObjectType, "kordinator-catalog-3",
+                    "SELECT COUNT(*) FROM databasechangelog WHERE id = ?", Int::class.javaObjectType, "kordinator-catalog-4",
                 )
                 assertEquals(listOf(1), count)
             }

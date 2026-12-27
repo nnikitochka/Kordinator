@@ -11,7 +11,6 @@ import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
-import java.util.concurrent.ConcurrentHashMap
 import javax.cache.CacheManager
 
 /** Координирует доступ к музыкальным папкам, изменения иерархии и связанную с ними инвалидацию кэша. */
@@ -21,7 +20,6 @@ class MediaFolderService @JvmOverloads constructor(
     private val cacheManager: CacheManager? = null,
 ) {
     private var cachedMusicFolders: List<MusicFolder>? = null
-    private val cachedMusicFoldersPerUser = ConcurrentHashMap<String, List<MusicFolder>>()
 
     /** Значение null для области доступа разрешает доступ ко всем активным библиотекам, пустая область не разрешает доступ ни к одной. */
     fun accessibleFolders(scope: Set<Long>?, libraryId: Long? = null): List<MusicFolder> =
@@ -46,23 +44,6 @@ class MediaFolderService @JvmOverloads constructor(
     ): List<MusicFolder> = ArrayList<MusicFolder>().apply {
         addAll(getAllMusicFolders(includeDisabled, includeNonExisting))
         if (includeDeleted) addAll(getDeletedMusicFolders())
-    }
-
-    fun getMusicFoldersForUser(username: String): List<MusicFolder> =
-        cachedMusicFoldersPerUser.computeIfAbsent(username) { user ->
-            musicFolderDao.getMusicFoldersForUser(user).toMutableList().apply {
-                retainAll(getAllMusicFolders(false, false))
-            }
-        }
-
-    fun getMusicFoldersForUser(username: String, selectedMusicFolderId: Int?): List<MusicFolder> =
-        getMusicFoldersForUser(username).filter { folder ->
-            selectedMusicFolderId == null || selectedMusicFolderId < 0 || folder.id == selectedMusicFolderId
-        }
-
-    fun setMusicFoldersForUser(username: String, musicFolderIds: Collection<Int>) {
-        musicFolderDao.setMusicFoldersForUser(username, musicFolderIds)
-        cachedMusicFoldersPerUser.remove(username)
     }
 
     fun getMusicFolderById(id: Int?): MusicFolder? = getMusicFolderById(id, false, false)
@@ -161,7 +142,6 @@ class MediaFolderService @JvmOverloads constructor(
 
     fun clearMusicFolderCache() {
         cachedMusicFolders = null
-        cachedMusicFoldersPerUser.clear()
     }
 
     fun clearMediaFileCache() {

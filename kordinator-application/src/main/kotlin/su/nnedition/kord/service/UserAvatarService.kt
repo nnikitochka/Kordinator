@@ -9,51 +9,9 @@ import java.nio.file.LinkOption
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import javax.imageio.ImageIO
-import org.slf4j.LoggerFactory
-import su.nnedition.kord.repository.user.AvatarMigrationRepository
 
 /** Хранит нормализованный аватар ограниченного размера для каждого локального аккаунта вне прежней базы настроек. */
 class UserAvatarService(private val directory: Path) {
-    fun migrateLegacyAvatars(migrations: AvatarMigrationRepository, legacyAvatarRoot: Path) {
-        migrations.migrate("legacy-custom-avatars-1") { accounts, legacyAvatars ->
-            var pendingAccountMatch = false
-            val avatarRoot = legacyAvatarRoot.toAbsolutePath().normalize()
-            legacyAvatars.forEach { legacy ->
-                val accountId = accounts[legacy.username]
-                if (accountId == null) {
-                    pendingAccountMatch = true
-                    return@forEach
-                }
-                if (get(accountId) != null) return@forEach
-                val extension = legacy.mimeType.substringAfter('/', "").substringBefore(';')
-                if (extension.isBlank()) {
-                    LOG.warn("Skipping legacy avatar with missing image subtype for account {}", legacy.username)
-                    return@forEach
-                }
-                val candidate = avatarRoot.resolve(legacy.username).resolve("${legacy.name}.$extension").normalize()
-                if (!candidate.startsWith(avatarRoot) || candidate.parent != avatarRoot.resolve(legacy.username) ||
-                    Files.isSymbolicLink(candidate.parent) ||
-                    Files.isSymbolicLink(candidate) || !Files.isRegularFile(candidate, LinkOption.NOFOLLOW_LINKS)
-                ) {
-                    LOG.warn("Skipping missing or unsafe legacy avatar for account {}", legacy.username)
-                    return@forEach
-                }
-                val realRoot = if (Files.exists(avatarRoot, LinkOption.NOFOLLOW_LINKS)) avatarRoot.toRealPath() else return@forEach
-                val realFile = candidate.toRealPath()
-                if (!realFile.startsWith(realRoot) || Files.size(realFile) > MAX_UPLOAD_BYTES) {
-                    LOG.warn("Skipping out-of-root or oversized legacy avatar for account {}", legacy.username)
-                    return@forEach
-                }
-                try {
-                    set(accountId, Files.readAllBytes(realFile))
-                } catch (failure: IllegalArgumentException) {
-                    LOG.warn("Skipping unsupported legacy avatar for account {}", legacy.username, failure)
-                }
-            }
-            !pendingAccountMatch
-        }
-    }
-
     fun get(userId: Long): UserAvatar? {
         require(userId >= 0) { "User ID must be non-negative" }
         val file = fileFor(userId)
@@ -139,7 +97,6 @@ class UserAvatarService(private val directory: Path) {
     private fun fileFor(userId: Long): Path = directory.resolve("$userId.png")
 
     private companion object {
-        val LOG = LoggerFactory.getLogger(UserAvatarService::class.java)
         const val MAX_UPLOAD_BYTES = 5 * 1024 * 1024
         const val MAX_PIXELS = 16_000_000L
         const val MAX_SIDE = 64

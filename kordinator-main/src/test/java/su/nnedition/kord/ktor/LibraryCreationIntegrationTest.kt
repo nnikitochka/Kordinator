@@ -68,7 +68,7 @@ class LibraryCreationIntegrationTest {
                 KordinatorDatabase.migrate(dataSource)
                 val auth = LocalAuthService(LocalAuthDao(dataSource))
                 auth.createInitialAdmin("admin", "a strong password for tests")
-                auth.createUser("listener", "listener password for tests")
+                val listenerId = auth.createUser("listener", "listener password for tests")
                 val token = auth.login("admin", "a strong password for tests")!!.token
                 val listenerToken = auth.login("listener", "listener password for tests")!!.token
                 val mediaFiles = Mockito.mock(MediaFileService::class.java)
@@ -102,6 +102,7 @@ class LibraryCreationIntegrationTest {
                     }
                     assertEquals(HttpStatusCode.Created, created.status, created.bodyAsText())
                     val libraryId = mapper.readTree(created.bodyAsText()).get("id").asInt()
+                    assertEquals(emptySet<Long>(), auth.allowedLibraries(listenerId))
                     val folder = requireNotNull(runtime.mediaFolderService.getMusicFolderById(libraryId, true, true))
 
                     mockCoreCatalog(

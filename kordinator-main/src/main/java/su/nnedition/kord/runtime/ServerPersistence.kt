@@ -12,7 +12,6 @@ import su.nnedition.kord.dao.playlist.UserPlaylistDao
 import su.nnedition.kord.dao.settings.LocalUserSettingsStore
 import su.nnedition.kord.dao.settings.ScrobblingSettingsDao
 import su.nnedition.kord.dao.sharing.CatalogShareDao
-import su.nnedition.kord.dao.user.AvatarMigrationDao
 import su.nnedition.kord.dao.user.FavoriteDao
 import su.nnedition.kord.dao.user.TrackNoteDao
 import su.nnedition.kord.dao.user.UserRatingDao
@@ -26,7 +25,6 @@ import su.nnedition.kord.repository.user.FavoriteRepository
 import su.nnedition.kord.repository.user.TrackNoteRepository
 import su.nnedition.kord.repository.user.UserRatingRepository
 import su.nnedition.kord.repository.catalog.CatalogRepository
-import su.nnedition.kord.repository.user.AvatarMigrationRepository
 import su.nnedition.kord.repository.settings.LocalUserSettingsRepository
 import su.nnedition.kord.repository.playlist.UserPlaylistRepository
 import su.nnedition.kord.repository.listening.ListeningRepository
@@ -39,7 +37,6 @@ class ServerPersistence internal constructor(catalog: PersistenceGraph, accounts
     val healthIndicator = catalog.healthIndicator
     val database: DatabaseRepository = media.databaseDao.withAccounts(accounts)
     val catalogQueries: CatalogRepository = CatalogQueries(catalog.dataSource, accounts)
-    val avatarMigration: AvatarMigrationRepository = AvatarMigrationDao(catalog.dataSource, accounts)
 
     private val auditStorage = AuditEventDao(accounts)
     val audit: JournalRepository = auditStorage

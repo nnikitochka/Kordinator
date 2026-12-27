@@ -45,7 +45,7 @@ class ServerPersistenceTest {
                 connection.createStatement().use { statement ->
                     statement.executeQuery("SELECT id FROM databasechangelog ORDER BY id").use { rows ->
                         val ids = buildList { while (rows.next()) add(rows.getString(1)) }
-                        assertEquals(listOf("kordinator-accounts-1", "kordinator-catalog-3"), ids)
+                        assertEquals(listOf("kordinator-accounts-1", "kordinator-catalog-4"), ids)
                     }
                 }
             }
@@ -141,13 +141,6 @@ class ServerPersistenceTest {
                 }
             }
             CatalogPreferenceMigration(pool, pool).migrate()
-            var migrated = false
-            server.avatarMigration.migrate("one-connection") { users, _ ->
-                assertEquals(owner, users["owner"])
-                migrated = true
-                true
-            }
-            assertTrue(migrated)
             pool.connection.use { connection ->
                 connection.createStatement().use { sql ->
                     for (entity in listOf("album", "artist")) {

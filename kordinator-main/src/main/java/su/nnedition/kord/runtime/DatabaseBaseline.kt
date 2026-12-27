@@ -14,7 +14,6 @@ internal enum class DatabaseBaseline(
     CATALOG(
         "catalog", "liquibase/11.4/changelog.xml", "link-existing-track-artists",
         mapOf(
-            "users" to "username",
             "music_folder" to "id, path",
             "media_file" to "id, release_date, artist_names, album_id",
             "album" to "id, folder_id",
@@ -52,7 +51,7 @@ internal enum class DatabaseBaseline(
             "Back up the database and upgrade to schema 11.4 using Kordinator 466c465 first."
         check(tables.containsAll(requiredColumns.keys)) { message }
         if (state == State.CURRENT) return path
-        check(state == State.PREVIOUS || state == State.CATALOG_V2) { message }
+        check(state != State.EMPTY && state != State.INCOMPLETE) { message }
         try {
             connection.createStatement().use { statement ->
                 for ((table, columns) in requiredColumns) {
@@ -63,17 +62,18 @@ internal enum class DatabaseBaseline(
             throw IllegalStateException(message, failure)
         }
         return when {
+            state == State.CATALOG_V3 -> "liquibase/baseline/catalog-access-upgrade.xml"
             state == State.CATALOG_V2 -> "liquibase/baseline/catalog-preferences-upgrade.xml"
             this == CATALOG -> "liquibase/baseline/catalog-upgrade.xml"
             else -> path
         }
     }
 
-    private enum class State { EMPTY, INCOMPLETE, PREVIOUS, CATALOG_V2, CURRENT }
+    private enum class State { EMPTY, INCOMPLETE, PREVIOUS, CATALOG_V2, CATALOG_V3, CURRENT }
 
     private fun readHistory(connection: Connection, history: String): State {
         val sql = "SELECT filename, id, author, exectype FROM $history WHERE filename IN (?, ?) OR filename LIKE ?"
-        val currentId = if (this == CATALOG) "kordinator-catalog-3" else "kordinator-accounts-1"
+        val currentId = if (this == CATALOG) "kordinator-catalog-4" else "kordinator-accounts-1"
         return connection.prepareStatement(sql).use { statement ->
             statement.setString(1, path)
             statement.setString(2, previousFile)
@@ -88,11 +88,18 @@ internal enum class DatabaseBaseline(
                     val status = rows.getString("exectype")
                     if (file == path && status in setOf("EXECUTED", "MARK_RAN")) {
                         if (id == currentId) return State.CURRENT
-                        if (this == CATALOG && id == "kordinator-catalog-2") state = State.CATALOG_V2
-                        if (this == CATALOG && id == "kordinator-catalog-1" && state != State.CATALOG_V2) state = State.PREVIOUS
+                        if (this == CATALOG) {
+                            // История может содержать несколько версий в произвольном порядке.
+                            state = maxOf(state, when (id) {
+                                "kordinator-catalog-1" -> State.PREVIOUS
+                                "kordinator-catalog-2" -> State.CATALOG_V2
+                                "kordinator-catalog-3" -> State.CATALOG_V3
+                                else -> State.INCOMPLETE
+                            })
+                        }
                     }
-                    if (file == previousFile && id == previousId && status == "EXECUTED" && state != State.CATALOG_V2) {
-                        state = State.PREVIOUS
+                    if (file == previousFile && id == previousId && status == "EXECUTED") {
+                        state = maxOf(state, State.PREVIOUS)
                     }
                 }
                 state

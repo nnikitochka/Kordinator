@@ -41,7 +41,6 @@ open class MusicFolderDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper), Mus
         inTransaction(TransactionManager.ISOLATION_READ_COMMITTED) {
             if (getMusicFolderForPath(musicFolder.path.toString()) == null) {
                 val id = insert("music_folder", musicFolder)
-                update("insert into music_folder_user (music_folder_id, username) select ?, username from users", id)
                 musicFolder.id = id
                 LOG.info("Created music folder {} with id {}", musicFolder.path, musicFolder.id)
             } else {
@@ -85,23 +84,6 @@ open class MusicFolderDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper), Mus
             musicFolder.changed,
             musicFolder.id,
         )
-    }
-
-    override fun getMusicFoldersForUser(username: String): List<MusicFolder> = query(
-        "select ${prefix(QUERY_COLUMNS, "music_folder")} from music_folder, music_folder_user " +
-            "where music_folder.id = music_folder_user.music_folder_id and music_folder.id >= 0 and music_folder_user.username = ?",
-        MUSICFOLDER_ROW_MAPPER,
-        username,
-    )
-
-    override fun setMusicFoldersForUser(username: String, musicFolderIds: Collection<Int>) {
-        inTransaction(TransactionManager.ISOLATION_READ_COMMITTED) {
-            update("delete from music_folder_user where username = ?", username)
-            for (musicFolderId in musicFolderIds) {
-                update("insert into music_folder_user(music_folder_id, username) values (?, ?)", musicFolderId, username)
-            }
-            null
-        }
     }
 
     private fun reassignAncestorToDescendant(ancestor: MusicFolder, descendant: MusicFolder) {

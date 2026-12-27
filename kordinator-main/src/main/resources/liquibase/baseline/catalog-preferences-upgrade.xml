@@ -18,5 +18,5 @@
             DROP TABLE IF EXISTS user_rating;
         </sql>
     </changeSet>
-    <include file="liquibase/baseline/catalog-baseline.xml"/>
+    <include file="liquibase/baseline/catalog-access-upgrade.xml"/>
 </databaseChangeLog>

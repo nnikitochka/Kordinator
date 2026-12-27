@@ -57,24 +57,6 @@ class MediaFolderServiceTest {
     }
 
     @Test
-    fun cachesPerUserFoldersAndInvalidatesThatCacheAfterAssignmentsChange() {
-        val firstPath = Files.createDirectory(tempDirectory.resolve("first"))
-        val secondPath = Files.createDirectory(tempDirectory.resolve("second"))
-        val first = folder(1, firstPath, "first", true)
-        val second = folder(2, secondPath, "second", true)
-        val dao = mock(MusicFolderDao::class.java)
-        `when`(dao.getAllMusicFolders()).thenReturn(listOf(first, second))
-        `when`(dao.getMusicFoldersForUser("alice")).thenReturn(listOf(first), listOf(second))
-        val service = MediaFolderService(dao, mock(MediaFileDao::class.java))
-
-        assertEquals(listOf(first), service.getMusicFoldersForUser("alice"))
-        assertEquals(listOf(first), service.getMusicFoldersForUser("alice"))
-        service.setMusicFoldersForUser("alice", setOf(2))
-        assertEquals(listOf(second), service.getMusicFoldersForUser("alice"))
-        verify(dao, org.mockito.Mockito.times(2)).getMusicFoldersForUser("alice")
-    }
-
-    @Test
     fun detectsExactPathsAncestorsAndDescendantsInNearestFirstOrder() {
         val rootPath = tempDirectory.resolve("music")
         val ancestorPath = rootPath.resolve("artist")

@@ -13,6 +13,4 @@ interface MusicFolderRepository {
     fun updateMusicFolderId(oldId: Int?, newId: Int?)
     fun reassignChildren(from: MusicFolder, to: MusicFolder)
     fun updateMusicFolder(musicFolder: MusicFolder)
-    fun getMusicFoldersForUser(username: String): List<MusicFolder>
-    fun setMusicFoldersForUser(username: String, musicFolderIds: Collection<Int>)
 }

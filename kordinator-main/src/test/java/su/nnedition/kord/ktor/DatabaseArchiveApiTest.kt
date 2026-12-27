@@ -181,6 +181,9 @@ class DatabaseArchiveApiTest {
                         <insert tableName="starred_album"><column name="id" valueNumeric="77"/></insert>
                         <insert tableName="starred_artist"><column name="id" valueNumeric="77"/></insert>
                         <insert tableName="user_rating"><column name="rating" valueNumeric="1"/></insert>
+                        <insert tableName="USERS"><column name="username" value="listener"/></insert>
+                        <insert tableName="music_folder_user"><column name="username" value="listener"/></insert>
+                        <insert tableName="custom_avatar"><column name="username" value="listener"/></insert>
                         <insert tableName="PLAYLIST"><column name="id" valueNumeric="77"/></insert>
                         <insert tableName="user_credentials"><column name="username" value="old"/></insert>
                     </changeSet>
