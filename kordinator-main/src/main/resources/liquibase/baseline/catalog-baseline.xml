@@ -2,7 +2,13 @@
         xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.1.xsd">
-    <changeSet id="kordinator-catalog-1" author="kordinator" dbms="hsqldb">
+    <property name="kordVarchar" dbms="postgresql" value="VARCHAR"/>
+    <property name="kordVarchar" dbms="mysql,mariadb" value="VARCHAR(${mysqlVarcharLimit})"/>
+    <property name="kordVarchar" dbms="hsqldb" value="VARCHAR(32768)"/>
+    <include file="liquibase/baseline/types.xml"/>
+    <changeSet id="kordinator-catalog-1" author="kordinator" dbms="hsqldb,postgresql,mysql,mariadb">
+        <!-- Original HSQLDB-only baseline. -->
+        <validCheckSum>9:7d645d9b76bd6076005b3faa7bfbd782</validCheckSum>
         <preConditions onFail="MARK_RAN">
             <not>
                 <changeSetExecuted id="link-existing-track-artists" author="kordinator"
@@ -11,14 +17,13 @@
         </preConditions>
         <sqlFile path="catalog-tables.sql" relativeToChangelogFile="true"/>
         <sqlFile path="catalog-indexes.sql" relativeToChangelogFile="true"/>
+        <sql dbms="hsqldb">ALTER TABLE MUSIC_FOLDER ALTER COLUMN ID RESTART WITH 1</sql>
         <sql>
-            ALTER TABLE MUSIC_FOLDER ALTER COLUMN ID RESTART WITH 1;
-            ALTER TABLE TRANSCODING ALTER COLUMN ID RESTART WITH 5;
-            INSERT INTO TRANSCODING VALUES(0,'mp3 audio','ogg oga aac m4a flac wav wma aif aiff ape mpc shn wv','mp3','ffmpeg -i %s -map 0:0 -b:a %bk -v 0 -f mp3 -',NULL,NULL,TRUE);
-            INSERT INTO TRANSCODING VALUES(1,'flv/h264 video','avi mpg mpeg mp4 m4v mkv mov wmv ogv divx m2ts','flv','ffmpeg -ss %o -i %s -async 1 -b %bk -s %wx%h -ar 44100 -ac 2 -v 0 -f flv -vcodec libx264 -preset superfast -threads 0 -',NULL,NULL,TRUE);
-            INSERT INTO TRANSCODING VALUES(2,'mkv video','avi mpg mpeg mp4 m4v mkv mov wmv ogv divx m2ts','mkv','ffmpeg -ss %o -i %s -c:v libx264 -preset superfast -b:v %bk -c:a libvorbis -f matroska -threads 0 -',NULL,NULL,TRUE);
-            INSERT INTO TRANSCODING VALUES(3,'mp4/h264 video','avi flv mpg mpeg m4v mkv mov wmv ogv divx m2ts','mp4','ffmpeg -ss %o -i %s -async 1 -b %bk -s %wx%h -ar 44100 -ac 2 -v 0 -f mp4 -vcodec libx264 -preset superfast -threads 0 -movflags frag_keyframe+empty_moov -',NULL,NULL,TRUE);
-            INSERT INTO TRANSCODING VALUES(4,'mod &gt; mp3','alm 669 mdl far xm mod fnk imf it liq wow mtm ptm rtm stm s3m ult dmf dbm med okt emod sfx m15 mtn amf gdm stx gmc psm j2b umx amd rad hsc flx gtk mgt mtp','mp3','xmp -Dlittle-endian -q -c %s','lame -r -b %b -S --resample 44.1 - -',NULL,TRUE);
+            INSERT INTO transcoding (name, source_formats, target_format, step1, step2, step3, default_active) VALUES('mp3 audio','ogg oga aac m4a flac wav wma aif aiff ape mpc shn wv','mp3','ffmpeg -i %s -map 0:0 -b:a %bk -v 0 -f mp3 -',NULL,NULL,TRUE);
+            INSERT INTO transcoding (name, source_formats, target_format, step1, step2, step3, default_active) VALUES('flv/h264 video','avi mpg mpeg mp4 m4v mkv mov wmv ogv divx m2ts','flv','ffmpeg -ss %o -i %s -async 1 -b %bk -s %wx%h -ar 44100 -ac 2 -v 0 -f flv -vcodec libx264 -preset superfast -threads 0 -',NULL,NULL,TRUE);
+            INSERT INTO transcoding (name, source_formats, target_format, step1, step2, step3, default_active) VALUES('mkv video','avi mpg mpeg mp4 m4v mkv mov wmv ogv divx m2ts','mkv','ffmpeg -ss %o -i %s -c:v libx264 -preset superfast -b:v %bk -c:a libvorbis -f matroska -threads 0 -',NULL,NULL,TRUE);
+            INSERT INTO transcoding (name, source_formats, target_format, step1, step2, step3, default_active) VALUES('mp4/h264 video','avi flv mpg mpeg m4v mkv mov wmv ogv divx m2ts','mp4','ffmpeg -ss %o -i %s -async 1 -b %bk -s %wx%h -ar 44100 -ac 2 -v 0 -f mp4 -vcodec libx264 -preset superfast -threads 0 -movflags frag_keyframe+empty_moov -',NULL,NULL,TRUE);
+            INSERT INTO transcoding (name, source_formats, target_format, step1, step2, step3, default_active) VALUES('mod &gt; mp3','alm 669 mdl far xm mod fnk imf it liq wow mtm ptm rtm stm s3m ult dmf dbm med okt emod sfx m15 mtn amf gdm stx gmc psm j2b umx amd rad hsc flx gtk mgt mtp','mp3','xmp -Dlittle-endian -q -c %s','lame -r -b %b -S --resample 44.1 - -',NULL,TRUE);
         </sql>
     </changeSet>
 </databaseChangeLog>

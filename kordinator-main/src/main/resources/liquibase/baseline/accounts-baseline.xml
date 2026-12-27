@@ -2,7 +2,13 @@
         xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.1.xsd">
-    <changeSet id="kordinator-accounts-1" author="kordinator" dbms="hsqldb">
+    <!-- utf8mb4 can exceed the MySQL index limit on a 1024-character path. -->
+    <property name="kordImportKey" dbms="mysql" value="(UNHEX(SHA2(IMPORTED_FROM, 256)))"/>
+    <property name="kordImportKey" value="IMPORTED_FROM"/>
+    <include file="liquibase/baseline/types.xml"/>
+    <changeSet id="kordinator-accounts-1" author="kordinator" dbms="hsqldb,postgresql,mysql,mariadb">
+        <!-- Original HSQLDB-only baseline. -->
+        <validCheckSum>9:72c2531ebe9b3a40def83872d749308a</validCheckSum>
         <preConditions onFail="MARK_RAN">
             <not>
                 <changeSetExecuted id="artist-favorites-by-id" author="kordinator"
@@ -12,7 +18,7 @@
         <sqlFile path="accounts-tables.sql" relativeToChangelogFile="true"/>
         <sqlFile path="accounts-indexes.sql" relativeToChangelogFile="true"/>
         <sql>
-            INSERT INTO INITIAL_SETUP VALUES(1,FALSE);
+            INSERT INTO initial_setup VALUES(1,FALSE);
         </sql>
     </changeSet>
 </databaseChangeLog>

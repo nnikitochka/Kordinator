@@ -4,6 +4,7 @@ import liquibase.Contexts
 import liquibase.LabelExpression
 import liquibase.Liquibase
 import liquibase.Scope
+import liquibase.database.Database
 import liquibase.database.DatabaseFactory
 import liquibase.database.jvm.JdbcConnection
 import liquibase.resource.ClassLoaderResourceAccessor
@@ -37,24 +38,37 @@ object RuntimeLiquibaseMigrator {
     }
 
     // Каталог и учётные записи могут иметь общий журнал или разные базы.
-    private fun hsqlChangelog(connection: Connection, changelog: String): String {
+    private fun selectChangelog(connection: Connection, database: Database, changelog: String): String {
+        if (database.shortName !in setOf("hsqldb", "postgresql", "mysql", "mariadb")) return changelog
         val component = when (changelog) {
             CATALOG -> "catalog"
             ACCOUNTS -> "accounts"
             else -> return changelog
         }
         val baseline = "liquibase/baseline/$component-baseline.xml"
-        fun hasTable(name: String) = connection.metaData
-            .getTables(null, connection.schema, name, arrayOf("TABLE")).use { it.next() }
+        fun hasTable(name: String): Boolean {
+            val metadata = connection.metaData
+            val table = when {
+                metadata.storesUpperCaseIdentifiers() -> name.uppercase()
+                metadata.storesLowerCaseIdentifiers() -> name.lowercase()
+                else -> name
+            }
+            return metadata.getTables(connection.catalog, connection.schema, table, arrayOf("TABLE")).use { rows ->
+                while (rows.next()) if (rows.getString("TABLE_NAME") == table) return true
+                false
+            }
+        }
 
         val upgrade = "liquibase/baseline/$component-upgrade.xml"
-        if (hasTable("DATABASECHANGELOG")) {
-            connection.prepareStatement("SELECT 1 FROM databasechangelog WHERE filename = ?").use { statement ->
+        val history = database.databaseChangeLogTableName
+        if (hasTable(history)) {
+            connection.prepareStatement("SELECT 1 FROM $history WHERE filename = ? AND id = ?").use { statement ->
                 statement.setString(1, baseline)
+                statement.setString(2, "kordinator-$component-1")
                 statement.executeQuery().use { if (it.next()) return baseline }
             }
         }
-        val existing = hasTable(if (changelog == CATALOG) "USERS" else "LOCAL_USER")
+        val existing = hasTable(if (changelog == CATALOG) "users" else "local_user")
         return if (existing) upgrade else baseline
     }
 
@@ -70,8 +84,13 @@ object RuntimeLiquibaseMigrator {
             val database = DatabaseFactory.getInstance()
                 .findCorrectDatabaseImplementation(JdbcConnection(connection))
             val resources = ClassLoaderResourceAccessor(RuntimeLiquibaseMigrator::class.java.classLoader)
-            val path = if (database.shortName == "hsqldb") hsqlChangelog(connection, changelog) else changelog
+            val path = selectChangelog(connection, database, changelog)
             Liquibase(path, resources, database).use { liquibase ->
+                if (path.startsWith("liquibase/baseline/catalog-") && database.shortName in setOf("mysql", "mariadb")) {
+                    val limit = parameters["mysqlVarcharLimit"]?.toInt() ?: 255
+                    require(limit > 0) { "mysqlVarcharLimit must be positive" }
+                    liquibase.changeLogParameters.set("mysqlVarcharLimit", limit.toString())
+                }
                 parameters.forEach { (key, value) -> liquibase.changeLogParameters.set(key, value) }
                 liquibase.update(contexts, labels)
             }
