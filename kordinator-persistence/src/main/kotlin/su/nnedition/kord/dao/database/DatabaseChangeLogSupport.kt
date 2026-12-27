@@ -40,7 +40,7 @@ internal class DatabaseChangeLogSupport(
                 legacy.transactionIsolation = Connection.TRANSACTION_REPEATABLE_READ
             }
             legacy.autoCommit = false
-            LEGACY_GROUPS.forEachIndexed { index, tables ->
+            CATALOG_GROUPS.forEachIndexed { index, tables ->
                 val contents = if (includeAccounts && "media_file" in tables) tables + "track_lyrics" else tables
                 val name = if (includeAccounts && index == 0) CATALOG_FILE else "$index.xml"
                 exportTables(folder.resolve(name), catalog, contents)
@@ -74,20 +74,24 @@ internal class DatabaseChangeLogSupport(
             val changelogs = files.map { Liquibase(it.fileName.toString(), resources, database) }
             val changeSets = changelogs.flatMap { it.databaseChangeLog.changeSets }
             val changes = changeSets.flatMap { it.changes }
+            val inserts = changes.filterIsInstance<InsertDataChange>()
+            val active = inserts.filterNot { it.tableName.lowercase() in RETIRED_TABLES }
+            val retired = active.size != inserts.size
             val generatedLegacy = files.all { it.fileName.toString() in legacyArchiveEntries() } &&
-                changeSets.all { it.author == EXPORT_AUTHOR } && changes.all { it is InsertDataChange }
+                changeSets.all { it.author == EXPORT_AUTHOR } && changes.size == inserts.size
 
-            if (fullArchive || generatedLegacy) {
-                require(changes.all { it is InsertDataChange }) { "Expected data-only Kordinator changelogs" }
-                val tableOrder = LEGACY_GROUPS.flatten().toMutableList()
+            if (fullArchive || generatedLegacy || retired) {
+                require(changes.size == inserts.size) { "Expected data-only Kordinator changelogs" }
+                require(!retired || active.isNotEmpty()) { "Archive contains only retired tables" }
+                val tableOrder = CATALOG_GROUPS.flatten().toMutableList()
                 if (fullArchive) {
                     tableOrder += "track_lyrics"
                     tableOrder += ACCOUNT_TABLES
                 }
-                restoreData(legacy, database, tableOrder, changes.filterIsInstance<InsertDataChange>())
+                restoreData(legacy, database, tableOrder, active)
             } else {
                 // Старый API принимал и пользовательские changelog, не только выгрузки kordinator-data.
-                clearTables(legacy, LEGACY_GROUPS.flatten())
+                clearTables(legacy, CATALOG_GROUPS.flatten())
                 changelogs.forEach { it.update(Contexts()) }
             }
         }
@@ -201,7 +205,7 @@ internal class DatabaseChangeLogSupport(
     private fun sameDatabase(legacy: Connection, accounts: Connection): Boolean =
         legacy.metaData.url == accounts.metaData.url && legacy.catalog == accounts.catalog && legacy.schema == accounts.schema
 
-    private fun legacyArchiveEntries(): Set<String> = LEGACY_GROUPS.indices.map { "$it.xml" }.toSet()
+    private fun legacyArchiveEntries(): Set<String> = CATALOG_GROUPS.indices.map { "$it.xml" }.toSet()
 
     private fun fullArchiveEntries(): Set<String> = legacyArchiveEntries() - "0.xml" + CATALOG_FILE + ACCOUNTS_FILE
 
@@ -213,17 +217,23 @@ internal class DatabaseChangeLogSupport(
             "http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd\"/>"
         private val COLUMN_NAME = Regex("[A-Za-z_][A-Za-z0-9_]*")
 
-        private val LEGACY_GROUPS = listOf(
+        private val RETIRED_TABLES = setOf(
+            "playlist", "playlist_file", "playlist_user", "play_queue", "play_queue_file",
+            "share", "share_file", "bookmark", "sonoslink", "user_credentials", "user_settings",
+        )
+
+        // Сохраняем десять частей архива и порядок восстановления внешних ключей.
+        private val CATALOG_GROUPS = listOf(
             listOf("users", "music_folder", "transcoding", "player"),
-            listOf("music_folder_user", "user_credentials", "user_settings", "player_transcoding"),
+            listOf("music_folder_user", "player_transcoding"),
             listOf("album", "artist", "genre"),
             listOf("media_file", "music_file_info"),
-            listOf("media_file_artist", "playlist", "play_queue"),
-            listOf("playlist_file", "playlist_user", "play_queue_file"),
-            listOf("share"),
+            listOf("media_file_artist"),
+            listOf("starred_album"),
+            listOf("starred_artist"),
             listOf("cover_art"),
-            listOf("bookmark", "share_file", "sonoslink"),
-            listOf("starred_album", "starred_artist", "starred_media_file", "user_rating", "custom_avatar"),
+            listOf("starred_media_file"),
+            listOf("user_rating", "custom_avatar"),
         )
 
         // Сессии входа и токены сброса паролей намеренно не входят в переносимые данные.

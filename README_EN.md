@@ -14,7 +14,7 @@ A ready-made client for Kordinator is available in the separate [Kord repository
 
 Administrators can download a ZIP via `POST /api/v1/admin/database/export` and upload it as a single file to `POST /api/v1/admin/database/import`. The archive contains catalog data, current accounts (including password hashes), access grants, playlists, favorites, and saved queues. Treat it as confidential. Login sessions and password recovery tokens are not exported.
 
-Restoring the current format replaces the archived datasets and requires the catalog and accounts to share a database schema. Separate schemas produce a catalog-only export (`X-Kordinator-Database-Scope: catalog-only`). Legacy ZIP/XML imports are still supported and do not replace Kordinator accounts. Media files, avatars, and journal archive files are not included. Encrypted scrobbling settings require the original local key, which must be backed up separately. HSQLDB file backups are unchanged.
+Restoring the current format replaces the archived datasets and requires the catalog and accounts to share a database schema. Separate schemas produce a catalog-only export (`X-Kordinator-Database-Scope: catalog-only`). Legacy ZIP/XML imports preserve Kordinator accounts and skip records from [retired tables](docs/architecture.md). Upgrading the server permanently deletes these tables and their contents. Media files, avatars, and journal archive files are not included. Encrypted scrobbling settings require the original local key, which must be backed up separately. HSQLDB file backups are unchanged.
 
 ---
 

@@ -1,0 +1,29 @@
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.1.xsd">
+    <changeSet id="retire-catalog-tables" author="kordinator" dbms="hsqldb,postgresql,mysql,mariadb">
+        <preConditions onFail="HALT">
+            <or>
+                <changeSetExecuted id="kordinator-catalog-1" author="kordinator"
+                                   changeLogFile="liquibase/baseline/catalog-baseline.xml"/>
+                <changeSetExecuted id="link-existing-track-artists" author="kordinator"
+                                   changeLogFile="liquibase/11.4/changelog.xml"/>
+            </or>
+        </preConditions>
+        <sql>
+            DROP TABLE IF EXISTS playlist_file;
+            DROP TABLE IF EXISTS playlist_user;
+            DROP TABLE IF EXISTS playlist;
+            DROP TABLE IF EXISTS play_queue_file;
+            DROP TABLE IF EXISTS play_queue;
+            DROP TABLE IF EXISTS share_file;
+            DROP TABLE IF EXISTS share;
+            DROP TABLE IF EXISTS bookmark;
+            DROP TABLE IF EXISTS sonoslink;
+            DROP TABLE IF EXISTS user_credentials;
+            DROP TABLE IF EXISTS user_settings;
+        </sql>
+    </changeSet>
+    <include file="liquibase/baseline/catalog-baseline.xml"/>
+</databaseChangeLog>

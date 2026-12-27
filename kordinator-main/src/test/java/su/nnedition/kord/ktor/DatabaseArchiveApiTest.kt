@@ -100,6 +100,18 @@ class DatabaseArchiveApiTest {
                 val targetToken = assertNotNull(targetAuth.login("target-admin", ADMIN_PASSWORD)).token
                 val db = databaseService(target)
                 verifyFailedRestore(db, targetAuth, targetToken, entries)
+                val obsolete = Files.createDirectory(home.resolve("retired-only"))
+                Files.writeString(obsolete.resolve("8.xml"), """
+                    <databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+                        <changeSet id="old" author="kordinator-data">
+                            <insert tableName="sonoslink"><column name="linkcode" value="old"/></insert>
+                        </changeSet>
+                    </databaseChangeLog>
+                """.trimIndent())
+                assertFailsWith<IllegalArgumentException> { db.importDB(obsolete) }
+                assertNotNull(targetAuth.authenticate(targetToken))
                 val incomplete = Files.createDirectory(home.resolve("incomplete-upload"))
                 entries.filterKeys { it != ACCOUNTS_FILE }.forEach { (name, value) ->
                     Files.writeString(incomplete.resolve(name), value)
@@ -160,6 +172,16 @@ class DatabaseArchiveApiTest {
                 entries.filterKeys { it != ACCOUNTS_FILE }.forEach { (name, value) ->
                     Files.writeString(oldArchive.resolve(if (name == CATALOG_FILE) "0.xml" else name), value)
                 }
+                val legacyRows = """
+                    <changeSet id="removed-data" author="kordinator-data">
+                        <insert tableName="PLAYLIST"><column name="id" valueNumeric="77"/></insert>
+                        <insert tableName="user_credentials"><column name="username" value="old"/></insert>
+                    </changeSet>
+                """.trimIndent()
+                val part = oldArchive.resolve("3.xml")
+                val original = Files.readString(part)
+                assertTrue(original.contains("</databaseChangeLog>"))
+                Files.writeString(part, original.replace("</databaseChangeLog>", "$legacyRows</databaseChangeLog>"))
                 db.importDB(oldArchive)
                 assertEquals("Import complete", db.importStatus.message)
                 assertNotNull(targetAuth.authenticate(restored.token))

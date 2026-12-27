@@ -40,10 +40,10 @@ object RuntimeLiquibaseMigrator {
             val database = DatabaseFactory.getInstance()
                 .findCorrectDatabaseImplementation(JdbcConnection(connection))
             val resources = ClassLoaderResourceAccessor(RuntimeLiquibaseMigrator::class.java.classLoader)
-            val path = if (changelog == CATALOG) DatabaseBaseline.CATALOG.path else changelog
-            DatabaseBaseline.entries.find { it.path == path }?.verify(connection, database)
+            val baseline = if (changelog == CATALOG) DatabaseBaseline.CATALOG else DatabaseBaseline.entries.find { it.path == changelog }
+            val path = baseline?.changelog(connection, database) ?: changelog
             Liquibase(path, resources, database).use { liquibase ->
-                if (path == DatabaseBaseline.CATALOG.path && database.shortName in setOf("mysql", "mariadb")) {
+                if (baseline == DatabaseBaseline.CATALOG && database.shortName in setOf("mysql", "mariadb")) {
                     val limit = parameters["mysqlVarcharLimit"]?.toInt() ?: 255
                     require(limit > 0) { "mysqlVarcharLimit must be positive" }
                     liquibase.changeLogParameters.set("mysqlVarcharLimit", limit.toString())

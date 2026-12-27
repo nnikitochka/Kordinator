@@ -42,11 +42,56 @@ class DatabaseCompatibilityTest {
             connection.createStatement().use { sql ->
                 sql.executeQuery("SELECT id, exectype FROM databasechangelog ORDER BY orderexecuted").use { rows ->
                     val history = buildList { while (rows.next()) add(rows.getString(1) to rows.getString(2)) }
-                    assertEquals(listOf("link-existing-track-artists" to "EXECUTED", "kordinator-catalog-1" to "MARK_RAN"), history)
+                    assertEquals(
+                        listOf(
+                            "link-existing-track-artists" to "EXECUTED",
+                            "retire-catalog-tables" to "EXECUTED",
+                            "kordinator-catalog-2" to "MARK_RAN",
+                        ),
+                        history,
+                    )
                 }
                 sql.executeQuery("SELECT COUNT(*) FROM transcoding").use { rows ->
                     rows.next()
                     assertEquals(5, rows.getInt(1))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun upgradesPopulatedFirstBaselineWithoutDroppingCurrentData() {
+        source.connection.use { connection ->
+            migrateCatalog()
+            KordinatorDatabase.migrate(source)
+            val retired = listOf(
+                "playlist", "play_queue", "share", "bookmark", "sonoslink", "user_settings", "user_credentials",
+                "playlist_user", "playlist_file", "play_queue_file", "share_file",
+            )
+            val fresh = connection.tables()
+            assertTrue(retired.none { it.uppercase() in fresh })
+            connection.createStatement().use { sql ->
+                sql.executeUpdate("UPDATE databasechangelog SET id = 'kordinator-catalog-1' WHERE id = 'kordinator-catalog-2'")
+                sql.executeUpdate("INSERT INTO local_user(id, username, password_hash, role) VALUES(21, 'listener', 'test', 'USER')")
+                sql.executeUpdate("INSERT INTO favorite_track(user_id, track_id, created_at) VALUES(21, 42, CURRENT_TIMESTAMP)")
+                for (table in retired) {
+                    val parent = when (table) {
+                        "playlist_file", "playlist_user" -> "playlist"
+                        "play_queue_file" -> "play_queue"
+                        "share_file" -> "share"
+                        else -> null
+                    }
+                    val reference = parent?.let { " REFERENCES $it(id)" }.orEmpty()
+                    sql.execute("CREATE TABLE $table(id INTEGER PRIMARY KEY$reference)")
+                    sql.executeUpdate("INSERT INTO $table VALUES (1)")
+                }
+            }
+            repeat(2) { migrateCatalog() }
+            assertEquals(fresh, connection.tables())
+            connection.createStatement().use { sql ->
+                sql.executeQuery("SELECT track_id FROM favorite_track WHERE user_id = 21").use { rows ->
+                    assertTrue(rows.next())
+                    assertEquals(42, rows.getInt(1))
                 }
             }
         }
@@ -96,7 +141,7 @@ class DatabaseCompatibilityTest {
         createStatement().use { sql ->
             assertEquals(1, sql.executeUpdate(
                 "UPDATE databasechangelog SET id = 'link-existing-track-artists', " +
-                    "filename = 'liquibase/11.4/changelog.xml' WHERE id = 'kordinator-catalog-1'",
+                    "filename = 'liquibase/11.4/changelog.xml' WHERE id = 'kordinator-catalog-2'",
             ))
         }
     }
