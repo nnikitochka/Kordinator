@@ -1,6 +1,5 @@
 package su.nnedition.kord.service;
 
-import com.google.common.collect.ImmutableMap;
 import com.google.common.util.concurrent.RateLimiter;
 import su.nnedition.kord.dao.settings.LocalUserSettingsStore;
 import org.junit.Before;
@@ -16,7 +15,6 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.entry;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
@@ -50,10 +48,6 @@ public class SettingsServiceTestCase {
                 new su.nnedition.kord.runtime.RuntimeConfiguration(Collections.emptyMap(),
                         properties::getString, null), properties);
         return settingsService;
-    }
-
-    private String configurationProperty(String name) {
-        return properties.getString(name);
     }
 
     @Test
@@ -228,174 +222,5 @@ public class SettingsServiceTestCase {
         assertEquals("Wrong database password.", "database-secret", ss.getDatabasePassword());
         assertEquals("Wrong database JNDI name.", "jdbc/kordinator", ss.getDatabaseJNDIName());
         assertEquals("Wrong database VARCHAR length.", 512, ss.getDatabaseMysqlVarcharMaxlength());
-    }
-
-    @Test
-    public void migratePropFileKeys_noKeys() {
-        Map<String, String> keyMaps = new LinkedHashMap<>();
-        keyMaps.put("bla", "bla2");
-        keyMaps.put("bla2", "bla3");
-        SettingsPropertyMigration.migratePropertyFileKeys(keyMaps, properties);
-
-        assertNull(configurationProperty("bla"));
-        assertNull(configurationProperty("bla2"));
-        assertNull(configurationProperty("bla3"));
-    }
-
-    @Test
-    public void migratePropFileKeys_deleteKeys_BackwardsCompatibilitySet() {
-        properties.setProperty("bla", "hello");
-
-        Map<String, String> keyMaps = new LinkedHashMap<>();
-        keyMaps.put("bla", "bla2");
-        keyMaps.put("bla2", "bla3");
-        keyMaps.put("bla3", null);
-        SettingsPropertyMigration.migratePropertyFileKeys(keyMaps, properties);
-
-        assertEquals("hello", configurationProperty("bla"));
-        assertEquals("hello", configurationProperty("bla2"));
-        assertEquals("hello", configurationProperty("bla3"));
-    }
-
-    @Test
-    public void migratePropFileKeys_deleteKeys_NonBackwardsCompatible() {
-        properties.setProperty(SettingsPropertyMigration.KEY_PROPERTIES_FILE_RETAIN_OBSOLETE_KEYS, "false");
-        properties.setProperty("bla", "hello");
-
-        Map<String, String> keyMaps = new LinkedHashMap<>();
-        keyMaps.put("bla", "bla2");
-        keyMaps.put("bla2", "bla3");
-        keyMaps.put("bla3", null);
-        SettingsPropertyMigration.migratePropertyFileKeys(keyMaps, properties);
-
-        assertNull(configurationProperty("bla"));
-        assertNull(configurationProperty("bla2"));
-        assertNull(configurationProperty("bla3"));
-    }
-
-    @Test
-    public void migratePropFileKeys_withKeys_ExplicitlyBackwardsCompatible() {
-        properties.setProperty(SettingsPropertyMigration.KEY_PROPERTIES_FILE_RETAIN_OBSOLETE_KEYS, "true");
-        properties.setProperty("bla", "hello");
-        properties.setProperty("bla3", "hello2");
-
-        Map<String, String> keyMaps = new LinkedHashMap<>();
-        keyMaps.put("bla", "bla2");
-        keyMaps.put("bla2", "bla3");
-        keyMaps.put("bla3", "bla4");
-        keyMaps.put("bla4", "bla5");
-        SettingsPropertyMigration.migratePropertyFileKeys(keyMaps, properties);
-
-        assertEquals("hello", configurationProperty("bla"));
-        assertEquals("hello", configurationProperty("bla2"));
-        assertEquals("hello2", configurationProperty("bla3"));
-        assertEquals("hello2", configurationProperty("bla4"));
-        assertEquals("hello2", configurationProperty("bla5"));
-    }
-
-    @Test
-    public void migratePropFileKeys_withKeys_ImplicitlyBackwardsCompatible() {
-        properties.setProperty("bla", "hello");
-        properties.setProperty("bla3", "hello2");
-
-        Map<String, String> keyMaps = new LinkedHashMap<>();
-        keyMaps.put("bla", "bla2");
-        keyMaps.put("bla2", "bla3");
-        keyMaps.put("bla3", "bla4");
-        keyMaps.put("bla4", "bla5");
-        SettingsPropertyMigration.migratePropertyFileKeys(keyMaps, properties);
-
-        assertEquals("hello", configurationProperty("bla"));
-        assertEquals("hello", configurationProperty("bla2"));
-        assertEquals("hello2", configurationProperty("bla3"));
-        assertEquals("hello2", configurationProperty("bla4"));
-        assertEquals("hello2", configurationProperty("bla5"));
-    }
-
-    @Test
-    public void migratePropFileKeys_withKeys_NonBackwardsCompatible() {
-        properties.setProperty(SettingsPropertyMigration.KEY_PROPERTIES_FILE_RETAIN_OBSOLETE_KEYS, "false");
-        properties.setProperty("bla", "hello");
-        properties.setProperty("bla3", "hello2");
-
-        Map<String, String> keyMaps = new LinkedHashMap<>();
-        keyMaps.put("bla", "bla2");
-        keyMaps.put("bla2", "bla3");
-        keyMaps.put("bla3", "bla4");
-        keyMaps.put("bla4", "bla5");
-        SettingsPropertyMigration.migratePropertyFileKeys(keyMaps, properties);
-
-        assertNull(configurationProperty("bla"));
-        assertNull(configurationProperty("bla2"));
-        assertNull(configurationProperty("bla3"));
-        assertNull(configurationProperty("bla4"));
-        assertEquals("hello2", configurationProperty("bla5"));
-    }
-
-    @Test
-    public void migrateEnvKeys_noKeys() {
-        Map<String, String> keyMaps = new LinkedHashMap<>();
-        keyMaps.put("bla", "bla2");
-        keyMaps.put("bla2", "bla3");
-        Map<String, Object> migrated = new LinkedHashMap<>();
-        migratePropertySourceKeys(keyMaps, Collections.emptyMap(), migrated);
-
-        assertThat(migrated).isEmpty();
-    }
-
-    @Test
-    public void migrateEnvKeys_keyChainPrecedence1() {
-        Map<String, String> keyMaps = new LinkedHashMap<>();
-        keyMaps.put("bla", "bla2");
-        keyMaps.put("bla2", "bla3");
-        keyMaps.put("bla3", "bla4");
-
-        Map<String, Object> migrated = new LinkedHashMap<>();
-        // Более высокий приоритет начинается раньше в порядке цепочки
-        migratePropertySourceKeys(keyMaps,
-                ImmutableMap.of("bla", "1"), migrated);
-        migratePropertySourceKeys(keyMaps,
-                ImmutableMap.of("bla3", "3"), migrated);
-
-        assertThat(migrated).containsOnly(entry("bla2", "1"), entry("bla3", "1"), entry("bla4", "1"));
-    }
-
-    @Test
-    public void migrateEnvKeys_keyChainPrecedence2() {
-        Map<String, String> keyMaps = new LinkedHashMap<>();
-        keyMaps.put("bla", "bla2");
-        keyMaps.put("bla2", "bla3");
-        keyMaps.put("bla3", "bla4");
-
-        Map<String, Object> migrated = new LinkedHashMap<>();
-        // Более высокий приоритет начинается позже в порядке цепочки
-        migratePropertySourceKeys(keyMaps,
-                ImmutableMap.of("bla3", "1"), migrated);
-        migratePropertySourceKeys(keyMaps,
-                ImmutableMap.of("bla", "3"), migrated);
-
-        assertThat(migrated).containsOnly(entry("bla2", "3"), entry("bla3", "3"), entry("bla4", "1"));
-    }
-
-    @Test
-    public void migrateEnvKeys_deleteKeys() {
-        Map<String, String> keyMaps = new LinkedHashMap<>();
-        keyMaps.put("bla", "bla2");
-        keyMaps.put("bla2", "bla3");
-        keyMaps.put("bla3", null);
-
-        Map<String, Object> migrated = new LinkedHashMap<>();
-        // Более высокий приоритет начинается позже в порядке цепочки
-        migratePropertySourceKeys(keyMaps,
-                ImmutableMap.of("bla3", "1"), migrated);
-        migratePropertySourceKeys(keyMaps,
-                ImmutableMap.of("bla", "3"), migrated);
-
-        assertThat(migrated).containsOnly(entry("bla2", "3"), entry("bla3", "3"));
-    }
-
-    private static void migratePropertySourceKeys(Map<String, String> keyMaps,
-            Map<String, ?> source, Map<String, Object> migrated) {
-        SettingsPropertyMigration.migrateKeys(keyMaps, source::get, "test properties", migrated);
     }
 }

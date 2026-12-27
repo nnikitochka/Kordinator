@@ -26,13 +26,13 @@ internal class ApiRuntimeFixture(
         RuntimeConfiguration(
             mapOf(
                 "kordinator.home" to home.toString(),
-                "spring.datasource.url" to (coreDatabaseUrl
+                RuntimeConfiguration.DATABASE_URL_KEY to (coreDatabaseUrl
                     ?: "jdbc:hsqldb:mem:$databaseName;hsqldb.tx=mvcc;sql.enforce_size=false;sql.char_literal=false;sql.nulls_first=false"),
-                "spring.datasource.driver-class-name" to "org.hsqldb.jdbc.JDBCDriver",
-                "spring.datasource.username" to "sa",
-                "spring.datasource.password" to "",
-                "spring.liquibase.parameters.defaultMusicFolder" to defaultMusicFolder.toString(),
-                "spring.liquibase.parameters.mysqlVarcharLimit" to "255",
+                RuntimeConfiguration.DATABASE_DRIVER_KEY to "org.hsqldb.jdbc.JDBCDriver",
+                RuntimeConfiguration.DATABASE_USERNAME_KEY to "sa",
+                RuntimeConfiguration.DATABASE_PASSWORD_KEY to "",
+                RuntimeConfiguration.DATABASE_MIGRATION_DEFAULT_MUSIC_FOLDER_KEY to defaultMusicFolder.toString(),
+                RuntimeConfiguration.DATABASE_MIGRATION_MYSQL_VARCHAR_LIMIT_KEY to "255",
             ),
         ),
     )

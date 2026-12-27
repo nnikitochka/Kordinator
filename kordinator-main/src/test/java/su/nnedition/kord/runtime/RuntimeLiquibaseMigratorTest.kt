@@ -1,5 +1,6 @@
 package su.nnedition.kord.runtime
 
+import com.zaxxer.hikari.HikariDataSource
 import java.nio.file.Files
 import java.nio.file.Path
 import java.sql.Connection
@@ -91,38 +92,42 @@ class RuntimeLiquibaseMigratorTest {
     }
 
     @Test
-    fun `canonical hikari options override legacy Spring aliases`() {
-        val configuration = RuntimeConfiguration(
+    fun hikariPoolSizeUsesRuntimeEnvironment() {
+        val url = "jdbc:hsqldb:mem:runtime_hikari;shutdown=true"
+        val configuration = RuntimeConfigurationLoader().load(
+            null, Properties(),
             mapOf(
-                "spring.datasource.url" to "jdbc:hsqldb:mem:runtime_hikari_aliases",
-                "spring.datasource.username" to "sa",
-                "spring.datasource.password" to "",
-                "spring.datasource.hikari.maximum-pool-size" to "5",
-                "kordinator.database.hikari.maximum-pool-size" to "9",
+                "KORDINATOR_DATABASE_URL" to url,
+                "KORDINATOR_DATABASE_HIKARI_MAXIMUM_POOL_SIZE" to "9",
             ),
+            Properties(), emptyMap(),
         )
-        val dataSource = RuntimeDataSourceFactory.create(configuration) as com.zaxxer.hikari.HikariDataSource
-        try {
-            assertEquals(9, dataSource.hikariConfigMXBean.maximumPoolSize)
-        } finally {
-            dataSource.close()
+        (RuntimeDataSourceFactory.create(configuration) as HikariDataSource).use { pool ->
+            assertEquals(9, pool.hikariConfigMXBean.maximumPoolSize)
+            assertEquals(url, pool.jdbcUrl)
         }
+    }
+
+    @Test
+    fun disabledMigrationsDoNotOpenAConnection() {
+        val configuration = RuntimeConfiguration(mapOf(RuntimeConfiguration.DATABASE_MIGRATION_ENABLED_KEY to "false"))
+        RuntimeLiquibaseMigrator.update(configuration, JDBCDataSource())
     }
 
     @Test
     fun `migrates the production schema from runtime configuration`() {
         val configuration = RuntimeConfiguration(
             mapOf(
-                "spring.datasource.url" to "jdbc:hsqldb:mem:runtime_liquibase_migrator;hsqldb.tx=mvcc;sql.enforce_size=false;sql.char_literal=false;sql.nulls_first=false",
-                "spring.datasource.driver-class-name" to "org.hsqldb.jdbc.JDBCDriver",
-                "spring.datasource.username" to "sa",
-                "spring.datasource.password" to "",
-                "spring.liquibase.change-log" to "classpath:liquibase/db-changelog.xml",
-                "spring.liquibase.parameters.mysqlVarcharLimit" to "255",
-                "spring.liquibase.parameters.defaultMusicFolder" to "/music",
+                RuntimeConfiguration.DATABASE_URL_KEY to "jdbc:hsqldb:mem:runtime_liquibase_migrator;hsqldb.tx=mvcc;sql.enforce_size=false;sql.char_literal=false;sql.nulls_first=false",
+                RuntimeConfiguration.DATABASE_DRIVER_KEY to "org.hsqldb.jdbc.JDBCDriver",
+                RuntimeConfiguration.DATABASE_USERNAME_KEY to "sa",
+                RuntimeConfiguration.DATABASE_PASSWORD_KEY to "",
+                RuntimeConfiguration.DATABASE_MIGRATION_CHANGELOG_KEY to "classpath:liquibase/db-changelog.xml",
+                RuntimeConfiguration.DATABASE_MIGRATION_MYSQL_VARCHAR_LIMIT_KEY to "255",
+                RuntimeConfiguration.DATABASE_MIGRATION_DEFAULT_MUSIC_FOLDER_KEY to "/music",
             ),
         )
-        val dataSource = RuntimeDataSourceFactory.create(configuration) as com.zaxxer.hikari.HikariDataSource
+        val dataSource = RuntimeDataSourceFactory.create(configuration) as HikariDataSource
         try {
             RuntimeLiquibaseMigrator.update(configuration, dataSource)
             dataSource.connection.use { connection ->

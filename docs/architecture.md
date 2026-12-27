@@ -178,6 +178,20 @@ Liquibase заполняет связи по сохранённым тегам. 
 переменным окружения, `application.properties`, `kordinator.properties`
 и значениям по умолчанию.
 
+Для подключения к каталогу используются ключи с префиксом `kordinator.database.`
+и именами `url`, `driver`, `username`, `password` и `jndi-name`.
+Если URL и JNDI не заданы, сервер открывает встроенную HSQLDB в
+`db/kordinator` внутри домашнего каталога. Старые ключи подключения и миграций
+Spring больше не учитываются. Перед запуском с существующей базой перенесите
+их значения в настройки Kordinator вручную.
+
+Параметры пула каталога задаются через `kordinator.database.hikari.*`. Например,
+`kordinator.database.hikari.maximum-pool-size` ограничивает число соединений.
+Через окружение URL и размер пула задают `KORDINATOR_DATABASE_URL` и
+`KORDINATOR_DATABASE_HIKARI_MAXIMUM_POOL_SIZE`. Для миграций каталога
+используется префикс `kordinator.database.migrations.` с ключами `enabled`,
+`change-log`, `contexts`, `label-filter` и `parameters.*`.
+
 Домашний каталог каждого сервера задаёт `RuntimeConfiguration.kordinatorHome`.
 Аргумент `--kordinator.home` имеет приоритет над `-Dkordinator.home` и сохраняет
 исходное значение свойства JVM. При миграции каталога Liquibase получает путь

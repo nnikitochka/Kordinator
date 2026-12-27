@@ -86,12 +86,9 @@ class RuntimeConfiguration internal constructor(
     val propertyNames: Set<String>
         get() = properties.keys
 
-    /** Собирает параметры драйвера и changelog, отдавая приоритет каноническим именам. */
-    fun prefixedOptions(prefix: String, legacyPrefix: String): Map<String, String> = buildMap {
-        for (candidate in listOf(legacyPrefix, prefix)) {
-            for ((key, value) in properties) {
-                if (key.startsWith(candidate)) put(key.removePrefix(candidate), value)
-            }
+    fun prefixedOptions(prefix: String): Map<String, String> = buildMap {
+        for ((key, value) in properties) {
+            if (key.startsWith(prefix)) put(key.removePrefix(prefix), value)
         }
     }
 
@@ -114,48 +111,21 @@ class RuntimeConfiguration internal constructor(
             ?.trim()
             ?: kordinatorHome.toAbsolutePath().resolve("kordinator.log").toString()
 
-    val databaseUrl: String?
-        get() = getProperty(DATABASE_URL_KEY, getProperty("spring.datasource.url"))
-
-    val databaseDriver: String?
-        get() = getProperty(DATABASE_DRIVER_KEY, getProperty("spring.datasource.driver-class-name"))
-
-    val databaseUsername: String
-        get() = getProperty(
-            DATABASE_USERNAME_KEY,
-            getProperty("spring.datasource.username", "sa"),
-        ) ?: "sa"
-
-    val databasePassword: String
-        get() = getProperty(
-            DATABASE_PASSWORD_KEY,
-            getProperty("spring.datasource.password", ""),
-        ) ?: ""
-
-    val databaseJndiName: String?
-        get() = getProperty(
-            DATABASE_JNDI_NAME_KEY,
-            getProperty("spring.datasource.jndi-name"),
-        )
+    val databaseUrl: String? get() = getProperty(DATABASE_URL_KEY)
+    val databaseDriver: String? get() = getProperty(DATABASE_DRIVER_KEY)
+    val databaseUsername: String get() = getProperty(DATABASE_USERNAME_KEY) ?: "sa"
+    val databasePassword: String get() = getProperty(DATABASE_PASSWORD_KEY) ?: ""
+    val databaseJndiName: String? get() = getProperty(DATABASE_JNDI_NAME_KEY)
 
     val liquibaseRollbackFile: String
-        get() = getProperty(
-            DATABASE_MIGRATION_ROLLBACK_FILE_KEY,
-            getProperty("spring.liquibase.rollback-file"),
-        )?.takeIf(String::isNotBlank)?.trim()
+        get() = getProperty(DATABASE_MIGRATION_ROLLBACK_FILE_KEY)?.trim()?.takeIf(String::isNotEmpty)
             ?: kordinatorHome.toAbsolutePath().resolve("rollback.sql").toString()
 
     val liquibaseMysqlVarcharLimit: Int
-        get() = getProperty(
-            DATABASE_MIGRATION_MYSQL_VARCHAR_LIMIT_KEY,
-            getProperty("spring.liquibase.parameters.mysqlVarcharLimit"),
-        )?.takeIf(String::isNotBlank)?.trim()?.toIntOrNull() ?: 255
+        get() = getProperty(DATABASE_MIGRATION_MYSQL_VARCHAR_LIMIT_KEY)?.trim()?.toIntOrNull() ?: 255
 
     val liquibaseDefaultMusicFolder: String?
-        get() = getProperty(
-            DATABASE_MIGRATION_DEFAULT_MUSIC_FOLDER_KEY,
-            getProperty("spring.liquibase.parameters.defaultMusicFolder"),
-        )
+        get() = getProperty(DATABASE_MIGRATION_DEFAULT_MUSIC_FOLDER_KEY)
 
     companion object {
         const val DEFAULT_HEALTH_STATUS_ORDER = "DOWN,OUT_OF_SERVICE,UP,UNKNOWN"

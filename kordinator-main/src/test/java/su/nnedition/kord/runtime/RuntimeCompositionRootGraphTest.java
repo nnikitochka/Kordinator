@@ -221,10 +221,10 @@ class RuntimeCompositionRootGraphTest {
     void rootCreatesAndOwnsOneDataSourceForThePersistenceGraph() {
         LifecycleRegistry lifecycle = new LifecycleRegistry();
         RuntimeConfiguration configuration = new RuntimeConfiguration(java.util.Map.of(
-                "spring.datasource.url", "jdbc:hsqldb:mem:runtime_root_datasource;hsqldb.tx=mvcc;sql.enforce_size=false;sql.char_literal=false;sql.nulls_first=false",
-                "spring.datasource.username", "sa",
-                "spring.datasource.password", "",
-                "spring.liquibase.parameters.mysqlVarcharLimit", "255"));
+                RuntimeConfiguration.DATABASE_URL_KEY, "jdbc:hsqldb:mem:runtime_root_datasource;hsqldb.tx=mvcc;sql.enforce_size=false;sql.char_literal=false;sql.nulls_first=false",
+                RuntimeConfiguration.DATABASE_USERNAME_KEY, "sa",
+                RuntimeConfiguration.DATABASE_PASSWORD_KEY, "",
+                RuntimeConfiguration.DATABASE_MIGRATION_MYSQL_VARCHAR_LIMIT_KEY, "255"));
         RuntimeCompositionRoot root = new RuntimeCompositionRoot(configuration, lifecycle);
 
         PersistenceGraph graph = root.createPersistenceGraph();

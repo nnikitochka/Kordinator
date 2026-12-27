@@ -9,15 +9,12 @@ import javax.sql.DataSource
 
 /** Открывает пул каталога или разрешает его настроенный источник JNDI. */
 object RuntimeDataSourceFactory {
-    private const val LEGACY_HIKARI_PREFIX = "spring.datasource.hikari."
-
     fun create(configuration: RuntimeConfiguration): DataSource {
         LegacyHsqlMigrationUtil.upgradeFileHsqlDbIfNeeded(
-            configuration.getProperty(RuntimeConfiguration.DATABASE_URL_KEY),
-            configuration.getProperty(RuntimeConfiguration.DATABASE_JNDI_NAME_KEY),
+            configuration.databaseUrl,
+            configuration.databaseJndiName,
         ) {
-            configuration.getProperty(RuntimeConfiguration.DATABASE_USERNAME_KEY) to
-                configuration.getProperty(RuntimeConfiguration.DATABASE_PASSWORD_KEY)
+            configuration.databaseUsername to configuration.databasePassword
         }
 
         configuration.databaseJndiName?.takeIf(String::isNotBlank)?.let { name ->
@@ -34,11 +31,7 @@ object RuntimeDataSourceFactory {
             configuration.databaseDriver?.let { setProperty("driverClassName", it) }
             setProperty("username", configuration.databaseUsername)
             setProperty("password", configuration.databasePassword)
-            val hikariProperties = configuration.prefixedOptions(
-                RuntimeConfiguration.DATABASE_HIKARI_PREFIX,
-                LEGACY_HIKARI_PREFIX,
-            )
-            hikariProperties.forEach { (key, value) ->
+            configuration.prefixedOptions(RuntimeConfiguration.DATABASE_HIKARI_PREFIX).forEach { (key, value) ->
                 setProperty(key.toHikariPropertyName(), value)
             }
         }

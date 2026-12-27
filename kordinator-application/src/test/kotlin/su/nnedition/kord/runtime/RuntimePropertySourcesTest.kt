@@ -66,13 +66,31 @@ class RuntimePropertySourcesTest {
     }
 
     @Test
-    fun customPoolOptionsKeepLayerPriorityAndCanonicalNamesWinWithinOneLayer() {
-        val key = RuntimeConfiguration.DATABASE_HIKARI_PREFIX + "pool-name"
-        val alias = "spring.datasource.hikari.pool-name"
-        val app = Properties().apply { setProperty(key, "app") }
-        val legacy = loader.load(arrayOf("--$alias=cli"), null, null, app, emptyMap())
-        val both = loader.load(arrayOf("--$alias=cli", "--$key=canonical"), null, null, app, emptyMap())
-        assertEquals("cli", legacy.getProperty(key))
-        assertEquals("canonical", both.getProperty(key))
+    fun poolOptionsAndMigrationParametersKeepLayerPriority() {
+        val prefix = RuntimeConfiguration.DATABASE_HIKARI_PREFIX
+        val params = RuntimeConfiguration.DATABASE_MIGRATION_PARAMETERS_PREFIX
+        val app = Properties().apply {
+            setProperty("${prefix}pool-name", "app")
+            setProperty("${params}customValue", "app")
+        }
+        val config = loader.load(
+            arrayOf("--${prefix}pool-name=cli", "--${params}customValue=cli"),
+            null, emptyMap(), app, mapOf("${prefix}connection-timeout" to "10000"),
+        )
+        assertEquals("cli", config.getProperty("${prefix}pool-name"))
+        assertEquals("10000", config.getProperty("${prefix}connection-timeout"))
+        assertEquals("cli", config.getProperty("${params}customValue"))
+    }
+
+    @Test
+    fun databaseEnvironmentKeysWorkWithoutMatchingFileProperties() {
+        val config = loader.load(null, null, mapOf(
+            "KORDINATOR_DATABASE_JNDI_NAME" to "java:comp/env/jdbc/music",
+            "KORDINATOR_DATABASE_HIKARI_MAXIMUM_POOL_SIZE" to "9",
+            "KORDINATOR_DATABASE_MIGRATIONS_PARAMETERS_MYSQLVARCHARLIMIT" to "512",
+        ), Properties(), emptyMap())
+        assertEquals("java:comp/env/jdbc/music", config.databaseJndiName)
+        assertEquals("9", config.getProperty(RuntimeConfiguration.DATABASE_HIKARI_PREFIX + "maximum-pool-size"))
+        assertEquals(512, config.liquibaseMysqlVarcharLimit)
     }
 }

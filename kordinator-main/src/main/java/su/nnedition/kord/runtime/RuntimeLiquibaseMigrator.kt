@@ -16,27 +16,13 @@ object RuntimeLiquibaseMigrator {
     private const val DEFAULT_CHANGELOG = "classpath:liquibase/db-changelog.xml"
 
     fun update(configuration: RuntimeConfiguration, dataSource: DataSource) {
-        val enabled = configuration.getBooleanProperty(RuntimeConfiguration.DATABASE_MIGRATION_ENABLED_KEY,
-            configuration.getBooleanProperty("spring.liquibase.enabled", true))
-        if (!enabled) return
+        if (!configuration.getBooleanProperty(RuntimeConfiguration.DATABASE_MIGRATION_ENABLED_KEY, true)) return
 
-        val changelog = (configuration.getProperty(
-            RuntimeConfiguration.DATABASE_MIGRATION_CHANGELOG_KEY,
-            configuration.getProperty("spring.liquibase.change-log", DEFAULT_CHANGELOG),
-        ) ?: DEFAULT_CHANGELOG).removePrefix(CHANGELOG_PREFIX)
-        val contexts = Contexts(configuration.getProperty(
-            RuntimeConfiguration.DATABASE_MIGRATION_CONTEXTS_KEY,
-            configuration.getProperty("spring.liquibase.contexts", ""),
-        ) ?: "")
-        val labels = LabelExpression(configuration.getProperty(
-            RuntimeConfiguration.DATABASE_MIGRATION_LABEL_FILTER_KEY,
-            configuration.getProperty("spring.liquibase.label-filter", ""),
-        ) ?: "")
-
-        val parameters = configuration.prefixedOptions(
-            RuntimeConfiguration.DATABASE_MIGRATION_PARAMETERS_PREFIX,
-            "spring.liquibase.parameters.",
-        )
+        val changelog = (configuration.getProperty(RuntimeConfiguration.DATABASE_MIGRATION_CHANGELOG_KEY)
+            ?: DEFAULT_CHANGELOG).removePrefix(CHANGELOG_PREFIX)
+        val contexts = Contexts(configuration.getProperty(RuntimeConfiguration.DATABASE_MIGRATION_CONTEXTS_KEY).orEmpty())
+        val labels = LabelExpression(configuration.getProperty(RuntimeConfiguration.DATABASE_MIGRATION_LABEL_FILTER_KEY).orEmpty())
+        val parameters = configuration.prefixedOptions(RuntimeConfiguration.DATABASE_MIGRATION_PARAMETERS_PREFIX)
         // Контекст действует только во время миграции каталога. XML и контрольные суммы остаются прежними.
         val avatars = configuration.kordinatorHome.resolve("avatars").toAbsolutePath().normalize()
         Scope.child(ExtractCustomAvatars.DIRECTORY_KEY, avatars) {
