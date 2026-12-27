@@ -42,7 +42,7 @@ class ServerCompositionTest {
             val services = ServerComposition(runtime)
             assertTrue(services.auth.requiresInitialAdmin())
             assertEquals(
-                setOf("database", "dataSource", "event-journal-archive"),
+                setOf("dataSource", "event-journal-archive"),
                 lifecycle.getShutdownItems().map { it.name() }.toSet(),
             )
         }

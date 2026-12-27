@@ -18,6 +18,7 @@ import kotlin.test.assertTrue
 import liquibase.exception.LiquibaseException
 import org.junit.jupiter.api.io.TempDir
 import su.nnedition.kord.audit.AuditEventFilter
+import su.nnedition.kord.dao.user.CatalogPreferenceMigration
 import su.nnedition.kord.health.Status
 import su.nnedition.kord.security.LocalAuthService
 
@@ -34,9 +35,10 @@ class ServerPersistenceTest {
         val initial = RuntimeCompositionRoot(direct)
         val token = initial.lifecycleRegistry.use { lifecycle ->
             val server = initial.createServerPersistence()
-            val accounts = accountPool(lifecycle)
-            assertEquals(loaded.databaseUrl, accounts.jdbcUrl)
-            assertEquals(accounts.jdbcUrl, (initial.createDataSource() as HikariDataSource).jdbcUrl)
+            val pool = pools(lifecycle).single()
+            assertEquals(loaded.databaseUrl, pool.jdbcUrl)
+            assertSame(pool, initial.createDataSource())
+            assertTrue(pool.hasTable("LOCAL_USER"))
             val auth = LocalAuthService(server.auth)
             auth.createInitialAdmin("owner", "test account password")
             auth.login("owner", "test account password")!!.token
@@ -62,20 +64,22 @@ class ServerPersistenceTest {
             ),
             Properties(), emptyMap(),
         )
-        KordinatorDatabase.connect(configuration).use { accounts ->
-            (RuntimeDataSourceFactory.create(configuration) as HikariDataSource).use { catalog ->
-                assertEquals(database, accounts.dataSource.jdbcUrl)
-                assertEquals(database, catalog.jdbcUrl)
-                assertEquals(4, accounts.dataSource.maximumPoolSize)
-                assertEquals(2, accounts.dataSource.minimumIdle)
-                assertEquals(3, catalog.maximumPoolSize)
-            }
+        val root = RuntimeCompositionRoot(configuration)
+        root.withPools {
+            root.createServerPersistence()
+            val accounts = accountPool(it)
+            val catalog = root.createDataSource() as HikariDataSource
+            assertEquals(database, accounts.jdbcUrl)
+            assertEquals(database, catalog.jdbcUrl)
+            assertEquals(4, accounts.maximumPoolSize)
+            assertEquals(2, accounts.minimumIdle)
+            assertEquals(3, catalog.maximumPoolSize)
         }
         assertFalse(Files.exists(home.resolve("db")))
     }
 
     @Test
-    fun concurrentStartupReusesBothPoolsAndTheCatalogGraph() {
+    fun concurrentStartupReusesOnePoolAndTheCatalogGraph() {
         val root = runtime()
         val lifecycle = root.lifecycleRegistry
         val workers = Executors.newFixedThreadPool(4)
@@ -96,13 +100,54 @@ class ServerPersistenceTest {
             assertEquals(Status.UP, server.healthIndicator.health().status)
             assertTrue(LocalAuthService(server.auth).requiresInitialAdmin())
             assertFalse(server.media.lyricsMetadataDao.hasLyrics(1))
-            assertEquals(listOf("database", "dataSource"), lifecycle.getShutdownItems().map { it.name() })
+            assertEquals(listOf("dataSource"), lifecycle.getShutdownItems().map { it.name() })
             pools(lifecycle)
         } finally {
             workers.shutdownNow()
             lifecycle.shutdown()
         }
         pools.forEach { assertTrue(it.isClosed) }
+    }
+
+    @Test
+    fun migrationsReuseTheTransactionWithOnlyOneConnection() {
+        val root = runtime(
+            "kordinator.database.hikari.maximum-pool-size" to "1",
+            "kordinator.database.hikari.connection-timeout" to "1500",
+        )
+        root.withPools { lifecycle ->
+            val pool = root.createDataSource() as HikariDataSource
+            val server = root.createServerPersistence()
+            assertSame(pool, pools(lifecycle).single())
+            val owner = LocalAuthService(server.auth).createInitialAdmin("owner", "test account password")
+            pool.connection.use { connection ->
+                connection.createStatement().use { sql ->
+                    for (entity in listOf("album", "artist")) {
+                        sql.executeUpdate(
+                            "INSERT INTO legacy_favorite_$entity (user_id, library_id, ${entity}_name, created_at) " +
+                                "VALUES ($owner, 1, 'Missing', CURRENT_TIMESTAMP)",
+                        )
+                    }
+                }
+            }
+            CatalogPreferenceMigration(pool, pool).migrate()
+            var migrated = false
+            server.avatarMigration.migrate("one-connection") { users, _ ->
+                assertEquals(owner, users["owner"])
+                migrated = true
+                true
+            }
+            assertTrue(migrated)
+            pool.connection.use { connection ->
+                connection.createStatement().use { sql ->
+                    for (entity in listOf("album", "artist")) {
+                        sql.executeQuery("SELECT unresolved FROM legacy_favorite_$entity").use { rows ->
+                            assertTrue(rows.next() && rows.getBoolean(1))
+                        }
+                    }
+                }
+            }
+        }
     }
 
     @Test
@@ -126,6 +171,21 @@ class ServerPersistenceTest {
     }
 
     @Test
+    fun suppliedCatalogNeverReceivesAccountTables() {
+        val root = runtime()
+        val external = RuntimeConfiguration(mapOf(RuntimeConfiguration.DATABASE_URL_KEY to url()))
+        val supplied = RuntimeDataSourceFactory.create(external) as HikariDataSource
+        root.withPools {
+            root.createPersistenceGraph(supplied)
+            root.createServerPersistence()
+            assertSame(supplied, root.createDataSource())
+            assertTrue(supplied.hasTable("MEDIA_FILE"))
+            assertFalse(supplied.hasTable("LOCAL_USER"))
+            assertTrue(accountPool(it).hasTable("LOCAL_USER"))
+        }
+    }
+
+    @Test
     fun disablingCatalogMigrationsDoesNotDisableAccountSetup() {
         val root = runtime(RuntimeConfiguration.DATABASE_MIGRATION_ENABLED_KEY to "false")
         root.withPools {
@@ -136,11 +196,11 @@ class ServerPersistenceTest {
     }
 
     @Test
-    fun failedMigrationLeavesBothPoolsRegisteredForShutdown() {
+    fun failedMigrationClosesOnlyTheCatalogPool() {
         val root = runtime(RuntimeConfiguration.DATABASE_MIGRATION_CHANGELOG_KEY to "missing-catalog.xml")
         root.withPools {
             assertFailsWith<LiquibaseException> { root.createServerPersistence() }
-            assertFalse(accountPool(it).hasTable("LOCAL_USER"))
+            assertFalse(pools(it).single().hasTable("LOCAL_USER"))
             assertFailsWith<IllegalStateException> { root.createMediaFolderService() }
         }
     }
@@ -151,7 +211,6 @@ class ServerPersistenceTest {
             RuntimeConfiguration.DATABASE_URL_KEY to url(),
             RuntimeConfiguration.DATABASE_MIGRATION_MYSQL_VARCHAR_LIMIT_KEY to "255",
             RuntimeConfiguration.DATABASE_MIGRATION_DEFAULT_MUSIC_FOLDER_KEY to home.resolve("music").toString(),
-            "kordinator.database.pool.max-size" to "2",
             "kordinator.database.hikari.maximum-pool-size" to "2",
         ) + overrides
         return RuntimeCompositionRoot(RuntimeConfiguration(properties))
@@ -167,10 +226,14 @@ class ServerPersistenceTest {
     private fun accountPool(lifecycle: LifecycleRegistry): HikariDataSource =
         (lifecycle.getShutdownItems().single { it.name() == "database" }.closeable() as KordinatorDatabase).dataSource
 
-    private fun pools(lifecycle: LifecycleRegistry): List<HikariDataSource> {
-        val catalog = lifecycle.getShutdownItems().single { it.name() == "dataSource" }.closeable() as HikariDataSource
-        return listOf(catalog, accountPool(lifecycle))
-    }
+    private fun pools(lifecycle: LifecycleRegistry): List<HikariDataSource> =
+        lifecycle.getShutdownItems().mapNotNull { item ->
+            when (val resource = item.closeable()) {
+                is HikariDataSource -> resource
+                is KordinatorDatabase -> resource.dataSource
+                else -> null
+            }
+        }
 
     private fun RuntimeCompositionRoot.withPools(block: (LifecycleRegistry) -> Unit) {
         val resources = lifecycleRegistry.use {

@@ -2,28 +2,22 @@ package su.nnedition.kord.dao.user
 
 import java.sql.Connection
 import javax.sql.DataSource
+import su.nnedition.kord.dao.writeTransaction
 
 /** Каталог и учётные записи могут находиться в разных базах. Перенос выполняется после обеих миграций. */
 class CatalogPreferenceMigration(private val catalog: DataSource, private val accounts: DataSource) {
     fun migrate() {
-        accounts.connection.use { connection ->
-            connection.autoCommit = false
-            try {
-                val keys = pendingAlbums(connection)
-                if (keys.isNotEmpty()) {
-                    val ids = resolveAlbums(keys)
-                    for ((library, name) in keys) {
-                        val id = ids[library to name]
-                        transfer(connection, "favorite_album", "created_at", library, name, id)
-                        transfer(connection, "album_rating", "rating, updated_at", library, name, id)
-                    }
+        accounts.writeTransaction { connection ->
+            val keys = pendingAlbums(connection)
+            if (keys.isNotEmpty()) {
+                val ids = resolveAlbums(connection, keys)
+                for ((library, name) in keys) {
+                    val id = ids[library to name]
+                    transfer(connection, "favorite_album", "created_at", library, name, id)
+                    transfer(connection, "album_rating", "rating, updated_at", library, name, id)
                 }
-                migrateArtists(connection)
-                connection.commit()
-            } catch (failure: Exception) {
-                connection.rollback()
-                throw failure
             }
+            migrateArtists(connection)
         }
     }
 
@@ -36,7 +30,7 @@ class CatalogPreferenceMigration(private val catalog: DataSource, private val ac
             }
         }
         if (pending.isEmpty()) return
-        catalog.connection.use { source ->
+        catalog.withCatalogConnection(accounts, connection) { source ->
             source.prepareStatement("SELECT id FROM artist WHERE folder_id = ? AND name = ?").use { lookup ->
                 for ((library, name) in pending) {
                     lookup.setLong(1, library)
@@ -58,8 +52,11 @@ class CatalogPreferenceMigration(private val catalog: DataSource, private val ac
             }
         }
 
-    private fun resolveAlbums(keys: Set<Pair<Long, String>>): Map<Pair<Long, String>, Long> =
-        catalog.connection.use { connection ->
+    private fun resolveAlbums(
+        transaction: Connection,
+        keys: Set<Pair<Long, String>>,
+    ): Map<Pair<Long, String>, Long> =
+        catalog.withCatalogConnection(accounts, transaction) { connection ->
             connection.prepareStatement(
                 "SELECT folder_id, album, MIN(album_id) FROM media_file WHERE album_id IS NOT NULL " +
                     "GROUP BY folder_id, album HAVING COUNT(DISTINCT album_id) = 1"

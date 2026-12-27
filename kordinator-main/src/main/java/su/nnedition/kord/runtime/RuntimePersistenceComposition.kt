@@ -10,19 +10,23 @@ internal class RuntimePersistenceComposition(
     private var catalogSource: DataSource? = null
     private var catalogMigrated = false
     private var graph: PersistenceGraph? = null
-    private var accounts: KordinatorDatabase? = null
+    private var accountSource: DataSource? = null
     private var server: ServerPersistence? = null
 
     override fun createServerPersistence(): ServerPersistence = synchronized(context.lock) {
         server?.let { return@synchronized it }
-        val database = accounts ?: KordinatorDatabase.connect(context.configuration).also {
-            context.lifecycleRegistry.registerShutdown("database", it)
-            accounts = it
-        }
         val catalog = createPersistenceGraph()
-        database.migrate()
-        CatalogPreferenceMigration(catalog.dataSource, database.dataSource).migrate()
-        ServerPersistence(catalog, database).also { server = it }
+        val accounts = accountSource ?: openAccountPool()
+        RuntimeLiquibaseMigrator.updateAccounts(accounts)
+        CatalogPreferenceMigration(catalog.dataSource, accounts).migrate()
+        ServerPersistence(catalog, accounts).also { server = it }
+    }
+
+    private fun openAccountPool(): DataSource {
+        val database = KordinatorDatabase.connect(context.configuration)
+        context.lifecycleRegistry.registerShutdown("database", database)
+        accountSource = database.dataSource
+        return database.dataSource
     }
 
     fun userSettings() = synchronized(context.lock) {
@@ -30,7 +34,10 @@ internal class RuntimePersistenceComposition(
     }
 
     override fun createDataSource(): DataSource = synchronized(context.lock) {
-        catalogSource ?: adopt(RuntimeDataSourceFactory.create(context.configuration))
+        catalogSource ?: adopt(RuntimeDataSourceFactory.create(context.configuration)).also { source ->
+            // Предоставленный извне каталог никогда не используем для хранения учётных записей.
+            if (RuntimeDataSourceFactory.canShareCatalogPool(context.configuration)) accountSource = source
+        }
     }
 
     private fun adopt(source: DataSource): DataSource {

@@ -1,5 +1,6 @@
 package su.nnedition.kord.runtime
 
+import javax.sql.DataSource
 import su.nnedition.kord.dao.audit.AuditEventDao
 import su.nnedition.kord.dao.auth.LocalAuthDao
 import su.nnedition.kord.dao.bookmark.MediaBookmarkDao
@@ -33,25 +34,25 @@ import su.nnedition.kord.repository.sharing.CatalogShareRepository
 import su.nnedition.kord.repository.settings.ScrobblingSettingsRepository
 
 /** Привязывает серверные DAO к соответствующим пулам каталога и учётных записей после подготовки обеих схем. */
-class ServerPersistence internal constructor(catalog: PersistenceGraph, accounts: KordinatorDatabase) {
+class ServerPersistence internal constructor(catalog: PersistenceGraph, accounts: DataSource) {
     val media = catalog.daos
     val healthIndicator = catalog.healthIndicator
-    val database: DatabaseRepository = media.databaseDao.withAccounts(accounts.dataSource)
-    val catalogQueries: CatalogRepository = CatalogQueries(catalog.dataSource, accounts.dataSource)
-    val avatarMigration: AvatarMigrationRepository = AvatarMigrationDao(catalog.dataSource, accounts.dataSource)
+    val database: DatabaseRepository = media.databaseDao.withAccounts(accounts)
+    val catalogQueries: CatalogRepository = CatalogQueries(catalog.dataSource, accounts)
+    val avatarMigration: AvatarMigrationRepository = AvatarMigrationDao(catalog.dataSource, accounts)
 
-    private val auditStorage = AuditEventDao(accounts.dataSource)
+    private val auditStorage = AuditEventDao(accounts)
     val audit: JournalRepository = auditStorage
-    val auth: LocalAuthRepository = LocalAuthDao(accounts.dataSource, auditStorage)
-    val userSettings: LocalUserSettingsRepository = LocalUserSettingsStore(accounts.dataSource)
-    val playlists: UserPlaylistRepository = UserPlaylistDao(accounts.dataSource)
-    val favorites: FavoriteRepository = FavoriteDao(accounts.dataSource)
-    val savedQueue: SavedPlayQueueRepository = SavedPlayQueueDao(accounts.dataSource)
-    val bookmarks: MediaBookmarkRepository = MediaBookmarkDao(accounts.dataSource)
-    val notes: TrackNoteRepository = TrackNoteDao(accounts.dataSource)
-    val listening: ListeningRepository = ListeningDao(accounts.dataSource)
-    val shares: CatalogShareRepository = CatalogShareDao(accounts.dataSource)
-    val ratings: UserRatingRepository = UserRatingDao(accounts.dataSource)
-    val scrobbling: ScrobblingSettingsRepository = ScrobblingSettingsDao(accounts.dataSource)
-    val scans: LibraryScanRepository = LibraryScanDao(accounts.dataSource)
+    val auth: LocalAuthRepository = LocalAuthDao(accounts, auditStorage)
+    val userSettings: LocalUserSettingsRepository = LocalUserSettingsStore(accounts)
+    val playlists: UserPlaylistRepository = UserPlaylistDao(accounts)
+    val favorites: FavoriteRepository = FavoriteDao(accounts)
+    val savedQueue: SavedPlayQueueRepository = SavedPlayQueueDao(accounts)
+    val bookmarks: MediaBookmarkRepository = MediaBookmarkDao(accounts)
+    val notes: TrackNoteRepository = TrackNoteDao(accounts)
+    val listening: ListeningRepository = ListeningDao(accounts)
+    val shares: CatalogShareRepository = CatalogShareDao(accounts)
+    val ratings: UserRatingRepository = UserRatingDao(accounts)
+    val scrobbling: ScrobblingSettingsRepository = ScrobblingSettingsDao(accounts)
+    val scans: LibraryScanRepository = LibraryScanDao(accounts)
 }

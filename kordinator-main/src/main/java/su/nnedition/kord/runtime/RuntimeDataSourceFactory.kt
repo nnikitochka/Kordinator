@@ -7,8 +7,19 @@ import java.util.Properties
 import javax.naming.InitialContext
 import javax.sql.DataSource
 
-/** Создаёт независимые пулы каталога и учётных записей с общими параметрами подключения. */
+/** Создаёт пул каталога и при необходимости отдельный пул учётных записей. */
 object RuntimeDataSourceFactory {
+    // Остальные опции Hikari могут менять БД, схему, права или режим транзакций каталога.
+    private val sharedPoolOptions = setOf("maximumPoolSize", "minimumIdle", "connectionTimeout")
+
+    internal fun canShareCatalogPool(configuration: RuntimeConfiguration): Boolean =
+        configuration.databaseJndiName.isNullOrBlank() &&
+            !configuration.containsKey(RuntimeConfiguration.DATABASE_POOL_MAX_SIZE_KEY) &&
+            !configuration.containsKey(RuntimeConfiguration.DATABASE_POOL_MIN_IDLE_KEY) &&
+            configuration.prefixedOptions(RuntimeConfiguration.DATABASE_HIKARI_PREFIX).keys.all {
+                it.toHikariPropertyName() in sharedPoolOptions
+            }
+
     fun create(configuration: RuntimeConfiguration): DataSource {
         LegacyHsqlMigrationUtil.upgradeFileHsqlDbIfNeeded(
             configuration.databaseUrl,

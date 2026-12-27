@@ -21,18 +21,10 @@ class AvatarMigrationDao(
                 statement.executeQuery().use { it.next() }
             }
             if (completed) return@writeTransaction
-            if (hasTable(coreDataSource, "custom_avatar")) {
+            val legacyAvatars = coreDataSource.withCatalogConnection(accountDataSource, connection, ::readAvatars)
+            if (legacyAvatars != null) {
                 val accounts = connection.prepareStatement("SELECT id, username FROM local_user").use { statement ->
                     statement.executeQuery().use { rows -> buildMap { while (rows.next()) put(rows.getString("username"), rows.getLong("id")) } }
-                }
-                val legacyAvatars = coreDataSource.connection.use { coreConnection ->
-                    coreConnection.prepareStatement("SELECT username, name, mime_type FROM custom_avatar").use { statement ->
-                        statement.executeQuery().use { rows ->
-                            buildList {
-                                while (rows.next()) add(LegacyAvatar(rows.getString("username"), rows.getString("name"), rows.getString("mime_type")))
-                            }
-                        }
-                    }
                 }
                 if (!apply(accounts, legacyAvatars)) return@writeTransaction
             }
@@ -40,11 +32,24 @@ class AvatarMigrationDao(
         }
     }
 
-    private fun hasTable(dataSource: DataSource, tableName: String): Boolean = dataSource.connection.use { connection ->
-        connection.metaData.getTables(connection.catalog, null, "%", arrayOf("TABLE")).use { rows ->
-            buildList { while (rows.next()) add(rows.getString("TABLE_NAME")) }.any { it.equals(tableName, ignoreCase = true) }
+    private fun readAvatars(connection: Connection): List<LegacyAvatar>? {
+        if (!hasTable(connection, "custom_avatar")) return null
+        return connection.prepareStatement("SELECT username, name, mime_type FROM custom_avatar").use { statement ->
+            statement.executeQuery().use { rows ->
+                buildList {
+                    while (rows.next()) add(LegacyAvatar(rows.getString("username"), rows.getString("name"), rows.getString("mime_type")))
+                }
+            }
         }
     }
+
+    private fun hasTable(connection: Connection, tableName: String): Boolean =
+        connection.metaData.getTables(connection.catalog, null, "%", arrayOf("TABLE")).use { rows ->
+            while (rows.next()) {
+                if (rows.getString("TABLE_NAME").equals(tableName, ignoreCase = true)) return true
+            }
+            false
+        }
 
     private fun recordMigration(connection: Connection, migrationId: String) {
         connection.prepareStatement(

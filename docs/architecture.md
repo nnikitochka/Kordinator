@@ -178,8 +178,8 @@ Liquibase заполняет связи по сохранённым тегам. 
 переменным окружения, `application.properties`, `kordinator.properties`
 и значениям по умолчанию.
 
-Каталог и учётные записи используют отдельные пулы соединений. По умолчанию
-оба открывают одну HSQLDB в `db/kordinator` внутри домашнего каталога.
+По умолчанию каталог и учётные записи используют один пул соединений.
+Встроенная HSQLDB хранится в `db/kordinator` внутри домашнего каталога.
 Общие параметры подключения задают ключи `url`, `driver`, `username` и
 `password` с префиксом `kordinator.database.`. Для каталога можно переопределить
 URL через `kordinator.database.hikari.jdbc-url` или выбрать источник JNDI
@@ -187,12 +187,17 @@ URL через `kordinator.database.hikari.jdbc-url` или выбрать ис�
 Spring больше не учитываются. Перед запуском с существующей базой перенесите
 их значения в настройки Kordinator вручную.
 
-Параметры пула каталога задаются через `kordinator.database.hikari.*`. Например,
-`kordinator.database.hikari.maximum-pool-size` ограничивает число соединений.
-Через окружение URL и размер пула задают `KORDINATOR_DATABASE_URL` и
-`KORDINATOR_DATABASE_HIKARI_MAXIMUM_POOL_SIZE`. Пул учётных записей
-использует `kordinator.database.pool.max-size` (по умолчанию 8)
-и `kordinator.database.pool.min-idle` (по умолчанию 1).
+Для общего пула можно настроить `maximum-pool-size`, `minimum-idle` и
+`connection-timeout` с префиксом `kordinator.database.hikari.`. Через окружение
+URL и размер пула задают `KORDINATOR_DATABASE_URL` и
+`KORDINATOR_DATABASE_HIKARI_MAXIMUM_POOL_SIZE`. Миграции избранного, оценок
+и аватаров читают каталог в той же транзакции, что и данные пользователей.
+
+Если каталог передан извне, получен через JNDI или использует другие опции
+Hikari, сервер открывает для учётных записей отдельный пул. Его можно
+включить и для одной БД, задав `kordinator.database.pool.max-size`
+(по умолчанию 8) или `kordinator.database.pool.min-idle` (по умолчанию 1).
+В этом режиме параметры `kordinator.database.hikari.*` относятся только к каталогу.
 
 Миграции каталога настраиваются ключами `enabled`, `change-log`, `contexts`,
 `label-filter` и `parameters.*` с префиксом `kordinator.database.migrations.`.
