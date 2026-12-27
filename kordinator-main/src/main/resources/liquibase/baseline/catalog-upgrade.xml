@@ -25,5 +25,5 @@
             DROP TABLE IF EXISTS user_settings;
         </sql>
     </changeSet>
-    <include file="liquibase/baseline/catalog-baseline.xml"/>
+    <include file="liquibase/baseline/catalog-preferences-upgrade.xml"/>
 </databaseChangeLog>

@@ -39,17 +39,4 @@ internal class AlbumDaoMutation(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper
     fun expunge() {
         update("delete from album where $unused")
     }
-
-    fun starAlbum(albumId: Int, username: String) {
-        unstarAlbum(albumId, username)
-        update("insert into starred_album(album_id, username, created) values (?,?,?)", albumId, username, Instant.now())
-    }
-
-    fun unstarAlbum(albumId: Int, username: String) {
-        update("delete from starred_album where album_id=? and username=?", albumId, username)
-    }
-
-    fun getAlbumStarredDate(albumId: Int, username: String): Instant? = queryForInstant(
-        "select created from starred_album where album_id=? and username=?", null, albumId, username
-    )
 }

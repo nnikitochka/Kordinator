@@ -26,8 +26,6 @@ class AlbumDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper), AlbumRepositor
     override fun getMostRecentlyPlayedAlbums(offset: Int, count: Int, musicFolders: List<MusicFolder>) =
         reads.getMostRecentlyPlayedAlbums(offset, count, musicFolders)
     override fun getNewestAlbums(offset: Int, count: Int, musicFolders: List<MusicFolder>) = reads.getNewestAlbums(offset, count, musicFolders)
-    override fun getStarredAlbums(offset: Int, count: Int, username: String, musicFolders: List<MusicFolder>) =
-        reads.getStarredAlbums(offset, count, username, musicFolders)
     override fun getAlbumsByGenre(offset: Int, count: Int, genre: String, musicFolders: List<MusicFolder>) =
         reads.getAlbumsByGenre(offset, count, genre, musicFolders)
     override fun getAlbumsByYear(offset: Int, count: Int, fromYear: Int, toYear: Int, musicFolders: List<MusicFolder>) =
@@ -35,7 +33,4 @@ class AlbumDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper), AlbumRepositor
     override fun markNonPresent(lastScanned: Instant) = mutations.markNonPresent(lastScanned)
     override fun getExpungeCandidates() = mutations.getExpungeCandidates()
     override fun expunge() = mutations.expunge()
-    override fun starAlbum(albumId: Int, username: String) = mutations.starAlbum(albumId, username)
-    override fun unstarAlbum(albumId: Int, username: String) = mutations.unstarAlbum(albumId, username)
-    override fun getAlbumStarredDate(albumId: Int, username: String): Instant? = mutations.getAlbumStarredDate(albumId, username)
 }

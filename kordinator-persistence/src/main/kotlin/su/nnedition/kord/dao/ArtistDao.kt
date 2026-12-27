@@ -55,23 +55,6 @@ class ArtistDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper), ArtistReposit
         )
     }
 
-    override fun getStarredArtists(
-        offset: Int,
-        count: Int,
-        username: String,
-        musicFolders: List<MusicFolder>
-    ): List<Artist> {
-        if (musicFolders.isEmpty()) return emptyList()
-        return namedQuery(
-            "select ${prefix(QUERY_COLUMNS, "artist")} from starred_artist, artist " +
-                "where artist.id = starred_artist.artist_id and artist.present and " +
-                "starred_artist.username = :username and artist.folder_id in (:folders) " +
-                "order by starred_artist.created desc, starred_artist.id limit :count offset :offset",
-            rowMapper,
-            pagingArgs(offset, count, musicFolders) + ("username" to username)
-        )
-    }
-
     override fun markPresent(artistId: Int, lastScanned: Instant) {
         update("update artist set present=?, last_scanned = ? where id=?", true, lastScanned, artistId)
     }
@@ -88,19 +71,6 @@ class ArtistDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper), ArtistReposit
     override fun expunge() {
         update("delete from artist where $unused")
     }
-
-    override fun starArtist(artistId: Int, username: String) {
-        unstarArtist(artistId, username)
-        update("insert into starred_artist(artist_id, username, created) values (?,?,?)", artistId, username, Instant.now())
-    }
-
-    override fun unstarArtist(artistId: Int, username: String) {
-        update("delete from starred_artist where artist_id=? and username=?", artistId, username)
-    }
-
-    override fun getArtistStarredDate(artistId: Int, username: String): Instant? = queryForInstant(
-        "select created from starred_artist where artist_id=? and username=?", null, artistId, username
-    )
 
     private fun pagingArgs(offset: Int, count: Int, musicFolders: List<MusicFolder>): Map<String, Any?> = mapOf(
         "folders" to MusicFolder.toIdList(musicFolders),

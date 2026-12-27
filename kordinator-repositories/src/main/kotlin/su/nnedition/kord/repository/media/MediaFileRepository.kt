@@ -3,7 +3,6 @@ package su.nnedition.kord.repository.media
 import su.nnedition.kord.domain.Genre
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
-import su.nnedition.kord.domain.RandomSearchCriteria
 import java.time.Instant
 import java.util.function.Consumer
 
@@ -37,18 +36,8 @@ interface MediaFileRepository {
     fun getSongsByArtist(artist: String, offset: Int, count: Int, musicFolders: List<MusicFolder>): List<MediaFile>
     fun getSongByArtistAndTitle(artist: String?, title: String?, musicFolders: List<MusicFolder>): MediaFile?
 
-    fun getStarredAlbums(offset: Int, count: Int, username: String, musicFolders: List<MusicFolder>): List<MediaFile>
-    fun getStarredDirectories(offset: Int, count: Int, username: String, musicFolders: List<MusicFolder>): List<MediaFile>
-    fun getStarredFiles(offset: Int, count: Int, username: String, musicFolders: List<MusicFolder>): List<MediaFile>
-    fun getRandomSongs(criteria: RandomSearchCriteria, username: String): List<MediaFile>
     fun getAlbumCount(musicFolders: List<MusicFolder>): Int
     fun getPlayedAlbumCount(musicFolders: List<MusicFolder>): Int
-    fun getStarredAlbumCount(username: String, musicFolders: List<MusicFolder>): Int
-    fun starMediaFiles(ids: List<Int>, username: String)
-    fun unstarMediaFiles(ids: List<Int>, username: String)
-    fun starMediaFile(id: Int, username: String)
-    fun unstarMediaFile(id: Int, username: String)
-    fun getMediaFileStarredDate(id: Int, username: String): Instant?
 
     fun markPresent(paths: Map<Int, Set<String>>, lastScanned: Instant): Boolean
     fun markNonPresent(lastScanned: Instant)

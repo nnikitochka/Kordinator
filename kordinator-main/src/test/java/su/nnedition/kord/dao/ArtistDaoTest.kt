@@ -36,7 +36,6 @@ class ArtistDaoTest : DaoTestCase() {
     @After
     fun tearDown() {
         if (::artist.isInitialized && artist.id != 0) {
-            getJdbcHelper().update("delete from starred_artist where artist_id=?", artist.id)
             getJdbcHelper().update("delete from artist where id=?", artist.id)
         }
         if (::folder.isInitialized && folder.id != null) daos().musicFolderDao.deleteMusicFolder(folder.id!!)

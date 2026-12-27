@@ -49,7 +49,7 @@ class DatabaseBaselineTest {
                 connection.createStatement().use { sql ->
                     sql.executeQuery("SELECT id FROM DATABASECHANGELOG ORDER BY id").use { rows ->
                         val ids = buildList { while (rows.next()) add(rows.getString(1)) }
-                        assertEquals(listOf("kordinator-accounts-1", "kordinator-catalog-2"), ids)
+                        assertEquals(listOf("kordinator-accounts-1", "kordinator-catalog-3"), ids)
                     }
                     sql.executeQuery("SELECT COUNT(DISTINCT id) FROM transcoding").use { rows ->
                         rows.next()

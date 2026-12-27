@@ -30,7 +30,6 @@ open class MediaFileMetadata {
     open var created: Instant? = null
     open var changed: Instant? = null
     open var lastScanned: Instant? = null
-    open var starredDate: Instant? = null
     open var childrenLastUpdated: Instant? = null
     open var present: Boolean = false
     open var musicBrainzReleaseId: String? = null

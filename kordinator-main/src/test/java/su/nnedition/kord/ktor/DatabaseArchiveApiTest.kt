@@ -24,6 +24,7 @@ import su.nnedition.kord.dao.auth.LocalAuthDao
 import su.nnedition.kord.dao.playlist.UserPlaylistDao
 import su.nnedition.kord.dao.playback.SavedPlayQueueDao
 import su.nnedition.kord.dao.user.FavoriteDao
+import su.nnedition.kord.dao.user.UserRatingDao
 import su.nnedition.kord.dao.catalog.CatalogQueries
 import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.configureApiRouting
@@ -77,6 +78,7 @@ class DatabaseArchiveApiTest {
                 assertTrue(FavoriteService(FavoriteDao(source.coreDataSource), sourceCatalog).set(listener, trackId, true))
                 SavedPlayQueueService(SavedPlayQueueDao(source.coreDataSource), sourceCatalog)
                     .save(listener, listOf(trackId, trackId), trackId, 1200)
+                UserRatingDao(source.coreDataSource).save(listener, trackId, 5)
                 val adminToken = assertNotNull(sourceAuth.login("export-admin", ADMIN_PASSWORD)).token
                 val listenerToken = assertNotNull(sourceAuth.login("listener", LISTENER_PASSWORD)).token
                 assertNotNull(sourceAuth.createPasswordRecovery("listener@example.com"))
@@ -156,6 +158,7 @@ class DatabaseArchiveApiTest {
                 val targetCatalog = MediaCatalogService(CatalogQueries(target.coreDataSource, target.coreDataSource))
                 assertEquals("NULL", targetCatalog.track(trackId)?.title)
                 assertEquals(listOf(artistId), targetCatalog.track(trackId)?.artistIds)
+                assertEquals(5, UserRatingDao(target.coreDataSource).get(listener, trackId))
                 val restoredFavorites = FavoriteService(FavoriteDao(target.coreDataSource), targetCatalog)
                 assertEquals(artistId, restoredFavorites.artists(listener).single().id)
                 val targetPlaylists = UserPlaylistService(UserPlaylistDao(target.coreDataSource), targetCatalog)
@@ -174,6 +177,10 @@ class DatabaseArchiveApiTest {
                 }
                 val legacyRows = """
                     <changeSet id="removed-data" author="kordinator-data">
+                        <insert tableName="STARRED_MEDIA_FILE"><column name="id" valueNumeric="77"/></insert>
+                        <insert tableName="starred_album"><column name="id" valueNumeric="77"/></insert>
+                        <insert tableName="starred_artist"><column name="id" valueNumeric="77"/></insert>
+                        <insert tableName="user_rating"><column name="rating" valueNumeric="1"/></insert>
                         <insert tableName="PLAYLIST"><column name="id" valueNumeric="77"/></insert>
                         <insert tableName="user_credentials"><column name="username" value="old"/></insert>
                     </changeSet>
@@ -184,6 +191,7 @@ class DatabaseArchiveApiTest {
                 Files.writeString(part, original.replace("</databaseChangeLog>", "$legacyRows</databaseChangeLog>"))
                 db.importDB(oldArchive)
                 assertEquals("Import complete", db.importStatus.message)
+                assertEquals(5, UserRatingDao(target.coreDataSource).get(listener, trackId))
                 assertNotNull(targetAuth.authenticate(restored.token))
                 assertEquals(setOf(libraryId), targetAuth.allowedLibraries(listener))
                 assertEquals(listOf(trackId, trackId), targetPlaylists.runtimeTrackIds(playlist.id))

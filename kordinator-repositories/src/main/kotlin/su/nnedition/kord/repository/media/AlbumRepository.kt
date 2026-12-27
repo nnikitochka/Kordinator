@@ -18,13 +18,9 @@ interface AlbumRepository {
     fun getMostFrequentlyPlayedAlbums(offset: Int, count: Int, musicFolders: List<MusicFolder>): List<Album>
     fun getMostRecentlyPlayedAlbums(offset: Int, count: Int, musicFolders: List<MusicFolder>): List<Album>
     fun getNewestAlbums(offset: Int, count: Int, musicFolders: List<MusicFolder>): List<Album>
-    fun getStarredAlbums(offset: Int, count: Int, username: String, musicFolders: List<MusicFolder>): List<Album>
     fun getAlbumsByGenre(offset: Int, count: Int, genre: String, musicFolders: List<MusicFolder>): List<Album>
     fun getAlbumsByYear(offset: Int, count: Int, fromYear: Int, toYear: Int, musicFolders: List<MusicFolder>): List<Album>
     fun markNonPresent(lastScanned: Instant)
     fun getExpungeCandidates(): List<Int>
     fun expunge()
-    fun starAlbum(albumId: Int, username: String)
-    fun unstarAlbum(albumId: Int, username: String)
-    fun getAlbumStarredDate(albumId: Int, username: String): Instant?
 }

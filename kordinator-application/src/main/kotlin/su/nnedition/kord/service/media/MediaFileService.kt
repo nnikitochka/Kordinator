@@ -4,14 +4,12 @@ import su.nnedition.kord.repository.media.AlbumRepository
 import su.nnedition.kord.repository.media.MediaFileRepository
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
-import su.nnedition.kord.domain.RandomSearchCriteria
 import su.nnedition.kord.service.CoverArtService
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.metadata.JaudiotaggerParser
 import su.nnedition.kord.service.metadata.MetaDataParserFactory
 import java.nio.file.Path
 import java.nio.file.Paths
-import java.time.Instant
 import javax.cache.Cache
 import javax.cache.CacheManager
 
@@ -90,16 +88,7 @@ class MediaFileService @JvmOverloads constructor(
 
     fun getRandomSongsForParent(parent: MediaFile, count: Int): List<MediaFile> = catalog.getRandomSongsForParent(parent, count)
 
-    fun getRandomSongs(criteria: RandomSearchCriteria, username: String): List<MediaFile> =
-        catalog.getRandomSongs(criteria, username)
-
     fun removeVideoFiles(files: List<MediaFile>) = catalog.removeVideoFiles(files)
-
-    fun getMediaFileStarredDate(id: Int, username: String): Instant? = catalog.getMediaFileStarredDate(id, username)
-
-    fun populateStarredDate(mediaFiles: List<MediaFile>, username: String) = catalog.populateStarredDate(mediaFiles, username)
-
-    fun populateStarredDate(mediaFile: MediaFile, username: String) = catalog.populateStarredDate(mediaFile, username)
 
     fun includeMediaFile(candidate: MediaFile, folder: MusicFolder): Boolean = metadata.includeMediaFile(candidate, folder)
 

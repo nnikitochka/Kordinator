@@ -34,7 +34,6 @@ class AlbumDaoTest : DaoTestCase() {
             if (::album.isInitialized) album.id else null,
             if (::fallbackAlbum.isInitialized) fallbackAlbum.id else null
         )
-        albumIds.forEach { id -> getJdbcHelper().update("delete from starred_album where album_id=?", id) }
         albumIds.forEach { id -> getJdbcHelper().update("delete from album where id=?", id) }
         if (::folder.isInitialized && folder.id != null) daos().musicFolderDao.deleteMusicFolder(folder.id!!)
     }

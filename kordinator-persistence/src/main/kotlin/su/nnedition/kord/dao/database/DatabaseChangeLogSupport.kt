@@ -220,20 +220,21 @@ internal class DatabaseChangeLogSupport(
         private val RETIRED_TABLES = setOf(
             "playlist", "playlist_file", "playlist_user", "play_queue", "play_queue_file",
             "share", "share_file", "bookmark", "sonoslink", "user_credentials", "user_settings",
+            "starred_media_file", "starred_album", "starred_artist", "user_rating",
         )
 
         // Сохраняем десять частей архива и порядок восстановления внешних ключей.
         private val CATALOG_GROUPS = listOf(
             listOf("users", "music_folder", "transcoding", "player"),
-            listOf("music_folder_user", "player_transcoding"),
-            listOf("album", "artist", "genre"),
-            listOf("media_file", "music_file_info"),
+            listOf("music_folder_user"),
+            listOf("album", "artist"),
+            listOf("media_file"),
             listOf("media_file_artist"),
-            listOf("starred_album"),
-            listOf("starred_artist"),
+            listOf("genre"),
+            listOf("music_file_info"),
             listOf("cover_art"),
-            listOf("starred_media_file"),
-            listOf("user_rating", "custom_avatar"),
+            listOf("player_transcoding"),
+            listOf("custom_avatar"),
         )
 
         // Сессии входа и токены сброса паролей намеренно не входят в переносимые данные.

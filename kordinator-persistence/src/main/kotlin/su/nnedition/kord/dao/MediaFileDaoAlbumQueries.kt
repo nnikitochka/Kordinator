@@ -10,6 +10,21 @@ internal class MediaFileDaoAlbumQueries(jdbcHelper: JdbcHelper) : AbstractDao(jd
     private val rowMapper = MediaFileRowMapper()
     private val genreMapper = GenreRowMapper()
 
+    fun getAlbumCount(musicFolders: List<MusicFolder>): Int = countAlbums(musicFolders, "")
+
+    fun getPlayedAlbumCount(musicFolders: List<MusicFolder>): Int = countAlbums(musicFolders, "and play_count > 0 ")
+
+    private fun countAlbums(musicFolders: List<MusicFolder>, extraCondition: String): Int {
+        if (musicFolders.isEmpty()) return 0
+        val args = mapOf(
+            "type" to MediaFile.MediaType.ALBUM.name,
+            "folders" to MusicFolder.toIdList(musicFolders)
+        )
+        return namedQueryForInt(
+            "select count(*) from media_file where type = :type $extraCondition and present and folder_id in (:folders)", 0, args
+        ) ?: 0
+    }
+
     fun getGenres(sortByAlbum: Boolean): List<Genre> {
         val orderBy = if (sortByAlbum) "album_count" else "song_count"
         return query("select ${MediaFileDaoSql.GENRE_COLUMNS} from genre order by $orderBy, name desc", genreMapper)

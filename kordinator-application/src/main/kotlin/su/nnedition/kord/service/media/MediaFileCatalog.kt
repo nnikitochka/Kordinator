@@ -2,7 +2,6 @@ package su.nnedition.kord.service.media
 
 import su.nnedition.kord.domain.Album
 import su.nnedition.kord.domain.MediaFile
-import su.nnedition.kord.domain.RandomSearchCriteria
 import java.time.Instant
 
 /** Запросы альбомов, жанров, истории воспроизведения и рекомендаций для медиафайлов. */
@@ -17,22 +16,8 @@ internal class MediaFileCatalog(
         return children.subList(0, minOf(count, children.size))
     }
 
-    fun getRandomSongs(criteria: RandomSearchCriteria, username: String): List<MediaFile> =
-        service.mediaFileDao.getRandomSongs(criteria, username)
-
     fun removeVideoFiles(files: List<MediaFile>) {
         (files as MutableList<MediaFile>).removeIf(MediaFile::isVideo)
-    }
-
-    fun getMediaFileStarredDate(id: Int, username: String): Instant? =
-        service.mediaFileDao.getMediaFileStarredDate(id, username)
-
-    fun populateStarredDate(mediaFiles: List<MediaFile>, username: String) {
-        mediaFiles.forEach { populateStarredDate(it, username) }
-    }
-
-    fun populateStarredDate(mediaFile: MediaFile, username: String) {
-        mediaFile.starredDate = service.mediaFileDao.getMediaFileStarredDate(mediaFile.id!!, username)
     }
 
     fun incrementPlayCount(file: MediaFile) {

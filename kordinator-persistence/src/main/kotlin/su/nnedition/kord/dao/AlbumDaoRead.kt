@@ -72,17 +72,6 @@ internal class AlbumDaoRead(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper) {
     fun getNewestAlbums(offset: Int, count: Int, musicFolders: List<MusicFolder>): List<Album> =
         queryPagedAlbums(offset, count, musicFolders, "present", "created desc, id desc")
 
-    fun getStarredAlbums(offset: Int, count: Int, username: String, musicFolders: List<MusicFolder>): List<Album> {
-        if (musicFolders.isEmpty()) return emptyList()
-        val args = pagingArgs(offset, count, musicFolders) + ("username" to username)
-        return namedQuery(
-            "select ${prefix(AlbumDaoSql.QUERY_COLUMNS, "album")} from starred_album, album " +
-                "where album.id = starred_album.album_id and album.present and album.folder_id in (:folders) " +
-                "and starred_album.username = :username order by starred_album.created desc, id limit :count offset :offset",
-            rowMapper, args
-        )
-    }
-
     fun getAlbumsByGenre(offset: Int, count: Int, genre: String, musicFolders: List<MusicFolder>): List<Album> {
         if (musicFolders.isEmpty()) return emptyList()
         val args = pagingArgs(offset, count, musicFolders) + ("genre" to genre)

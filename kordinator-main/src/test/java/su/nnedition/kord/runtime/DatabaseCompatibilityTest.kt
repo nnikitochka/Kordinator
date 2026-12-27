@@ -46,7 +46,8 @@ class DatabaseCompatibilityTest {
                         listOf(
                             "link-existing-track-artists" to "EXECUTED",
                             "retire-catalog-tables" to "EXECUTED",
-                            "kordinator-catalog-2" to "MARK_RAN",
+                            "retire-catalog-preferences" to "EXECUTED",
+                            "kordinator-catalog-3" to "MARK_RAN",
                         ),
                         history,
                     )
@@ -71,7 +72,7 @@ class DatabaseCompatibilityTest {
             val fresh = connection.tables()
             assertTrue(retired.none { it.uppercase() in fresh })
             connection.createStatement().use { sql ->
-                sql.executeUpdate("UPDATE databasechangelog SET id = 'kordinator-catalog-1' WHERE id = 'kordinator-catalog-2'")
+                sql.executeUpdate("UPDATE databasechangelog SET id = 'kordinator-catalog-1' WHERE id = 'kordinator-catalog-3'")
                 sql.executeUpdate("INSERT INTO local_user(id, username, password_hash, role) VALUES(21, 'listener', 'test', 'USER')")
                 sql.executeUpdate("INSERT INTO favorite_track(user_id, track_id, created_at) VALUES(21, 42, CURRENT_TIMESTAMP)")
                 for (table in retired) {
@@ -92,6 +93,48 @@ class DatabaseCompatibilityTest {
                 sql.executeQuery("SELECT track_id FROM favorite_track WHERE user_id = 21").use { rows ->
                     assertTrue(rows.next())
                     assertEquals(42, rows.getInt(1))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun upgradesSecondBaselineAndKeepsAccountPreferences() {
+        source.connection.use { connection ->
+            migrateCatalog()
+            KordinatorDatabase.migrate(source)
+            val fresh = connection.tables()
+            val retired = listOf("starred_media_file", "starred_album", "starred_artist", "user_rating")
+            assertTrue(retired.none { it.uppercase() in fresh })
+            connection.createStatement().use { sql ->
+                sql.executeUpdate("UPDATE databasechangelog SET id = 'kordinator-catalog-2' WHERE id = 'kordinator-catalog-3'")
+                for (table in retired) {
+                    sql.execute("CREATE TABLE $table(id INTEGER PRIMARY KEY)")
+                    sql.executeUpdate("INSERT INTO $table VALUES (1)")
+                }
+                sql.executeUpdate("INSERT INTO local_user(id, username, password_hash, role) VALUES(21, 'listener', 'test', 'USER')")
+                for (entity in listOf("track", "album", "artist")) {
+                    sql.executeUpdate("INSERT INTO favorite_$entity VALUES(21, 42, CURRENT_TIMESTAMP)")
+                }
+                for (entity in listOf("track", "album")) {
+                    sql.executeUpdate("INSERT INTO ${entity}_rating VALUES(21, 42, 5, CURRENT_TIMESTAMP)")
+                }
+                repeat(2) { migrateCatalog() }
+                assertEquals(fresh, connection.tables())
+                sql.executeQuery("SELECT id FROM databasechangelog WHERE id LIKE 'retire-%'").use { rows ->
+                    assertEquals(listOf("retire-catalog-preferences"), buildList { while (rows.next()) add(rows.getString(1)) })
+                }
+                for (entity in listOf("track", "album", "artist")) {
+                    sql.executeQuery("SELECT ${entity}_id FROM favorite_$entity WHERE user_id = 21").use { rows ->
+                        assertTrue(rows.next())
+                        assertEquals(42, rows.getInt(1))
+                    }
+                }
+                for (entity in listOf("track", "album")) {
+                    sql.executeQuery("SELECT rating FROM ${entity}_rating WHERE user_id = 21 AND ${entity}_id = 42").use { rows ->
+                        assertTrue(rows.next())
+                        assertEquals(5, rows.getInt(1))
+                    }
                 }
             }
         }
@@ -141,7 +184,7 @@ class DatabaseCompatibilityTest {
         createStatement().use { sql ->
             assertEquals(1, sql.executeUpdate(
                 "UPDATE databasechangelog SET id = 'link-existing-track-artists', " +
-                    "filename = 'liquibase/11.4/changelog.xml' WHERE id = 'kordinator-catalog-2'",
+                    "filename = 'liquibase/11.4/changelog.xml' WHERE id = 'kordinator-catalog-3'",
             ))
         }
     }

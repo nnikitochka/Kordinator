@@ -11,12 +11,8 @@ interface ArtistRepository {
     fun getArtist(id: Int): Artist?
     fun createOrUpdateArtist(artist: Artist)
     fun getAlphabetialArtists(offset: Int, count: Int, musicFolders: List<MusicFolder>): List<Artist>
-    fun getStarredArtists(offset: Int, count: Int, username: String, musicFolders: List<MusicFolder>): List<Artist>
     fun markPresent(artistId: Int, lastScanned: Instant)
     fun markNonPresent(lastScanned: Instant)
     fun getExpungeCandidates(): List<Int>
     fun expunge()
-    fun starArtist(artistId: Int, username: String)
-    fun unstarArtist(artistId: Int, username: String)
-    fun getArtistStarredDate(artistId: Int, username: String): Instant?
 }
