@@ -1,7 +1,9 @@
 package su.nnedition.kord.runtime
 
 import com.zaxxer.hikari.HikariDataSource
+import java.nio.file.Files
 import java.nio.file.Path
+import java.util.Properties
 import java.util.UUID
 import java.util.concurrent.Callable
 import java.util.concurrent.CyclicBarrier
@@ -22,6 +24,55 @@ import su.nnedition.kord.security.LocalAuthService
 class ServerPersistenceTest {
     @TempDir
     lateinit var home: Path
+
+    @Test
+    fun directConfigurationAndNormalStartupShareTheSameFileAcrossRestarts() {
+        val direct = RuntimeConfiguration(mapOf("kordinator.home" to home.toString()))
+        val loaded = RuntimeConfigurationLoader().load(
+            arrayOf("--kordinator.home=$home"), Properties(), emptyMap(), Properties(), emptyMap(),
+        )
+        val initial = RuntimeCompositionRoot(direct)
+        val token = initial.lifecycleRegistry.use { lifecycle ->
+            val server = initial.createServerPersistence()
+            val accounts = accountPool(lifecycle)
+            assertEquals(loaded.databaseUrl, accounts.jdbcUrl)
+            assertEquals(accounts.jdbcUrl, (initial.createDataSource() as HikariDataSource).jdbcUrl)
+            val auth = LocalAuthService(server.auth)
+            auth.createInitialAdmin("owner", "test account password")
+            auth.login("owner", "test account password")!!.token
+        }
+        assertTrue(Files.isRegularFile(home.resolve("db/kordinator.properties")))
+        val restarted = RuntimeCompositionRoot(loaded)
+        restarted.withPools {
+            val auth = LocalAuthService(restarted.createServerPersistence().auth)
+            assertEquals("owner", auth.authenticate(token)?.username)
+        }
+    }
+
+    @Test
+    fun memoryDatabaseUsesSeparatePoolSettingsWithoutCreatingLocalFiles() {
+        val database = url()
+        val configuration = RuntimeConfigurationLoader().load(
+            arrayOf("--kordinator.home=$home"), Properties(),
+            mapOf(
+                "KORDINATOR_DATABASE_URL" to database,
+                "KORDINATOR_DATABASE_POOL_MAX_SIZE" to "4",
+                "KORDINATOR_DATABASE_POOL_MIN_IDLE" to "2",
+                "KORDINATOR_DATABASE_HIKARI_MAXIMUM_POOL_SIZE" to "3",
+            ),
+            Properties(), emptyMap(),
+        )
+        KordinatorDatabase.connect(configuration).use { accounts ->
+            (RuntimeDataSourceFactory.create(configuration) as HikariDataSource).use { catalog ->
+                assertEquals(database, accounts.dataSource.jdbcUrl)
+                assertEquals(database, catalog.jdbcUrl)
+                assertEquals(4, accounts.dataSource.maximumPoolSize)
+                assertEquals(2, accounts.dataSource.minimumIdle)
+                assertEquals(3, catalog.maximumPoolSize)
+            }
+        }
+        assertFalse(Files.exists(home.resolve("db")))
+    }
 
     @Test
     fun concurrentStartupReusesBothPoolsAndTheCatalogGraph() {

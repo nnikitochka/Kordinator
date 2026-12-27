@@ -25,7 +25,7 @@ class DatabaseService(
 ) {
     // Настройки следующего запуска не должны менять источник резервных копий работающей БД.
     private val backupDatabasePath = configuration.databaseUrl
-        ?.takeIf { configuration.databaseJndiName.isNullOrBlank() && it.startsWith(HSQL_FILE_PREFIX) }
+        .takeIf { configuration.databaseJndiName.isNullOrBlank() && it.startsWith(HSQL_FILE_PREFIX) }
         ?.removePrefix(HSQL_FILE_PREFIX)
         ?.substringBefore(';')
         ?.takeIf(String::isNotBlank)

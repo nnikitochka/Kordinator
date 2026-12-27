@@ -111,7 +111,8 @@ class RuntimeConfiguration internal constructor(
             ?.trim()
             ?: kordinatorHome.toAbsolutePath().resolve("kordinator.log").toString()
 
-    val databaseUrl: String? get() = getProperty(DATABASE_URL_KEY)
+    val databaseUrl: String
+        get() = getProperty(DATABASE_URL_KEY) ?: RuntimeDefaults.defaultDatabaseUrl(kordinatorHome)
     val databaseDriver: String? get() = getProperty(DATABASE_DRIVER_KEY)
     val databaseUsername: String get() = getProperty(DATABASE_USERNAME_KEY) ?: "sa"
     val databasePassword: String get() = getProperty(DATABASE_PASSWORD_KEY) ?: ""
@@ -135,6 +136,8 @@ class RuntimeConfiguration internal constructor(
         const val DATABASE_USERNAME_KEY = "kordinator.database.username"
         const val DATABASE_PASSWORD_KEY = "kordinator.database.password"
         const val DATABASE_JNDI_NAME_KEY = "kordinator.database.jndi-name"
+        const val DATABASE_POOL_MAX_SIZE_KEY = "kordinator.database.pool.max-size"
+        const val DATABASE_POOL_MIN_IDLE_KEY = "kordinator.database.pool.min-idle"
         const val DATABASE_HIKARI_PREFIX = "kordinator.database.hikari."
         const val DATABASE_MIGRATION_PREFIX = "kordinator.database.migrations."
         const val DATABASE_MIGRATION_ENABLED_KEY = DATABASE_MIGRATION_PREFIX + "enabled"

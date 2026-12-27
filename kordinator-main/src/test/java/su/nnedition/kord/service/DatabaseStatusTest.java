@@ -22,6 +22,9 @@ public class DatabaseStatusTest {
         DatabaseService service = new DatabaseService(settings, dao, mock(TaskSchedulingService.class), configuration);
         Path file = Files.createFile(folder.resolve("import.xml"));
         try {
+            String databasePath = folder.resolve("db/kordinator").toString();
+            when(settings.getDbBackupRetentionCount()).thenReturn(-1);
+            when(dao.backupHsql(databasePath)).thenReturn(folder.resolve("backup"));
             doThrow(new IllegalStateException("test")).when(dao).importDB(any());
             try {
                 service.importDB(folder);
@@ -37,6 +40,7 @@ public class DatabaseStatusTest {
             assertEquals(2, service.getImportStatus().version());
             assertFalse(service.getImportStatus().failed());
             assertEquals("Nothing imported", service.getImportStatus().message());
+            verify(dao).backupHsql(databasePath);
         } finally {
             Files.deleteIfExists(file);
             Files.deleteIfExists(folder);

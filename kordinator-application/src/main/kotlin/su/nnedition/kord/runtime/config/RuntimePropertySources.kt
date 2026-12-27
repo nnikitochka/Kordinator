@@ -33,6 +33,8 @@ internal class RuntimePropertySources(
             addAll(file.keys)
             addAll(defaults.keys)
             add(RuntimeConfiguration.DATABASE_JNDI_NAME_KEY)
+            add(RuntimeConfiguration.DATABASE_POOL_MAX_SIZE_KEY)
+            add(RuntimeConfiguration.DATABASE_POOL_MIN_IDLE_KEY)
             val knownKeys = mapTo(hashSetOf(), ::environmentKey)
             val hikari = environmentKey(RuntimeConfiguration.DATABASE_HIKARI_PREFIX)
             for (key in environment.keys) {

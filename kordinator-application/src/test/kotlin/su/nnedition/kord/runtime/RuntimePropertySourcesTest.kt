@@ -62,7 +62,7 @@ class RuntimePropertySourcesTest {
         assertEquals(data, config.kordinatorHome)
         assertEquals(data.resolve("kordinator.log").toString(), config.logFile)
         assertEquals(data.resolve("rollback.sql").toString(), config.liquibaseRollbackFile)
-        assertTrue(config.databaseUrl!!.startsWith("jdbc:hsqldb:file:${data.resolve("db/kordinator")};"))
+        assertTrue(config.databaseUrl.startsWith("jdbc:hsqldb:file:${data.resolve("db/kordinator")};"))
     }
 
     @Test

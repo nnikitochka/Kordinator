@@ -40,7 +40,7 @@ internal object RuntimeDefaults {
         ";hsqldb.tx=mvcc;sql.enforce_size=false;sql.char_literal=false;sql.nulls_first=false;sql.pad_space=false" +
             ";hsqldb.defrag_limit=50;shutdown=true"
 
-    private fun defaultDatabaseUrl(home: Path): String = buildString {
+    fun defaultDatabaseUrl(home: Path): String = buildString {
         append("jdbc:hsqldb:file:")
         append(home.resolve("db/kordinator"))
         append(";hsqldb.default_table_type=cached;hsqldb.cache_rows=100000;hsqldb.cache_size=65536;hsqldb.applog=0")

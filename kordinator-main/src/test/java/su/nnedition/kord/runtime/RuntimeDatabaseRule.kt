@@ -24,7 +24,7 @@ class RuntimeDatabaseRule : ExternalResource() {
             val loader = RuntimeConfigurationLoader()
             val configuration = loader.load(arrayOf(homeArgument), System.getProperties(), System.getenv(), null)
             val url = configuration.databaseUrl
-            val isolatedConfiguration = if (url != null && url.startsWith("jdbc:hsqldb:mem:")) {
+            val isolatedConfiguration = if (url.startsWith("jdbc:hsqldb:mem:")) {
                 val options = url.substringAfter(';', "")
                 val isolatedUrl = "jdbc:hsqldb:mem:${home.root.name};$options"
                 loader.load(

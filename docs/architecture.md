@@ -178,19 +178,24 @@ Liquibase заполняет связи по сохранённым тегам. 
 переменным окружения, `application.properties`, `kordinator.properties`
 и значениям по умолчанию.
 
-Для подключения к каталогу используются ключи с префиксом `kordinator.database.`
-и именами `url`, `driver`, `username`, `password` и `jndi-name`.
-Если URL и JNDI не заданы, сервер открывает встроенную HSQLDB в
-`db/kordinator` внутри домашнего каталога. Старые ключи подключения и миграций
+Каталог и учётные записи используют отдельные пулы соединений. По умолчанию
+оба открывают одну HSQLDB в `db/kordinator` внутри домашнего каталога.
+Общие параметры подключения задают ключи `url`, `driver`, `username` и
+`password` с префиксом `kordinator.database.`. Для каталога можно переопределить
+URL через `kordinator.database.hikari.jdbc-url` или выбрать источник JNDI
+через `kordinator.database.jndi-name`. Старые ключи подключения и миграций
 Spring больше не учитываются. Перед запуском с существующей базой перенесите
 их значения в настройки Kordinator вручную.
 
 Параметры пула каталога задаются через `kordinator.database.hikari.*`. Например,
 `kordinator.database.hikari.maximum-pool-size` ограничивает число соединений.
 Через окружение URL и размер пула задают `KORDINATOR_DATABASE_URL` и
-`KORDINATOR_DATABASE_HIKARI_MAXIMUM_POOL_SIZE`. Для миграций каталога
-используется префикс `kordinator.database.migrations.` с ключами `enabled`,
-`change-log`, `contexts`, `label-filter` и `parameters.*`.
+`KORDINATOR_DATABASE_HIKARI_MAXIMUM_POOL_SIZE`. Пул учётных записей
+использует `kordinator.database.pool.max-size` (по умолчанию 8)
+и `kordinator.database.pool.min-idle` (по умолчанию 1).
+
+Миграции каталога настраиваются ключами `enabled`, `change-log`, `contexts`,
+`label-filter` и `parameters.*` с префиксом `kordinator.database.migrations.`.
 
 Домашний каталог каждого сервера задаёт `RuntimeConfiguration.kordinatorHome`.
 Аргумент `--kordinator.home` имеет приоритет над `-Dkordinator.home` и сохраняет

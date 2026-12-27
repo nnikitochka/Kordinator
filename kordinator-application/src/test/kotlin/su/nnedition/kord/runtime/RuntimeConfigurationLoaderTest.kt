@@ -118,7 +118,8 @@ class RuntimeConfigurationLoaderTest {
             "IgnoreFileTimestamps" to "true",
         )
         val direct = RuntimeConfiguration(oldKeys)
-        assertNull(direct.databaseUrl)
+        assertNull(direct.getProperty(RuntimeConfiguration.DATABASE_URL_KEY))
+        assertTrue(direct.databaseUrl.startsWith("jdbc:hsqldb:file:${direct.kordinatorHome.resolve("db/kordinator")};"))
         assertNull(direct.databaseDriver)
         assertNull(direct.databaseJndiName)
         assertEquals("sa", direct.databaseUsername)
@@ -148,10 +149,10 @@ class RuntimeConfigurationLoaderTest {
     fun defaultEmbeddedDatabaseUrlHasOptionsRequiredByTheLiquibaseSchema() {
         val config = loader.load(emptyArray(), Properties(), emptyMap(), Properties(), emptyMap())
 
-        assertTrue(config.databaseUrl!!.contains("sql.enforce_size=false"))
-        assertTrue(config.databaseUrl!!.contains("sql.char_literal=false"))
-        assertTrue(config.databaseUrl!!.contains("sql.nulls_first=false"))
-        assertTrue(config.databaseUrl!!.contains("sql.pad_space=false"))
+        assertTrue(config.databaseUrl.contains("sql.enforce_size=false"))
+        assertTrue(config.databaseUrl.contains("sql.char_literal=false"))
+        assertTrue(config.databaseUrl.contains("sql.nulls_first=false"))
+        assertTrue(config.databaseUrl.contains("sql.pad_space=false"))
     }
 
     @Test
