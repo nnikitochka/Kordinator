@@ -19,7 +19,7 @@ class HsqlStartupTest {
         val original = Path.of(requireNotNull(javaClass.getResource("/db/pre-liquibase/db")).toURI())
         val copy = home.resolve("db")
         FileUtils.copyRecursively(original, copy)
-        val root = RuntimeCompositionRoot(configuration("jdbc:hsqldb:file:${copy.resolve("libresonic")};shutdown=true"))
+        val root = RuntimeCompositionRoot(configuration("jdbc:hsqldb:file:${copy.resolve("catalog")};shutdown=true"))
 
         root.lifecycleRegistry.use {
             val failure = assertFailsWith<IllegalStateException> { root.createDataSource() }
