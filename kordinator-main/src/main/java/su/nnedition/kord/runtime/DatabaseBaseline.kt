@@ -1,0 +1,91 @@
+package su.nnedition.kord.runtime
+
+import java.sql.Connection
+import java.sql.SQLException
+import liquibase.database.Database
+
+/** Проверка до запуска Liquibase, в том числе до создания таблиц журнала. */
+internal enum class DatabaseBaseline(
+    private val component: String,
+    private val previousFile: String,
+    private val previousId: String,
+    private val requiredColumns: Map<String, String>,
+) {
+    CATALOG(
+        "catalog", "liquibase/11.4/changelog.xml", "link-existing-track-artists",
+        mapOf(
+            "users" to "username",
+            "music_folder" to "id, path",
+            "media_file" to "id, release_date, artist_names, album_id",
+            "album" to "id, folder_id",
+            "artist" to "id, folder_id",
+            "media_file_artist" to "track_id, artist_id, performer_order, album_owner",
+            "track_lyrics" to "media_file_id",
+        ),
+    ),
+    ACCOUNTS(
+        "accounts", "liquibase/standalone/db.changelog-master.xml", "artist-favorites-by-id",
+        mapOf(
+            "local_user" to "id, username",
+            "user_session" to "token_hash, user_id",
+            "local_user_library" to "user_id, library_id",
+            "initial_setup" to "completed",
+            "album_rating" to "user_id, album_id",
+            "favorite_album" to "user_id, album_id",
+            "favorite_artist" to "user_id, artist_id",
+        ),
+    );
+
+    val path = "liquibase/baseline/$component-baseline.xml"
+
+    fun verify(connection: Connection, database: Database) {
+        require(database.shortName in setOf("hsqldb", "postgresql", "mysql", "mariadb")) {
+            "Unsupported Kordinator database: ${database.shortName}"
+        }
+        val tables = connection.metaData.getTables(connection.catalog, connection.schema, "%", arrayOf("TABLE")).use { rows ->
+            buildSet { while (rows.next()) add(rows.getString("TABLE_NAME").lowercase()) }
+        }
+        val history = database.databaseChangeLogTableName
+        val state = if (history.lowercase() in tables) readHistory(connection, history) else State.EMPTY
+        if (state == State.EMPTY && requiredColumns.keys.none { it in tables }) return
+        val message = "Unsupported or incomplete Kordinator $component schema. " +
+            "Back up the database and upgrade to schema 11.4 using Kordinator 466c465 first."
+        check(tables.containsAll(requiredColumns.keys)) { message }
+        if (state == State.CURRENT) return
+        check(state == State.PREVIOUS) { message }
+        try {
+            connection.createStatement().use { statement ->
+                for ((table, columns) in requiredColumns) {
+                    statement.executeQuery("SELECT $columns FROM $table WHERE 1 = 0").close()
+                }
+            }
+        } catch (failure: SQLException) {
+            throw IllegalStateException(message, failure)
+        }
+    }
+
+    private enum class State { EMPTY, INCOMPLETE, PREVIOUS, CURRENT }
+
+    private fun readHistory(connection: Connection, history: String): State {
+        val sql = "SELECT filename, id, author, exectype FROM $history WHERE filename IN (?, ?) OR filename LIKE ?"
+        val currentId = "kordinator-$component-1"
+        return connection.prepareStatement(sql).use { statement ->
+            statement.setString(1, path)
+            statement.setString(2, previousFile)
+            statement.setString(3, if (this == CATALOG) "liquibase/legacy/%" else "liquibase/standalone/%")
+            statement.executeQuery().use { rows ->
+                var state = State.EMPTY
+                while (rows.next()) {
+                    if (state == State.EMPTY) state = State.INCOMPLETE
+                    if (rows.getString("author") != "kordinator") continue
+                    val file = rows.getString("filename")
+                    val id = rows.getString("id")
+                    val status = rows.getString("exectype")
+                    if (file == path && id == currentId && status in setOf("EXECUTED", "MARK_RAN")) return State.CURRENT
+                    if (file == previousFile && id == previousId && status == "EXECUTED") state = State.PREVIOUS
+                }
+                state
+            }
+        }
+    }
+}

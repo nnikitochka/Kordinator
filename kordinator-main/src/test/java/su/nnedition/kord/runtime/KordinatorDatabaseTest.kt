@@ -44,7 +44,7 @@ class KordinatorDatabaseTest {
     }
 
     @Test
-    fun appliesLibraryAclMigrationToExistingUsersAndSessions() {
+    fun adoptsCompletedAccountSchemaWithExistingUsersAndSessions() {
         val dataSource = HikariDataSource(HikariConfig().apply {
             jdbcUrl = "jdbc:hsqldb:mem:kordinator_acl_upgrade"
             driverClassName = "org.hsqldb.jdbc.JDBCDriver"
@@ -54,20 +54,17 @@ class KordinatorDatabaseTest {
         })
 
         dataSource.use {
-            installHistoricalAccounts(dataSource)
+            KordinatorDatabase.migrate(dataSource)
             val auth = LocalAuthService(LocalAuthDao(dataSource))
             val userId = auth.createInitialAdmin("existing-admin", "a strong password for tests")
             val token = auth.login("existing-admin", "a strong password for tests")!!.token
 
-            // Воссоздаём последнее состояние схемы до ACL changeSet с сохранением данных пользователей и сессий.
             dataSource.connection.use { connection ->
-                connection.createStatement().use { it.execute("DROP TABLE local_user_library") }
-                connection.prepareStatement(
-                    "DELETE FROM databasechangelog WHERE id = ? AND author = ?",
-                ).use { statement ->
-                    statement.setString(1, "standalone-user-library-access-1")
-                    statement.setString(2, "kordinator")
-                    assertEquals(1, statement.executeUpdate())
+                connection.createStatement().use { sql ->
+                    assertEquals(1, sql.executeUpdate(
+                        "UPDATE databasechangelog SET id = 'artist-favorites-by-id', " +
+                            "filename = 'liquibase/standalone/db.changelog-master.xml' WHERE id = 'kordinator-accounts-1'",
+                    ))
                 }
             }
 

@@ -116,7 +116,7 @@ class AlbumIdentityTest {
     }
 
     @Test
-    fun backfillPreservesIdsAndQuarantinesAmbiguousAndMissingNamesAcrossRestarts() = fixture(historical = true).use { runtime ->
+    fun preferenceMigrationPreservesIdsAndQuarantinesAmbiguousAndMissingNames() = fixture().use { runtime ->
         val source = runtime.coreDataSource
         val unique = runtime.add("solo", "Solo", null, 2019, "Unique")
         val library = unique.folderId!!
@@ -125,16 +125,6 @@ class AlbumIdentityTest {
         val catalog = MediaCatalogService(CatalogQueries(source, source))
         fun id(file: MediaFile) = requireNotNull(catalog.track(file.id!!.toLong())?.albumId)
         val preserved = id(unique)
-        source.connection.use { connection ->
-            connection.createStatement().use { sql ->
-                // Повторяем миграцию данных на заполненном каталоге с одной недостающей записью album.
-                sql.executeUpdate("UPDATE media_file SET album_id = NULL")
-                sql.executeUpdate("DELETE FROM album WHERE artist = 'Second'")
-                assertEquals(1, sql.executeUpdate("DELETE FROM databasechangelog WHERE id = 'link-existing-album-tracks'"))
-            }
-        }
-        runtime.upgradeCatalog()
-        assertEquals(preserved, id(unique))
         assertNotEquals(id(first), id(second))
 
         LeafAccountRepositoryFixture().use { accounts ->
@@ -213,8 +203,8 @@ class AlbumIdentityTest {
         assertEquals(scan(), scan())
     }
 
-    private fun fixture(historical: Boolean = false) = ApiRuntimeFixture(
-        home.resolve("runtime"), Files.createDirectory(home.resolve("music")), "albums_${home.fileName}", historical = historical,
+    private fun fixture() = ApiRuntimeFixture(
+        home.resolve("runtime"), Files.createDirectory(home.resolve("music")), "albums_${home.fileName}",
     )
 
     private fun ApiRuntimeFixture.add(

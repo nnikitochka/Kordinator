@@ -15,7 +15,6 @@ import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
 import su.nnedition.kord.dao.auth.LocalAuthDao
 import su.nnedition.kord.runtime.KordinatorDatabase
-import su.nnedition.kord.runtime.installHistoricalAccounts
 import su.nnedition.kord.security.LastEnabledAdministratorException
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.api.ApiContext
@@ -135,7 +134,7 @@ class AuthenticationApiTest {
     }
 
     @Test
-    fun migrationClosesSetupForExistingAccounts() {
+    fun setupStaysClosedAfterRestartAndAccountDeletion() {
         val dataSource = HikariDataSource(HikariConfig().apply {
             jdbcUrl = "jdbc:hsqldb:mem:kordinator_existing_accounts;hsqldb.tx=mvcc"
             driverClassName = "org.hsqldb.jdbc.JDBCDriver"
@@ -144,15 +143,9 @@ class AuthenticationApiTest {
             maximumPoolSize = 4
         })
         dataSource.use {
-            installHistoricalAccounts(dataSource)
+            KordinatorDatabase.migrate(dataSource)
             val auth = LocalAuthService(LocalAuthDao(dataSource))
-            auth.createUser("existing", "secure password 123")
-            dataSource.connection.use { connection ->
-                connection.createStatement().use { statement ->
-                    statement.execute("DROP TABLE initial_setup")
-                    statement.execute("DELETE FROM DATABASECHANGELOG WHERE ID = 'standalone-initial-setup-1'")
-                }
-            }
+            auth.createInitialAdmin("existing", "secure password 123")
             KordinatorDatabase.migrate(dataSource)
             assertEquals(false, auth.requiresInitialAdmin())
             dataSource.connection.use { connection ->

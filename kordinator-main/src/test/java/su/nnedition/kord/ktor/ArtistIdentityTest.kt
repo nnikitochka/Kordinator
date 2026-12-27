@@ -23,7 +23,7 @@ class ArtistIdentityTest {
     @TempDir lateinit var home: Path
 
     @Test
-    fun migrationKeepsIdsAndMatchesGuestFavoritesByLibrary() = fixture(historical = true).use { runtime ->
+    fun migrationKeepsIdsAndMatchesGuestFavoritesByLibrary() = fixture().use { runtime ->
         val source = runtime.coreDataSource
         val catalog = MediaCatalogService(CatalogQueries(source, source))
         val folders = runtime.mediaFolderService
@@ -34,16 +34,6 @@ class ArtistIdentityTest {
         val other = runtime.add(second)
         fun indexed(file: MediaFile) = requireNotNull(catalog.track(file.id!!.toLong()))
         val ownerId = requireNotNull(indexed(track).albumArtistId)
-        source.connection.use { connection ->
-            connection.createStatement().use { sql ->
-                // Старая схема хранила только одного владельца альбома на обе библиотеки.
-                sql.executeUpdate("DELETE FROM media_file_artist")
-                sql.executeUpdate("DELETE FROM artist WHERE id <> $ownerId")
-                assertEquals(1, sql.executeUpdate("DELETE FROM databasechangelog WHERE id = 'link-existing-track-artists'"))
-            }
-        }
-        runtime.upgradeCatalog()
-        assertEquals(ownerId, indexed(track).albumArtistId)
         assertNotEquals(ownerId, indexed(other).albumArtistId)
         val guestId = indexed(track).artistIds.last()
         val otherId = indexed(other).artistIds.last()
@@ -116,8 +106,8 @@ class ArtistIdentityTest {
         assertTrue(catalog.artistPage(null, 10, 0).first.isEmpty())
     }
 
-    private fun fixture(historical: Boolean = false) = ApiRuntimeFixture(
-        home.resolve("runtime"), Files.createDirectory(home.resolve("music")), "artists_${home.fileName}", historical = historical,
+    private fun fixture() = ApiRuntimeFixture(
+        home.resolve("runtime"), Files.createDirectory(home.resolve("music")), "artists_${home.fileName}",
     )
 
     private fun ApiRuntimeFixture.add(folder: MusicFolder): MediaFile {

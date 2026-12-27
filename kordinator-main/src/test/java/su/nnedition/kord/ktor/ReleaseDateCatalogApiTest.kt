@@ -271,28 +271,6 @@ class ReleaseDateCatalogApiTest {
         }
     }
 
-    @Test fun upgradingAnExistingSchemaBackfillsOnlyTheKnownYear() {
-        val music = Files.createDirectory(home.resolve("music"))
-        ApiRuntimeFixture(home.resolve("runtime"), music, "upgrade_dates_${home.fileName}", historical = true).use { runtime ->
-            val folder = runtime.mediaFolderService.getAllMusicFolders(true, true).single()
-            mockCoreCatalog(runtime, folder, "track.mp3", "Existing", 1)
-            val dao = runtime.runtime.createPersistenceGraph().daos.mediaFileDao
-            val original = dao.getMediaFile("track.mp3", folder.id!!)!!
-            runtime.coreDataSource.connection.use { c ->
-                c.createStatement().use { sql ->
-                    sql.executeUpdate("ALTER TABLE media_file DROP COLUMN release_date")
-                    sql.executeUpdate("DELETE FROM DATABASECHANGELOG WHERE ID = 'media-file-release-date-1'")
-                    sql.executeUpdate("UPDATE media_file SET year = 2026, version = 4")
-                }
-            }
-            runtime.upgradeCatalog()
-            val updated = dao.getMediaFile(original.id!!)!!
-            assertEquals(original.id, updated.id)
-            assertEquals(ReleaseDate(2026), updated.releaseDate)
-            assertEquals(4, updated.getVersion())
-        }
-    }
-
     private fun releaseTrack(library: Int, album: String, date: String?): MediaFile {
         val now = Instant.now()
         return MediaFile().apply {
