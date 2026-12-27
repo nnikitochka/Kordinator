@@ -9,7 +9,6 @@ internal object RuntimeDefaults {
 
     fun resolveHome(lookup: (String) -> String?): Path {
         val configured = lookup("kordinator.home")?.takeIf(String::isNotBlank)
-            ?: lookup("libresonic.home")?.takeIf(String::isNotBlank)
         return when {
             configured != null -> Path.of(configured.trim())
             isWindows -> Path.of("c:/kordinator")
@@ -23,7 +22,7 @@ internal object RuntimeDefaults {
         RuntimeConfiguration.DATABASE_PASSWORD_KEY to "",
         RuntimeConfiguration.DATABASE_DRIVER_KEY to "org.hsqldb.jdbc.JDBCDriver",
         RuntimeConfiguration.DATABASE_URL_KEY to defaultDatabaseUrl(home),
-        "logging.file.name" to home.resolve("kordinator.log").toString(),
+        "logging.file.name" to RuntimePropertyFiles.logFile(home).toString(),
         RuntimeConfiguration.DATABASE_MIGRATION_ENABLED_KEY to "true",
         RuntimeConfiguration.DATABASE_MIGRATION_CHANGELOG_KEY to "classpath:liquibase/db-changelog.xml",
         RuntimeConfiguration.DATABASE_MIGRATION_CONTEXTS_KEY to "",
@@ -32,9 +31,6 @@ internal object RuntimeDefaults {
         RuntimeConfiguration.DATABASE_MIGRATION_MYSQL_VARCHAR_LIMIT_KEY to "255",
         RuntimeConfiguration.DATABASE_MIGRATION_DEFAULT_MUSIC_FOLDER_KEY to if (isWindows) "c:\\music" else "/var/music",
     )
-
-    fun legacyDatabaseUrl(home: Path): String =
-        "jdbc:hsqldb:file:${home.resolve("db").resolve(RuntimePropertyFiles.fileSystemAppName(home))}" + HSQL_OPTIONS
 
     private const val HSQL_OPTIONS =
         ";hsqldb.tx=mvcc;sql.enforce_size=false;sql.char_literal=false;sql.nulls_first=false;sql.pad_space=false" +

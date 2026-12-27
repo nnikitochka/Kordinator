@@ -27,9 +27,8 @@ internal class SettingsDatabasePreferences(
 
     override fun usesBuiltInDatabase(): Boolean {
         val defaults = RuntimeDefaults.properties(home)
-        val url = getDatabaseUrl()
         return getDatabaseJNDIName() == null &&
-            (url == defaults[RuntimeConfiguration.DATABASE_URL_KEY] || url == RuntimeDefaults.legacyDatabaseUrl(home)) &&
+            getDatabaseUrl() == defaults[RuntimeConfiguration.DATABASE_URL_KEY] &&
             getDatabaseUsername() == defaults[RuntimeConfiguration.DATABASE_USERNAME_KEY] &&
             getDatabasePassword() == defaults[RuntimeConfiguration.DATABASE_PASSWORD_KEY]
     }

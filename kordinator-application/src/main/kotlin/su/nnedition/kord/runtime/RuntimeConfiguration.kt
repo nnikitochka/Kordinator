@@ -7,6 +7,7 @@ import java.util.Locale
 import java.util.function.Function
 import java.util.regex.Pattern
 import su.nnedition.kord.runtime.config.RuntimeDefaults
+import su.nnedition.kord.runtime.config.RuntimePropertyFiles
 
 /** Не зависящая от фреймворка конфигурация среды выполнения приложения. */
 class RuntimeConfiguration internal constructor(
@@ -109,7 +110,7 @@ class RuntimeConfiguration internal constructor(
         get() = getProperty("logging.file.name")
             ?.takeIf(String::isNotBlank)
             ?.trim()
-            ?: kordinatorHome.toAbsolutePath().resolve("kordinator.log").toString()
+            ?: RuntimePropertyFiles.logFile(kordinatorHome.toAbsolutePath()).toString()
 
     val databaseUrl: String
         get() = getProperty(DATABASE_URL_KEY) ?: RuntimeDefaults.defaultDatabaseUrl(kordinatorHome)

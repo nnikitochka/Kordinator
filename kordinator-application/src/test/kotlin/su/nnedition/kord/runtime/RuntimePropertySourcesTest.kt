@@ -50,14 +50,24 @@ class RuntimePropertySourcesTest {
     }
 
     @Test
+    fun environmentHomeSelectsOnlyTheKordinatorFile() {
+        val settings = Files.createDirectory(home.resolve("archive"))
+        Files.writeString(settings.resolve("archive.properties"), "origin=other\n")
+        Files.writeString(settings.resolve("kordinator.properties"), "origin=server\n")
+
+        val config = loader.load(null, null, mapOf("KORDINATOR_HOME" to settings.toString()), Properties())
+        assertEquals("server", config.getProperty("origin"))
+        assertEquals(settings, config.kordinatorHome)
+        assertEquals(settings.resolve("kordinator.log").toString(), config.logFile)
+        assertTrue(config.databaseUrl.startsWith("jdbc:hsqldb:file:${settings.resolve("db/kordinator")};"))
+    }
+
+    @Test
     fun homeFromFileDeterminesDefaultsWithoutReadingAnotherFile() {
-        val settings = Files.createDirectory(home.resolve("libresonic"))
         val data = Files.createDirectory(home.resolve("data"))
-        val file = Properties().apply { setProperty("kordinator.home", data.toString()) }
-        Files.newOutputStream(settings.resolve("libresonic.properties")).use { file.store(it, null) }
         Files.writeString(data.resolve("kordinator.properties"), "origin=second-file\n")
 
-        val config = loader.load(null, null, mapOf("LIBRESONIC_HOME" to settings.toString()), Properties())
+        val config = loader.load(null, null, emptyMap(), Properties(), mapOf("kordinator.home" to data.toString()))
         assertFalse(config.containsKey("origin"))
         assertEquals(data, config.kordinatorHome)
         assertEquals(data.resolve("kordinator.log").toString(), config.logFile)

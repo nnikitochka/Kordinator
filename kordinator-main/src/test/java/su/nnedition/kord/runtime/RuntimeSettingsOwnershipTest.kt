@@ -24,40 +24,39 @@ class RuntimeSettingsOwnershipTest {
     @Test
     fun opensAndPersistsOnlyTheOwnedHomeWithTwoConcurrentRuntimeLifetimes() {
         val firstHome = temp.resolve("first")
-        val legacyHome = temp.resolve("libresonic")
+        val secondHome = temp.resolve("второй сервер")
         val unrelatedHome = temp.resolve("unrelated")
         val oldHome = System.setProperty("kordinator.home", unrelatedHome.toString())
         val first = runtime(firstHome)
-        val second = runtime(legacyHome)
+        val second = runtime(secondHome)
         val firstSource = mock(DataSource::class.java)
         val secondSource = mock(DataSource::class.java)
         try {
             assertFalse(Files.exists(firstHome))
-            assertFalse(Files.exists(legacyHome))
+            assertFalse(Files.exists(secondHome))
             first.createPersistenceGraph(firstSource)
             second.createPersistenceGraph(secondSource)
             assertFalse(Files.exists(firstHome))
-            assertFalse(Files.exists(legacyHome))
+            assertFalse(Files.exists(secondHome))
 
             val firstProperties = first.createConfigurationPropertiesService()
             assertSame(firstProperties, first.createConfigurationPropertiesService())
             assertTrue(Files.isRegularFile(firstHome.resolve("kordinator.properties")))
-            assertFalse(Files.exists(legacyHome))
+            assertFalse(Files.exists(secondHome))
 
             val secondSettings = second.createSettingsService()
             val secondProperties = second.createConfigurationPropertiesService()
             assertNotSame(firstProperties, secondProperties)
             assertSame(secondSettings, second.createSettingsService())
             assertSame(secondProperties, second.createConfigurationPropertiesService())
-            assertTrue(Files.isRegularFile(legacyHome.resolve("libresonic.properties")))
-            assertFalse(Files.exists(legacyHome.resolve("kordinator.properties")))
+            assertTrue(Files.isRegularFile(secondHome.resolve("kordinator.properties")))
 
             val firstSettings = first.createSettingsService()
             assertSame(firstSettings, first.createSettingsService())
             assertEquals(firstHome, firstSettings.buildSpelContext()["KORDINATOR_HOME"])
-            assertEquals(legacyHome, secondSettings.buildSpelContext()["KORDINATOR_HOME"])
+            assertEquals(secondHome, secondSettings.buildSpelContext()["KORDINATOR_HOME"])
             assertEquals(firstHome.resolve("kordinator.log").toString(), firstSettings.getLogFile())
-            assertEquals(legacyHome.resolve("libresonic.log").toString(), secondSettings.getLogFile())
+            assertEquals(secondHome.resolve("kordinator.log").toString(), secondSettings.getLogFile())
 
             firstSettings.setWelcomeTitle("first title")
             firstSettings.save()
@@ -73,7 +72,7 @@ class RuntimeSettingsOwnershipTest {
 
             // Используем загрузчик запуска для проверки реальных файлов на диске, а не изменяемого снимка.
             assertEquals("first updated", reload(firstHome).getProperty("WelcomeTitle"))
-            assertEquals("second title", reload(legacyHome).getProperty("WelcomeTitle"))
+            assertEquals("second title", reload(secondHome).getProperty("WelcomeTitle"))
             assertEquals("cli title", reload(firstHome, "--WelcomeTitle=cli title").getProperty("WelcomeTitle"))
             assertEquals(unrelatedHome.toString(), System.getProperty("kordinator.home"))
             assertFalse(Files.exists(unrelatedHome))
@@ -89,6 +88,23 @@ class RuntimeSettingsOwnershipTest {
                 if (oldHome == null) System.clearProperty("kordinator.home")
                 else System.setProperty("kordinator.home", oldHome)
             }
+        }
+    }
+
+    @Test
+    fun onlyTheDefaultDatabaseUrlIsBuiltIn() {
+        val home = temp.resolve("server")
+        val root = RuntimeCompositionRoot(reload(home))
+        root.lifecycleRegistry.use {
+            root.createPersistenceGraph(mock(DataSource::class.java))
+            val settings = root.createSettingsService()
+            assertTrue(settings.usesBuiltInDatabase())
+            val url = root.configuration.databaseUrl
+            val customUrl = url.substringBefore(';') + ";" + url.substringAfter(";hsqldb.applog=0;")
+            settings.setDatabaseUrl(customUrl)
+            assertFalse(settings.usesBuiltInDatabase())
+            settings.resetDatabaseToDefault()
+            assertTrue(settings.usesBuiltInDatabase())
         }
     }
 
