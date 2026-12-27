@@ -57,18 +57,34 @@ class DropConstraintWithoutName : CustomSqlChange {
         var constraintName: String? = null
         val connection = database.connection as? JdbcConnection
         if (connection != null) {
-            val placeholders = columns.joinToString(separator = "?") { "?" }
-            val sql = "select * from information_schema.table_constraints tc, information_schema.key_column_usage cu " +
-                "WHERE cu.constraint_name=tc.constraint_name and lower(tc.table_name)=? " +
-                "and lower(tc.constraint_type)=? and lower(cu.column_name) in ($placeholders)"
+            val schema = database.defaultSchemaName ?: database.defaultCatalogName
+                ?: throw CustomChangeException("Cannot determine current schema")
+            val sql = """
+                SELECT tc.constraint_name, cu.column_name
+                FROM information_schema.table_constraints tc
+                JOIN information_schema.key_column_usage cu
+                  ON cu.constraint_schema = tc.constraint_schema
+                 AND cu.table_name = tc.table_name
+                 AND cu.constraint_name = tc.constraint_name
+                WHERE tc.table_schema = ? AND LOWER(tc.table_name) = ? AND LOWER(tc.constraint_type) = ?
+                ORDER BY tc.constraint_name, cu.ordinal_position
+            """.trimIndent()
             try {
                 connection.prepareStatement(sql).use { statement ->
-                    statement.setString(1, table)
-                    statement.setString(2, type)
-                    columns.forEachIndexed { index, column -> statement.setString(index + 3, column) }
+                    statement.setString(1, schema)
+                    statement.setString(2, table)
+                    statement.setString(3, type)
+                    val candidates = mutableMapOf<String, MutableList<String>>()
                     statement.executeQuery().use { rows ->
-                        while (rows.next()) constraintName = rows.getString("constraint_name")
+                        while (rows.next()) {
+                            candidates.getOrPut(rows.getString(1)) { mutableListOf() }.add(rows.getString(2).lowercase())
+                        }
                     }
+                    // Старая XML-проверка видит и соседние схемы. Здесь ограничение уже могло быть снято.
+                    val matches = candidates.filterValues { it == columns }.keys
+                    if (matches.isEmpty()) return emptyArray()
+                    constraintName = matches.singleOrNull()
+                        ?: throw CustomChangeException("Ambiguous $type on $schema.$table ($columns)")
                 }
             } catch (exception: DatabaseException) {
                 throw CustomChangeException(exception)

@@ -6,6 +6,8 @@ import java.nio.file.Path
 import java.sql.Connection
 import java.util.Properties
 import java.util.UUID
+import liquibase.database.core.HsqlDatabase
+import liquibase.database.jvm.JdbcConnection
 import liquibase.exception.LiquibaseException
 import org.hsqldb.jdbc.JDBCDataSource
 import org.junit.jupiter.api.Assertions.assertArrayEquals
@@ -15,8 +17,33 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import su.nnedition.kord.runtime.migrations.DropConstraintWithoutName
 
 class RuntimeLiquibaseMigratorTest {
+    @Test
+    fun onlyDropsMatchingConstraintsInTheCurrentSchema() {
+        val source = JDBCDataSource().apply {
+            setUrl("jdbc:hsqldb:mem:${UUID.randomUUID()};shutdown=true")
+            user = "sa"
+        }
+        source.connection.use { connection ->
+            val database = HsqlDatabase().apply { this.connection = JdbcConnection(connection) }
+            val change = DropConstraintWithoutName().apply {
+                setTableName("media_file")
+                setColumns("path")
+                setConstraintType("unique")
+            }
+            connection.createStatement().use { sql ->
+                sql.execute("CREATE SCHEMA other AUTHORIZATION DBA")
+                sql.execute("CREATE TABLE other.media_file(path VARCHAR(32) UNIQUE)")
+                sql.execute("CREATE TABLE media_file(folder_id INT, path VARCHAR(32), UNIQUE(folder_id, path))")
+                assertTrue(change.generateStatements(database)!!.isEmpty())
+                sql.execute("ALTER TABLE media_file ADD CONSTRAINT path_only UNIQUE(path)")
+                assertEquals(1, change.generateStatements(database)!!.size)
+            }
+        }
+    }
+
     @Test
     fun extractsAvatarsIntoEachCatalogHome(@TempDir temp: Path) {
         val unrelated = temp.resolve("jvm")
