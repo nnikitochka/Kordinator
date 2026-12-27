@@ -25,7 +25,7 @@ jobs:
           --tests 'su.nnedition.kord.ktor.*Test' --tests 'Kordinator*Test'
           --tests 'RuntimeCompositionRoot*Test' --tests '*DaoTestCase'
           --tests 'JdbcHelperTest' --tests 'CoverArtServiceAccentColorTest'
-          --tests 'LegacyDatabaseStartupTestCase' --tests 'MediaScannerService*Test*'
+          --tests 'HsqlStartupTest' --tests 'DatabaseBackupTest' --tests 'MediaScannerService*Test*'
           --tests 'SettingsServiceTestCase' --tests 'TranscodingServiceIntTest'
           --tests 'MetaDataFactoryTestCase' --tests '*SearchService*TestCase'
           --tests 'IndexManagerTestCase' --tests 'QueryFactoryTestCase'

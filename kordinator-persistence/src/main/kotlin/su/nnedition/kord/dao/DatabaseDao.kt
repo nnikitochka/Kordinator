@@ -1,10 +1,12 @@
 package su.nnedition.kord.dao
 
 import java.nio.file.Path
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import javax.sql.DataSource
+import org.apache.commons.io.FileUtils
 import su.nnedition.kord.dao.database.DatabaseChangeLogSupport
 import su.nnedition.kord.repository.database.DatabaseRepository
-import su.nnedition.kord.util.LegacyHsqlMigrationUtil
 
 class DatabaseDao @JvmOverloads constructor(
     jdbcHelper: JdbcHelper,
@@ -15,7 +17,13 @@ class DatabaseDao @JvmOverloads constructor(
 
     fun withAccounts(accounts: DataSource?): DatabaseDao = DatabaseDao(getJdbcHelper(), accounts)
 
-    override fun backupHsql(dbPath: String): Path = LegacyHsqlMigrationUtil.performHsqlDbBackup(dbPath)
+    override fun backupHsql(dbPath: String): Path {
+        val directory = requireNotNull(Path.of(dbPath).parent) { "HSQLDB backup requires a database directory" }
+        val timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"))
+        val backup = directory.resolveSibling("backups").resolve("${directory.fileName}.backup.$timestamp")
+        FileUtils.copyDirectory(directory.toFile(), backup.toFile())
+        return backup
+    }
 
     override fun exportDB(folder: Path): Boolean = source.connection.use { changeLogs.export(folder, it) }
 

@@ -1,8 +1,9 @@
 package su.nnedition.kord.runtime
 
-import su.nnedition.kord.util.LegacyHsqlMigrationUtil
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
+import java.nio.file.Files
+import java.nio.file.Path
 import java.util.Properties
 import javax.naming.InitialContext
 import javax.sql.DataSource
@@ -21,13 +22,6 @@ object RuntimeDataSourceFactory {
             }
 
     fun create(configuration: RuntimeConfiguration): DataSource {
-        LegacyHsqlMigrationUtil.upgradeFileHsqlDbIfNeeded(
-            configuration.databaseUrl,
-            configuration.databaseJndiName,
-        ) {
-            configuration.databaseUsername to configuration.databasePassword
-        }
-
         configuration.databaseJndiName?.takeIf(String::isNotBlank)?.let { name ->
             val context = InitialContext()
             return try {
@@ -41,7 +35,7 @@ object RuntimeDataSourceFactory {
         configuration.prefixedOptions(RuntimeConfiguration.DATABASE_HIKARI_PREFIX).forEach { (key, value) ->
             properties.setProperty(key.toHikariPropertyName(), value)
         }
-        return HikariDataSource(HikariConfig(properties))
+        return openPool(HikariConfig(properties))
     }
 
     internal fun createAccounts(configuration: RuntimeConfiguration): HikariDataSource {
@@ -50,7 +44,28 @@ object RuntimeDataSourceFactory {
             maximumPoolSize = configuration.getIntProperty(RuntimeConfiguration.DATABASE_POOL_MAX_SIZE_KEY, 8)
             minimumIdle = configuration.getIntProperty(RuntimeConfiguration.DATABASE_POOL_MIN_IDLE_KEY, 1)
         }
+        return openPool(pool)
+    }
+
+    private fun openPool(pool: HikariConfig): HikariDataSource {
+        // Проверяем фактический URL до первого подключения, пока драйвер не изменил файлы.
+        pool.jdbcUrl?.let(::checkHsqlFileVersion)
         return HikariDataSource(pool)
+    }
+
+    private fun checkHsqlFileVersion(url: String) {
+        val prefix = "jdbc:hsqldb:file:"
+        if (!url.startsWith(prefix, ignoreCase = true)) return
+        val database = url.substring(prefix.length).substringBefore(';')
+        val metadata = Path.of("$database.properties")
+        if (Files.notExists(metadata)) return
+
+        val properties = Properties()
+        Files.newInputStream(metadata).use(properties::load)
+        val version = properties.getProperty("version", "unknown")
+        check(version.matches(Regex("""2(?:\.\d+)+"""))) {
+            "Unsupported HSQLDB file version '$version' in $metadata. Kordinator requires HSQLDB 2.x."
+        }
     }
 
     private fun connectionProperties(configuration: RuntimeConfiguration) = Properties().apply {
