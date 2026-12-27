@@ -4,8 +4,6 @@ import su.nnedition.kord.domain.Genre
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.domain.RandomSearchCriteria
-import su.nnedition.kord.domain.user.User
-import su.nnedition.kord.domain.user.UserCredential
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -45,7 +43,6 @@ class MediaFileDaoTest : DaoTestCase() {
         track.id?.let { getJdbcHelper().update("delete from media_file where id=?", it) }
         daos().mediaFileDao.updateGenres(originalGenres)
         daos().musicFolderDao.deleteMusicFolder(folder.id)
-        getJdbcHelper().update("delete from user_credentials where username=?", username)
         getJdbcHelper().update("delete from users where username=?", username)
     }
 
@@ -73,8 +70,7 @@ class MediaFileDaoTest : DaoTestCase() {
         assertTrue(daos().mediaFileDao.updateGenres(listOf(Genre("DAO test genre", 1, 1))))
         assertEquals(1, daos().mediaFileDao.getGenres(false).single { it.name == "DAO test genre" }.getSongCount())
 
-        val user = User(username, null)
-        legacyUserDao().createUser(user, UserCredential(username, username, "secret", "noop", UserCredential.App.KORDINATOR))
+        getJdbcHelper().update("insert into users (username) values (?)", username)
         val criteria = RandomSearchCriteria(
             10, "DAO test genre", 2024, 2024, listOf(folder), null, null, null, null, null, null,
             true, false, null

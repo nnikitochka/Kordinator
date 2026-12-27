@@ -12,10 +12,6 @@ public abstract class DaoTestCase {
         return database.getPersistence().getJdbcHelper();
     }
 
-    protected final UserDao legacyUserDao() {
-        return new UserDao(getJdbcHelper());
-    }
-
     protected final DaoGraph daos() {
         return database.getPersistence().getDaos();
     }
