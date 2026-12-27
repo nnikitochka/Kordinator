@@ -273,7 +273,7 @@ class ReleaseDateCatalogApiTest {
 
     @Test fun upgradingAnExistingSchemaBackfillsOnlyTheKnownYear() {
         val music = Files.createDirectory(home.resolve("music"))
-        ApiRuntimeFixture(home.resolve("runtime"), music, "upgrade_dates_${home.fileName}").use { runtime ->
+        ApiRuntimeFixture(home.resolve("runtime"), music, "upgrade_dates_${home.fileName}", historical = true).use { runtime ->
             val folder = runtime.mediaFolderService.getAllMusicFolders(true, true).single()
             mockCoreCatalog(runtime, folder, "track.mp3", "Existing", 1)
             val dao = runtime.runtime.createPersistenceGraph().daos.mediaFileDao
@@ -285,7 +285,7 @@ class ReleaseDateCatalogApiTest {
                     sql.executeUpdate("UPDATE media_file SET year = 2026, version = 4")
                 }
             }
-            su.nnedition.kord.runtime.RuntimeLiquibaseMigrator.update(runtime.runtime.configuration, runtime.coreDataSource)
+            runtime.upgradeCatalog()
             val updated = dao.getMediaFile(original.id!!)!!
             assertEquals(original.id, updated.id)
             assertEquals(ReleaseDate(2026), updated.releaseDate)

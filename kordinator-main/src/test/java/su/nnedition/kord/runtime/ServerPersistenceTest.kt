@@ -39,6 +39,16 @@ class ServerPersistenceTest {
             assertEquals(loaded.databaseUrl, pool.jdbcUrl)
             assertSame(pool, initial.createDataSource())
             assertTrue(pool.hasTable("LOCAL_USER"))
+            assertFalse(pool.hasTable("SYSTEM_AVATAR"))
+            assertFalse(pool.hasTable("VERSION"))
+            pool.connection.use { connection ->
+                connection.createStatement().use { statement ->
+                    statement.executeQuery("SELECT id FROM databasechangelog ORDER BY id").use { rows ->
+                        val ids = buildList { while (rows.next()) add(rows.getString(1)) }
+                        assertEquals(listOf("kordinator-accounts-1", "kordinator-catalog-1"), ids)
+                    }
+                }
+            }
             val auth = LocalAuthService(server.auth)
             auth.createInitialAdmin("owner", "test account password")
             auth.login("owner", "test account password")!!.token

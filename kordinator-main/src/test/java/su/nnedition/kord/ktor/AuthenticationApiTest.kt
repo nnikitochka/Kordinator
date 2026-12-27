@@ -15,6 +15,7 @@ import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
 import su.nnedition.kord.dao.auth.LocalAuthDao
 import su.nnedition.kord.runtime.KordinatorDatabase
+import su.nnedition.kord.runtime.installHistoricalAccounts
 import su.nnedition.kord.security.LastEnabledAdministratorException
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.api.ApiContext
@@ -143,7 +144,7 @@ class AuthenticationApiTest {
             maximumPoolSize = 4
         })
         dataSource.use {
-            KordinatorDatabase.migrate(dataSource)
+            installHistoricalAccounts(dataSource)
             val auth = LocalAuthService(LocalAuthDao(dataSource))
             auth.createUser("existing", "secure password 123")
             dataSource.connection.use { connection ->

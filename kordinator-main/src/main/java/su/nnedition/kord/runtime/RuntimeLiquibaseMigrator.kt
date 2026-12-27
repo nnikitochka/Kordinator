@@ -8,18 +8,20 @@ import liquibase.database.DatabaseFactory
 import liquibase.database.jvm.JdbcConnection
 import liquibase.resource.ClassLoaderResourceAccessor
 import su.nnedition.kord.runtime.migrations.ExtractCustomAvatars
+import java.sql.Connection
 import javax.sql.DataSource
 
 /** Выполняет независимые changelog каталога и учётных записей с общим жизненным циклом Liquibase. */
 object RuntimeLiquibaseMigrator {
     private const val CHANGELOG_PREFIX = "classpath:"
-    private const val DEFAULT_CHANGELOG = "classpath:liquibase/db-changelog.xml"
+    private const val CATALOG = "liquibase/db-changelog.xml"
+    private const val ACCOUNTS = "liquibase/standalone/db.changelog-master.xml"
 
     fun update(configuration: RuntimeConfiguration, dataSource: DataSource) {
         if (!configuration.getBooleanProperty(RuntimeConfiguration.DATABASE_MIGRATION_ENABLED_KEY, true)) return
 
         val changelog = (configuration.getProperty(RuntimeConfiguration.DATABASE_MIGRATION_CHANGELOG_KEY)
-            ?: DEFAULT_CHANGELOG).removePrefix(CHANGELOG_PREFIX)
+            ?: CATALOG).removePrefix(CHANGELOG_PREFIX)
         val contexts = Contexts(configuration.getProperty(RuntimeConfiguration.DATABASE_MIGRATION_CONTEXTS_KEY).orEmpty())
         val labels = LabelExpression(configuration.getProperty(RuntimeConfiguration.DATABASE_MIGRATION_LABEL_FILTER_KEY).orEmpty())
         val parameters = configuration.prefixedOptions(RuntimeConfiguration.DATABASE_MIGRATION_PARAMETERS_PREFIX)
@@ -31,7 +33,29 @@ object RuntimeLiquibaseMigrator {
     }
 
     internal fun updateAccounts(dataSource: DataSource) {
-        migrate(dataSource, "liquibase/standalone/db.changelog-master.xml", Contexts(), LabelExpression(), emptyMap())
+        migrate(dataSource, ACCOUNTS, Contexts(), LabelExpression(), emptyMap())
+    }
+
+    // Каталог и учётные записи могут иметь общий журнал или разные базы.
+    private fun hsqlChangelog(connection: Connection, changelog: String): String {
+        val component = when (changelog) {
+            CATALOG -> "catalog"
+            ACCOUNTS -> "accounts"
+            else -> return changelog
+        }
+        val baseline = "liquibase/baseline/$component-baseline.xml"
+        fun hasTable(name: String) = connection.metaData
+            .getTables(null, connection.schema, name, arrayOf("TABLE")).use { it.next() }
+
+        val upgrade = "liquibase/baseline/$component-upgrade.xml"
+        if (hasTable("DATABASECHANGELOG")) {
+            connection.prepareStatement("SELECT 1 FROM databasechangelog WHERE filename = ?").use { statement ->
+                statement.setString(1, baseline)
+                statement.executeQuery().use { if (it.next()) return baseline }
+            }
+        }
+        val existing = hasTable(if (changelog == CATALOG) "USERS" else "LOCAL_USER")
+        return if (existing) upgrade else baseline
     }
 
     private fun migrate(
@@ -46,7 +70,8 @@ object RuntimeLiquibaseMigrator {
             val database = DatabaseFactory.getInstance()
                 .findCorrectDatabaseImplementation(JdbcConnection(connection))
             val resources = ClassLoaderResourceAccessor(RuntimeLiquibaseMigrator::class.java.classLoader)
-            Liquibase(changelog, resources, database).use { liquibase ->
+            val path = if (database.shortName == "hsqldb") hsqlChangelog(connection, changelog) else changelog
+            Liquibase(path, resources, database).use { liquibase ->
                 parameters.forEach { (key, value) -> liquibase.changeLogParameters.set(key, value) }
                 liquibase.update(contexts, labels)
             }

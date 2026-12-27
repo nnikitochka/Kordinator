@@ -2,6 +2,7 @@ package su.nnedition.kord.ktor
 
 import su.nnedition.kord.runtime.RuntimeCompositionRoot
 import su.nnedition.kord.runtime.RuntimeConfiguration
+import su.nnedition.kord.runtime.RuntimeLiquibaseMigrator
 import su.nnedition.kord.domain.CoverArtSource
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
@@ -21,10 +22,11 @@ internal class ApiRuntimeFixture(
     defaultMusicFolder: Path,
     databaseName: String,
     coreDatabaseUrl: String? = null,
+    historical: Boolean = false,
 ) : AutoCloseable {
     val runtime = RuntimeCompositionRoot(
         RuntimeConfiguration(
-            mapOf(
+            mutableMapOf(
                 "kordinator.home" to home.toString(),
                 RuntimeConfiguration.DATABASE_URL_KEY to (coreDatabaseUrl
                     ?: "jdbc:hsqldb:mem:$databaseName;hsqldb.tx=mvcc;sql.enforce_size=false;sql.char_literal=false;sql.nulls_first=false"),
@@ -33,9 +35,18 @@ internal class ApiRuntimeFixture(
                 RuntimeConfiguration.DATABASE_PASSWORD_KEY to "",
                 RuntimeConfiguration.DATABASE_MIGRATION_DEFAULT_MUSIC_FOLDER_KEY to defaultMusicFolder.toString(),
                 RuntimeConfiguration.DATABASE_MIGRATION_MYSQL_VARCHAR_LIMIT_KEY to "255",
-            ),
+            ).apply {
+                if (historical) {
+                    put(RuntimeConfiguration.DATABASE_MIGRATION_CHANGELOG_KEY, "classpath:liquibase/test/historical-catalog.xml")
+                }
+            },
         ),
     )
+
+    fun upgradeCatalog() {
+        val options = runtime.configuration.asMap() - RuntimeConfiguration.DATABASE_MIGRATION_CHANGELOG_KEY
+        RuntimeLiquibaseMigrator.update(RuntimeConfiguration(options), coreDataSource)
+    }
 
     val mediaFolderService: MediaFolderService
     val coreDataSource: javax.sql.DataSource

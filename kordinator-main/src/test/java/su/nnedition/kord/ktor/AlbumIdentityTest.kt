@@ -34,7 +34,6 @@ import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
 import su.nnedition.kord.model.ReleaseDate
 import su.nnedition.kord.runtime.KordinatorDatabase
-import su.nnedition.kord.runtime.RuntimeLiquibaseMigrator
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.service.FavoriteService
 import su.nnedition.kord.service.MediaCatalogService
@@ -117,7 +116,7 @@ class AlbumIdentityTest {
     }
 
     @Test
-    fun backfillPreservesIdsAndQuarantinesAmbiguousAndMissingNamesAcrossRestarts() = fixture().use { runtime ->
+    fun backfillPreservesIdsAndQuarantinesAmbiguousAndMissingNamesAcrossRestarts() = fixture(historical = true).use { runtime ->
         val source = runtime.coreDataSource
         val unique = runtime.add("solo", "Solo", null, 2019, "Unique")
         val library = unique.folderId!!
@@ -134,7 +133,7 @@ class AlbumIdentityTest {
                 assertEquals(1, sql.executeUpdate("DELETE FROM databasechangelog WHERE id = 'link-existing-album-tracks'"))
             }
         }
-        RuntimeLiquibaseMigrator.update(runtime.runtime.configuration, source)
+        runtime.upgradeCatalog()
         assertEquals(preserved, id(unique))
         assertNotEquals(id(first), id(second))
 
@@ -214,7 +213,9 @@ class AlbumIdentityTest {
         assertEquals(scan(), scan())
     }
 
-    private fun fixture() = ApiRuntimeFixture(home.resolve("runtime"), Files.createDirectory(home.resolve("music")), "albums_${home.fileName}")
+    private fun fixture(historical: Boolean = false) = ApiRuntimeFixture(
+        home.resolve("runtime"), Files.createDirectory(home.resolve("music")), "albums_${home.fileName}", historical = historical,
+    )
 
     private fun ApiRuntimeFixture.add(
         path: String, artist: String, owner: String?, year: Int, album: String = "Live",

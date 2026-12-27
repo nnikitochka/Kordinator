@@ -54,7 +54,7 @@ class KordinatorDatabaseTest {
         })
 
         dataSource.use {
-            KordinatorDatabase.migrate(dataSource)
+            installHistoricalAccounts(dataSource)
             val auth = LocalAuthService(LocalAuthDao(dataSource))
             val userId = auth.createInitialAdmin("existing-admin", "a strong password for tests")
             val token = auth.login("existing-admin", "a strong password for tests")!!.token
@@ -72,6 +72,15 @@ class KordinatorDatabaseTest {
             }
 
             KordinatorDatabase.migrate(dataSource)
+            KordinatorDatabase.migrate(dataSource)
+            dataSource.connection.use { connection ->
+                connection.createStatement().use { statement ->
+                    statement.executeQuery("SELECT exectype FROM databasechangelog WHERE id = 'kordinator-accounts-1'").use { rows ->
+                        assertTrue(rows.next())
+                        assertEquals("MARK_RAN", rows.getString(1))
+                    }
+                }
+            }
 
             assertEquals("existing-admin", auth.authenticate(token)?.username)
             assertTrue(auth.setAllowedLibraries(userId, setOf(17L, 23L)))

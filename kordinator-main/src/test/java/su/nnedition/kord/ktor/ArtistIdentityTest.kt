@@ -16,7 +16,6 @@ import su.nnedition.kord.dao.user.CatalogPreferenceMigration
 import su.nnedition.kord.dao.user.FavoriteDao
 import su.nnedition.kord.domain.MediaFile
 import su.nnedition.kord.domain.MusicFolder
-import su.nnedition.kord.runtime.RuntimeLiquibaseMigrator
 import su.nnedition.kord.service.FavoriteService
 import su.nnedition.kord.service.MediaCatalogService
 
@@ -24,7 +23,7 @@ class ArtistIdentityTest {
     @TempDir lateinit var home: Path
 
     @Test
-    fun migrationKeepsIdsAndMatchesGuestFavoritesByLibrary() = fixture().use { runtime ->
+    fun migrationKeepsIdsAndMatchesGuestFavoritesByLibrary() = fixture(historical = true).use { runtime ->
         val source = runtime.coreDataSource
         val catalog = MediaCatalogService(CatalogQueries(source, source))
         val folders = runtime.mediaFolderService
@@ -43,7 +42,7 @@ class ArtistIdentityTest {
                 assertEquals(1, sql.executeUpdate("DELETE FROM databasechangelog WHERE id = 'link-existing-track-artists'"))
             }
         }
-        RuntimeLiquibaseMigrator.update(runtime.runtime.configuration, source)
+        runtime.upgradeCatalog()
         assertEquals(ownerId, indexed(track).albumArtistId)
         assertNotEquals(ownerId, indexed(other).albumArtistId)
         val guestId = indexed(track).artistIds.last()
@@ -117,7 +116,9 @@ class ArtistIdentityTest {
         assertTrue(catalog.artistPage(null, 10, 0).first.isEmpty())
     }
 
-    private fun fixture() = ApiRuntimeFixture(home.resolve("runtime"), Files.createDirectory(home.resolve("music")), "artists_${home.fileName}")
+    private fun fixture(historical: Boolean = false) = ApiRuntimeFixture(
+        home.resolve("runtime"), Files.createDirectory(home.resolve("music")), "artists_${home.fileName}", historical = historical,
+    )
 
     private fun ApiRuntimeFixture.add(folder: MusicFolder): MediaFile {
         val file = MediaFile().apply {
