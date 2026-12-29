@@ -1,13 +1,10 @@
 package su.nnedition.kord.service
 
 import com.google.common.io.MoreFiles
-import org.apache.commons.configuration2.Configuration
-import org.apache.commons.configuration2.FileBasedConfiguration
 import org.apache.commons.configuration2.PropertiesConfiguration
 import org.apache.commons.configuration2.PropertiesConfigurationLayout
-import org.apache.commons.configuration2.builder.FileBasedConfigurationBuilder
-import org.apache.commons.configuration2.builder.fluent.Parameters
 import org.apache.commons.configuration2.ex.ConfigurationException
+import org.apache.commons.configuration2.io.FileHandler
 import org.apache.commons.configuration2.sync.ReadWriteSynchronizer
 import org.slf4j.LoggerFactory
 import java.io.IOException
@@ -17,8 +14,8 @@ import su.nnedition.kord.runtime.config.RuntimePropertyFiles
 
 /** Файл свойств, принадлежащий одному экземпляру среды выполнения и открываемый при первом запросе настроек. */
 class ConfigurationPropertiesService(val home: Path) {
-    private val builder: FileBasedConfigurationBuilder<FileBasedConfiguration>
-    private val config: Configuration
+    private val fileHandler: FileHandler
+    private val config: PropertiesConfiguration
 
     init {
         try {
@@ -38,19 +35,19 @@ class ConfigurationPropertiesService(val home: Path) {
             }
         }
 
-        val layout = PropertiesConfigurationLayout().apply {
-            headerComment = HEADER_COMMENT
-            globalSeparator = "="
+        config = PropertiesConfiguration().apply {
+            synchronizer = ReadWriteSynchronizer()
+            layout = PropertiesConfigurationLayout().apply {
+                headerComment = HEADER_COMMENT
+                globalSeparator = "="
+            }
         }
-        builder = FileBasedConfigurationBuilder<FileBasedConfiguration>(PropertiesConfiguration::class.java)
-            .configure(
-                Parameters().properties()
-                    .setFile(propertyFile.toFile())
-                    .setSynchronizer(ReadWriteSynchronizer())
-                    .setLayout(layout),
-            )
-        config = try {
-            builder.configuration
+        fileHandler = FileHandler(config).apply {
+            file = propertyFile.toFile()
+            encoding = PropertiesConfiguration.DEFAULT_ENCODING
+        }
+        try {
+            fileHandler.load()
         } catch (failure: ConfigurationException) {
             throw RuntimeException("Could not load property file at $propertyFile", failure)
         }
@@ -58,7 +55,7 @@ class ConfigurationPropertiesService(val home: Path) {
 
     fun save() {
         try {
-            builder.save()
+            fileHandler.save()
         } catch (failure: ConfigurationException) {
             LOG.error("Unable to write to property file.", failure)
         }
