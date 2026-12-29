@@ -154,9 +154,12 @@ class DatabaseCompatibilityTest {
                 sql.execute("CREATE TABLE users(username VARCHAR(64) PRIMARY KEY)")
                 sql.execute("CREATE TABLE music_folder_user(username VARCHAR(64) REFERENCES users(username), music_folder_id INT)")
                 sql.execute("CREATE TABLE custom_avatar(username VARCHAR(64) REFERENCES users(username))")
+                sql.execute("CREATE TABLE kordinator_api_session(token_hash VARCHAR(64) PRIMARY KEY, " +
+                    "username VARCHAR(64) NOT NULL, CONSTRAINT kas_user_fk FOREIGN KEY(username) REFERENCES users(username))")
                 sql.executeUpdate("INSERT INTO users VALUES('listener')")
                 sql.executeUpdate("INSERT INTO music_folder_user VALUES('listener', 99)")
                 sql.executeUpdate("INSERT INTO custom_avatar VALUES('listener')")
+                sql.executeUpdate("INSERT INTO kordinator_api_session VALUES('old-session', 'listener')")
                 sql.executeUpdate("INSERT INTO local_user(id, username, password_hash, role) VALUES(21, 'listener', 'test', 'USER')")
                 sql.executeUpdate("INSERT INTO local_user_library(user_id, library_id) VALUES(21, 42)")
                 repeat(2) { migrateCatalog() }

@@ -3,6 +3,7 @@
         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.1.xsd">
     <changeSet id="retire-catalog-access" author="kordinator" dbms="hsqldb,postgresql,mysql,mariadb">
+        <validCheckSum>9:76cd57abb26f74285422f2b4b265269b</validCheckSum>
         <preConditions onFail="HALT">
             <or>
                 <changeSetExecuted id="kordinator-catalog-3" author="kordinator"
@@ -14,6 +15,7 @@
         <sql>
             DROP TABLE IF EXISTS music_folder_user;
             DROP TABLE IF EXISTS custom_avatar;
+            DROP TABLE IF EXISTS kordinator_api_session;
             DROP TABLE IF EXISTS users;
         </sql>
     </changeSet>

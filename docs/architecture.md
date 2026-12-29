@@ -244,7 +244,8 @@ Kordinator по-прежнему управляет Liquibase.
 Обновление безвозвратно удаляет `playlist`, `playlist_user`, `playlist_file`,
 `play_queue`, `play_queue_file`, `share`, `share_file`, `bookmark`, `sonoslink`,
 `user_settings`, `user_credentials`, `starred_media_file`, `starred_album`,
-`starred_artist`, `user_rating`, `music_folder_user`, `custom_avatar` и `users`
+`starred_artist`, `user_rating`, `music_folder_user`, `custom_avatar`,
+`kordinator_api_session` и `users`
 вместе с содержимым. Действующие учётные записи, права доступа, избранное
 и оценки сохраняются. Сервер читает права из `local_user_library` по ID
 учётной записи. Права по имени пользователя не переносятся.
