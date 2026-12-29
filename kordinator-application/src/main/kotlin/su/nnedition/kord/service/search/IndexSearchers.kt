@@ -1,5 +1,6 @@
 package su.nnedition.kord.service.search
 
+import org.apache.lucene.index.IndexNotFoundException
 import org.apache.lucene.search.IndexSearcher
 import org.apache.lucene.search.SearcherManager
 import org.apache.lucene.store.FSDirectory
@@ -24,6 +25,9 @@ internal class IndexSearchers(private val directoryFor: (IndexType) -> Path) : A
         if (closed) return null
         val resource = try {
             opened[type] ?: open(type) ?: return null
+        } catch (_: IndexNotFoundException) {
+            LOG.debug("Index {} has no committed segments yet", type)
+            return null
         } catch (error: IOException) {
             LOG.error("Failed to open index {}", type, error)
             return null
