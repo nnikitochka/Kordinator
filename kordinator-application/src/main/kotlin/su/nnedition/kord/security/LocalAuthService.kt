@@ -10,6 +10,7 @@ import su.nnedition.kord.security.local.AccountPasswords
 import su.nnedition.kord.security.local.AccountRegistration
 import su.nnedition.kord.security.local.UserSessions
 import su.nnedition.kord.service.UserTransferStatisticsService
+import su.nnedition.kord.service.playback.PlayerRegistry
 
 /** Управляет локальной аутентификацией по паролю и непрозрачными отзывными bearer-сеансами. */
 class LocalAuthService @JvmOverloads constructor(
@@ -17,6 +18,7 @@ class LocalAuthService @JvmOverloads constructor(
     clock: Clock = Clock.systemUTC(),
     sessionDuration: Duration = Duration.ofDays(30),
 ) {
+    val players by lazy { PlayerRegistry(dao.players, clock) }
     val transferStatistics = UserTransferStatisticsService(dao.transferStatistics)
 
     private val registration = AccountRegistration(dao, clock)

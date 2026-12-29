@@ -9,4 +9,5 @@ data class ListeningSessionRow(
     val startedAt: Instant,
     val verifiedDurationSeconds: Int?,
     val completedListens: Long,
+    val playerId: String? = null,
 )

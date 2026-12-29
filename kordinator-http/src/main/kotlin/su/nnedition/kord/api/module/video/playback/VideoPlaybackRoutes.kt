@@ -1,5 +1,7 @@
 package su.nnedition.kord.api.module.video.playback
 
+import su.nnedition.kord.api.module.player.requirePlayer
+import su.nnedition.kord.service.playback.PlayerRegistry
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.principal
@@ -26,6 +28,7 @@ import su.nnedition.kord.api.support.respondJson
 import su.nnedition.kord.api.support.toResponse
 
 fun Route.videoPlaybackRoutes(
+    players: PlayerRegistry?,
     mediaFiles: MediaFileService,
     playback: VideoPlaybackSessionService,
     transferStatistics: UserTransferStatisticsService? = null,
@@ -38,6 +41,7 @@ fun Route.videoPlaybackRoutes(
 
     route("/videos/{videoId}/playback-sessions") {
         post {
+            val playerId = call.requirePlayer(players) ?: return@post
             val user = call.principal<LocalUserPrincipal>() ?: return@post call.respond(HttpStatusCode.Unauthorized)
             val id = call.parameters["videoId"]?.toIntOrNull()?.takeIf { it >= 0 }
                 ?: return@post call.respondInvalidRequest("Video ID must be a non-negative integer")
@@ -45,24 +49,26 @@ fun Route.videoPlaybackRoutes(
             if (!file.isAccessibleVideo(user)) return@post call.respond(HttpStatusCode.NotFound)
             val request = call.receiveJsonRequest<CreateVideoPlaybackRequest>("Expected video playback settings as JSON") ?: return@post
             try {
-                val session = playback.create(user.id, file!!, request.bitrateKbps, request.width, request.height, request.audioTrack)
+                val session = playback.create(user.id, playerId, file!!, request.bitrateKbps, request.width, request.height, request.audioTrack)
                 call.respondJson(session.toResponse(), HttpStatusCode.Created)
             } catch (failure: IllegalArgumentException) {
                 call.respondInvalidRequest(failure.message ?: "Invalid playback settings")
             }
         }
         get("/{sessionId}/playlist.m3u8") {
+            val playerId = call.requirePlayer(players) ?: return@get
             val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
             val id = call.parameters["videoId"]?.toIntOrNull() ?: return@get call.respond(HttpStatusCode.NotFound)
             val sessionId = call.parameters["sessionId"] ?: return@get call.respond(HttpStatusCode.NotFound)
             val video = withContext(Dispatchers.IO) { mediaFiles.getMediaFile(id) }
             if (!video.isAccessibleVideo(user)) return@get call.respond(HttpStatusCode.NotFound)
-            val playlist = playback.playlist(user.id, sessionId, user.catalogLibraryScope()) ?: return@get call.respond(HttpStatusCode.NotFound)
+            val playlist = playback.playlist(user.id, playerId, sessionId, user.catalogLibraryScope()) ?: return@get call.respond(HttpStatusCode.NotFound)
             if (playlist.first.videoId != id) return@get call.respond(HttpStatusCode.NotFound)
             call.response.headers.append("Cache-Control", "no-store")
             call.respondText(playlist.second, ContentType.parse("application/vnd.apple.mpegurl"))
         }
         get("/{sessionId}/segments/{index}.ts") {
+            val playerId = call.requirePlayer(players) ?: return@get
             val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
             val id = call.parameters["videoId"]?.toIntOrNull() ?: return@get call.respond(HttpStatusCode.NotFound)
             val sessionId = call.parameters["sessionId"] ?: return@get call.respond(HttpStatusCode.NotFound)
@@ -70,10 +76,10 @@ fun Route.videoPlaybackRoutes(
                 ?: return@get call.respondInvalidRequest("Segment index must be a non-negative integer")
             val video = withContext(Dispatchers.IO) { mediaFiles.getMediaFile(id) }
             if (!video.isAccessibleVideo(user)) return@get call.respond(HttpStatusCode.NotFound)
-            val session = playback.playlist(user.id, sessionId, user.catalogLibraryScope())
+            val session = playback.playlist(user.id, playerId, sessionId, user.catalogLibraryScope())
             if (session?.first?.videoId != id) return@get call.respond(HttpStatusCode.NotFound)
             val segment = try {
-                playback.segment(user.id, sessionId, index, user.catalogLibraryScope())
+                playback.segment(user.id, playerId, sessionId, index, user.catalogLibraryScope())
             } catch (failure: IllegalArgumentException) {
                 return@get call.respondInvalidRequest(failure.message ?: "Invalid segment")
             } catch (_: java.util.concurrent.TimeoutException) {
@@ -100,9 +106,10 @@ fun Route.videoPlaybackRoutes(
             }
         }
         delete("/{sessionId}") {
+            val playerId = call.requirePlayer(players) ?: return@delete
             val user = call.principal<LocalUserPrincipal>() ?: return@delete call.respond(HttpStatusCode.Unauthorized)
             val sessionId = call.parameters["sessionId"] ?: return@delete call.respond(HttpStatusCode.NotFound)
-            if (!playback.close(user.id, sessionId)) return@delete call.respond(HttpStatusCode.NotFound)
+            if (!playback.close(user.id, playerId, sessionId)) return@delete call.respond(HttpStatusCode.NotFound)
             call.respond(HttpStatusCode.NoContent)
         }
     }

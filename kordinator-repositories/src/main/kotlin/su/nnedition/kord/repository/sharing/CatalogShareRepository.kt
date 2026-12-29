@@ -9,5 +9,6 @@ interface CatalogShareRepository {
     fun get(ownerId: Long, shareId: Long): ShareRecord?
     fun update(ownerId: Long, shareId: Long, description: String?, expiresAt: Instant?): Boolean
     fun delete(ownerId: Long, shareId: Long): Boolean
+    fun active(tokenHash: String, trackId: Long?): Boolean
     fun visit(tokenHash: String): ShareRecord?
 }

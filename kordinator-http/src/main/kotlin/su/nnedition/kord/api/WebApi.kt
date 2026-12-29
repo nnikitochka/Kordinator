@@ -6,6 +6,8 @@ import io.ktor.server.application.ApplicationStopped
 import io.ktor.server.application.install
 import io.ktor.server.auth.Authentication
 import io.ktor.server.auth.authenticate
+import su.nnedition.kord.api.module.player.playerRoutes
+import su.nnedition.kord.api.module.player.guestPlayerRoutes
 import io.ktor.server.auth.bearer
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.routing.route
@@ -63,6 +65,7 @@ fun Application.configureApiRouting(api: ApiContext = ApiContext()) {
     }
     routing {
         publicRoutes(api)
+        guestPlayerRoutes(api)
         if (api.accounts.auth != null) {
             route("/api/v1") {
                 authenticate("server-session") {
@@ -78,6 +81,7 @@ fun Application.configureApiRouting(api: ApiContext = ApiContext()) {
                 }
                 authRoutes(api)
                 authenticate("server-session") {
+                    playerRoutes(api)
                     shareRoutes(api)
                     playlistRoutes(api)
                     userProfileRoutes(api)

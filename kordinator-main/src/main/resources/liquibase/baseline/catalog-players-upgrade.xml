@@ -1,0 +1,20 @@
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.1.xsd">
+    <changeSet id="retire-catalog-players" author="kordinator" dbms="hsqldb,postgresql,mysql,mariadb">
+        <preConditions onFail="HALT">
+            <or>
+                <changeSetExecuted id="kordinator-catalog-4" author="kordinator"
+                                   changeLogFile="liquibase/baseline/catalog-baseline.xml"/>
+                <changeSetExecuted id="retire-catalog-access" author="kordinator"
+                                   changeLogFile="liquibase/baseline/catalog-access-upgrade.xml"/>
+            </or>
+        </preConditions>
+        <sql>
+            DROP TABLE IF EXISTS player_transcoding;
+            DROP TABLE IF EXISTS player;
+        </sql>
+    </changeSet>
+    <include file="liquibase/baseline/catalog-baseline.xml"/>
+</databaseChangeLog>

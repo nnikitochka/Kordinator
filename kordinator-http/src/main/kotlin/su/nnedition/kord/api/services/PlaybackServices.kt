@@ -2,7 +2,6 @@ package su.nnedition.kord.api.services
 
 import su.nnedition.kord.service.AudioTranscodingService
 import su.nnedition.kord.service.CaptionService
-import su.nnedition.kord.service.PlayerService
 import su.nnedition.kord.service.SavedPlayQueueService
 import su.nnedition.kord.service.ScrobbleService
 import su.nnedition.kord.service.TrackBookmarkService
@@ -20,7 +19,6 @@ class PlaybackServices(
     val listening: ListeningService? = null,
     val scrobbling: ScrobbleService? = null,
     val transcoding: TranscodingService? = null,
-    val players: PlayerService? = null,
 ) {
     internal val audioTranscoding = transcoding?.let(::AudioTranscodingService)
 }

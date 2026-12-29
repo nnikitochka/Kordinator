@@ -188,6 +188,10 @@ internal class DatabaseChangeLogSupport(
     }
 
     private fun exportTables(file: Path, database: Database, tables: List<String>) {
+        if (tables.isEmpty()) {
+            Files.writeString(file, EMPTY_CHANGELOG)
+            return
+        }
         val filter = StandardObjectChangeFilter(
             StandardObjectChangeFilter.FilterType.INCLUDE,
             tables.joinToString(",") { "table:(?i)^$it$" },
@@ -220,7 +224,7 @@ internal class DatabaseChangeLogSupport(
         private val RETIRED_TABLES = setOf(
             "playlist", "playlist_file", "playlist_user", "play_queue", "play_queue_file",
             "share", "share_file", "bookmark", "sonoslink", "user_credentials", "user_settings",
-            "users", "music_folder_user", "custom_avatar",
+            "player", "player_transcoding", "users", "music_folder_user", "custom_avatar",
             "starred_media_file", "starred_album", "starred_artist", "user_rating",
         )
 
@@ -234,8 +238,8 @@ internal class DatabaseChangeLogSupport(
             listOf("genre"),
             listOf("music_file_info"),
             listOf("cover_art"),
-            listOf("player"),
-            listOf("player_transcoding"),
+            emptyList(),
+            emptyList(),
         )
 
         // Сессии входа и токены сброса паролей намеренно не входят в переносимые данные.

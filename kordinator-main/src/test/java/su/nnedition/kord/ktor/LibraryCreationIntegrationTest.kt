@@ -70,6 +70,7 @@ class LibraryCreationIntegrationTest {
                 auth.createInitialAdmin("admin", "a strong password for tests")
                 val listenerId = auth.createUser("listener", "listener password for tests")
                 val token = auth.login("admin", "a strong password for tests")!!.token
+                val tokenPlayer = auth.testPlayer(token)
                 val listenerToken = auth.login("listener", "listener password for tests")!!.token
                 val mediaFiles = Mockito.mock(MediaFileService::class.java)
                 val mediaScanner = Mockito.mock(MediaScannerService::class.java)
@@ -130,21 +131,21 @@ class LibraryCreationIntegrationTest {
                     val catalog = client.get("/api/v1/tracks?libraryId=$libraryId") { bearerAuth(token) }
                     assertEquals(HttpStatusCode.OK, catalog.status)
                     val trackId = mapper.readTree(catalog.bodyAsText()).get("items")[0].get("id").asLong()
-                    val stream = client.get("/api/v1/tracks/$trackId/stream") { bearerAuth(token) }
+                    val stream = client.get("/api/v1/tracks/$trackId/stream") { playerAuth(token, tokenPlayer) }
                     assertEquals(HttpStatusCode.OK, stream.status)
                     assertTrue(trackBytes.contentEquals(stream.bodyAsBytes()))
-                    val download = client.get("/api/v1/tracks/$trackId/download") { bearerAuth(token) }
+                    val download = client.get("/api/v1/tracks/$trackId/download") { playerAuth(token, tokenPlayer) }
                     assertEquals(HttpStatusCode.OK, download.status)
                     assertTrue(download.headers[io.ktor.http.HttpHeaders.ContentDisposition]!!.contains("new-track.mp3"))
                     assertTrue(trackBytes.contentEquals(download.bodyAsBytes()))
                     val partial = client.get("/api/v1/tracks/$trackId/download") {
-                        bearerAuth(token)
+                        playerAuth(token, tokenPlayer)
                         header(io.ktor.http.HttpHeaders.Range, "bytes=0-6")
                     }
                     assertEquals(HttpStatusCode.PartialContent, partial.status)
                     assertEquals("bytes 0-6/${trackBytes.size}", partial.headers[io.ktor.http.HttpHeaders.ContentRange])
                     assertTrue("created".toByteArray().contentEquals(partial.bodyAsBytes()))
-                    val head = client.head("/api/v1/tracks/$trackId/download") { bearerAuth(token) }
+                    val head = client.head("/api/v1/tracks/$trackId/download") { playerAuth(token, tokenPlayer) }
                     assertEquals(HttpStatusCode.OK, head.status)
                     assertEquals(trackBytes.size.toString(), head.headers[io.ktor.http.HttpHeaders.ContentLength])
 

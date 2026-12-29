@@ -12,4 +12,5 @@ data class ListeningSessionHistory(
     val uniqueCoveredMs: Long,
     val totalCoveredMs: Long,
     val intervals: List<ListeningIntervalHistory>,
+    val playerId: String? = null,
 )

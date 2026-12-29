@@ -154,6 +154,6 @@ fun Route.userPlaybackRoutes(
         if (deleted) call.respond(HttpStatusCode.NoContent) else call.respond(HttpStatusCode.NotFound)
     }
     ratingRoutes(context.collection.ratings, context.catalog.media, scanDispatcher, authDispatcher)
-    listeningRoutes(context.playback.listening, scanDispatcher)
-    scrobbleRoutes(context.playback.scrobbling, context.catalog.media, scanDispatcher)
+    listeningRoutes(context.accounts.auth?.players, context.playback.listening, scanDispatcher)
+    scrobbleRoutes(context.accounts.auth?.players, context.playback.scrobbling, context.catalog.media, scanDispatcher)
 }

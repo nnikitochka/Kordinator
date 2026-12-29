@@ -12,17 +12,17 @@ class ListeningService(
     private val sessions: ListeningRepository,
     private val mediaCatalog: MediaCatalogService,
 ) {
-    fun openSession(userId: Long, sessionId: UUID, trackId: Long, accessibleLibraryIds: Set<Long>?): Boolean {
+    fun openSession(userId: Long, sessionId: UUID, trackId: Long, accessibleLibraryIds: Set<Long>?, playerId: String? = null): Boolean {
         val track = mediaCatalog.track(trackId, accessibleLibraryIds) ?: return false
         sessions.write {
-            ensureSession(userId, sessionId, trackId, track.durationSeconds)
+            ensureSession(userId, sessionId, trackId, track.durationSeconds, playerId)
             recompute(userId, sessionId, track.durationSeconds)
         }
         return true
     }
 
     /** Атомарно сохраняет весь пакет. Дубли событий с одинаковыми ID и данными подтверждаются. */
-    fun record(userId: Long, events: List<ListeningIntervalEvent>, accessibleLibraryIds: Set<Long>?): List<UUID>? {
+    fun record(userId: Long, events: List<ListeningIntervalEvent>, accessibleLibraryIds: Set<Long>?, playerId: String? = null): List<UUID>? {
         require(events.size <= MAX_BATCH_SIZE) { "At most $MAX_BATCH_SIZE listening intervals may be sent at once" }
         require(events.all { it.trackId >= 0 && it.startMs >= 0 && it.endMs > it.startMs }) {
             "Intervals must have a non-negative track and start, and end after start"
@@ -38,7 +38,7 @@ class ListeningService(
         val sessionTracks = events.map { it.sessionId to it.trackId }.distinct().toMap().toSortedMap()
         return sessions.write {
             sessionTracks.forEach { (sessionId, trackId) ->
-                ensureSession(userId, sessionId, trackId, tracks.getValue(trackId).durationSeconds)
+                ensureSession(userId, sessionId, trackId, tracks.getValue(trackId).durationSeconds, playerId)
             }
             events.forEach { event ->
                 val old = existingEvent(userId, event.eventId)
@@ -79,7 +79,7 @@ class ListeningService(
             val (uniqueCoveredMs, totalCoveredMs) = coverage.totals()
             ListeningSessionHistory(
                 currentSession.sessionId, currentSession.trackId, currentSession.startedAt, currentSession.verifiedDurationSeconds,
-                currentSession.completedListens, uniqueCoveredMs, totalCoveredMs, intervals,
+                currentSession.completedListens, uniqueCoveredMs, totalCoveredMs, intervals, currentSession.playerId,
             )
         }
     }
@@ -94,13 +94,13 @@ class ListeningService(
             .take(safeLimit).toMap()
     }
 
-    private fun ListeningWriteScope.ensureSession(userId: Long, sessionId: UUID, trackId: Long, durationSeconds: Int) {
+    private fun ListeningWriteScope.ensureSession(userId: Long, sessionId: UUID, trackId: Long, durationSeconds: Int, playerId: String? = null) {
         val existingTrack = lockSession(userId, sessionId)
         if (existingTrack != null) {
             if (existingTrack != trackId) throw ListeningConflict("Session ID is already associated with another track")
             return
         }
-        insertSession(userId, sessionId, trackId, durationSeconds)
+        insertSession(userId, sessionId, trackId, durationSeconds, playerId)
     }
 
     private fun ListeningWriteScope.recompute(userId: Long, sessionId: UUID, durationSeconds: Int) {

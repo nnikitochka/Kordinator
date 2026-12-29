@@ -19,6 +19,7 @@ class VideoPlaybackSessionService(
 ) : AutoCloseable {
     private data class Session(
         val ownerId: Long,
+        val playerId: String,
         val mediaFile: MediaFile,
         val engine: HlsSession,
         val id: String,
@@ -28,7 +29,7 @@ class VideoPlaybackSessionService(
 
     private val sessions = ConcurrentHashMap<String, Session>()
 
-    fun create(ownerId: Long, mediaFile: MediaFile, bitrate: Int, width: Int, height: Int, audioTrack: Int?): VideoPlaybackSession {
+    fun create(ownerId: Long, playerId: String, mediaFile: MediaFile, bitrate: Int, width: Int, height: Int, audioTrack: Int?): VideoPlaybackSession {
         require(ownerId > 0) { "Invalid playback owner" }
         require(mediaFile.isVideo) { "Only videos can start video playback sessions" }
         require(bitrate in 64..20_000) { "Bitrate must be between 64 and 20000 kbps" }
@@ -42,14 +43,14 @@ class VideoPlaybackSessionService(
         }
         val id = UUID.randomUUID().toString()
         val key = HlsSession.Key(mediaFile.id!!, id, bitrate, "${width}x$height", SEGMENT_SECONDS, audioTrack)
-        val session = Session(ownerId, mediaFile, HlsSession(key, mediaFile, transcodingService, hlsRoot),
+        val session = Session(ownerId, playerId, mediaFile, HlsSession(key, mediaFile, transcodingService, hlsRoot),
             id, expiresAt = Instant.now().plus(SESSION_TTL))
         sessions[id] = session
         return session.toResponse()
     }
 
-    fun playlist(ownerId: Long, id: String, accessibleLibraryIds: Set<Long>?): Pair<VideoPlaybackSession, String>? {
-        val session = find(ownerId, id, accessibleLibraryIds) ?: return null
+    fun playlist(ownerId: Long, playerId: String, id: String, accessibleLibraryIds: Set<Long>?): Pair<VideoPlaybackSession, String>? {
+        val session = find(ownerId, playerId, id, accessibleLibraryIds) ?: return null
         val duration = session.mediaFile.duration!!.coerceAtLeast(0.0)
         val segmentCount = kotlin.math.ceil(duration / SEGMENT_SECONDS).toInt()
         val builder = StringBuilder()
@@ -64,9 +65,9 @@ class VideoPlaybackSessionService(
         return session.toResponse() to builder.toString()
     }
 
-    fun segment(ownerId: Long, id: String, index: Int, accessibleLibraryIds: Set<Long>?): VideoPlaybackSegment? {
+    fun segment(ownerId: Long, playerId: String, id: String, index: Int, accessibleLibraryIds: Set<Long>?): VideoPlaybackSegment? {
         require(index >= 0) { "Segment index must be non-negative" }
-        val session = find(ownerId, id, accessibleLibraryIds) ?: return null
+        val session = find(ownerId, playerId, id, accessibleLibraryIds) ?: return null
         val count = kotlin.math.ceil(session.mediaFile.duration!!.coerceAtLeast(0.0) / SEGMENT_SECONDS).toInt()
         require(index < count) { "Segment index is outside the video duration" }
         val file = session.engine.waitForSegment(index, SEGMENT_TIMEOUT.toMillis())
@@ -77,15 +78,15 @@ class VideoPlaybackSessionService(
         return VideoPlaybackSegment(java.nio.file.Files.newInputStream(file), java.nio.file.Files.size(file))
     }
 
-    fun close(ownerId: Long, id: String): Boolean {
-        val session = sessions[id]?.takeIf { it.ownerId == ownerId } ?: return false
+    fun close(ownerId: Long, playerId: String, id: String): Boolean {
+        val session = sessions[id]?.takeIf { it.ownerId == ownerId && it.playerId == playerId } ?: return false
         if (sessions.remove(id, session)) session.engine.destroySession()
         return true
     }
 
-    private fun find(ownerId: Long, id: String, accessibleLibraryIds: Set<Long>?): Session? {
+    private fun find(ownerId: Long, playerId: String, id: String, accessibleLibraryIds: Set<Long>?): Session? {
         val session = sessions[id] ?: return null
-        if (session.ownerId != ownerId) return null
+        if (session.ownerId != ownerId || session.playerId != playerId) return null
         if (session.expiresAt.isBefore(Instant.now())) {
             if (sessions.remove(id, session)) session.engine.destroySession()
             return null

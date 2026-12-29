@@ -25,7 +25,7 @@ class ListeningDao(private val dataSource: DataSource) : ListeningRepository {
     override fun recent(userId: Long, limit: Int): List<ListeningSessionRow> =
         dataSource.connection.use { connection ->
             connection.prepareStatement(
-                "SELECT session_id, track_id, created_at, verified_duration_seconds, completed_listens " +
+                "SELECT session_id, track_id, created_at, verified_duration_seconds, completed_listens, player_id " +
                     "FROM listening_session WHERE user_id = ? ORDER BY created_at DESC, session_id DESC LIMIT ?",
             ).use { statement ->
                 statement.setLong(1, userId)
@@ -38,7 +38,7 @@ class ListeningDao(private val dataSource: DataSource) : ListeningRepository {
                                     UUID.fromString(rows.getString("session_id")), rows.getLong("track_id"),
                                     rows.getTimestamp("created_at").toInstant(),
                                     rows.getObject("verified_duration_seconds")?.let { rows.getInt("verified_duration_seconds") },
-                                    rows.getLong("completed_listens"),
+                                    rows.getLong("completed_listens"), rows.getString("player_id"),
                                 ),
                             )
                         }

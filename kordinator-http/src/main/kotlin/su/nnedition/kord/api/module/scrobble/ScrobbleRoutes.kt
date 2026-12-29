@@ -17,6 +17,8 @@ import su.nnedition.kord.api.support.catalogLibraryScope
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.MediaCatalogService
 import su.nnedition.kord.service.ScrobbleService
+import su.nnedition.kord.api.module.player.requirePlayer
+import su.nnedition.kord.service.playback.PlayerRegistry
 import su.nnedition.kord.service.ScrobblingSettingsInput
 import su.nnedition.kord.api.error.respondInvalidRequest
 import su.nnedition.kord.api.error.respondUnavailable
@@ -24,6 +26,7 @@ import su.nnedition.kord.api.support.receiveJsonRequest
 import su.nnedition.kord.api.support.respondJson
 
 fun Route.scrobbleRoutes(
+    players: PlayerRegistry?,
     service: ScrobbleService?,
     mediaCatalog: MediaCatalogService?,
     dispatcher: CoroutineDispatcher,
@@ -88,6 +91,7 @@ fun Route.scrobbleRoutes(
             return@post call.respondInvalidRequest("Track ID must be a non-negative number")
         }
         val request = call.receiveJsonRequest<ScrobbleTrackRequest>("Expected optional ISO-8601 time and submission flag") ?: return@post
+        call.requirePlayer(players) ?: return@post
         val time = try {
             request.time?.let(Instant::parse)
         } catch (_: Exception) {

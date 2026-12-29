@@ -45,7 +45,7 @@ class ServerPersistenceTest {
                 connection.createStatement().use { statement ->
                     statement.executeQuery("SELECT id FROM databasechangelog ORDER BY id").use { rows ->
                         val ids = buildList { while (rows.next()) add(rows.getString(1)) }
-                        assertEquals(listOf("kordinator-accounts-1", "kordinator-catalog-4"), ids)
+                        assertEquals(listOf("kordinator-accounts-1", "kordinator-catalog-5", "registered-players"), ids)
                     }
                 }
             }

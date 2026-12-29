@@ -1,5 +1,7 @@
 package su.nnedition.kord.api.module.listening
 
+import su.nnedition.kord.api.module.player.requirePlayer
+import su.nnedition.kord.service.playback.PlayerRegistry
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.principal
 import io.ktor.server.response.respond
@@ -20,7 +22,7 @@ import su.nnedition.kord.domain.listening.ListeningIntervalEvent
 import su.nnedition.kord.service.listening.ListeningService
 import java.util.UUID
 
-fun Route.listeningRoutes(service: ListeningService?, dispatcher: CoroutineDispatcher) {
+fun Route.listeningRoutes(players: PlayerRegistry?, service: ListeningService?, dispatcher: CoroutineDispatcher) {
     get("/listening/history") {
         val listening = service ?: run {
             call.respondUnavailable("Listening session storage is not configured")
@@ -51,6 +53,7 @@ fun Route.listeningRoutes(service: ListeningService?, dispatcher: CoroutineDispa
                                 interval.eventId.toString(), interval.startMs, interval.endMs, interval.recordedAt.toString(),
                             )
                         },
+                        session.playerId,
                     )
                 },
             ),
@@ -63,6 +66,7 @@ fun Route.listeningRoutes(service: ListeningService?, dispatcher: CoroutineDispa
             return@post
         }
         val user = call.principal<LocalUserPrincipal>() ?: return@post call.respond(HttpStatusCode.Unauthorized)
+        val playerId = call.requirePlayer(players) ?: return@post
         val request = call.receiveJsonRequest<OpenListeningSessionRequest>("Expected sessionId and trackId") ?: return@post
         val sessionId = try { UUID.fromString(request.sessionId) } catch (_: IllegalArgumentException) {
             call.respondInvalidRequest("sessionId must be a UUID")
@@ -74,7 +78,7 @@ fun Route.listeningRoutes(service: ListeningService?, dispatcher: CoroutineDispa
         }
         try {
             val opened = withContext(dispatcher) {
-                listening.openSession(user.id, sessionId, request.trackId, user.catalogLibraryScope())
+                listening.openSession(user.id, sessionId, request.trackId, user.catalogLibraryScope(), playerId)
             }
             if (opened) call.respond(HttpStatusCode.NoContent) else call.respond(HttpStatusCode.NotFound)
         } catch (failure: ListeningConflict) {
@@ -88,6 +92,7 @@ fun Route.listeningRoutes(service: ListeningService?, dispatcher: CoroutineDispa
             return@post
         }
         val user = call.principal<LocalUserPrincipal>() ?: return@post call.respond(HttpStatusCode.Unauthorized)
+        val playerId = call.requirePlayer(players) ?: return@post
         val request = call.receiveJsonRequest<RecordListeningIntervalsRequest>("Expected a list of listening interval events") ?: return@post
         val events = try {
             request.events.map {
@@ -99,10 +104,13 @@ fun Route.listeningRoutes(service: ListeningService?, dispatcher: CoroutineDispa
         }
         try {
             val accepted = withContext(dispatcher) {
-                listening.record(user.id, events, user.catalogLibraryScope())
+                listening.record(user.id, events, user.catalogLibraryScope(), playerId)
             }
             if (accepted == null) call.respond(HttpStatusCode.NotFound)
-            else call.respondJson(AcceptedListeningEventsResponse(accepted.map(UUID::toString)))
+            else {
+                events.forEach { players?.progress(user, playerId, it.sessionId, it.trackId, it.endMs) }
+                call.respondJson(AcceptedListeningEventsResponse(accepted.map(UUID::toString)))
+            }
         } catch (failure: ListeningConflict) {
             call.respondError("event_conflict", failure.message ?: "Listening event conflicts with an existing event", HttpStatusCode.Conflict)
         } catch (failure: IllegalArgumentException) {

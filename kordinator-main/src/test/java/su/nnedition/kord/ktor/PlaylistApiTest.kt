@@ -272,7 +272,7 @@ class PlaylistApiTest {
                 }.bodyAsText()).get("rating").isNull)
 
                 assertEquals(204, client.post("/api/v1/tracks/$trackId/scrobble") {
-                    bearerAuth(ownerToken)
+                    playerAuth(ownerToken, auth.testPlayer(ownerToken))
                     header(io.ktor.http.HttpHeaders.ContentType, "application/json")
                     setBody("{}")
                 }.status.value)

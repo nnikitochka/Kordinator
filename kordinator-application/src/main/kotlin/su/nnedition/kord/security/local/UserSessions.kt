@@ -27,8 +27,9 @@ internal class UserSessions(
 
     fun authenticate(token: String): LocalUserPrincipal? {
         if (!OpaqueToken.isValid(token)) return null
-        val user = sessions.findActive(OpaqueToken.hash(token), clock.instant()) ?: return null
-        return LocalUserPrincipal(user.id, user.username, user.role, user.libraryIds)
+        val hash = OpaqueToken.hash(token)
+        val user = sessions.findActive(hash, clock.instant()) ?: return null
+        return LocalUserPrincipal(user.id, user.username, user.role, user.libraryIds).also { it.sessionHash = hash }
     }
 
     fun logout(token: String) {

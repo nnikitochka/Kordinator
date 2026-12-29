@@ -124,7 +124,6 @@ internal class ServerApiFactory(
             listening = ListeningService(persistence.listening, catalog),
             scrobbling = ScrobbleService(files, status, AudioScrobblerService(scrobbling), scrobbling),
             transcoding = transcoding,
-            players = runtime.createPlayerService(runtime.createPlayerDao(), status, transcoding),
         )
     }
 

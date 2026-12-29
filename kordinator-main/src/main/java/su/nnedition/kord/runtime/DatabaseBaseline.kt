@@ -62,6 +62,7 @@ internal enum class DatabaseBaseline(
             throw IllegalStateException(message, failure)
         }
         return when {
+            state == State.CATALOG_V4 -> "liquibase/baseline/catalog-players-upgrade.xml"
             state == State.CATALOG_V3 -> "liquibase/baseline/catalog-access-upgrade.xml"
             state == State.CATALOG_V2 -> "liquibase/baseline/catalog-preferences-upgrade.xml"
             this == CATALOG -> "liquibase/baseline/catalog-upgrade.xml"
@@ -69,11 +70,11 @@ internal enum class DatabaseBaseline(
         }
     }
 
-    private enum class State { EMPTY, INCOMPLETE, PREVIOUS, CATALOG_V2, CATALOG_V3, CURRENT }
+    private enum class State { EMPTY, INCOMPLETE, PREVIOUS, CATALOG_V2, CATALOG_V3, CATALOG_V4, CURRENT }
 
     private fun readHistory(connection: Connection, history: String): State {
         val sql = "SELECT filename, id, author, exectype FROM $history WHERE filename IN (?, ?) OR filename LIKE ?"
-        val currentId = if (this == CATALOG) "kordinator-catalog-4" else "kordinator-accounts-1"
+        val currentId = if (this == CATALOG) "kordinator-catalog-5" else "kordinator-accounts-1"
         return connection.prepareStatement(sql).use { statement ->
             statement.setString(1, path)
             statement.setString(2, previousFile)
@@ -94,6 +95,7 @@ internal enum class DatabaseBaseline(
                                 "kordinator-catalog-1" -> State.PREVIOUS
                                 "kordinator-catalog-2" -> State.CATALOG_V2
                                 "kordinator-catalog-3" -> State.CATALOG_V3
+                                "kordinator-catalog-4" -> State.CATALOG_V4
                                 else -> State.INCOMPLETE
                             })
                         }

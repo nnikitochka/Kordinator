@@ -19,15 +19,16 @@ internal class ListeningWriter(private val scope: AccountWorkScope) : ListeningW
             statement.executeQuery().use { rows -> if (rows.next()) rows.getLong(1) else null }
         }
 
-    override fun insertSession(userId: Long, sessionId: UUID, trackId: Long, durationSeconds: Int) {
+    override fun insertSession(userId: Long, sessionId: UUID, trackId: Long, durationSeconds: Int, playerId: String?) {
         connection.prepareStatement(
-            "INSERT INTO listening_session (user_id, session_id, track_id, created_at, completed_listens, verified_duration_seconds) VALUES (?, ?, ?, ?, 0, ?)",
+            "INSERT INTO listening_session (user_id, session_id, track_id, created_at, completed_listens, verified_duration_seconds, player_id) VALUES (?, ?, ?, ?, 0, ?, ?)",
         ).use { statement ->
             statement.setLong(1, userId)
             statement.setString(2, sessionId.toString())
             statement.setLong(3, trackId)
             statement.setTimestamp(4, Timestamp.from(Instant.now()))
             statement.setObject(5, durationSeconds.takeIf { it > 0 })
+            statement.setString(6, playerId)
             statement.executeUpdate()
         }
     }

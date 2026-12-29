@@ -5,6 +5,7 @@ import su.nnedition.kord.domain.user.LocalUserAccount
 import su.nnedition.kord.repository.user.UserTransferStatisticsRepository
 
 interface LocalAuthRepository {
+    val players: ClientPlayerRepository
     val sessions: SessionRepository
     val libraries: LibraryAccessRepository
     val transferStatistics: UserTransferStatisticsRepository

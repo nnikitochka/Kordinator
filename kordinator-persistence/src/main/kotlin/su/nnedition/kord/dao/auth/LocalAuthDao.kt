@@ -20,6 +20,7 @@ class LocalAuthDao(
     private val source: DataSource,
     private val audit: TransactionalAuditRecorder? = null,
 ) : LocalAuthRepository {
+    override val players = ClientPlayerDao(source)
     override val sessions: SessionRepository = SessionDao(source)
     override val libraries: LibraryAccessRepository = LibraryAccessDao(source)
     override val transferStatistics: UserTransferStatisticsRepository = UserTransferStatisticsDao(source)

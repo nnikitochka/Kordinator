@@ -95,12 +95,9 @@ class RuntimeCompositionRootGraphTest {
         assertSame(serverInfoService, runtimeRoot.createServerInfoService(versionService, settingsService));
         com.fasterxml.jackson.databind.ObjectMapper objectMapper = new com.fasterxml.jackson.databind.ObjectMapper();
 
-        // MediaFolderService и PlayerDao
+        // MediaFolderService
         assertNotNull(mediaFolderService);
 
-        var playerDao = runtimeRoot.createPlayerDao();
-        assertSame(playerDao, runtimeRoot.createPlayerDao());
-        assertNotNull(playerDao);
 
         // Медиа-сервисы
         assertNotNull(runtimeRoot.createDefaultMetaDataParser());
@@ -153,12 +150,6 @@ class RuntimeCompositionRootGraphTest {
                 daoGraph.getTranscodingDao(), settingsService, mediaFolderService);
         assertSame(transcodingService, runtimeRoot.createTranscodingService(
                 daoGraph.getTranscodingDao(), settingsService, mediaFolderService));
-        PlayerDao playerServiceDao = mock(PlayerDao.class);
-        PlayerService playerService = runtimeRoot.createPlayerService(playerServiceDao, statusService,
-                transcodingService);
-        assertSame(playerService, runtimeRoot.createPlayerService(playerServiceDao, statusService,
-                transcodingService));
-        verify(playerServiceDao).deleteOldPlayers(60);
         PathWatcherService pathWatcher = runtimeRoot.createPathWatcherService();
         assertSame(pathWatcher, runtimeRoot.createPathWatcherService());
         assertNotNull(pathWatcher);
@@ -186,10 +177,6 @@ class RuntimeCompositionRootGraphTest {
         assertSame(musicFolderAdministrationService, runtimeRoot.createMusicFolderAdministrationService(
                 settingsService, mediaScannerService, mediaFolderService, artistDao, albumDao, mediaFileDao,
                 indexManager, coverArtService));
-        su.nnedition.kord.domain.playback.PlayerQueueFactory playQueueFactory =
-                runtimeRoot.createPlayerQueueFactory();
-        assertSame(playQueueFactory, runtimeRoot.createPlayerQueueFactory());
-
         DatabaseService databaseService = runtimeRoot.createDatabaseService(settingsService, databaseDao, scheduler);
         assertSame(databaseService, runtimeRoot.createDatabaseService(settingsService, databaseDao, scheduler));
         su.nnedition.kord.health.HealthContributorRegistry healthContributors =

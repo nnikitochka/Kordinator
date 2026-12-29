@@ -4,9 +4,6 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import su.nnedition.kord.api.module.listening.AcceptedListeningEventsResponse
 import su.nnedition.kord.api.module.admin.status.AdminHealthResponse
-import su.nnedition.kord.api.module.admin.settings.AdminPlayerResponse
-import su.nnedition.kord.api.module.admin.settings.AdminPlayersResponse
-import su.nnedition.kord.api.module.admin.settings.AdminTranscodingOption
 import su.nnedition.kord.api.module.admin.user.AdminUserDetailsResponse
 import su.nnedition.kord.api.module.admin.user.AdminUserResponse
 import su.nnedition.kord.api.module.admin.settings.AdvancedSettingsResponse
@@ -83,7 +80,6 @@ import su.nnedition.kord.api.module.admin.settings.UpdateDatabaseSettingsRequest
 import su.nnedition.kord.api.module.admin.library.UpdateLibraryRequest
 import su.nnedition.kord.api.module.admin.settings.UpdateMusicFolderEntry
 import su.nnedition.kord.api.module.admin.settings.UpdateMusicFolderSettingsRequest
-import su.nnedition.kord.api.module.admin.settings.UpdatePlayerSettingsRequest
 import su.nnedition.kord.api.module.share.UpdateShareRequest
 import su.nnedition.kord.api.module.admin.settings.UpdateTranscodingSettingsRequest
 import su.nnedition.kord.api.module.user.profile.UpdateUserSettingsRequest
@@ -131,9 +127,6 @@ class RemainingApiContractSerializationTest {
 
     @Test
     fun adminSettingsKeepWireShape() {
-        golden<AdminPlayerResponse>("""{"id":17,"name":"Тест 1","description":"Тест 2","type":null,"lastSeen":"Тест 4","dynamicIp":false,"autoControlEnabled":true,"m3uBomEnabled":false,"technology":"Тест 8","transcodeScheme":"Тест 9","transcodingIds":[18,19]}""")
-        golden<AdminPlayersResponse>("""{"items":[{"id":17,"name":"Тест 1","description":"Тест 2","type":null,"lastSeen":"Тест 4","dynamicIp":false,"autoControlEnabled":true,"m3uBomEnabled":false,"technology":"Тест 8","transcodeScheme":"Тест 9","transcodingIds":[18,19]}],"transcoding":[{"id":17,"name":"Тест 1"}],"schemes":["Тест 1","Тест 2"],"technologies":["Тест 1","Тест 2"]}""")
-        golden<AdminTranscodingOption>("""{"id":17,"name":"Тест 1"}""")
         golden<AdvancedSettingsResponse>("""{"downloadLimit":4000000001,"uploadLimit":4000000002,"smtpServer":"Тест 2","smtpEncryption":"Тест 3","smtpPort":"Тест 4","smtpUser":"Тест 5","smtpFrom":"Тест 6","recaptchaSiteKey":"Тест 7","brand":"Тест 8","captchaEnabled":false}""")
         golden<DatabaseOperationsResponse>("""{"backup":{"version":4000000001,"running":false,"failed":true,"message":"Тест 3"},"export":{"version":4000000001,"running":false,"failed":true,"message":"Тест 3"},"import":{"version":4000000001,"running":false,"failed":true,"message":"Тест 3"}}""")
         golden<DatabaseSettingsResponse>("""{"configType":"Тест 0","driver":"Тест 1","url":"Тест 2","username":"Тест 3","jndiName":"Тест 4","mysqlVarcharMaxlength":22,"backupIntervalHours":23,"backupRetentionCount":24,"backuppable":true,"passwordConfigured":false}""")
@@ -146,7 +139,6 @@ class RemainingApiContractSerializationTest {
         golden<UpdateDatabaseSettingsRequest>("""{"configType":"Тест 0","driver":"Тест 1","url":"Тест 2","username":"Тест 3","jndiName":"Тест 4","password":"Тест 5","clearPassword":true,"mysqlVarcharMaxlength":24,"backupIntervalHours":25,"backupRetentionCount":26}""")
         golden<UpdateMusicFolderEntry>("""{"id":null,"name":"Тест 1","path":"Тест 2","type":"Тест 3","enabled":true,"delete":false}""")
         golden<UpdateMusicFolderSettingsRequest>("""{"interval":17,"hour":18,"fastCache":true,"organizeByFolderStructure":false,"uploadsFolder":"Тест 4","excludePattern":"Тест 5","ignoreSymbolicLinks":true,"fullScan":false,"clearFullScanAfterScan":true,"folders":[{"id":null,"name":"Тест 1","path":"Тест 2","type":"Тест 3","enabled":true,"delete":false}],"newFolder":{"id":null,"name":"Тест 1","path":"Тест 2","type":"Тест 3","enabled":true,"delete":false}}""")
-        golden<UpdatePlayerSettingsRequest>("""{"name":"Тест 0","dynamicIp":false,"autoControlEnabled":true,"m3uBomEnabled":false,"technology":"Тест 4","transcodeScheme":"Тест 5","transcodingIds":[18,19]}""")
         golden<UpdateTranscodingSettingsRequest>("""{"profiles":[{"id":null,"name":"Тест 1","sourceFormats":"Тест 2","targetFormat":"Тест 3","step1":"Тест 4","step2":"Тест 5","step3":null,"defaultActive":false}],"deleteIds":[18,19],"downsampleCommand":"Тест 2","hlsCommand":"Тест 3","videoImageCommand":"Тест 4","subtitlesExtractionCommand":"Тест 5","estimateTimePadding":null,"estimateBytePadding":4000000008}""")
         golden<CoverArtSourceValue>("\"FILE_TAG\"")
         golden<CoverArtSourceValue>("\"TAG_FILE\"")
@@ -179,10 +171,10 @@ class RemainingApiContractSerializationTest {
         golden<ArtworkSelectionRequest>("""{"artist":null,"album":"Тест 1","imageUrl":"Тест 2"}""")
         golden<DirectoryArtworkResponse>("""{"directoryId":17,"path":"Тест 1","contentType":"Тест 2","sizeBytes":20}""")
         golden<AcceptedListeningEventsResponse>("""{"acceptedEventIds":["Тест 1","Тест 2"]}""")
-        golden<ListeningHistoryResponse>("""{"sessions":[{"sessionId":"Тест 0","trackId":4000000002,"startedAt":"Тест 2","verifiedDurationMs":null,"completedListens":4000000005,"uniqueCoveredMs":4000000006,"totalCoveredMs":4000000007,"intervals":[{"eventId":"Тест 0","startMs":4000000002,"endMs":4000000003,"recordedAt":"Тест 3"}]}]}""")
+        golden<ListeningHistoryResponse>("""{"sessions":[{"sessionId":"Тест 0","trackId":4000000002,"startedAt":"Тест 2","verifiedDurationMs":null,"completedListens":4000000005,"uniqueCoveredMs":4000000006,"totalCoveredMs":4000000007,"intervals":[{"eventId":"Тест 0","startMs":4000000002,"endMs":4000000003,"recordedAt":"Тест 3"}],"playerId":null}]}""")
         golden<ListeningIntervalRequest>("""{"eventId":"Тест 0","sessionId":"Тест 1","trackId":4000000003,"startMs":4000000004,"endMs":4000000005}""")
         golden<ListeningIntervalResponse>("""{"eventId":"Тест 0","startMs":4000000002,"endMs":4000000003,"recordedAt":"Тест 3"}""")
-        golden<ListeningSessionResponse>("""{"sessionId":"Тест 0","trackId":4000000002,"startedAt":"Тест 2","verifiedDurationMs":null,"completedListens":4000000005,"uniqueCoveredMs":4000000006,"totalCoveredMs":4000000007,"intervals":[{"eventId":"Тест 0","startMs":4000000002,"endMs":4000000003,"recordedAt":"Тест 3"}]}""")
+        golden<ListeningSessionResponse>("""{"sessionId":"Тест 0","trackId":4000000002,"startedAt":"Тест 2","verifiedDurationMs":null,"completedListens":4000000005,"uniqueCoveredMs":4000000006,"totalCoveredMs":4000000007,"intervals":[{"eventId":"Тест 0","startMs":4000000002,"endMs":4000000003,"recordedAt":"Тест 3"}],"playerId":null}""")
         golden<OpenListeningSessionRequest>("""{"sessionId":"Тест 0","trackId":4000000002}""")
         golden<RecordListeningIntervalsRequest>("""{"events":[{"eventId":"Тест 0","sessionId":"Тест 1","trackId":4000000003,"startMs":4000000004,"endMs":4000000005}]}""")
         golden<AlbumExternalMetadataResponse>("""{"notes":null,"musicBrainzId":"Тест 1","lastFmUrl":"Тест 2","smallImageUrl":null,"mediumImageUrl":"Тест 4","largeImageUrl":"Тест 5"}""")

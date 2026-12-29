@@ -18,22 +18,6 @@ class TranscodingDao(jdbcHelper: JdbcHelper) : AbstractDao(jdbcHelper), Transcod
     override val allTranscodings: List<Transcoding>
         get() = query("select $QUERY_COLUMNS from transcoding", rowMapper)
 
-    override fun getTranscodingsForPlayer(playerId: Int?): List<Transcoding> = query(
-        "select $QUERY_COLUMNS from transcoding, player_transcoding " +
-            "where player_transcoding.player_id = ? " +
-            "and   player_transcoding.transcoding_id = transcoding.id",
-        rowMapper,
-        playerId
-    )
-
-    override fun setTranscodingsForPlayer(playerId: Int?, transcodingIds: IntArray) {
-        inTransaction {
-            update("delete from player_transcoding where player_id = ?", playerId)
-            val sql = "insert into player_transcoding(player_id, transcoding_id) values (?, ?)"
-            transcodingIds.forEach { transcodingId -> update(sql, playerId, transcodingId) }
-        }
-    }
-
     override fun createTranscoding(transcoding: Transcoding) {
         transcoding.id = insert("transcoding", transcoding)
         LOG.info("Created transcoding {}", transcoding.name)

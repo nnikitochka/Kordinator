@@ -5,11 +5,9 @@ import su.nnedition.kord.api.module.admin.settings.UpdateMusicFolderEntry
 
 import su.nnedition.kord.command.GeneralSettingsCommand
 import su.nnedition.kord.command.MusicFolderSettingsCommand
-import su.nnedition.kord.domain.Player
 import su.nnedition.kord.domain.Transcoding
 import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.service.transcoding.TranscodingService
-import su.nnedition.kord.api.module.admin.settings.AdminPlayerResponse
 import su.nnedition.kord.api.module.admin.settings.MusicFolderSettingsEntry
 import su.nnedition.kord.api.module.admin.settings.MusicFolderSettingsResponse
 import su.nnedition.kord.api.module.admin.settings.TranscodingProfileResponse
@@ -175,17 +173,3 @@ internal fun UpdateMusicFolderEntry.toMusicFolderInfo(folderId: Int?): MusicFold
     if (!delete) info.toMusicFolder()
     return info
 }
-
-internal fun Player.toAdminPlayerResponse(transcoding: TranscodingService) = AdminPlayerResponse(
-    id = requireNotNull(id),
-    name = name,
-    description = description,
-    type = type,
-    lastSeen = lastSeen?.toString(),
-    dynamicIp = dynamicIp,
-    autoControlEnabled = autoControlEnabled,
-    m3uBomEnabled = m3uBomEnabled,
-    technology = technology.name,
-    transcodeScheme = transcodeScheme.name,
-    transcodingIds = transcoding.getTranscodingsForPlayer(this).map { requireNotNull(it.id) },
-)

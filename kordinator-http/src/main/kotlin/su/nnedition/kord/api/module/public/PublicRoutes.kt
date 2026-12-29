@@ -1,5 +1,6 @@
 package su.nnedition.kord.api.module.public
 
+import su.nnedition.kord.api.module.player.requirePlayer
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
@@ -39,9 +40,11 @@ fun Route.publicRoutes(
         }))
     }
     get("/api/v1/public/shares/{token}/tracks/{trackId}/stream") {
+        call.requirePlayer(context.accounts.auth?.players, call.parameters["token"]) ?: return@get
         respondPublicShareTrack(call, context.collection.shares, context.library.scans, context.catalog.media, head = false)
     }
     head("/api/v1/public/shares/{token}/tracks/{trackId}/stream") {
+        call.requirePlayer(context.accounts.auth?.players, call.parameters["token"]) ?: return@head
         respondPublicShareTrack(call, context.collection.shares, context.library.scans, context.catalog.media, head = true)
     }
 }

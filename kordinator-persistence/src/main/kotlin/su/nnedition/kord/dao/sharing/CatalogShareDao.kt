@@ -80,6 +80,18 @@ class CatalogShareDao(private val dataSource: DataSource) : CatalogShareReposito
         }
     }
 
+    override fun active(tokenHash: String, trackId: Long?): Boolean = dataSource.connection.use { connection ->
+        connection.prepareStatement(
+            "SELECT 1 FROM shared_link s WHERE token_hash = ? AND (expires_at IS NULL OR expires_at > ?)" +
+                if (trackId == null) "" else " AND EXISTS (SELECT 1 FROM shared_link_track t WHERE t.share_id=s.id AND t.track_id=?)",
+        ).use { statement ->
+            statement.setString(1, tokenHash)
+            statement.setTimestamp(2, Timestamp.from(Instant.now()))
+            if (trackId != null) statement.setLong(3, trackId)
+            statement.executeQuery().use { it.next() }
+        }
+    }
+
     override fun visit(tokenHash: String): ShareRecord? = dataSource.connection.use { connection ->
         val now = Timestamp.from(Instant.now())
         val id = connection.prepareStatement(

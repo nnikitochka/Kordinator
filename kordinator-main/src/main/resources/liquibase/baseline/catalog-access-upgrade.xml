@@ -17,5 +17,5 @@
             DROP TABLE IF EXISTS users;
         </sql>
     </changeSet>
-    <include file="liquibase/baseline/catalog-baseline.xml"/>
+    <include file="liquibase/baseline/catalog-players-upgrade.xml"/>
 </databaseChangeLog>

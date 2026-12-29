@@ -91,7 +91,9 @@ class LibraryScanAccessIsolationTest {
                 val secondUserId = auth.createUser("second-listener", "second listener password")
                 val adminToken = auth.login("admin", "a strong password for tests")!!.token
                 val firstToken = auth.login("first-listener", "first listener password")!!.token
+                val firstTokenPlayer = auth.testPlayer(firstToken)
                 val secondToken = auth.login("second-listener", "second listener password")!!.token
+                val secondTokenPlayer = auth.testPlayer(secondToken)
                 val firstLibrary = runtime.mediaFolderService.getAllMusicFolders(true, true).single()
                 val realServices = createRealMediaServices(runtime)
                 val originalScanService = LibraryScanService(
@@ -221,10 +223,18 @@ class LibraryScanAccessIsolationTest {
                     val publicShare = client.get("/api/v1/public/shares/$shareToken")
                     assertEquals(HttpStatusCode.OK, publicShare.status, publicShare.bodyAsText())
                     assertEquals(1, mapper.readTree(publicShare.bodyAsText()).get("tracks").size())
-                    val publicStream = client.get("/api/v1/public/shares/$shareToken/tracks/$firstTrackId/stream")
+                    val guest = client.registerTestPlayer(share = shareToken)
+                    suspend fun guestPlayback(track: Long) = client.put("/api/v1/public/shares/$shareToken/player/playback") {
+                        headers.append("X-Player-Id", guest)
+                        contentType(ContentType.Application.Json)
+                        setBody("""{"state":"PLAYING","trackId":$track}""")
+                    }.status
+                    assertEquals(HttpStatusCode.NoContent, guestPlayback(firstTrackId))
+                    assertEquals(HttpStatusCode.NotFound, guestPlayback(firstTrackId + 1))
+                    val publicStream = client.get("/api/v1/public/shares/$shareToken/tracks/$firstTrackId/stream") { headers.append("X-Player-Id", guest) }
                     assertEquals(HttpStatusCode.OK, publicStream.status, publicStream.bodyAsText())
                     assertTrue(firstBytes.contentEquals(publicStream.bodyAsBytes()))
-                    assertEquals(HttpStatusCode.NotFound, client.get("/api/v1/public/shares/$shareToken/tracks/${firstTrackId + 1}/stream").status)
+                    assertEquals(HttpStatusCode.NotFound, client.get("/api/v1/public/shares/$shareToken/tracks/${firstTrackId + 1}/stream") { headers.append("X-Player-Id", guest) }.status)
                     val ownerShares = mapper.readTree(client.get("/api/v1/shares") { bearerAuth(firstToken) }.bodyAsText())
                     assertEquals(firstTrackId, ownerShares[0].get("trackIds")[0].asLong())
                     val foreignDelete = client.delete("/api/v1/shares/$shareId") { bearerAuth(secondToken) }
@@ -236,6 +246,7 @@ class LibraryScanAccessIsolationTest {
                         }
                     }
                     assertEquals(HttpStatusCode.NotFound, client.get("/api/v1/public/shares/$shareToken").status)
+                    assertEquals(HttpStatusCode.NotFound, guestPlayback(firstTrackId))
                     assertEquals(HttpStatusCode.NoContent, client.delete("/api/v1/shares/$shareId") { bearerAuth(firstToken) }.status)
                     assertEquals(HttpStatusCode.NotFound, client.get("/api/v1/public/shares/$shareToken").status)
                     assertEquals(HttpStatusCode.OK, client.get("/api/v1/tracks/$firstTrackId") {
@@ -267,7 +278,7 @@ class LibraryScanAccessIsolationTest {
                         bearerAuth(secondToken)
                     }.status)
                     val firstTrackRange = client.get("/api/v1/tracks/$firstTrackId/stream") {
-                        bearerAuth(firstToken)
+                        playerAuth(firstToken, firstTokenPlayer)
                         headers.append("Range", "bytes=0-5")
                     }
                     assertEquals(HttpStatusCode.PartialContent, firstTrackRange.status)
@@ -381,12 +392,12 @@ class LibraryScanAccessIsolationTest {
                     assertEquals("FAILED", missingScanState)
 
                     val firstStream = client.get("/api/v1/tracks/${firstTrack.get("id").asLong()}/stream") {
-                        bearerAuth(firstToken)
+                        playerAuth(firstToken, firstTokenPlayer)
                     }
                     assertEquals(HttpStatusCode.OK, firstStream.status)
                     assertTrue(firstBytes.contentEquals(firstStream.bodyAsBytes()))
                     val secondStream = client.get("/api/v1/tracks/${secondTrack.get("id").asLong()}/stream") {
-                        bearerAuth(secondToken)
+                        playerAuth(secondToken, secondTokenPlayer)
                     }
                     assertEquals(HttpStatusCode.OK, secondStream.status)
                     assertTrue(secondBytes.contentEquals(secondStream.bodyAsBytes()))

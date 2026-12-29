@@ -5,8 +5,7 @@ import su.nnedition.kord.runtime.RuntimeDatabaseRule;
 import org.junit.ClassRule;
 import org.junit.Test;
 
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
+import static org.junit.Assert.assertTrue;
 
 
 public class TranscodingServiceIntTest {
@@ -17,10 +16,9 @@ public class TranscodingServiceIntTest {
     @Test
     public void createTranscodingTest() {
         var runtime = database.getRuntime();
-        var playerService = mock(PlayerService.class);
         var transcodingService = runtime.createTranscodingService(
                 database.getPersistence().getDaos().getTranscodingDao(), runtime.createSettingsService(),
-                runtime.createMediaFolderService(), () -> playerService);
+                runtime.createMediaFolderService());
         // Подготовка
         Transcoding transcoding = new Transcoding(null,
                 "test-transcoding",
@@ -32,6 +30,6 @@ public class TranscodingServiceIntTest {
                 true);
 
         transcodingService.createTranscoding(transcoding);
-        verify(playerService).getAllPlayers();
+        assertTrue(transcodingService.getAllTranscodings().stream().anyMatch(t -> "test-transcoding".equals(t.getName())));
     }
 }

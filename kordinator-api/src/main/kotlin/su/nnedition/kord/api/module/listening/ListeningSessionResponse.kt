@@ -12,4 +12,5 @@ data class ListeningSessionResponse(
     val uniqueCoveredMs: Long,
     val totalCoveredMs: Long,
     val intervals: List<ListeningIntervalResponse>,
+    val playerId: String? = null,
 )

@@ -1,5 +1,6 @@
 package su.nnedition.kord.api.module.download
 
+import su.nnedition.kord.api.module.player.requirePlayer
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.principal
 import io.ktor.server.response.respond
@@ -42,6 +43,7 @@ fun Route.archiveDownloadRoutes(context: ApiContext) {
     }
 
     get("/videos/{id}/download") {
+        call.requirePlayer(context.accounts.auth?.players) ?: return@get
         val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
         val mediaFiles = context.library.files ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
         val mediaFolders = context.library.folders ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
@@ -59,6 +61,7 @@ fun Route.archiveDownloadRoutes(context: ApiContext) {
     }
 
     get("/albums/{id}/download") {
+        call.requirePlayer(context.accounts.auth?.players) ?: return@get
         val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
         val catalog = context.catalog.media ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
         if (context.library.scans == null) return@get call.respond(HttpStatusCode.ServiceUnavailable)
@@ -82,6 +85,7 @@ fun Route.archiveDownloadRoutes(context: ApiContext) {
     }
 
     get("/playlists/{id}/download") {
+        call.requirePlayer(context.accounts.auth?.players) ?: return@get
         val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
         val playlists = context.collection.playlists ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
         if (context.library.scans == null) return@get call.respond(HttpStatusCode.ServiceUnavailable)
@@ -96,6 +100,7 @@ fun Route.archiveDownloadRoutes(context: ApiContext) {
     }
 
     get("/me/play-queue/download") {
+        call.requirePlayer(context.accounts.auth?.players) ?: return@get
         val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
         val queue = context.playback.queue ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
         val catalog = context.catalog.media ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
@@ -109,6 +114,7 @@ fun Route.archiveDownloadRoutes(context: ApiContext) {
     }
 
     get("/library/directories/{id}/download") {
+        call.requirePlayer(context.accounts.auth?.players) ?: return@get
         val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
         val mediaFiles = context.library.files ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
         val mediaFolders = context.library.folders ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)

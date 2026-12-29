@@ -6,5 +6,8 @@ data class LocalUserPrincipal(
     val role: String,
     val allowedLibraryIds: Set<Long> = emptySet(),
 ) {
+    var sessionHash: String = ""
+        internal set
+
     val isAdmin: Boolean get() = role == "ADMIN"
 }

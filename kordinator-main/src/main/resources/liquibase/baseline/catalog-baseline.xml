@@ -6,11 +6,11 @@
     <property name="kordVarchar" dbms="mysql,mariadb" value="VARCHAR(${mysqlVarcharLimit})"/>
     <property name="kordVarchar" dbms="hsqldb" value="VARCHAR(32768)"/>
     <include file="liquibase/baseline/types.xml"/>
-    <changeSet id="kordinator-catalog-4" author="kordinator" dbms="hsqldb,postgresql,mysql,mariadb">
+    <changeSet id="kordinator-catalog-5" author="kordinator" dbms="hsqldb,postgresql,mysql,mariadb">
         <preConditions onFail="MARK_RAN">
             <not>
-                <changeSetExecuted id="retire-catalog-access" author="kordinator"
-                                   changeLogFile="liquibase/baseline/catalog-access-upgrade.xml"/>
+                <changeSetExecuted id="retire-catalog-players" author="kordinator"
+                                   changeLogFile="liquibase/baseline/catalog-players-upgrade.xml"/>
             </not>
         </preConditions>
         <sqlFile path="catalog-tables.sql" relativeToChangelogFile="true"/>

@@ -15,12 +15,12 @@ import su.nnedition.kord.api.module.admin.audit.adminEventJournalRoutes
 import su.nnedition.kord.api.module.admin.database.databaseRoutes
 import su.nnedition.kord.api.module.admin.library.adminLibraryRoutes
 import su.nnedition.kord.api.module.admin.library.libraryScanRoutes
-import su.nnedition.kord.api.module.admin.player.adminPlayerRoutes
 import su.nnedition.kord.api.module.admin.settings.adminSettingsRoutes
 import su.nnedition.kord.api.module.admin.status.adminStatusRoutes
 import su.nnedition.kord.api.module.admin.user.adminUserLibrariesRoutes
 import su.nnedition.kord.api.module.admin.user.adminUserManagementRoutes
 import su.nnedition.kord.api.module.admin.user.adminUserRoutes
+import su.nnedition.kord.api.module.player.adminDeviceRoutes
 import su.nnedition.kord.security.LocalUserPrincipal
 
 /** Обработчик получает администратора только после проверки роли в текущей сессии. */
@@ -61,9 +61,9 @@ internal fun Route.adminRoutes(api: ApiContext, scanScope: CoroutineScope?) {
     route("/admin") {
         with(AdminRoutes(this)) {
             adminStatusRoutes(api)
+            adminDeviceRoutes(api)
             adminEventJournalRoutes(api)
             adminSettingsRoutes(api, scanScope)
-            adminPlayerRoutes(api)
             databaseRoutes(api)
             adminUserRoutes(api)
             adminUserManagementRoutes(api)

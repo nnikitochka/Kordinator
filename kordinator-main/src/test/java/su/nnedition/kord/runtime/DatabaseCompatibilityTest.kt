@@ -48,7 +48,8 @@ class DatabaseCompatibilityTest {
                             "retire-catalog-tables" to "EXECUTED",
                             "retire-catalog-preferences" to "EXECUTED",
                             "retire-catalog-access" to "EXECUTED",
-                            "kordinator-catalog-4" to "MARK_RAN",
+                            "retire-catalog-players" to "EXECUTED",
+                            "kordinator-catalog-5" to "MARK_RAN",
                         ),
                         history,
                     )
@@ -73,7 +74,7 @@ class DatabaseCompatibilityTest {
             val fresh = connection.tables()
             assertTrue(retired.none { it.uppercase() in fresh })
             connection.createStatement().use { sql ->
-                sql.executeUpdate("UPDATE databasechangelog SET id = 'kordinator-catalog-1' WHERE id = 'kordinator-catalog-4'")
+                sql.executeUpdate("UPDATE databasechangelog SET id = 'kordinator-catalog-1' WHERE id = 'kordinator-catalog-5'")
                 sql.executeUpdate("INSERT INTO local_user(id, username, password_hash, role) VALUES(21, 'listener', 'test', 'USER')")
                 sql.executeUpdate("INSERT INTO favorite_track(user_id, track_id, created_at) VALUES(21, 42, CURRENT_TIMESTAMP)")
                 for (table in retired) {
@@ -108,7 +109,7 @@ class DatabaseCompatibilityTest {
             val retired = listOf("starred_media_file", "starred_album", "starred_artist", "user_rating")
             assertTrue(retired.none { it.uppercase() in fresh })
             connection.createStatement().use { sql ->
-                sql.executeUpdate("UPDATE databasechangelog SET id = 'kordinator-catalog-2' WHERE id = 'kordinator-catalog-4'")
+                sql.executeUpdate("UPDATE databasechangelog SET id = 'kordinator-catalog-2' WHERE id = 'kordinator-catalog-5'")
                 for (table in retired) {
                     sql.execute("CREATE TABLE $table(id INTEGER PRIMARY KEY)")
                     sql.executeUpdate("INSERT INTO $table VALUES (1)")
@@ -123,7 +124,7 @@ class DatabaseCompatibilityTest {
                 repeat(2) { migrateCatalog() }
                 assertEquals(fresh, connection.tables())
                 sql.executeQuery("SELECT id FROM databasechangelog WHERE id LIKE 'retire-%' ORDER BY orderexecuted").use { rows ->
-                    assertEquals(listOf("retire-catalog-preferences", "retire-catalog-access"), buildList { while (rows.next()) add(rows.getString(1)) })
+                    assertEquals(listOf("retire-catalog-preferences", "retire-catalog-access", "retire-catalog-players"), buildList { while (rows.next()) add(rows.getString(1)) })
                 }
                 for (entity in listOf("track", "album", "artist")) {
                     sql.executeQuery("SELECT ${entity}_id FROM favorite_$entity WHERE user_id = 21").use { rows ->
@@ -149,7 +150,7 @@ class DatabaseCompatibilityTest {
             val fresh = connection.tables()
             assertTrue(fresh.none { it in setOf("USERS", "CUSTOM_AVATAR", "MUSIC_FOLDER_USER") })
             connection.createStatement().use { sql ->
-                sql.executeUpdate("UPDATE databasechangelog SET id = 'kordinator-catalog-3' WHERE id = 'kordinator-catalog-4'")
+                sql.executeUpdate("UPDATE databasechangelog SET id = 'kordinator-catalog-3' WHERE id = 'kordinator-catalog-5'")
                 sql.execute("CREATE TABLE users(username VARCHAR(64) PRIMARY KEY)")
                 sql.execute("CREATE TABLE music_folder_user(username VARCHAR(64) REFERENCES users(username), music_folder_id INT)")
                 sql.execute("CREATE TABLE custom_avatar(username VARCHAR(64) REFERENCES users(username))")
@@ -163,8 +164,29 @@ class DatabaseCompatibilityTest {
                 sql.executeQuery("SELECT library_id FROM local_user_library WHERE user_id = 21").use { rows ->
                     assertEquals(listOf(42), buildList { while (rows.next()) add(rows.getInt(1)) })
                 }
-                sql.executeQuery("SELECT id FROM databasechangelog WHERE id LIKE 'retire-%'").use { rows ->
-                    assertEquals(listOf("retire-catalog-access"), buildList { while (rows.next()) add(rows.getString(1)) })
+                sql.executeQuery("SELECT id FROM databasechangelog WHERE id LIKE 'retire-%' ORDER BY orderexecuted").use { rows ->
+                    assertEquals(listOf("retire-catalog-access", "retire-catalog-players"), buildList { while (rows.next()) add(rows.getString(1)) })
+                }
+            }
+        }
+    }
+
+    @Test
+    fun retiresOnlyLegacyPlayersFromFourthBaseline() {
+        source.connection.use { connection ->
+            migrateCatalog()
+            val fresh = connection.tables()
+            connection.createStatement().use { sql ->
+                sql.executeUpdate("UPDATE databasechangelog SET id = 'kordinator-catalog-4' WHERE id = 'kordinator-catalog-5'")
+                sql.execute("CREATE TABLE player(id INTEGER PRIMARY KEY)")
+                sql.execute("CREATE TABLE player_transcoding(player_id INT REFERENCES player(id))")
+                sql.executeUpdate("INSERT INTO player VALUES(7)")
+                sql.executeUpdate("INSERT INTO player_transcoding VALUES(7)")
+                repeat(2) { migrateCatalog() }
+                assertEquals(fresh, connection.tables())
+                sql.executeQuery("SELECT COUNT(*) FROM transcoding").use { rows ->
+                    assertTrue(rows.next())
+                    assertEquals(5, rows.getInt(1))
                 }
             }
         }
@@ -214,7 +236,7 @@ class DatabaseCompatibilityTest {
         createStatement().use { sql ->
             assertEquals(1, sql.executeUpdate(
                 "UPDATE databasechangelog SET id = 'link-existing-track-artists', " +
-                    "filename = 'liquibase/11.4/changelog.xml' WHERE id = 'kordinator-catalog-4'",
+                    "filename = 'liquibase/11.4/changelog.xml' WHERE id = 'kordinator-catalog-5'",
             ))
         }
     }

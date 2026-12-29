@@ -1,8 +1,6 @@
 package su.nnedition.kord.dao;
 
-import su.nnedition.kord.domain.Player;
 import su.nnedition.kord.domain.Transcoding;
-import su.nnedition.kord.repository.playback.PlayerRepository;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -17,12 +15,9 @@ import static org.junit.Assert.assertEquals;
  */
 public class TranscodingDaoTestCase extends DaoTestCase {
 
-    private PlayerRepository playerDao;
-
     @Before
     public void setUp() throws Exception {
         getJdbcHelper().update("delete from transcoding");
-        playerDao = database.getRuntime().createPlayerDao();
     }
 
     @Test
@@ -68,71 +63,6 @@ public class TranscodingDaoTestCase extends DaoTestCase {
 
         daos().getTranscodingDao().deleteTranscoding(daos().getTranscodingDao().getAllTranscodings().get(0).getId());
         assertEquals("Wrong number of transcodings.", 0, daos().getTranscodingDao().getAllTranscodings().size());
-    }
-
-    @Test
-    public void testPlayerTranscoding() {
-        Player player = new Player();
-        playerDao.createPlayer(player);
-
-        daos().getTranscodingDao().createTranscoding(new Transcoding(null, "name", "sourceFormats", "targetFormat", "step1", "step2", "step3", false));
-        daos().getTranscodingDao().createTranscoding(new Transcoding(null, "name", "sourceFormats", "targetFormat", "step1", "step2", "step3", false));
-        daos().getTranscodingDao().createTranscoding(new Transcoding(null, "name", "sourceFormats", "targetFormat", "step1", "step2", "step3", false));
-        Transcoding transcodingA = daos().getTranscodingDao().getAllTranscodings().get(0);
-        Transcoding transcodingB = daos().getTranscodingDao().getAllTranscodings().get(1);
-        Transcoding transcodingC = daos().getTranscodingDao().getAllTranscodings().get(2);
-
-        List<Transcoding> activeTranscodings = daos().getTranscodingDao().getTranscodingsForPlayer(player.getId());
-        assertEquals("Wrong number of transcodings.", 0, activeTranscodings.size());
-
-        daos().getTranscodingDao().setTranscodingsForPlayer(player.getId(), new int[]{transcodingA.getId()});
-        activeTranscodings = daos().getTranscodingDao().getTranscodingsForPlayer(player.getId());
-        assertEquals("Wrong number of transcodings.", 1, activeTranscodings.size());
-        assertTranscodingEquals(transcodingA, activeTranscodings.get(0));
-
-        daos().getTranscodingDao().setTranscodingsForPlayer(player.getId(), new int[]{transcodingB.getId(), transcodingC.getId()});
-        activeTranscodings = daos().getTranscodingDao().getTranscodingsForPlayer(player.getId());
-        assertEquals("Wrong number of transcodings.", 2, activeTranscodings.size());
-        assertTranscodingEquals(transcodingB, activeTranscodings.get(0));
-        assertTranscodingEquals(transcodingC, activeTranscodings.get(1));
-
-        daos().getTranscodingDao().setTranscodingsForPlayer(player.getId(), new int[0]);
-        activeTranscodings = daos().getTranscodingDao().getTranscodingsForPlayer(player.getId());
-        assertEquals("Wrong number of transcodings.", 0, activeTranscodings.size());
-    }
-
-    @Test
-    public void testCascadingDeletePlayer() {
-        Player player = new Player();
-        playerDao.createPlayer(player);
-
-        daos().getTranscodingDao().createTranscoding(new Transcoding(null, "name", "sourceFormats", "targetFormat", "step1", "step2", "step3", true));
-        Transcoding transcoding = daos().getTranscodingDao().getAllTranscodings().get(0);
-
-        daos().getTranscodingDao().setTranscodingsForPlayer(player.getId(), new int[]{transcoding.getId()});
-        List<Transcoding> activeTranscodings = daos().getTranscodingDao().getTranscodingsForPlayer(player.getId());
-        assertEquals("Wrong number of transcodings.", 1, activeTranscodings.size());
-
-        playerDao.deletePlayer(player.getId());
-        activeTranscodings = daos().getTranscodingDao().getTranscodingsForPlayer(player.getId());
-        assertEquals("Wrong number of transcodings.", 0, activeTranscodings.size());
-    }
-
-    @Test
-    public void testCascadingDeleteTranscoding() {
-        Player player = new Player();
-        playerDao.createPlayer(player);
-
-        daos().getTranscodingDao().createTranscoding(new Transcoding(null, "name", "sourceFormats", "targetFormat", "step1", "step2", "step3", true));
-        Transcoding transcoding = daos().getTranscodingDao().getAllTranscodings().get(0);
-
-        daos().getTranscodingDao().setTranscodingsForPlayer(player.getId(), new int[]{transcoding.getId()});
-        List<Transcoding> activeTranscodings = daos().getTranscodingDao().getTranscodingsForPlayer(player.getId());
-        assertEquals("Wrong number of transcodings.", 1, activeTranscodings.size());
-
-        daos().getTranscodingDao().deleteTranscoding(transcoding.getId());
-        activeTranscodings = daos().getTranscodingDao().getTranscodingsForPlayer(player.getId());
-        assertEquals("Wrong number of transcodings.", 0, activeTranscodings.size());
     }
 
     private void assertTranscodingEquals(Transcoding expected, Transcoding actual) {

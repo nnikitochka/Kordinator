@@ -2,18 +2,15 @@ package su.nnedition.kord.service.transcoding
 
 import su.nnedition.kord.repository.playback.TranscodingRepository
 import su.nnedition.kord.domain.MediaFile
-import su.nnedition.kord.domain.Player
 import su.nnedition.kord.domain.Transcoding
 import su.nnedition.kord.domain.VideoTranscodingSettings
 import su.nnedition.kord.service.media.MediaFolderService
 import org.slf4j.LoggerFactory
-import su.nnedition.kord.service.PlayerService
 import su.nnedition.kord.service.SettingsService
 import java.awt.Dimension
 import java.io.IOException
 import java.io.InputStream
 import java.nio.file.Path
-import java.util.function.Supplier
 
 /** Координирует профили транскодирования, решения о его применении и входные потоки внешних процессов. */
 class TranscodingService(
@@ -21,34 +18,14 @@ class TranscodingService(
     private val settingsService: SettingsService,
     mediaFolderService: MediaFolderService,
     private val tools: TranscodingTools,
-    private val playerServiceSupplier: Supplier<PlayerService>,
 ) {
     val transcodeDirectory: Path get() = tools.directory
-    private val policy = TranscodingPolicy(transcodingDao, settingsService, tools)
+    private val policy = TranscodingPolicy(settingsService, tools)
     private val streams = TranscodingStreamFactory(settingsService, mediaFolderService, tools)
 
     val allTranscodings: List<Transcoding> get() = transcodingDao.allTranscodings
 
-    fun getTranscodingsForPlayer(player: Player): List<Transcoding> = transcodingDao.getTranscodingsForPlayer(player.id)
-
-    fun setTranscodingsForPlayer(player: Player, transcodingIds: IntArray) {
-        transcodingDao.setTranscodingsForPlayer(player.id, transcodingIds)
-    }
-
-    fun setTranscodingsForPlayer(player: Player, transcodings: List<Transcoding>) {
-        setTranscodingsForPlayer(player, transcodings.map { it.id!! }.toIntArray())
-    }
-
-    fun createTranscoding(transcoding: Transcoding) {
-        transcodingDao.createTranscoding(transcoding)
-        if (transcoding.defaultActive) {
-            playerServiceSupplier.get().getAllPlayers().filterNotNull().parallelStream().forEach { player ->
-                val enabled = ArrayList(getTranscodingsForPlayer(player))
-                enabled.add(transcoding)
-                setTranscodingsForPlayer(player, enabled)
-            }
-        }
-    }
+    fun createTranscoding(transcoding: Transcoding) = transcodingDao.createTranscoding(transcoding)
 
     fun deleteTranscoding(id: Int?) {
         transcodingDao.deleteTranscoding(id)
@@ -58,18 +35,12 @@ class TranscodingService(
         transcodingDao.updateTranscoding(transcoding)
     }
 
-    fun isTranscodingRequired(mediaFile: MediaFile, player: Player): Boolean = policy.isRequired(mediaFile, player)
-
-    fun getSuffix(player: Player?, file: MediaFile, preferredTargetFormat: String?): String? =
-        policy.suffix(player, file, preferredTargetFormat)
-
     fun getParameters(
         mediaFile: MediaFile,
-        player: Player?,
         maxBitRate: Int?,
         preferredTargetFormat: String?,
         videoTranscodingSettings: VideoTranscodingSettings?,
-    ): Parameters = policy.parameters(mediaFile, player, maxBitRate, preferredTargetFormat, videoTranscodingSettings)
+    ): Parameters = policy.parameters(mediaFile, maxBitRate, preferredTargetFormat, videoTranscodingSettings)
 
     @Throws(IOException::class)
     fun getTranscodedInputStream(parameters: Parameters): InputStream {

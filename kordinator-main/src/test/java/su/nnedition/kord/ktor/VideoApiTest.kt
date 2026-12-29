@@ -58,6 +58,7 @@ class VideoApiTest {
             val auth = LocalAuthService(LocalAuthDao(dataSource))
             auth.createInitialAdmin("admin", "a strong password for tests")
             val adminToken = auth.login("admin", "a strong password for tests")!!.token
+            val adminTokenPlayer = auth.testPlayer(adminToken)
             val mediaFiles = Mockito.mock(MediaFileService::class.java)
             val video = MediaFile().apply {
                 id = 7
@@ -102,7 +103,9 @@ class VideoApiTest {
                 val adminId = auth.createInitialAdmin("admin", "a strong password for tests")
                 val listenerId = auth.createUser("listener", "listener password for tests")
                 val adminToken = auth.login("admin", "a strong password for tests")!!.token
+                val adminTokenPlayer = auth.testPlayer(adminToken)
                 val listenerToken = auth.login("listener", "listener password for tests")!!.token
+                val listenerTokenPlayer = auth.testPlayer(listenerToken)
                 val library = runtime.mediaFolderService.getAllMusicFolders(true, true).single()
                 val changed = Instant.now()
                 val videos = listOf("Concert A", "Concert B").mapIndexed { index, title ->
@@ -155,7 +158,7 @@ class VideoApiTest {
                     assertEquals(0, jacksonObjectMapper().readTree(hidden.bodyAsText()).get("items").size())
                     val videoId = requireNotNull(videos.first().id)
                     val hiddenPlayback = client.post("/api/v1/videos/$videoId/playback-sessions") {
-                        bearerAuth(listenerToken)
+                        playerAuth(listenerToken, listenerTokenPlayer)
                         contentType(ContentType.Application.Json)
                         setBody("{}")
                     }
@@ -211,23 +214,25 @@ class VideoApiTest {
                     ).get("count").asInt())
 
                     val createdSession = client.post("/api/v1/videos/$videoId/playback-sessions") {
-                        bearerAuth(listenerToken)
+                        playerAuth(listenerToken, listenerTokenPlayer)
                         contentType(ContentType.Application.Json)
                         setBody("{}")
                     }
                     assertEquals(HttpStatusCode.Created, createdSession.status, createdSession.bodyAsText())
                     val sessionJson = jacksonObjectMapper().readTree(createdSession.bodyAsText())
                     val playlistUrl = sessionJson.get("playlistUrl").asText()
-                    val playlist = client.get(playlistUrl) { bearerAuth(listenerToken) }
+                    val otherPlayer = client.registerTestPlayer(listenerToken)
+                    assertEquals(HttpStatusCode.NotFound, client.get(playlistUrl) { playerAuth(listenerToken, otherPlayer) }.status)
+                    val playlist = client.get(playlistUrl) { playerAuth(listenerToken, listenerTokenPlayer) }
                     assertEquals(HttpStatusCode.OK, playlist.status)
                     assertTrue(playlist.bodyAsText().contains("segments/0.ts"))
                     val outOfRangeSegment = client.get("/api/v1/videos/$videoId/playback-sessions/${sessionJson.get("id").asText()}/segments/99.ts") {
-                        bearerAuth(listenerToken)
+                        playerAuth(listenerToken, listenerTokenPlayer)
                     }
                     assertEquals(HttpStatusCode.BadRequest, outOfRangeSegment.status)
-                    assertEquals(HttpStatusCode.NotFound, client.get(playlistUrl) { bearerAuth(adminToken) }.status)
+                    assertEquals(HttpStatusCode.NotFound, client.get(playlistUrl) { playerAuth(adminToken, adminTokenPlayer) }.status)
                     assertEquals(HttpStatusCode.NoContent, client.delete("/api/v1/videos/$videoId/playback-sessions/${sessionJson.get("id").asText()}") {
-                        bearerAuth(listenerToken)
+                        playerAuth(listenerToken, listenerTokenPlayer)
                     }.status)
 
                     val invalidLimit = client.get("/api/v1/videos?limit=bad") { bearerAuth(adminToken) }
@@ -244,8 +249,9 @@ class VideoApiTest {
     }
 
     private suspend fun assertVideoBodyErrors(client: io.ktor.client.HttpClient, token: String) {
+        val tokenPlayer = client.registerTestPlayer(token)
         val playback = client.post("/api/v1/videos/7/playback-sessions") {
-            bearerAuth(token)
+            playerAuth(token, tokenPlayer)
             contentType(ContentType.Text.Plain)
             setBody("not json")
         }

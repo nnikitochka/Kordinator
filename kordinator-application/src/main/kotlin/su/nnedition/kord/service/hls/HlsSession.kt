@@ -112,7 +112,7 @@ class HlsSession(
             sessionKey.audioTrack ?: 1, segmentIndex, directory.resolve("%d.ts").toString(),
             directory.resolve("out.m3u8").toString(),
         )
-        val parameters = transcodingService.getParameters(mediaFile, null, sessionKey.maxBitRate, "ts", settings)
+        val parameters = transcodingService.getParameters(mediaFile, sessionKey.maxBitRate, "ts", settings)
         val input = transcodingService.getTranscodedInputStream(parameters) as TranscodeInputStream
         val running = input.process!!
         process = running

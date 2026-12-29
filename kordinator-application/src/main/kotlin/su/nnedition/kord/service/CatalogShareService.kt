@@ -42,6 +42,8 @@ class CatalogShareService(
 
     fun delete(ownerId: Long, shareId: Long): Boolean = shares.delete(ownerId, shareId)
 
+    fun active(token: String, trackId: Long? = null): Boolean = shares.active(hashToken(token), trackId)
+
     fun publicShare(token: String): ShareRecord? = shares.visit(hashToken(token))
 
     private fun normalize(description: String?) = description?.trim()?.takeIf(String::isNotEmpty)
