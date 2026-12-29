@@ -13,6 +13,8 @@ import su.nnedition.kord.security.local.OpaqueToken
 class PlayerRegistry(private val storage: ClientPlayerRepository, private val clock: Clock) {
     private data class Live(val binding: String, val seen: Instant, val playback: PlaybackSnapshot)
     private data class Guest(val binding: String, val player: ClientPlayer)
+    private data class Recent(val track: Long, val at: Instant)
+    private val recent = ConcurrentHashMap<String, Recent>()
     private val live = ConcurrentHashMap<String, Live>()
     private val guests = LinkedHashMap<String, Guest>()
     private val offline = PlaybackSnapshot(PlaybackState.OFFLINE)
@@ -22,6 +24,7 @@ class PlayerRegistry(private val storage: ClientPlayerRepository, private val cl
         val id = previous ?: UUID.randomUUID().toString()
         val now = clock.instant()
         if (!storage.register(id, previous == null, user.id, user.sessionHash, info, now)) return null
+        recent.remove(id)
         live[id] = Live(user.sessionHash, now, idle)
         return id
     }
@@ -96,6 +99,37 @@ class PlayerRegistry(private val storage: ClientPlayerRepository, private val cl
         }
     }
 
+    // Поздний скроббл остаётся в недавних прослушиваниях и не меняет состояние устройства.
+    fun scrobbled(user: LocalUserPrincipal, id: String, track: Long, time: Instant?) {
+        val now = clock.instant()
+        val at = time ?: now
+        if (at > now || at.plusSeconds(3600) <= now) return
+        recent.compute(id) { _, old ->
+            when {
+                live[id]?.binding != user.sessionHash -> old
+                old != null && old.at > at -> old
+                else -> Recent(track, at)
+            }
+        }
+    }
+
+    fun nowPlaying(): List<PlayerStatus> = list(null).filter { it.playback.state == PlaybackState.PLAYING }
+
+    internal fun userFeed(): List<PlayingTrack> {
+        val now = clock.instant()
+        recent.entries.removeIf { it.value.at.plusSeconds(3600) <= now }
+        return list(null).mapNotNull { (player, playback) ->
+            if (player.userId == null || !player.enabled || !player.sessionActive) return@mapNotNull null
+            val track = playback.trackId
+            if (playback.state == PlaybackState.PLAYING && track != null) {
+                PlayingTrack(player, track, 0)
+            } else {
+                val last = recent[player.id] ?: return@mapNotNull null
+                PlayingTrack(player, last.track, (now.epochSecond - last.at.epochSecond) / 60)
+            }
+        }
+    }
+
     fun list(userId: Long?): List<PlayerStatus> {
         val now = clock.instant()
         val accounts = storage.list(userId, now)
@@ -110,6 +144,11 @@ class PlayerRegistry(private val storage: ClientPlayerRepository, private val cl
         }
     }
 
-    fun remove(userId: Long, id: String) = storage.remove(id, userId).also { if (it) live.remove(id) }
-    fun enable(id: String, enabled: Boolean) = storage.enable(id, enabled).also { if (it) live.remove(id) }
+    private fun forget(id: String) {
+        live.remove(id)
+        recent.remove(id)
+    }
+
+    fun remove(userId: Long, id: String) = storage.remove(id, userId).also { if (it) forget(id) }
+    fun enable(id: String, enabled: Boolean) = storage.enable(id, enabled).also { if (it) forget(id) }
 }

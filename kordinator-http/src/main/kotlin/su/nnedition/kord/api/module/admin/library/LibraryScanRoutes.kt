@@ -54,7 +54,9 @@ internal fun AdminRoutes.libraryScanRoutes(
                         }
                         val destination = requestedPath ?: filename
                         uploaded = withContext(Dispatchers.IO) {
-                            scanService.uploadFile(libraryId, destination, part.provider().toInputStream())
+                            context.monitoring.transfers.upload(actor.username, filename, part.provider().toInputStream()) {
+                                scanService.uploadFile(libraryId, destination, it)
+                            }
                         }
                     }
                 } finally {

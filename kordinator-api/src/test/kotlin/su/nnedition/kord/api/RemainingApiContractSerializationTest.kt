@@ -156,7 +156,7 @@ class RemainingApiContractSerializationTest {
         golden<AdminHealthResponse>("""{"status":"Тест 0","components":[{"name":"Тест 0","status":"Тест 1","details":{"key":{"value":42,"enabled":true,"missing":null}},"components":[]}]}""")
         golden<CacheStatisticsResponse>("""{"name":"Тест 0","hits":2.5,"misses":3.5,"puts":null,"removals":5.5}""")
         golden<HealthComponentResponse>("""{"name":"Тест 0","status":"Тест 1","details":{"key":{"value":42,"enabled":true,"missing":null}},"components":[]}""")
-        golden<NowPlayingResponse>("""{"transferId":null,"playerId":18,"trackId":19,"username":null,"artist":"Тест 4","title":"Тест 5","minutesAgo":4000000007}""")
+        golden<NowPlayingResponse>("""{"transferId":null,"playerId":"Тест 1","trackId":4000000003,"username":null,"artist":"Тест 4","title":"Тест 5","minutesAgo":4000000007}""")
         golden<PathWatcherResponse>("""{"name":"Тест 0","path":"Тест 1"}""")
         golden<ScheduledTaskResponse>("""{"name":"Тест 0","createdAt":"Тест 1","scheduledBy":"Тест 2","type":null,"firstRun":"Тест 4","lastRun":"Тест 5","nextRun":null}""")
         golden<TransferSampleResponse>("""{"timestamp":4000000001,"bytesTransferred":4000000002}""")

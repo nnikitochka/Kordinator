@@ -16,7 +16,6 @@ import java.nio.file.StandardOpenOption
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.service.MediaCatalogService
 import su.nnedition.kord.service.media.MediaFileService
@@ -24,6 +23,7 @@ import su.nnedition.kord.service.AudioTranscodingService
 import su.nnedition.kord.service.library.scan.LibraryScanService
 import su.nnedition.kord.service.CatalogShareService
 import su.nnedition.kord.service.UserTransferStatisticsService
+import su.nnedition.kord.service.transfer.TransferMonitor
 import su.nnedition.kord.domain.user.TransferKind
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.error.respondInvalidRequest
@@ -34,6 +34,8 @@ import su.nnedition.kord.api.scanDispatcher
 
 internal suspend fun respondPublicShareTrack(
     call: ApplicationCall,
+    transfers: TransferMonitor,
+    playerId: String,
     shareService: CatalogShareService?,
     scanService: LibraryScanService?,
     catalogService: MediaCatalogService?,
@@ -46,11 +48,13 @@ internal suspend fun respondPublicShareTrack(
     val share = withContext(authDispatcher) { service.publicShare(token) }
         ?: return call.respond(HttpStatusCode.NotFound)
     if (trackId !in share.trackIds) return call.respond(HttpStatusCode.NotFound)
-    respondTrackFile(call, scanService, catalogService, false, head, trackId, publicAccess = true)
+    respondTrackFile(call, transfers, playerId, scanService, catalogService, false, head, trackId, publicAccess = true)
 }
 
 internal suspend fun respondTrackFile(
     call: ApplicationCall,
+    transfers: TransferMonitor,
+    playerId: String,
     scanService: LibraryScanService?,
     catalogService: MediaCatalogService?,
     download: Boolean,
@@ -84,7 +88,7 @@ internal suspend fun respondTrackFile(
     }
     if (!download && !publicAccess &&
         (call.request.queryParameters.contains("format") || call.request.queryParameters.contains("bitrateKbps") || call.request.queryParameters.contains("startSeconds"))) {
-        respondTranscodedAudio(call, trackId, catalogTrack.libraryId, catalogTrack.relativePath,
+        respondTranscodedAudio(call, transfers, playerId, trackId, catalogTrack.libraryId, catalogTrack.relativePath,
             head, audioTranscoding, mediaFiles, transferStatistics)
         return
     }
@@ -129,8 +133,10 @@ internal suspend fun respondTrackFile(
         return
     }
     call.respondBytesWriter(contentType = contentType, status = status, contentLength = length) {
-        var transferred = 0L
-        try {
+        val kind = if (download) TransferKind.DOWNLOAD else TransferKind.STREAM
+        val userId = if (publicAccess) null else call.principal<LocalUserPrincipal>()?.id
+        transfers.send(playerId, kind, userId, transferStatistics) { transfer ->
+            transfer.externalFile = track.path
             FileChannel.open(track.path, StandardOpenOption.READ).use { file ->
                 file.position(range.start)
                 val buffer = ByteBuffer.allocate(64 * 1024)
@@ -146,14 +152,9 @@ internal suspend fun respondTrackFile(
                         )
                     }
                     writeFully(buffer.array(), 0, read)
-                    transferred += read
+                    transfer.addBytesTransferred(read.toLong())
                     remaining -= read
                 }
-            }
-        } finally {
-            val userId = if (publicAccess) null else call.principal<LocalUserPrincipal>()?.id
-            if (userId != null && transferStatistics != null) withContext(NonCancellable + Dispatchers.IO) {
-                transferStatistics.record(userId, if (download) TransferKind.DOWNLOAD else TransferKind.STREAM, transferred)
             }
         }
     }

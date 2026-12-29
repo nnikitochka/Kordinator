@@ -6,15 +6,16 @@ import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
 
 /** Состояние отдельной потоковой передачи, скачивания или загрузки. */
-class TransferStatus(player: Player?) {
+class TransferStatus(val playerId: String?, val username: String? = null) {
     companion object {
         private const val HISTORY_LENGTH = 200
         private const val SAMPLE_INTERVAL_MILLIS = 5000L
     }
 
     val id: UUID = UUID.randomUUID()
-    val player: Player? = player
+    @Volatile
     var externalFile: Path? = null
+    @Volatile
     var mediaFile: MediaFile? = null
     private val bytesTransferredCounter = AtomicLong()
     private val bytesSkippedCounter = AtomicLong()
@@ -41,10 +42,10 @@ class TransferStatus(player: Player?) {
         }
 
     val history: SampleHistory
-        get() = SampleHistory(historyValue)
+        @Synchronized get() = SampleHistory(historyValue)
 
     val millisSinceLastUpdate: Long
-        get() = if (historyValue.isEmpty()) 0L else System.currentTimeMillis() - historyValue.getLast().timestamp
+        @Synchronized get() = if (historyValue.isEmpty()) 0L else System.currentTimeMillis() - historyValue.getLast().timestamp
 
     val historyLengthMillis: Long
         get() = SAMPLE_INTERVAL_MILLIS * (HISTORY_LENGTH - 1)
@@ -110,7 +111,7 @@ class TransferStatus(player: Player?) {
     }
 
     override fun toString(): String =
-        "TransferStatus-${hashCode()} [player: ${player!!.id}, file: $externalFile, " +
+        "TransferStatus-${hashCode()} [player: $playerId, file: $externalFile, " +
             "mediaFile: ${if (mediaFile == null) "" else mediaFile!!.id.toString()}, " +
             "terminated: $terminated, active: $isActive]"
 }

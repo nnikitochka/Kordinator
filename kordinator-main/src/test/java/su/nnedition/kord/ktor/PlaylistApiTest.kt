@@ -39,7 +39,6 @@ import su.nnedition.kord.service.TrackBookmarkService
 import su.nnedition.kord.service.UserRatingService
 import su.nnedition.kord.service.TrackNoteService
 import su.nnedition.kord.service.ScrobbleService
-import su.nnedition.kord.service.StatusService
 import su.nnedition.kord.service.AudioScrobblerService
 import su.nnedition.kord.service.SearchService
 import su.nnedition.kord.service.lastfm.LastFmService
@@ -147,9 +146,8 @@ class PlaylistApiTest {
                 val bookmarks = TrackBookmarkService(MediaBookmarkDao(dataSource), mediaCatalogService)
                 val ratings = UserRatingService(UserRatingDao(dataSource), mediaCatalogService)
                 val trackNotes = TrackNoteService(TrackNoteDao(dataSource), mediaCatalogService)
-                val statusService = Mockito.mock(StatusService::class.java)
                 val scrobblerService = Mockito.mock(AudioScrobblerService::class.java)
-                val scrobbleService = ScrobbleService(coreCatalog.mediaFileService, statusService, scrobblerService, Mockito.mock(su.nnedition.kord.service.ScrobblingSettingsService::class.java))
+                val scrobbleService = ScrobbleService(coreCatalog.mediaFileService, scrobblerService, Mockito.mock(su.nnedition.kord.service.ScrobblingSettingsService::class.java))
                 val randomSearch = Mockito.mock(SearchService::class.java)
                 val topSongs = Mockito.mock(LastFmService::class.java)
                 val coreTrackId = mediaCatalogService.tracks(null, null, 10, 0, null).single().id

@@ -5,20 +5,16 @@ import su.nnedition.kord.domain.TransferStatus
 import java.io.FilterOutputStream
 import java.io.OutputStream
 
-internal class ArchiveOutput(output: OutputStream, private val limiter: RateLimiter?, private val status: TransferStatus?) : FilterOutputStream(output) {
-    var count: Long = 0
-        private set
+internal class ArchiveOutput(output: OutputStream, private val limiter: RateLimiter?, private val status: TransferStatus) : FilterOutputStream(output) {
     override fun write(value: Int) {
         limiter?.acquire()
         out.write(value)
-        count++
-        status?.addBytesTransferred(1)
+        status.addBytesTransferred(1)
     }
     override fun write(bytes: ByteArray, offset: Int, length: Int) {
         if (length == 0) return
         limiter?.acquire(length)
         out.write(bytes, offset, length)
-        count += length
-        status?.addBytesTransferred(length.toLong())
+        status.addBytesTransferred(length.toLong())
     }
 }

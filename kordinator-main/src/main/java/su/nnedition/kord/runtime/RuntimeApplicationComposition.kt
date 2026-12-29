@@ -8,7 +8,6 @@ import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.ServerInfoService
 import su.nnedition.kord.service.SettingsService
-import su.nnedition.kord.service.StatusService
 import su.nnedition.kord.service.TaskSchedulingService
 import su.nnedition.kord.service.VersionService
 import su.nnedition.kord.service.metadata.MetaDataParserFactory
@@ -19,7 +18,6 @@ import su.nnedition.kord.repository.media.MediaFileRepository
 internal class RuntimeApplicationComposition(private val context: RuntimeCompositionContext) : RuntimeApplicationComponents {
     private var versionService: VersionService? = null
     private var serverInfoService: ServerInfoService? = null
-    private var statusService: StatusService? = null
     private var databaseService: DatabaseService? = null
     private var lastFmService: LastFmService? = null
     private var captionService: CaptionService? = null
@@ -40,20 +38,6 @@ internal class RuntimeApplicationComposition(private val context: RuntimeComposi
             serverInfoService = ServerInfoService(versions, settingsService)
         }
         return@synchronized serverInfoService!!
-    }
-
-    override fun createStatusService(
-        mediaFileService: MediaFileService,
-        mediaFolderService: MediaFolderService,
-        settingsService: SettingsService,
-        taskSchedulingService: TaskSchedulingService,
-    ): StatusService = synchronized(context.lock) {
-        if (statusService == null) {
-            statusService = StatusService(
-                    mediaFileService, mediaFolderService, settingsService, taskSchedulingService)
-            statusService!!.cleanup()
-        }
-        return@synchronized statusService!!
     }
 
     override fun createDatabaseService(

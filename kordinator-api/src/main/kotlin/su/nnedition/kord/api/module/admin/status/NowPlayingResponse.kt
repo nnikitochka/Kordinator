@@ -5,8 +5,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class NowPlayingResponse(
     val transferId: String?,
-    val playerId: Int?,
-    val trackId: Int?,
+    val playerId: String?,
+    val trackId: Long?,
     val username: String?,
     val artist: String?,
     val title: String?,

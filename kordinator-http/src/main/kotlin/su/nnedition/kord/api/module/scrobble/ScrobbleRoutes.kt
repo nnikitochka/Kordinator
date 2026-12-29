@@ -91,7 +91,7 @@ fun Route.scrobbleRoutes(
             return@post call.respondInvalidRequest("Track ID must be a non-negative number")
         }
         val request = call.receiveJsonRequest<ScrobbleTrackRequest>("Expected optional ISO-8601 time and submission flag") ?: return@post
-        call.requirePlayer(players) ?: return@post
+        val playerId = call.requirePlayer(players) ?: return@post
         val time = try {
             request.time?.let(Instant::parse)
         } catch (_: Exception) {
@@ -101,8 +101,10 @@ fun Route.scrobbleRoutes(
             return@post call.respond(HttpStatusCode.NotFound)
         }
         val recorded = withContext(dispatcher) {
-            scrobbleService.scrobble(user.id, user.username, trackId, time, request.submission)
+            scrobbleService.scrobble(user.id, trackId, time, request.submission)
         }
-        if (recorded) call.respond(HttpStatusCode.NoContent) else call.respond(HttpStatusCode.NotFound)
+        if (!recorded) return@post call.respond(HttpStatusCode.NotFound)
+        players?.scrobbled(user, playerId, trackId, time)
+        call.respond(HttpStatusCode.NoContent)
     }
 }

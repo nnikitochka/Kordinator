@@ -8,7 +8,6 @@ import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
 import su.nnedition.kord.service.ServerInfoService
 import su.nnedition.kord.service.SettingsService
-import su.nnedition.kord.service.StatusService
 import su.nnedition.kord.service.TaskSchedulingService
 import su.nnedition.kord.service.VersionService
 import su.nnedition.kord.service.metadata.MetaDataParserFactory
@@ -24,13 +23,6 @@ interface RuntimeApplicationComponents {
         versions: VersionService,
         settingsService: SettingsService,
     ): ServerInfoService
-
-    fun createStatusService(
-        mediaFileService: MediaFileService,
-        mediaFolderService: MediaFolderService,
-        settingsService: SettingsService,
-        taskSchedulingService: TaskSchedulingService,
-    ): StatusService
 
     fun createDatabaseService(
         settingsService: SettingsService,

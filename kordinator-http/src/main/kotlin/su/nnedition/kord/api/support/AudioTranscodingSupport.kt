@@ -12,7 +12,6 @@ import io.ktor.utils.io.writeFully
 import java.io.InputStream
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
@@ -21,6 +20,7 @@ import kotlinx.coroutines.withContext
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.AudioTranscodingService
 import su.nnedition.kord.service.UserTransferStatisticsService
+import su.nnedition.kord.service.transfer.TransferMonitor
 import su.nnedition.kord.domain.user.TransferKind
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.api.error.respondError
@@ -29,6 +29,8 @@ import su.nnedition.kord.api.error.respondUnavailable
 
 internal suspend fun respondTranscodedAudio(
     call: ApplicationCall,
+    transfers: TransferMonitor,
+    playerId: String,
     trackId: Long,
     libraryId: Long,
     relativePath: String,
@@ -115,8 +117,9 @@ internal suspend fun respondTranscodedAudio(
     }
     try {
         call.respondBytesWriter(contentType = contentType) {
-            var transferred = 0L
-            try {
+            val userId = call.principal<LocalUserPrincipal>()?.id
+            transfers.send(playerId, TransferKind.STREAM, userId, transferStatistics) { transfer ->
+                transfer.mediaFile = file
                 coroutineScope {
                     // Закрытие потока процесса разблокирует чтение при отмене HTTP-запроса.
                     val closer = launch(start = CoroutineStart.UNDISPATCHED) {
@@ -125,23 +128,18 @@ internal suspend fun respondTranscodedAudio(
                     try {
                         input.use {
                             writeFully(buffer, 0, firstCount)
-                            transferred += firstCount
+                            transfer.addBytesTransferred(firstCount.toLong())
                             while (true) {
                                 kotlinx.coroutines.currentCoroutineContext().ensureActive()
                                 val count = withContext(Dispatchers.IO) { it.read(buffer) }
                                 if (count < 0) break
                                 writeFully(buffer, 0, count)
-                                transferred += count
+                                transfer.addBytesTransferred(count.toLong())
                             }
                         }
                     } finally {
                         closer.cancel()
                     }
-                }
-            } finally {
-                val userId = call.principal<LocalUserPrincipal>()?.id
-                if (userId != null && transferStatistics != null) withContext(NonCancellable + Dispatchers.IO) {
-                    transferStatistics.record(userId, TransferKind.STREAM, transferred)
                 }
             }
         }

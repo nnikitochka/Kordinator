@@ -25,6 +25,9 @@ import org.mockito.Mockito
 import su.nnedition.kord.api.ApiContext
 import su.nnedition.kord.api.configureApiRouting
 import su.nnedition.kord.api.services.AccountServices
+import su.nnedition.kord.api.services.AdminServices
+import su.nnedition.kord.domain.user.UserSettings
+import su.nnedition.kord.service.SettingsService
 import su.nnedition.kord.api.services.CatalogServices
 import su.nnedition.kord.api.services.PlaybackServices
 import su.nnedition.kord.dao.auth.LocalAuthDao
@@ -51,7 +54,10 @@ class PlayerRegistrationTest {
             }
             val auth = LocalAuthService(LocalAuthDao(db), clock)
             val password = "long enough password"
-            auth.createInitialAdmin("owner", password)
+            val ownerId = auth.createInitialAdmin("owner", password)
+            val preferences = UserSettings("owner").apply { nowPlayingAllowed = false }
+            val settings = Mockito.mock(SettingsService::class.java)
+            Mockito.`when`(settings.getUserSettings(ownerId, "owner")).thenReturn(preferences)
             auth.createUser("listener", password)
             val owner = auth.login("owner", password)!!.token
             val second = auth.login("owner", password)!!.token
@@ -64,6 +70,7 @@ class PlayerRegistrationTest {
                 application {
                     configureApiRouting(ApiContext(
                         accounts = AccountServices(auth = auth),
+                        admin = AdminServices(settings = settings),
                         catalog = CatalogServices(media = catalog),
                         playback = PlaybackServices(listening = ListeningService(ListeningDao(db), catalog)),
                     ))
@@ -78,6 +85,7 @@ class PlayerRegistrationTest {
                 assertEquals(403, client.get(resource) { playerAuth(listener, id) }.status.value)
                 assertEquals(403, client.get("/api/v1/admin/players") { bearerAuth(listener) }.status.value)
                 assertEquals("[]", client.get("/api/v1/me/players") { bearerAuth(listener) }.bodyAsText())
+                suspend fun feed(token: String) = client.get("/api/v1/now-playing") { bearerAuth(token) }.bodyAsText()
                 suspend fun playing() = client.get("/api/v1/admin/now-playing") { bearerAuth(owner) }.bodyAsText()
                 suspend fun report(state: String) = client.put("/api/v1/me/player/playback") {
                     playerAuth(owner, id)
@@ -90,6 +98,11 @@ class PlayerRegistrationTest {
                     setBody("""{"events":[{"eventId":"${UUID.randomUUID()}","sessionId":"$sid","trackId":7,"startMs":0,"endMs":4000}]}""")
                 }.status
                 assertEquals(HttpStatusCode.NoContent, report("PLAYING"))
+                assertEquals("[]", feed(owner))
+                assertTrue(playing().contains(id))
+                preferences.nowPlayingAllowed = true
+                assertTrue(feed(owner).contains(id))
+                assertEquals("[]", feed(listener))
                 assertEquals(HttpStatusCode.OK, interval(UUID.randomUUID()))
                 assertTrue(playing().contains(""""positionMs":100"""))
                 assertEquals(HttpStatusCode.OK, interval(session))
@@ -99,10 +112,19 @@ class PlayerRegistrationTest {
                 assertEquals(HttpStatusCode.NoContent, report("PAUSED"))
                 assertEquals(HttpStatusCode.OK, interval(session))
                 assertEquals("[]", playing())
+                assertEquals("[]", feed(owner))
+                val principal = requireNotNull(auth.authenticate(owner))
+                auth.players.scrobbled(principal, id, 7, now.minusSeconds(120))
+                auth.players.scrobbled(principal, id, 7, now.minusSeconds(300))
+                assertTrue(feed(owner).contains(""""minutesAgo":2"""))
+                assertEquals("[]", playing())
                 assertEquals(HttpStatusCode.NoContent, report("PLAYING"))
+                assertTrue(feed(owner).contains(""""minutesAgo":0"""))
                 now = now.plusSeconds(46)
                 assertEquals("[]", playing())
                 assertTrue(client.get("/api/v1/me/players") { bearerAuth(owner) }.bodyAsText().contains("OFFLINE"))
+                now = now.plusSeconds(3600)
+                assertEquals("[]", feed(owner))
                 suspend fun bind() = client.post("/api/v1/players") {
                     bearerAuth(second)
                     contentType(ContentType.Application.Json)

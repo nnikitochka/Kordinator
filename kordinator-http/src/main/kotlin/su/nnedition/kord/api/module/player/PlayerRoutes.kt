@@ -130,7 +130,7 @@ internal fun AdminRoutes.adminDeviceRoutes(api: ApiContext) {
     val players = requireNotNull(api.accounts.auth).players
     get("/players", noStore = true) { call.respondJson(api.devices(players, it, true)) }
     get("/now-playing", noStore = true) {
-        call.respondJson(api.devices(players, it, true).filter { row -> row.state == "PLAYING" })
+        call.respondJson(api.devices(players, it, true, playingOnly = true))
     }
     put("/players/{id}") {
         val id = call.parameters["id"]?.uuid() ?: return@put call.respondInvalidRequest("Invalid player ID")
@@ -140,9 +140,9 @@ internal fun AdminRoutes.adminDeviceRoutes(api: ApiContext) {
     }
 }
 
-internal suspend fun ApiContext.devices(players: PlayerRegistry, user: LocalUserPrincipal, admin: Boolean) =
+internal suspend fun ApiContext.devices(players: PlayerRegistry, user: LocalUserPrincipal, admin: Boolean, playingOnly: Boolean = false) =
     withContext(authDispatcher) {
-        val entries = players.list(if (admin) null else user.id)
+        val entries = if (playingOnly) players.nowPlaying() else players.list(if (admin) null else user.id)
         val ids = entries.mapNotNull { it.playback.trackId }.distinct()
         val tracks = if (ids.isEmpty()) emptyMap() else catalog.media?.tracksByCoreIds(ids, user.catalogLibraryScope())
             .orEmpty().associateBy { it.id }

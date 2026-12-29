@@ -73,15 +73,13 @@ internal fun AdminRoutes.adminStatusRoutes(
         call.respond(HttpStatusCode.NoContent)
     }
     get("/transfer-statistics") {
-        val status = context.monitoring.status
-            ?: return@get call.respondUnavailable("Transfer status service is not configured")
         call.response.headers.append(HttpHeaders.CacheControl, "no-store")
         val transfers = withContext(Dispatchers.IO) {
-            buildList {
-                status.getAllStreamStatuses().filter { it.millisSinceLastUpdate < 3_600_000L }
-                .forEach { add(it.toTransferResponse("stream")) }
-                status.getAllDownloadStatuses().forEach { add(it.toTransferResponse("download")) }
-                status.getAllUploadStatuses().forEach { add(it.toTransferResponse("upload")) }
+            val active = context.monitoring.transfers.snapshot()
+            if (active.isEmpty()) return@withContext emptyList()
+            val players = context.accounts.auth?.players?.list(null).orEmpty().associateBy { it.player.id }
+            active.map { (transfer, kind) ->
+                transfer.toTransferResponse(kind.name.lowercase(), players[transfer.playerId]?.player)
             }
         }
         call.respondJson(transfers)

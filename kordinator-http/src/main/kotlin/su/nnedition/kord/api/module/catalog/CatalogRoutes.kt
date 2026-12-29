@@ -38,7 +38,7 @@ fun Route.catalogRoutes(
         trackTagRoutes(context.library.tags, context.library.files, context.library.folders, context)
     }
     if (context.playback.video != null && context.library.files != null) {
-        videoPlaybackRoutes(context.accounts.auth?.players, context.library.files, context.playback.video, context.accounts.auth?.transferStatistics)
+        videoPlaybackRoutes(context.accounts.auth?.players, context.monitoring.transfers, context.library.files, context.playback.video, context.accounts.auth?.transferStatistics)
     }
     videoBookmarkRoutes(context.playback.videoBookmarks, apiJson, scanDispatcher)
     get("/libraries") {

@@ -20,23 +20,23 @@ fun Route.mediaRoutes(
     route("/tracks/{id}/stream") {
         install(HttpRequestLifecycle) { cancelCallOnClose = true }
         get {
-            call.requirePlayer(context.accounts.auth?.players) ?: return@get
-            respondTrackFile(call, context.library.scans, context.catalog.media, false, false,
+            val playerId = call.requirePlayer(context.accounts.auth?.players) ?: return@get
+            respondTrackFile(call, context.monitoring.transfers, playerId, context.library.scans, context.catalog.media, false, false,
                 audioTranscoding = context.playback.audioTranscoding, mediaFiles = context.library.files, transferStatistics = context.accounts.auth?.transferStatistics)
         }
         head {
-            call.requirePlayer(context.accounts.auth?.players) ?: return@head
-            respondTrackFile(call, context.library.scans, context.catalog.media, false, true,
+            val playerId = call.requirePlayer(context.accounts.auth?.players) ?: return@head
+            respondTrackFile(call, context.monitoring.transfers, playerId, context.library.scans, context.catalog.media, false, true,
                 audioTranscoding = context.playback.audioTranscoding, mediaFiles = context.library.files, transferStatistics = context.accounts.auth?.transferStatistics)
         }
     }
     get("/tracks/{id}/download") {
-        call.requirePlayer(context.accounts.auth?.players) ?: return@get
-        respondTrackFile(call, context.library.scans, context.catalog.media, true, false, transferStatistics = context.accounts.auth?.transferStatistics)
+        val playerId = call.requirePlayer(context.accounts.auth?.players) ?: return@get
+        respondTrackFile(call, context.monitoring.transfers, playerId, context.library.scans, context.catalog.media, true, false, transferStatistics = context.accounts.auth?.transferStatistics)
     }
     head("/tracks/{id}/download") {
-        call.requirePlayer(context.accounts.auth?.players) ?: return@head
-        respondTrackFile(call, context.library.scans, context.catalog.media, true, true, transferStatistics = context.accounts.auth?.transferStatistics)
+        val playerId = call.requirePlayer(context.accounts.auth?.players) ?: return@head
+        respondTrackFile(call, context.monitoring.transfers, playerId, context.library.scans, context.catalog.media, true, true, transferStatistics = context.accounts.auth?.transferStatistics)
     }
     get("/tracks/{id}/artwork") { respondTrackArtwork(call, context.catalog.media, context.library.scans, head = false) }
     head("/tracks/{id}/artwork") { respondTrackArtwork(call, context.catalog.media, context.library.scans, head = true) }

@@ -43,7 +43,7 @@ fun Route.archiveDownloadRoutes(context: ApiContext) {
     }
 
     get("/videos/{id}/download") {
-        call.requirePlayer(context.accounts.auth?.players) ?: return@get
+        val playerId = call.requirePlayer(context.accounts.auth?.players) ?: return@get
         val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
         val mediaFiles = context.library.files ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
         val mediaFolders = context.library.folders ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
@@ -57,11 +57,11 @@ fun Route.archiveDownloadRoutes(context: ApiContext) {
                 mediaFolders.getMusicFolderById(folderId) == null) return@withContext null
             scan.streamFile(folderId.toLong(), video.path ?: return@withContext null)
         } ?: return@get call.respond(HttpStatusCode.NotFound)
-        call.respondDownloadFile(file, user.id, user.username, context.accounts.auth?.transferStatistics, context.monitoring.status, context.admin.settings?.getDownloadBitrateLimiter())
+        call.respondDownloadFile(file, user.id, playerId, context.accounts.auth?.transferStatistics, context.monitoring.transfers, context.admin.settings?.getDownloadBitrateLimiter())
     }
 
     get("/albums/{id}/download") {
-        call.requirePlayer(context.accounts.auth?.players) ?: return@get
+        val playerId = call.requirePlayer(context.accounts.auth?.players) ?: return@get
         val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
         val catalog = context.catalog.media ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
         if (context.library.scans == null) return@get call.respond(HttpStatusCode.ServiceUnavailable)
@@ -81,11 +81,11 @@ fun Route.archiveDownloadRoutes(context: ApiContext) {
             else -> "jpg"
         }
         val entries = if (artwork == null) selected else selected + ArchiveFile(null, "cover.$extension", artwork.bytes)
-        call.respondArchive(requireNotNull(tracks.first().album), entries, user.id, user.username, context.accounts.auth?.transferStatistics, context.monitoring.status, context.admin.settings?.getDownloadBitrateLimiter())
+        call.respondArchive(requireNotNull(tracks.first().album), entries, user.id, playerId, context.accounts.auth?.transferStatistics, context.monitoring.transfers, context.admin.settings?.getDownloadBitrateLimiter())
     }
 
     get("/playlists/{id}/download") {
-        call.requirePlayer(context.accounts.auth?.players) ?: return@get
+        val playerId = call.requirePlayer(context.accounts.auth?.players) ?: return@get
         val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
         val playlists = context.collection.playlists ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
         if (context.library.scans == null) return@get call.respond(HttpStatusCode.ServiceUnavailable)
@@ -96,11 +96,11 @@ fun Route.archiveDownloadRoutes(context: ApiContext) {
         if (rawIds.size != playlist.tracks.size) return@get call.respond(HttpStatusCode.NotFound)
         val files = filesForTracks(playlist.tracks) ?: return@get call.respond(HttpStatusCode.NotFound)
         val selected = selectFiles(files, call.request.queryParameters.getAll("index")) ?: return@get call.respond(HttpStatusCode.BadRequest)
-        call.respondArchive(playlist.name, selected, user.id, user.username, context.accounts.auth?.transferStatistics, context.monitoring.status, context.admin.settings?.getDownloadBitrateLimiter())
+        call.respondArchive(playlist.name, selected, user.id, playerId, context.accounts.auth?.transferStatistics, context.monitoring.transfers, context.admin.settings?.getDownloadBitrateLimiter())
     }
 
     get("/me/play-queue/download") {
-        call.requirePlayer(context.accounts.auth?.players) ?: return@get
+        val playerId = call.requirePlayer(context.accounts.auth?.players) ?: return@get
         val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
         val queue = context.playback.queue ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
         val catalog = context.catalog.media ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
@@ -110,11 +110,11 @@ fun Route.archiveDownloadRoutes(context: ApiContext) {
         if (tracks.size != ids.size) return@get call.respond(HttpStatusCode.NotFound)
         val files = filesForTracks(tracks) ?: return@get call.respond(HttpStatusCode.NotFound)
         val selected = selectFiles(files, call.request.queryParameters.getAll("index")) ?: return@get call.respond(HttpStatusCode.BadRequest)
-        call.respondArchive("play-queue", selected, user.id, user.username, context.accounts.auth?.transferStatistics, context.monitoring.status, context.admin.settings?.getDownloadBitrateLimiter())
+        call.respondArchive("play-queue", selected, user.id, playerId, context.accounts.auth?.transferStatistics, context.monitoring.transfers, context.admin.settings?.getDownloadBitrateLimiter())
     }
 
     get("/library/directories/{id}/download") {
-        call.requirePlayer(context.accounts.auth?.players) ?: return@get
+        val playerId = call.requirePlayer(context.accounts.auth?.players) ?: return@get
         val user = call.principal<LocalUserPrincipal>() ?: return@get call.respond(HttpStatusCode.Unauthorized)
         val mediaFiles = context.library.files ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
         val mediaFolders = context.library.folders ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
@@ -147,6 +147,6 @@ fun Route.archiveDownloadRoutes(context: ApiContext) {
         } ?: return@get call.respond(HttpStatusCode.NotFound)
         if (selected.second.size > MAX_ARCHIVE_FILES) return@get call.respond(HttpStatusCode.PayloadTooLarge)
         val files = selectFiles(selected.second, call.request.queryParameters.getAll("index")) ?: return@get call.respond(HttpStatusCode.BadRequest)
-        call.respondArchive(selected.first, files, user.id, user.username, context.accounts.auth?.transferStatistics, context.monitoring.status, context.admin.settings?.getDownloadBitrateLimiter())
+        call.respondArchive(selected.first, files, user.id, playerId, context.accounts.auth?.transferStatistics, context.monitoring.transfers, context.admin.settings?.getDownloadBitrateLimiter())
     }
 }

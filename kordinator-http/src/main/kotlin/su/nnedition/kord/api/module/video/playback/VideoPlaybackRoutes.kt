@@ -2,6 +2,7 @@ package su.nnedition.kord.api.module.video.playback
 
 import su.nnedition.kord.api.module.player.requirePlayer
 import su.nnedition.kord.service.playback.PlayerRegistry
+import su.nnedition.kord.service.transfer.TransferMonitor
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.principal
@@ -14,7 +15,6 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.api.support.catalogLibraryScope
 import su.nnedition.kord.security.LocalUserPrincipal
@@ -29,6 +29,7 @@ import su.nnedition.kord.api.support.toResponse
 
 fun Route.videoPlaybackRoutes(
     players: PlayerRegistry?,
+    transfers: TransferMonitor,
     mediaFiles: MediaFileService,
     playback: VideoPlaybackSessionService,
     transferStatistics: UserTransferStatisticsService? = null,
@@ -87,20 +88,16 @@ fun Route.videoPlaybackRoutes(
             } ?: return@get call.respond(HttpStatusCode.NotFound)
             call.response.headers.append("Cache-Control", "private, no-store")
             call.respondOutputStream(ContentType.parse("video/mp2t"), contentLength = segment.contentLength) {
-                var transferred = 0L
-                try {
+                transfers.send(playerId, TransferKind.STREAM, user.id, transferStatistics) { transfer ->
+                    transfer.mediaFile = video
                     segment.stream.use { input ->
                         val buffer = ByteArray(64 * 1024)
                         while (true) {
                             val count = input.read(buffer)
                             if (count < 0) break
                             write(buffer, 0, count)
-                            transferred += count
+                            transfer.addBytesTransferred(count.toLong())
                         }
-                    }
-                } finally {
-                    if (transferStatistics != null) withContext(NonCancellable + Dispatchers.IO) {
-                        transferStatistics.record(user.id, TransferKind.STREAM, transferred)
                     }
                 }
             }

@@ -59,7 +59,6 @@ internal class ServerApiFactory(
     private val files = runtime.createMediaFileService(
         settings, media.mediaFileDao, media.albumDao, runtime.createJaudiotaggerParser(), parsers, artwork,
     )
-    private val status = runtime.createStatusService(files, folders, settings, scheduler)
 
     fun create(): ApiContext {
         val playback = createPlayback()
@@ -122,7 +121,7 @@ internal class ServerApiFactory(
             video = VideoPlaybackSessionService(files, transcoding, runtime.configuration.kordinatorHome.resolve("hls")),
             captions = runtime.createCaptionService(files, folders, settings, parsers),
             listening = ListeningService(persistence.listening, catalog),
-            scrobbling = ScrobbleService(files, status, AudioScrobblerService(scrobbling), scrobbling),
+            scrobbling = ScrobbleService(files, AudioScrobblerService(scrobbling), scrobbling),
             transcoding = transcoding,
         )
     }
@@ -143,7 +142,6 @@ internal class ServerApiFactory(
         healthStatusAggregator = runtime.createStatusAggregator(),
         cache = runtime.createCacheManager(),
         metrics = runtime.createMeterRegistry(),
-        status = status,
         serverInfo = runtime.createServerInfoService(runtime.createVersionService(), settings),
     )
 }

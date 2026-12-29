@@ -142,10 +142,6 @@ class RuntimeCompositionRootGraphTest {
         MetricsManager metricsManager = runtimeRoot.createMetricsManager();
         assertSame(metricsManager, runtimeRoot.createMetricsManager());
         assertTrue(lifecycleRegistry.getShutdownItems().stream().anyMatch(item -> item.name().equals("metricsManager")));
-        StatusService statusService = runtimeRoot.createStatusService(
-                mediaFileService, mediaFolderService, settingsService, scheduler);
-        assertSame(statusService, runtimeRoot.createStatusService(
-                mediaFileService, mediaFolderService, settingsService, scheduler));
         TranscodingService transcodingService = runtimeRoot.createTranscodingService(
                 daoGraph.getTranscodingDao(), settingsService, mediaFolderService);
         assertSame(transcodingService, runtimeRoot.createTranscodingService(

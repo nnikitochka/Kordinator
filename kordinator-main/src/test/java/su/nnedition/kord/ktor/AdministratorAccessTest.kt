@@ -20,12 +20,10 @@ import su.nnedition.kord.api.error.ApiError
 import su.nnedition.kord.api.services.AccountServices
 import su.nnedition.kord.api.services.CatalogServices
 import su.nnedition.kord.api.services.LibraryServices
-import su.nnedition.kord.api.services.MonitoringServices
 import su.nnedition.kord.security.LocalAuthService
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.ArtworkSearchService
 import su.nnedition.kord.service.MediaCatalogService
-import su.nnedition.kord.service.StatusService
 import su.nnedition.kord.service.TagEditService
 import su.nnedition.kord.service.media.MediaFileService
 import su.nnedition.kord.service.media.MediaFolderService
@@ -40,7 +38,6 @@ class AdministratorAccessTest {
     private val api = ApiContext(
         accounts = AccountServices(auth = auth),
         catalog = CatalogServices(media = catalog, artworkSearch = mock(ArtworkSearchService::class.java)),
-        monitoring = MonitoringServices(status = mock(StatusService::class.java)),
         library = LibraryServices(
             folders = mock(MediaFolderService::class.java),
             files = mock(MediaFileService::class.java),
@@ -67,7 +64,7 @@ class AdministratorAccessTest {
                     "Administrator role required"
                 }
                 assertEquals(ApiError("forbidden", message), Json.decodeFromString<ApiError>(denied.bodyAsText()), "$verb $path")
-                if (path == "admin/health" || path.startsWith("admin/event-journal")) {
+                if (path in setOf("admin/health", "admin/players", "admin/now-playing") || path.startsWith("admin/event-journal")) {
                     assertEquals("no-store", denied.headers[HttpHeaders.CacheControl], "$verb $path")
                 }
             }
@@ -99,14 +96,14 @@ class AdministratorAccessTest {
     private val protectedOperations = mapOf(
         HttpMethod.Get to listOf(
             "admin/event-journal/settings", "admin/event-journal", "admin/settings/database", "admin/database/operations",
-            "admin/libraries", "admin/libraries/1/scan", "admin/players", "admin/settings/general",
+            "admin/libraries", "admin/libraries/1/scan", "admin/players", "admin/now-playing", "admin/settings/general",
             "admin/settings/transcoding", "admin/settings/advanced", "admin/settings/music-folders", "admin/health",
             "admin/path-watchers", "admin/scheduled-tasks", "admin/cache-statistics", "admin/transfer-statistics",
             "admin/user-transfer-statistics", "admin/server-info", "admin/server-log", "admin/getting-started",
             "admin/users/1/libraries", "admin/users", "admin/users/1", "admin/metadata-issues",
         ),
         HttpMethod.Put to listOf(
-            "admin/event-journal/settings", "admin/settings/database", "admin/libraries/1", "admin/players/1",
+            "admin/event-journal/settings", "admin/settings/database", "admin/libraries/1", "admin/players/00000000-0000-0000-0000-000000000001",
             "admin/settings/general", "admin/settings/transcoding", "admin/settings/advanced", "admin/settings/music-folders",
             "admin/users/1/libraries", "admin/users/1", "admin/users/1/role", "admin/users/1/enabled",
             "admin/users/1/password", "admin/users/1/email", "library/directories/1/artwork/from-search",
@@ -114,11 +111,11 @@ class AdministratorAccessTest {
         ),
         HttpMethod.Post to listOf(
             "admin/event-journal/archive", "admin/database/backup", "admin/database/export", "admin/database/import",
-            "admin/libraries", "admin/libraries/1/files", "admin/libraries/1/scan", "admin/players/1/clone",
+            "admin/libraries", "admin/libraries/1/files", "admin/libraries/1/scan",
             "admin/settings/music-folders/expunge", "admin/users",
         ),
         HttpMethod.Delete to listOf(
-            "admin/libraries/1", "admin/players/1", "admin/cache-statistics/sample", "admin/getting-started", "admin/users/1",
+            "admin/libraries/1", "admin/cache-statistics/sample", "admin/getting-started", "admin/users/1",
         ),
     )
 }

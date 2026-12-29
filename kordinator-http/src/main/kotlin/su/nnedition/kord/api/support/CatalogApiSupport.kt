@@ -12,8 +12,8 @@ import io.micrometer.core.instrument.MeterRegistry
 import java.security.MessageDigest
 import kotlinx.coroutines.withContext
 import su.nnedition.kord.domain.MediaFile
-import su.nnedition.kord.domain.PlayStatus
 import su.nnedition.kord.domain.TransferStatus
+import su.nnedition.kord.domain.user.ClientPlayer
 import su.nnedition.kord.security.LocalUserPrincipal
 import su.nnedition.kord.service.MediaCatalogService
 import su.nnedition.kord.domain.catalog.CatalogAlbum
@@ -24,7 +24,6 @@ import su.nnedition.kord.domain.sharing.ShareRecord
 import su.nnedition.kord.domain.catalog.CatalogTrack
 import su.nnedition.kord.api.error.respondInvalidRequest
 import su.nnedition.kord.api.error.respondUnavailable
-import su.nnedition.kord.api.module.admin.status.NowPlayingResponse
 import su.nnedition.kord.api.module.admin.status.TransferSampleResponse
 import su.nnedition.kord.api.module.admin.status.TransferStatisticsResponse
 import su.nnedition.kord.api.module.album.AlbumSummaryResponse
@@ -40,29 +39,15 @@ internal fun cacheMetric(meters: MeterRegistry, metric: String, cache: String, v
     val value = found.sumOf { meter -> meter.measure().sumOf { it.value } }
     return value.takeIf { it.isFinite() }
 }
-internal fun TransferStatus.toTransferResponse(type: String): TransferStatisticsResponse {
-    val transferPlayer = player!!
+internal fun TransferStatus.toTransferResponse(type: String, player: ClientPlayer?): TransferStatisticsResponse {
     return TransferStatisticsResponse(
         type = type,
-        username = transferPlayer.username,
-        playerType = transferPlayer.type,
-        playerName = transferPlayer.name,
+        username = player?.username ?: username,
+        playerType = player?.info?.client,
+        playerName = player?.info?.device ?: player?.info?.platform,
         path = mediaFile?.relativePath?.toString() ?: externalFile?.fileName?.toString(),
         bytesTransferred = bytesTransferred,
         history = history.map { TransferSampleResponse(it.timestamp, it.bytesTransferred) },
-    )
-}
-internal fun PlayStatus.toNowPlayingResponse(): NowPlayingResponse? {
-    val mediaFile = mediaFile ?: return null
-    val player = player ?: return null
-    return NowPlayingResponse(
-        transferId = transferId?.toString(),
-        playerId = player.id,
-        trackId = mediaFile.id,
-        username = player.username,
-        artist = mediaFile.artist,
-        title = mediaFile.title,
-        minutesAgo = minutesAgo,
     )
 }
 internal fun ShareRecord.toResponse(token: String?, tracks: List<TrackResponse>) = ShareResponse(
