@@ -36,6 +36,8 @@ object RuntimeLiquibaseMigrator {
         parameters: Map<String, String>,
     ) {
         System.setProperty("liquibase.analytics.enabled", "false")
+        // Мост SLF4J выводит уровень OFF из Liquibase как ERROR.
+        System.setProperty("liquibase.analytics.logLevel", "FINE")
         dataSource.connection.use { connection ->
             val database = DatabaseFactory.getInstance()
                 .findCorrectDatabaseImplementation(JdbcConnection(connection))
